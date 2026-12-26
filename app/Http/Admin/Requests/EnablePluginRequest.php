@@ -38,6 +38,7 @@ final class EnablePluginRequest extends FormRequest
             'hooks.*' => ['string', 'max:80'],
             'settingHosts' => ['sometimes', 'array'],
             'settingHosts.*' => ['string', 'max:253'],
+            'inMenu' => ['sometimes', 'boolean'],
         ];
     }
 }

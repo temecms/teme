@@ -2,6 +2,30 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.3.0] — 2026-12-26
+
+A plugin can have its own line in the menu, with its pages under it, and pages that change with what it knows. Developer kit 1.38.0.
+
+### Added
+
+- **A plugin in the part of the menu it fits:** Content, Structure or Manage, besides the top of the menu and under Plugins. Choose on its row in Plugins (#1794).
+- **A plugin for everyone:** someone who manages plugins can show one in the menu of everyone who may use it. A plugin may ask for this when it is turned on; untick the box to say no. Each person can still move it or take it out of their own menu (#1794).
+
+### Changed
+
+- **A plugin's pages are in the menu or tabs on its page, never both.** With a line of its own in the menu, its pages are listed under that line, on a phone too. Under Plugins, or outside the menu, they are tabs (#1794).
+- **Add to menu** replaces Pin to menu on a plugin's page. It puts the plugin where it fits, and is gone once the plugin is in your menu (#1794).
+
+### For plugin developers
+
+The handbook's new page, Pages from ready-made parts, has the whole list.
+
+- **A page can ask your plugin what to show,** each time it opens and after a button on it is pressed. A plugin can offer Scan site first, and show what it found afterwards (#1787).
+- **Ready-made parts for such a page:** headings, text with a button, bars, names and values, a picture, text to copy, and what stands where there is nothing yet (#1785).
+- **Parts that arrange others:** two or three columns, tabs inside a page, and a part that folds (#1786).
+- **`area.menu` says where your plugin fits** in the menu, and may be left out. An area without it was refused before, though the handbook said it changed nothing (#1792).
+- **`menuForEveryone`** asks for your plugin's line in everyone's menu (#1794).
+
 ## [4.2.0] — 2026-12-26
 
 A plugin's developer chooses how its forms look, and Teme still draws them. Developer kit 1.37.0: what plugins and themes are built on, called the plugin kit until now.

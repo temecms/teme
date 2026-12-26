@@ -14,6 +14,7 @@ import { AreaActions } from '@/components/plugins/area/area-actions';
 import { AreaChart } from '@/components/plugins/area/area-chart';
 import { AreaFigures } from '@/components/plugins/area/area-figures';
 import { AreaTable, areaTableAdd } from '@/components/plugins/area/area-table';
+import { PageParts } from '@/components/plugins/area/page-parts';
 import {
     PeriodMenu,
     periodQuery,
@@ -88,6 +89,7 @@ export default function PluginArea(props: PluginAreaPageProps) {
         tabs,
         current,
         blocks,
+        parts,
         asks,
         period,
         counts,
@@ -175,6 +177,105 @@ export default function PluginArea(props: PluginAreaPageProps) {
             />
         ) : null;
 
+    /** One block of the page: at once, or once its own data has come. */
+    const drawBlock = (block: AreaBlock) => {
+        if (block.type === 'notice') {
+            return (
+                <Notice
+                    key={block.id}
+                    tone={block.tone === 'neutral' ? 'info' : block.tone}
+                    data-test="area-notice"
+                >
+                    {block.text}
+                </Notice>
+            );
+        }
+
+        if (block.type === 'actions') {
+            return <AreaActions key={block.id} plugin={plugin} block={block} />;
+        }
+
+        if (block.type === 'proposals') {
+            return (
+                <ProposalsBlock
+                    key={block.id}
+                    plugin={{
+                        code: plugin.code,
+                        name: plugin.name,
+                    }}
+                />
+            );
+        }
+
+        const key = `block_${block.id}` as const;
+
+        if (
+            periodLoading &&
+            (block.type === 'figures' || block.type === 'chart')
+        ) {
+            return <BlockSkeleton key={block.id} block={block} />;
+        }
+
+        return (
+            <Deferred
+                key={block.id}
+                data={key}
+                fallback={<BlockSkeleton block={block} />}
+            >
+                {() => {
+                    const data = props[key] as
+                        | (AreaFiguresData & AreaChartData & AreaRowsData)
+                        | null
+                        | undefined;
+
+                    if (data === null || data === undefined) {
+                        return null;
+                    }
+
+                    if (data.failed !== null) {
+                        return (
+                            <Failed
+                                line={data.failed}
+                                onRetry={() => retry(block.id)}
+                            />
+                        );
+                    }
+
+                    if (block.type === 'figures') {
+                        return (
+                            <AreaFigures
+                                data={data}
+                                label={current.label}
+                                empty={block.empty}
+                            />
+                        );
+                    }
+
+                    if (block.type === 'chart') {
+                        return (
+                            <AreaChart
+                                block={block}
+                                data={data}
+                                period={period}
+                            />
+                        );
+                    }
+
+                    return (
+                        <AreaTable
+                            plugin={plugin}
+                            page={current.id}
+                            block={block}
+                            data={data}
+                            ask={asks[block.id] ?? {}}
+                            onAsk={(next) => ask(block.id, next)}
+                        />
+                    );
+                }}
+            </Deferred>
+        );
+    };
+
     return (
         <>
             <Head title={`${current.label} · ${plugin.name}`} />
@@ -254,119 +355,29 @@ export default function PluginArea(props: PluginAreaPageProps) {
                     </Notice>
                 )}
                 <div className="grid gap-6" data-test="area-blocks">
-                    {blocks.map((block) => {
-                        if (block.type === 'notice') {
-                            return (
-                                <Notice
-                                    key={block.id}
-                                    tone={
-                                        block.tone === 'neutral'
-                                            ? 'info'
-                                            : block.tone
-                                    }
-                                    data-test="area-notice"
-                                >
-                                    {block.text}
-                                </Notice>
-                            );
-                        }
+                    {parts === undefined ? (
+                        blocks.map(drawBlock)
+                    ) : parts.failed !== null ? (
+                        <Failed
+                            line={parts.failed}
+                            onRetry={() => router.reload()}
+                        />
+                    ) : (
+                        <PageParts
+                            parts={parts.list}
+                            code={plugin.code}
+                            page={current.id}
+                            block={(id) => {
+                                const block = blocks.find(
+                                    (one) => one.id === id,
+                                );
 
-                        if (block.type === 'actions') {
-                            return (
-                                <AreaActions
-                                    key={block.id}
-                                    plugin={plugin}
-                                    block={block}
-                                />
-                            );
-                        }
-
-                        if (block.type === 'proposals') {
-                            return (
-                                <ProposalsBlock
-                                    key={block.id}
-                                    plugin={{
-                                        code: plugin.code,
-                                        name: plugin.name,
-                                    }}
-                                />
-                            );
-                        }
-
-                        const key = `block_${block.id}` as const;
-
-                        if (
-                            periodLoading &&
-                            (block.type === 'figures' || block.type === 'chart')
-                        ) {
-                            return (
-                                <BlockSkeleton key={block.id} block={block} />
-                            );
-                        }
-
-                        return (
-                            <Deferred
-                                key={block.id}
-                                data={key}
-                                fallback={<BlockSkeleton block={block} />}
-                            >
-                                {() => {
-                                    const data = props[key] as
-                                        | (AreaFiguresData &
-                                              AreaChartData &
-                                              AreaRowsData)
-                                        | null
-                                        | undefined;
-
-                                    if (data === null || data === undefined) {
-                                        return null;
-                                    }
-
-                                    if (data.failed !== null) {
-                                        return (
-                                            <Failed
-                                                line={data.failed}
-                                                onRetry={() => retry(block.id)}
-                                            />
-                                        );
-                                    }
-
-                                    if (block.type === 'figures') {
-                                        return (
-                                            <AreaFigures
-                                                data={data}
-                                                label={current.label}
-                                                empty={block.empty}
-                                            />
-                                        );
-                                    }
-
-                                    if (block.type === 'chart') {
-                                        return (
-                                            <AreaChart
-                                                block={block}
-                                                data={data}
-                                                period={period}
-                                            />
-                                        );
-                                    }
-
-                                    return (
-                                        <AreaTable
-                                            plugin={plugin}
-                                            page={current.id}
-                                            block={block}
-                                            data={data}
-                                            ask={asks[block.id] ?? {}}
-                                            onAsk={(next) =>
-                                                ask(block.id, next)
-                                            }
-                                        />
-                                    );
-                                }}
-                            </Deferred>
-                        );
-                    })}
+                                return block === undefined
+                                    ? null
+                                    : drawBlock(block);
+                            }}
+                        />
+                    )}
                 </div>
             </PluginAreaPage>
         </>

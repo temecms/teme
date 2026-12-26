@@ -490,6 +490,11 @@
             "additionalProperties": false,
             "description": "What the plugin adds to the admin.",
             "properties": {
+                "menuForEveryone": {
+                    "type": "boolean",
+                    "$comment": "@since 1.38.0",
+                    "description": "Asks for a line in the menu of everyone who may use the plugin, in the part it fits. Whoever turns the plugin on may say no. Only for a plugin with an area or a page of its own."
+                },
                 "fixedLabel": {
                     "type": "string",
                     "minLength": 1,
@@ -2606,7 +2611,7 @@
                         },
                         "menu": {
                             "enum": ["content", "site", "tools"],
-                            "description": "Where earlier versions of Teme put the area. Since Teme 4.0.0 every plugin opens from Plugins, whatever this says."
+                            "description": "The part of the menu the plugin fits: content for Content, site for Structure, tools for Manage. A person, or whoever manages plugins for everyone, may put the plugin there. Manage when absent."
                         },
                         "icon": {
                             "enum": [
@@ -2631,7 +2636,7 @@
                                 "grid"
                             ],
                             "$comment": "@since 1.5.0",
-                            "description": "The icon beside the plugin's name when a person pins it to their menu."
+                            "description": "The icon beside the plugin's name in the menu."
                         },
                         "purges": {
                             "type": "array",
@@ -2659,10 +2664,24 @@
                                         "maxLength": 40,
                                         "$comment": "@since 1.28.0",
                                         "description": "The heading the page is listed under, when the area's navigation is sidebar."
+                                    },
+                                    "parts": {
+                                        "const": "plugin",
+                                        "$comment": "@since 1.38.0",
+                                        "description": "The plugin says itself what the page shows, from ready-made parts, by answering DrawsPageParts (docs/guides/developers/plugins/page-parts.md)."
+                                    },
+                                    "pictures": {
+                                        "type": "array",
+                                        "maxItems": 10,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "$comment": "@since 1.38.0",
+                                        "description": "The pictures in the plugin's package that a page with parts may show, each a .png, .jpg, .webp or .svg."
                                     }
                                 }
                             },
-                            "description": "The area's pages, each its id, label and blocks: at most 8, or 16 with a sidebar."
+                            "description": "The area's pages, each its id, label and blocks: at most 8, or 16 with a sidebar. A page with parts may leave its blocks out."
                         },
                         "records": {
                             "type": "array",

@@ -1,4 +1,5 @@
 import { CheckIcon, ChevronDown } from 'lucide-react';
+import { useState } from 'react';
 import {
     ScriptSizeLine,
     UndeclaredScriptsLine,
@@ -9,6 +10,7 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogClose,
@@ -18,12 +20,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { PluginIcon } from '@/components/ui/plugin-icon';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { StatusPill } from '@/components/ui/status-pill';
 import { formatCost } from '@/lib/ai-cost';
 import { __ } from '@/lib/i18n';
+import { navSectionLabel } from '@/lib/nav-sections';
 import type {
     PluginAccessLine,
     PluginAiSite,
@@ -106,8 +110,16 @@ export function ConsentDialog({
     /** It ends an install: it says the plugin is ready, and No is Later. */
     justInstalled?: boolean;
     onClose: () => void;
-    onConfirm: (plugin: PluginRowPage) => void;
+    /** Told whether everyone gets it in their menu, for a plugin that asks to be there. */
+    onConfirm: (plugin: PluginRowPage, inMenu?: boolean) => void;
 }) {
+    // What the person said of each plugin's place in the menu; until then, what its row says (issue 1794).
+    const [menuFor, setMenuFor] = useState<Record<string, boolean>>({});
+    const inMenu =
+        plugin?.menu == null
+            ? undefined
+            : (menuFor[plugin.name] ?? plugin.menu.ticked);
+
     return (
         <Dialog
             open={plugin !== null}
@@ -448,6 +460,41 @@ export function ConsentDialog({
                             </section>
                         )}
                     </ScrollArea>
+                    {plugin.menu !== null && (
+                        <div
+                            className="border-line grid gap-1 border-t pt-4"
+                            data-test="consent-menu"
+                        >
+                            <div className="flex items-center gap-2">
+                                <Checkbox
+                                    id="consent-in-menu"
+                                    checked={inMenu === true}
+                                    aria-describedby="consent-in-menu-help"
+                                    onCheckedChange={(checked) =>
+                                        setMenuFor((now) => ({
+                                            ...now,
+                                            [plugin.name]: checked === true,
+                                        }))
+                                    }
+                                />
+                                <Label
+                                    htmlFor="consent-in-menu"
+                                    className="text-body text-ink"
+                                >
+                                    {__('Show it in everyone’s menu')}
+                                </Label>
+                            </div>
+                            <p
+                                id="consent-in-menu-help"
+                                className="text-caption text-ink-3"
+                            >
+                                {__(
+                                    'It asks to stand under :part, for whoever may use it. You can change this later in Plugins.',
+                                    { part: navSectionLabel(plugin.menu.fits) },
+                                )}
+                            </p>
+                        </div>
+                    )}
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button type="button" variant="outline">
@@ -457,7 +504,7 @@ export function ConsentDialog({
                         <Button
                             type="button"
                             data-test="consent-confirm"
-                            onClick={() => onConfirm(plugin)}
+                            onClick={() => onConfirm(plugin, inMenu)}
                         >
                             {confirmLabel(plugin)}
                         </Button>

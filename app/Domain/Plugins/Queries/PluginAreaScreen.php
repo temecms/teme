@@ -399,7 +399,7 @@ final readonly class PluginAreaScreen
      *
      * @param  array<array-key, mixed>  $block
      */
-    private static function followsPeriod(array $block): bool
+    public static function followsPeriod(array $block): bool
     {
         return match ($block['type'] ?? null) {
             'chart' => true,

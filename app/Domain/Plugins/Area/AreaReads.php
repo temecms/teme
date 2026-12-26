@@ -30,6 +30,7 @@ use DateTimeZone;
 use Illuminate\Contracts\Container\Container;
 use Teme\Contracts\Admin\AreaContext;
 use Teme\Contracts\Admin\Chart;
+use Teme\Contracts\Admin\DrawsPageParts;
 use Teme\Contracts\Admin\FieldChoice;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
@@ -679,6 +680,39 @@ final class AreaReads
         }
 
         return $options;
+    }
+
+    /**
+     * What the plugin says a page of its area shows, as it gave it, or null when
+     * it couldn't say; then $failed is set. AreaParts checks each part.
+     *
+     * @return array<array-key, mixed>|null
+     *
+     * @since 4.3.0
+     */
+    public function parts(AreaPlugin $plugin, string $page, AreaContext $context, ?string &$failed = null): ?array
+    {
+        $given = $this->call($plugin, "parts {$page}", function (PluginArea $data) use ($page, $context): array {
+            if (! $data instanceof DrawsPageParts) {
+                throw new AreaAnswerRefused("The plugin doesn’t give the parts of {$page}.");
+            }
+
+            return $data->parts($page, $context);
+        });
+
+        $failed = is_array($given) ? null : $this->failure($plugin);
+
+        return is_array($given) ? $given : null;
+    }
+
+    /**
+     * Records an answer of the area that couldn't be drawn as given.
+     *
+     * @since 4.3.0
+     */
+    public function refuse(AreaPlugin $plugin, string $why): void
+    {
+        $this->fault($plugin, new AreaAnswerRefused($why));
     }
 
     /**

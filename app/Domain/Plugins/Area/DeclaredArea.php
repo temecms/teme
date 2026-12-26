@@ -18,7 +18,7 @@ namespace App\Domain\Plugins\Area;
 /**
  * @phpstan-type Field array{key: string, type: string, label: string, description: string, required: bool, maxLength: int|null, min: int|null, max: int|null, options: array<string, string>, default: mixed, visibleWhen: array<string, mixed>, scripts: bool, taxonomy: string|null, storeAs: string|null, choices: string|null, multiple: bool, generate: int|null, fields: list<array<string, mixed>>, minItems: int, maxItems: int, itemLabel: string, itemTitle: string|null, layout: mixed}
  * @phpstan-type Block array<string, mixed>
- * @phpstan-type Page array{id: string, label: string, group: string|null, blocks: list<array<string, mixed>>}
+ * @phpstan-type Page array{id: string, label: string, group: string|null, drawn: bool, pictures: list<string>, blocks: list<array<string, mixed>>}
  * @phpstan-type Section array{id: string, label: string, description: string, side: bool, preview: string|null, fields: list<Field>}
  * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>, transfer: string|null, item: bool, readOnly: bool}
  */
@@ -59,6 +59,9 @@ final readonly class DeclaredArea
                 'label' => self::string($page, 'label'),
                 // The heading it is listed under at the side, or null (issue 1186).
                 'group' => self::string($page, 'group') !== '' ? self::string($page, 'group') : null,
+                // Whether the plugin says itself what it shows, and the pictures it may show there (issue 1787).
+                'drawn' => ($page['parts'] ?? null) === 'plugin',
+                'pictures' => array_values(array_filter(is_array($page['pictures'] ?? null) ? $page['pictures'] : [], is_string(...))),
                 'blocks' => array_map(fn (array $block): array => array_filter($block, fn (mixed $value, mixed $key): bool => is_string($key), ARRAY_FILTER_USE_BOTH), self::list($page['blocks'] ?? null)),
             ];
         }

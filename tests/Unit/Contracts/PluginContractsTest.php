@@ -10,6 +10,7 @@ use Teme\Contracts\Admin\AnswersFieldButtons;
 use Teme\Contracts\Admin\AreaContext;
 use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\Chart;
+use Teme\Contracts\Admin\DrawsPageParts;
 use Teme\Contracts\Admin\FieldAnswer;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
@@ -18,6 +19,10 @@ use Teme\Contracts\Admin\HasPluginArea;
 use Teme\Contracts\Admin\HasRecordHeader;
 use Teme\Contracts\Admin\HasRecordStatistics;
 use Teme\Contracts\Admin\HasRowById;
+use Teme\Contracts\Admin\Part;
+use Teme\Contracts\Admin\PartBar;
+use Teme\Contracts\Admin\PartButton;
+use Teme\Contracts\Admin\PartLink;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\RecordHeader;
 use Teme\Contracts\Admin\RecordPage;
@@ -263,6 +268,11 @@ it('gives every new contract its @since and nothing from a framework', function 
     [CellPart::class, '1.28.0'],
     [AnswersFieldButtons::class, '1.37.0'],
     [FieldAnswer::class, '1.37.0'],
+    [DrawsPageParts::class, '1.38.0'],
+    [Part::class, '1.38.0'],
+    [PartBar::class, '1.38.0'],
+    [PartButton::class, '1.38.0'],
+    [PartLink::class, '1.38.0'],
     [SiteInfo::class, '1.0.0', ['timeZone' => '1.9.0', 'languages' => '1.27.0', 'editAddress' => '1.30.0']],
     [PluginSettingsWriter::class, '1.0.0'],
     [QueueOptions::class, '1.0.0'],

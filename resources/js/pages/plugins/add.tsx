@@ -737,7 +737,7 @@ export default function AddPlugin({
                     }
                     aiSite={aiSite}
                     onClose={() => router.visit(pluginsIndex.url())}
-                    onConfirm={(plugin) =>
+                    onConfirm={(plugin, inMenu) =>
                         ask({
                             url: PluginsController.enable.url({
                                 code: plugin.code,
@@ -746,6 +746,7 @@ export default function AddPlugin({
                                 ...plugin.shown,
                                 settingHosts:
                                     settingHosts[plugin.name]?.hosts ?? [],
+                                ...(inMenu === undefined ? {} : { inMenu }),
                             },
                         })
                     }

@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import type { Change } from '@/components/extensions/installer';
+import { PlaceItems } from '@/components/plugins/place-menu';
 import { UpdateLine } from '@/components/plugins/update-line';
 import type { PluginVersions } from '@/components/plugins/update-line';
 import {
@@ -127,7 +128,7 @@ function RowAction({
 const menuOf = (plugin: PluginRowPage): HTMLElement | null =>
     document.querySelector<HTMLElement>(`[data-plugin-menu="${plugin.name}"]`);
 
-/** The ⋯ menu: Settings, What it may do, Another version… for one installed here, and Uninstall…. */
+/** The ⋯ menu: Settings, What it may do, Another version… for one installed here, its place in the menu, and Uninstall…. */
 function RowMenu({
     plugin,
     versions,
@@ -209,6 +210,9 @@ function RowMenu({
                     >
                         {__('Another version…')}
                     </DropdownMenuItem>
+                )}
+                {plugin.enabled && (
+                    <PlaceItems code={plugin.code} forEveryone separated />
                 )}
                 {(here || plugin.canUninstall) && !busy && (
                     <>

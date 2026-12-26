@@ -28,8 +28,8 @@ Put the area under `contributes.area`:
 
 - `label` and `description`; the description stands under your plugin's name on its page;
 - `permission`, the id of one of your permissions;
-- `menu`, one of `content`, `site` or `tools`: where earlier versions of Teme put the area. Since Teme 4.0.0 it changes nothing;
-- `icon`, optional: the Lucide name beside your plugin's name when someone pins it to their menu; the same set editor panels may use;
+- `menu`, optional: the part of the menu your plugin fits, `content` for Content, `site` for Structure or `tools` for Manage. Manage when you leave it out. See [Where people find it](#where-people-find-it);
+- `icon`, optional: the Lucide name beside your plugin's name in the menu; the same set editor panels may use;
 - `purges`, the page-cache tags a write clears after it commits: `insertions`, `page-insertions`, or neither;
 - `pages`, one to eight, each with an `id`, a `label` and up to eight `blocks` (the ids `records` and `settings` are reserved);
 - `navigation` (optional, since `teme/contracts` 1.28.0): `tabs`, the default, or `sidebar`, which lists the pages at the side of the area from 1024 px wide and allows sixteen of them. There a page may have a `group`, the heading it is listed under; pages without one come first. On a narrower screen the pages are tabs. It may also be `menu`, eight pages at most, which Teme 4.0.0 and later draws as `sidebar`;
@@ -37,7 +37,21 @@ Put the area under `contributes.area`:
 
 Every plugin has one page, at `/admin/plugin/{code}`, which people open from **Plugins**. Your area's pages are its first tabs, then [the pages you draw yourself](pages.md), your shortcuts, and your settings as the last tab, **Settings**; see [Plugin settings and secrets](settings.md#where-they-appear). The trail at the top reads Plugins, your plugin's name, then the page.
 
-A plugin puts nothing in the admin's menu, on Tools or in Settings. A person who uses yours often pins it with **Pin to menu** on its page, at the top of their own menu or under Plugins; nobody else's menu changes. Ctrl K finds each of its tabs by name.
+### Where people find it
+
+A person can put your plugin in one place of their own menu: at the top, in the part it fits, or under Plugins. **Add to menu** on its page puts it in the part it fits, which is what `menu` names.
+
+With a line of its own, at the top or in its part, your pages are listed under that line and your page has no tabs. Under Plugins, or outside the menu, your pages are tabs. They are never both, and it is the same on a phone.
+
+A plugin most people on a site use every day may ask for its line in everyone's menu:
+
+```json
+"contributes": { "menuForEveryone": true }
+```
+
+Whoever turns the plugin on sees this as a ticked box and can untick it. They can change it later in Plugins, and each person can still move your line or take it out of their own menu. Only a plugin with an area or [a page of its own](pages.md) may ask.
+
+Ctrl K finds each of your pages by name, wherever the plugin stands.
 
 Someone who may open your area and doesn't manage plugins has **Plugins** in their menu too, listing only what they may open.
 
@@ -45,7 +59,7 @@ Teme checks the area when the plugin is enabled and each time it starts, with on
 
 ## The blocks
 
-A page draws its blocks in order:
+A page draws its blocks in order. For a page that changes with what your plugin knows, see [Pages from ready-made parts](page-parts.md).
 
 | Block | What it draws | What it declares |
 |---|---|---|

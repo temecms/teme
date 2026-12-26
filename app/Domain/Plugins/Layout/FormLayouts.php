@@ -133,8 +133,6 @@ final readonly class FormLayouts
 
     private function picture(string $code, mixed $path): ?string
     {
-        $served = is_string($path) ? $this->files->serve($code, $path) : null;
-
-        return $served === null ? null : '/admin/_plugins/'.$code.'/'.implode('/', array_map(rawurlencode(...), explode('/', $path))).'?v='.$served['hash'];
+        return is_string($path) ? $this->files->pictureUrl($code, $path) : null;
     }
 }

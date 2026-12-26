@@ -29,7 +29,7 @@ interface NavHub
      * address, and a plugin's own pages with it (issue 1758). The
      * palette lists them as "{hub} › {page}" (I-220).
      *
-     * @return list<array{key: string, label: string, icon: string, description: string, href: string, tabs?: list<array{key: string, label: string, href: string, external: bool}>}>
+     * @return list<array{key: string, label: string, icon: string, description: string, href: string, tabs?: list<array{key: string, label: string, href: string, external: bool}>, fits?: string, everyone?: bool, listed?: list<array{key: string, label: string, href: string}>}>
      */
     public function pagesFor(User $user): array;
 }

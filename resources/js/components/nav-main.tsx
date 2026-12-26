@@ -15,39 +15,20 @@ import {
     SidebarMenuSubSoon,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
 import { SoonTag } from '@/components/ui/soon-tag';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { __ } from '@/lib/i18n';
 import { navIcon } from '@/lib/nav-icons';
 import { NAV_SECTIONS, navSectionLabel } from '@/lib/nav-sections';
-import type { NavSection } from '@/lib/nav-sections';
-import { usePluginPins } from '@/lib/pins';
+import {
+    foldGroup,
+    useFoldedGroups,
+    usePluginPlaces,
+} from '@/lib/plugin-places';
+import type { NavGroup, PluginScreen } from '@/lib/plugin-places';
 import { cn } from '@/lib/utils';
 import type { AdminNavChild, AdminNavEntry } from '@/types';
-
-/** What the menu draws as a group: a section, or the person's own pins. */
-type Group = NavSection | 'pinned';
-
-/** Where a section's fold is remembered, one key per section. */
-const foldKey = (group: Group): string => `teme.nav.folded.${group}`;
-
-/** Whether a section was left folded; storage may be missing or refused. */
-function readFolded(group: Group): boolean {
-    try {
-        return window.localStorage.getItem(foldKey(group)) === '1';
-    } catch {
-        return false;
-    }
-}
-
-/** Remembers a section's fold, when storage lets it. */
-function writeFolded(group: Group, folded: boolean): void {
-    try {
-        window.localStorage.setItem(foldKey(group), folded ? '1' : '0');
-    } catch {
-        // Storage refused: the fold lasts until the page is left.
-    }
-}
 
 /** Says that a planned entry opens nothing yet. */
 function sayPlanned(label: string): void {
@@ -131,14 +112,24 @@ const LINE = 'md:min-h-9 short:min-h-8';
 function EntryButton({
     item,
     isActive,
+    railActive = false,
+    roomAfter = false,
 }: {
     item: Pick<
         AdminNavChild,
         'key' | 'label' | 'icon' | 'href' | 'badge' | 'soon'
     >;
     isActive: boolean;
+    /** Marked as current on the rail alone, where a line under it isn't drawn. */
+    railActive?: boolean;
+    /** Room at the end for the arrow that stands there. */
+    roomAfter?: boolean;
 }) {
     const Icon = navIcon(item.icon);
+    const { isMobile, state, overlayOpen } = useSidebar();
+    const active =
+        isActive ||
+        (railActive && !isMobile && state === 'collapsed' && !overlayOpen);
 
     if (item.soon) {
         return (
@@ -160,15 +151,15 @@ function EntryButton({
         <div className="relative flex min-w-0 flex-1 items-center">
             <SidebarMenuButton
                 asChild
-                isActive={isActive}
+                isActive={active}
                 data-test={`nav-${item.key}`}
                 tooltip={{ children: item.label }}
-                className={LINE}
+                className={cn(LINE, roomAfter && 'pe-10 max-md:pe-12')}
             >
                 <Link
                     href={item.href}
                     prefetch
-                    aria-current={isActive ? 'page' : undefined}
+                    aria-current={active ? 'page' : undefined}
                 >
                     <Icon />
                     <span className="min-w-0 flex-1 truncate">
@@ -223,12 +214,79 @@ function SubEntry({
 }
 
 /**
+ * A plugin with a line of its own (issue 1794), at the top or in the part it
+ * fits, and its pages under it: open while one of them is, and from elsewhere
+ * behind an arrow. They are listed here instead of as tabs, never both.
+ */
+function PluginLine({
+    plugin,
+    within,
+}: {
+    plugin: PluginScreen;
+    within: (href: string) => boolean;
+}) {
+    const [opened, setOpened] = useState(false);
+    const here = within(plugin.href);
+    const pages = plugin.listed.length > 1 ? plugin.listed : [];
+    const shown = pages.length > 0 && (here || opened);
+    // A page with no line of its own, such as a record's form, is the first page's.
+    const current =
+        pages.find((page) => within(page.href)) ??
+        (here ? pages[0] : undefined);
+
+    return (
+        <SidebarMenuItem>
+            <div className="relative">
+                <EntryButton
+                    item={{ ...plugin, badge: 0 }}
+                    isActive={here && pages.length === 0}
+                    // On the rail its pages aren't listed, so its icon says where the person is.
+                    railActive={here}
+                    roomAfter={pages.length > 0 && !here}
+                />
+                {pages.length > 0 && !here && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-expanded={opened}
+                        aria-label={__(':name pages', { name: plugin.label })}
+                        data-test={`nav-pages-${plugin.key}`}
+                        className="absolute end-0 top-0 group-data-[collapsible=icon]:hidden max-md:size-11"
+                        onClick={() => setOpened(!opened)}
+                    >
+                        <ChevronDown
+                            aria-hidden="true"
+                            className={cn(
+                                'transition-transform duration-(--dur-1) ease-(--ease)',
+                                opened && 'rotate-180',
+                            )}
+                        />
+                    </Button>
+                )}
+            </div>
+            {shown && (
+                <SidebarMenuSub>
+                    {pages.map((page) => (
+                        <SubEntry
+                            key={page.key}
+                            item={page}
+                            isActive={page === current}
+                        />
+                    ))}
+                </SidebarMenuSub>
+            )}
+        </SidebarMenuItem>
+    );
+}
+
+/**
  * The main menu, drawn from the server's `nav` in its section groups, with
- * the plugins this person pinned: at the top under Pinned, and under
- * Plugins (issue 1758). The server has already sorted it as they arranged
- * it and removed what they may not open; hidden entries are left out here,
- * and only here. What a hub holds, such as Tools and Settings, is listed on
- * its own page and never in the menu as well.
+ * the plugins where this person has them (issues 1758, 1794): at the top under
+ * Pinned, in the part each fits, or under Plugins. The server has already
+ * sorted it as they arranged it and removed what they may not open; hidden
+ * entries are left out here, and only here. What a hub holds, such as Tools
+ * and Settings, is listed on its own page and never in the menu as well.
  */
 export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
     const { currentUrl } = useCurrentUrl();
@@ -245,28 +303,27 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
     };
     // Releases waiting for this site, counted on Tools (issue 1002).
     const { updatesWaiting } = usePage().props;
-    const { top, under } = usePluginPins();
+    const { at } = usePluginPlaces();
+    const top = at('top');
+    const under = at('under');
     const items = all.filter((item) => !item.hidden);
-    const groups = NAV_SECTIONS.flatMap((section): Group[] => [
-        ...(items.some((item) => item.section === section) ? [section] : []),
-        // The person's own pins, right after Home.
+    const groups = NAV_SECTIONS.flatMap((section): NavGroup[] => [
+        ...(items.some((item) => item.section === section) ||
+        at('fits', section).length > 0
+            ? [section]
+            : []),
+        // What the person has at the top, right after Home.
         ...(section === 'home' && top.length > 0 ? (['pinned'] as const) : []),
     ]);
-    // Read as a group is first drawn: Pinned can appear at any time.
-    const [folded, setFolded] = useState<Record<string, boolean>>({});
-    const isFolded = (group: Group) => folded[group] ?? readFolded(group);
-
-    const toggle = (group: Group) => {
-        const next = !isFolded(group);
-        writeFolded(group, next);
-        setFolded((now) => ({ ...now, [group]: next }));
-    };
+    const isFolded = useFoldedGroups();
 
     // The rail has no headings to unfold, so a folded section still shows its icons there.
     const { isMobile, state, overlayOpen } = useSidebar();
     const onRail = !isMobile && state === 'collapsed' && !overlayOpen;
-    // A plugin's page is its pin's; one with no pin is Plugins'.
-    const onPinned = [...top, ...under].some((plugin) => within(plugin.href));
+    // A plugin's page is its own line's; one that isn't in the menu is Plugins'.
+    const onPlaced = [...top, ...at('fits'), ...under].some((plugin) =>
+        within(plugin.href),
+    );
 
     const entry = (item: AdminNavEntry) => {
         if (item.soon) {
@@ -281,7 +338,7 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
         const isCurrent =
             within(item.href) ||
             (item.screens.some((screen) => within(screen.href)) &&
-                !(isPlugins && onPinned));
+                !(isPlugins && onPlaced));
         const childOpen = item.children.some((child) => within(child.href));
 
         return (
@@ -323,17 +380,30 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
         );
     };
 
-    const lines = (group: Group) =>
-        group === 'pinned'
-            ? top.map((plugin) => (
-                  <SidebarMenuItem key={plugin.key}>
-                      <EntryButton
-                          item={{ ...plugin, badge: 0 }}
-                          isActive={within(plugin.href)}
-                      />
-                  </SidebarMenuItem>
-              ))
-            : items.filter((item) => item.section === group).map(entry);
+    const plugins = (screens: PluginScreen[]) =>
+        screens.map((plugin) => (
+            <PluginLine key={plugin.key} plugin={plugin} within={within} />
+        ));
+
+    const lines = (group: NavGroup) => {
+        if (group === 'pinned') {
+            return plugins(top);
+        }
+
+        const own = items.filter((item) => item.section === group);
+        // After what the part holds; in Manage before Tools and Settings, which close it.
+        const last =
+            group === 'manage'
+                ? own.findIndex((item) => item.key === 'tools')
+                : -1;
+        const split = last === -1 ? own.length : last;
+
+        return [
+            ...own.slice(0, split).map(entry),
+            ...plugins(at('fits', group)),
+            ...own.slice(split).map(entry),
+        ];
+    };
 
     return (
         // The menu's own landmark, for those who jump between regions.
@@ -355,7 +425,7 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
                                         : navSectionLabel(group)
                                 }
                                 folded={shut}
-                                onToggle={() => toggle(group)}
+                                onToggle={() => foldGroup(group, !shut)}
                             />
                         )}
                         {(!shut || onRail) && (

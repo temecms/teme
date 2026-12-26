@@ -1,6 +1,13 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import { MoreHorizontal } from 'lucide-react';
 import { ListPage } from '@/components/patterns/list-page';
+import { PlaceItems } from '@/components/plugins/place-menu';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Panel } from '@/components/ui/panel';
 import { PluginIcon } from '@/components/ui/plugin-icon';
 import { useSectionCrumb } from '@/lib/crumbs';
@@ -17,7 +24,7 @@ type OpenPlugin = {
 
 /**
  * Plugins for someone who may open some and manage none (issue 1758): each
- * by name with Open, and nothing to change.
+ * by name with Open and its place in their own menu, and nothing else to change.
  */
 export default function OpenPlugins({ plugins }: { plugins: OpenPlugin[] }) {
     const title = __('Plugins');
@@ -69,6 +76,24 @@ export default function OpenPlugins({ plugins }: { plugins: OpenPlugin[] }) {
                                         </span>
                                     </Link>
                                 </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label={__('More for :name', {
+                                                name: plugin.label,
+                                            })}
+                                            data-test="plugin-menu"
+                                        >
+                                            <MoreHorizontal aria-hidden="true" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <PlaceItems code={plugin.code} />
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </li>
                         ))}
                     </ul>

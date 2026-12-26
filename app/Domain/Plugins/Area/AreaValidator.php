@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Area;
 
+use App\Domain\Extensions\PackagePictures;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\Editor\PanelValidator;
 use Teme\Contracts\Lists\Cell;
@@ -69,6 +70,9 @@ final class AreaValidator
     public const array NAVIGATIONS = ['tabs', 'sidebar', 'menu'];
 
     public const int MOST_BLOCKS = 8;
+
+    /** The most pictures a page the plugin draws may show. */
+    public const int MOST_PICTURES = 10;
 
     public const int MOST_RECORDS = 6;
 
@@ -208,7 +212,7 @@ final class AreaValidator
             $errors[] = __('An area must name one of the permissions the plugin declares.');
         }
 
-        if (! in_array($area['menu'] ?? null, self::MENUS, true)) {
+        if (array_key_exists('menu', $area) && ! in_array($area['menu'], self::MENUS, true)) {
             $errors[] = __('An area’s menu must be content, site or tools.');
         }
 
@@ -418,7 +422,7 @@ final class AreaValidator
         $errors = [];
 
         foreach (array_keys($page) as $key) {
-            if (! in_array($key, ['id', 'label', 'group', 'blocks'], true)) {
+            if (! in_array($key, ['id', 'label', 'group', 'blocks', 'parts', 'pictures'], true)) {
                 $errors[] = __('A page can’t have :key.', ['key' => (string) $key]);
             }
         }
@@ -435,9 +439,20 @@ final class AreaValidator
             $errors[] = __('A page’s group must be text of 1 to 40 characters.');
         }
 
-        $blocks = $page['blocks'] ?? null;
+        // A page the plugin draws from parts may do without blocks of its own.
+        $drawn = ($page['parts'] ?? null) === 'plugin';
 
-        if (! is_array($blocks) || ! array_is_list($blocks) || $blocks === [] || count($blocks) > self::MOST_BLOCKS) {
+        if (array_key_exists('parts', $page) && ! $drawn) {
+            $errors[] = __('A page’s parts can only be "plugin", or left out.');
+        }
+
+        if (array_key_exists('pictures', $page) && (! $drawn || ! is_array($page['pictures']) || ! array_is_list($page['pictures']) || count($page['pictures']) > self::MOST_PICTURES || array_any($page['pictures'], fn (mixed $path): bool => ! is_string($path) || preg_match(PackagePictures::ICON, $path) !== 1))) {
+            $errors[] = __('A page with "parts": "plugin" may name up to 10 pictures inside the plugin, each a .png, .jpg, .webp or .svg.');
+        }
+
+        $blocks = $page['blocks'] ?? ($drawn ? [] : null);
+
+        if (! is_array($blocks) || ! array_is_list($blocks) || ($blocks === [] && ! $drawn) || count($blocks) > self::MOST_BLOCKS) {
             return [...$errors, __('A page needs 1 to 8 blocks.')];
         }
 

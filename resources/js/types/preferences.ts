@@ -33,5 +33,8 @@ export type Preferences = {
     /** Plugins this person pinned (issue 1758): at the top of the menu, and under Plugins. */
     'nav.pinned': string[];
     'nav.pinned_under': string[];
+    /** Plugins in the part of the menu they fit, and those left out of it (issue 1794). */
+    'nav.fitted': string[];
+    'nav.left_out': string[];
     [key: string]: unknown;
 };

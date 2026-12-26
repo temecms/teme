@@ -82,7 +82,19 @@ final class PluginPageFiles
     }
 
     /**
-     * A picture one of the plugin's forms shows, by the path its manifest gives; null for any other file.
+     * The address of a picture the plugin's forms or pages show, or null when it isn't one of them or isn't there.
+     *
+     * @since 4.3.0
+     */
+    public function pictureUrl(string $code, string $path): ?string
+    {
+        $served = $this->serve($code, $path);
+
+        return $served === null ? null : '/admin/_plugins/'.$code.'/'.implode('/', array_map(rawurlencode(...), explode('/', $path))).'?v='.$served['hash'];
+    }
+
+    /**
+     * A picture one of the plugin's forms or pages shows, by the path its manifest gives; null for any other file.
      *
      * @return array{body: string, contentType: string, hash: string}|null
      */
