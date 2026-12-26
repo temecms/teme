@@ -289,7 +289,11 @@ export function CommandPalette() {
         } else if (event.key === 'ArrowUp') {
             event.preventDefault();
             setActive((index) => Math.max(index - 1, 0));
-        } else if (event.key === 'Enter') {
+        } else if (
+            event.key === 'Enter' &&
+            // On a button, such as Close, Enter presses it (issue 1692).
+            (event.target as HTMLElement).closest('button, a') === null
+        ) {
             event.preventDefault();
             rows[active]?.run();
         }

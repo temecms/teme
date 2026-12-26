@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace App\Domain\Media;
 
 use App\Domain\Media\Exceptions\StaleMediaException;
+use App\Domain\Media\Images\UnreadableImage;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
 use App\Domain\Media\Operations\Input\RecordMediaVariantsInput;
 use App\Domain\Media\Operations\RecordMediaVariants;
@@ -110,11 +111,19 @@ final class ServeMediaCopy
 
             try {
                 $made = $this->maker->make($id, $version, [$key], $extension);
-            } catch (Throwable $exception) {
+            } catch (UnreadableImage $exception) {
                 // An original that cannot be decoded: recorded once, as the job does, and no copy.
                 $this->record->execute(new RecordMediaVariantsInput($id, $version, MediaVariants::SET, null, Str::limit($exception->getMessage(), 500), null));
 
                 return MediaCopyAnswer::missing();
+            } catch (Throwable $exception) {
+                // A full disk or a store that didn't answer: the picture is fine, so the next request tries
+                // again (issue 1503). Said once in five minutes, however many readers ask.
+                if (Cache::add('media-copy-trouble', true, 300)) {
+                    report($exception);
+                }
+
+                return MediaCopyAnswer::wait();
             }
 
             if ($made === null) {

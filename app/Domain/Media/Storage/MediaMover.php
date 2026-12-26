@@ -122,7 +122,10 @@ final class MediaMover
 
     /**
      * When a catch-up starts from: the start of the latest finished copy in
-     * this direction for these roles; null when there is none.
+     * this direction for these roles with nothing missing behind it, so a
+     * file that failed in one is tried again (issue 1504); null when there is
+     * none. Such a copy had no failures, and was a full one or itself caught
+     * up after one that qualifies.
      *
      * @param  list<'public'|'originals'>  $roles
      */
@@ -131,13 +134,22 @@ final class MediaMover
         $sorted = $roles;
         sort($sorted);
 
-        $at = DB::table('media_moves')
+        $whole = [];
+        $at = null;
+
+        foreach (DB::table('media_moves')
             ->where(['kind' => 'copy', 'from_location' => $from, 'to_location' => $to, 'state' => 'finished'])
             ->whereRaw('roles = ?::jsonb', [json_encode($sorted, JSON_THROW_ON_ERROR)])
-            ->orderByDesc('started_at')
-            ->value('started_at');
+            ->where('failures', 0)
+            ->orderBy('started_at')
+            ->get(['scope', 'changed_since', 'started_at']) as $run) {
+            if ($run->scope === 'all' || in_array(CarbonImmutable::parse((string) $run->changed_since)->getTimestampMs(), $whole, true)) {
+                $at = CarbonImmutable::parse((string) $run->started_at);
+                $whole[] = $at->getTimestampMs();
+            }
+        }
 
-        return $at === null ? null : CarbonImmutable::parse((string) $at);
+        return $at;
     }
 
     /**
@@ -163,7 +175,7 @@ final class MediaMover
 
                 if ($catchUp) {
                     $since = self::catchUpSince($from, $to, $roles)
-                        ?? throw new MediaMoveRefused(__('There is no finished copy from “:from” to “:to” to catch up after. Run a full copy first, without --catch-up.', ['from' => $from, 'to' => $to]));
+                        ?? throw new MediaMoveRefused(__('There is no finished copy from “:from” to “:to” without failures to catch up after. Run a full copy first, without --catch-up.', ['from' => $from, 'to' => $to]));
                 }
 
                 $run = $this->begin('copy', $from, $to, $roles, $since, $deep, fn (): int => $this->count($roles, $since)['items']);

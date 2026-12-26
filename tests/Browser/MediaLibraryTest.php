@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
@@ -329,3 +330,32 @@ it('passes axe with no file chosen, a file open, the list, and a file open on a 
             ->and($targets['checked'])->toBeGreaterThan(0);
     }
 })->with(['light', 'dark']);
+
+it('says when a file’s details can’t be loaded, and tries again (issues 1648 and 1687)', function (): void {
+    $page = cmSignIn($this->editor)->resize(1280, 900);
+    cmNavigate($page, '/admin/media');
+    cmWaitUntil($page, "document.querySelector('[role=\"listbox\"] [role=\"option\"]') !== null");
+    DB::table('media')->where('id', $this->harbour->id)->update(['deleted_at' => now()]);
+    $gone = DB::table('media')->where('id', $this->harbour->id)->first();
+    DB::table('media')->where('id', $this->harbour->id)->delete();
+
+    $page->click('[role="option"]:has-text("harbour")');
+    cmWaitUntil($page, mlPanelHolds('Teme couldn’t load this file’s details.'));
+
+    DB::table('media')->insert([...(array) $gone, 'deleted_at' => null]);
+    $page->click('[data-test="media-detail"] button:text-is("Try again")');
+    cmWaitUntil($page, mlPanelHolds('harbour.jpg'));
+});
+
+it('keeps the cursor and what is typed in the alt text when its own save finishes (issue 1688)', function (): void {
+    $alt = '#attachment-'.$this->harbour->id.'-alt';
+    $page = cmSignIn($this->editor)->resize(1280, 900);
+    cmNavigate($page, '/admin/media');
+    cmWaitUntil($page, "document.querySelector('[role=\"listbox\"] [role=\"option\"]') !== null")->click('[role="option"]:has-text("harbour")');
+    cmWaitUntil($page, "document.querySelector('{$alt}') !== null")->type($alt, 'Boats');
+    // Left and gone back to before the save answers.
+    $page->script("(() => { const field = document.querySelector('{$alt}'); window.__field = field; field.blur(); field.focus(); })()");
+    cmWaitUntil($page, mlSavedToasts().' >= 1');
+
+    $page->assertScript("document.activeElement === window.__field && document.contains(window.__field) && window.__field.value === 'Boats'");
+});

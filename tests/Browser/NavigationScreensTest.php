@@ -501,3 +501,12 @@ it('keeps a change made while the menu is saving, still to be saved (issue 1635)
 
     expect(NavigationItem::query()->where('navigation_id', $this->menu->id)->where('kind', 'home')->value('label'))->toBe('Begin');
 });
+
+it('names a web address in full when it has no label (issue 1690)', function (): void {
+    navSave($this->editor, $this->menu, [['kind' => 'home'], ['kind' => 'url', 'url' => 'https://example.org/', 'label' => 'Partners']]);
+    $page = cmNavigate(cmSignIn($this->editor)->resize(375, 812), "/admin/navigation/{$this->menu->id}");
+    cmWaitUntil($page, 'document.querySelector(\'[aria-label="More actions for Partners"]\') !== null');
+    $page->clear('input[value="Partners"]');
+
+    cmWaitUntil($page, 'document.querySelector(\'[aria-label="More actions for https://example.org/"]\') !== null');
+});

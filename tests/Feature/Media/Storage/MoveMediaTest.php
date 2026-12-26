@@ -423,3 +423,25 @@ it('rewrites a target copy of the right size whose bytes are wrong, then verifie
         ->and(Storage::disk('media-originals-bucket')->get($original))->toBe(Storage::disk('media-originals')->get($original))
         ->and(Storage::disk('media-bucket')->get($variant))->toBe(Storage::disk('media')->get($variant));
 });
+
+it('catches up only after a copy without failures, and after a catch-up that had none (issue 1504)', function (): void {
+    $id = mvItem('image', ['w640'], updatedAt: now()->subDay());
+    $copy = ['--from' => 'server', '--to' => 'bucket'];
+    $good = Storage::disk('media-originals')->get("{$id}/v1/item.jpg");
+    Storage::disk('media-originals')->put("{$id}/v1/item.jpg", 'damaged');
+    mvRun($copy);
+    expect(MediaMove::query()->sole()->failures)->toBeGreaterThan(0);
+
+    [$code, $output] = mvRun([...$copy, '--catch-up' => true]);
+    expect($code)->toBe(2)->and($output)->toContain('without failures to catch up after');
+
+    Storage::disk('media-originals')->put("{$id}/v1/item.jpg", $good);
+    $this->travel(1)->minutes();
+    expect(mvRun($copy)[0])->toBe(0);
+    $this->travel(1)->minutes();
+    expect(mvRun([...$copy, '--catch-up' => true])[0])->toBe(0);
+    $first = MediaMove::query()->where('scope', 'changed')->sole();
+    $this->travel(1)->minutes();
+    expect(mvRun([...$copy, '--catch-up' => true])[0])->toBe(0)
+        ->and(MediaMove::query()->where('scope', 'changed')->orderByDesc('started_at')->first()->changed_since->equalTo($first->started_at))->toBeTrue();
+});

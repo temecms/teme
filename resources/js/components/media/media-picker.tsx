@@ -5,6 +5,7 @@ import type { CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LoadMore } from '@/components/list/load-more';
 import { AttachmentDetails } from '@/components/media/attachment-details';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { MediaFilters } from '@/components/media/media-filters';
 import type { MediaFilterValues } from '@/components/media/media-filters';
 import { MediaGrid, Thumb } from '@/components/media/media-grid';
@@ -158,6 +159,13 @@ type DialogProps = {
     opener?: HTMLElement | null;
 };
 
+/** What the file chooser offers for these kinds; anything when documents are among them, which have no one type. */
+function acceptOf(kinds: MediaKind[]): string | undefined {
+    return kinds.includes('document')
+        ? undefined
+        : kinds.map((kind) => `${kind}/*`).join(',');
+}
+
 /** The element with focus, if any. */
 function focusedElement(): HTMLElement | null {
     return document.activeElement instanceof HTMLElement
@@ -193,6 +201,9 @@ export function MediaPickerDialog({
     const [older, setOlder] = useState<string | null>(null);
     const [total, setTotal] = useState<number | null>(null);
     const [loadingMore, setLoadingMore] = useState(false);
+    const [failed, setFailed] = useState(false);
+    // Which search is the latest: an answer to an earlier one is dropped (issue 1698).
+    const asked = useRef(0);
     const [months, setMonths] = useState<MediaMonth[]>([]);
     const [values, setValues] = useState<MediaFilterValues>(NO_FILTERS);
     const [chosen, setChosen] = useState<string[]>([]);
@@ -227,22 +238,39 @@ export function MediaPickerDialog({
 
     const load = useCallback(
         async (after: string | null): Promise<void> => {
-            const page = (await submit(
-                mediaPicker({
-                    query: {
-                        kinds:
-                            values.type !== ''
-                                ? [values.type]
-                                : kindNames.split(','),
-                        search: values.search || undefined,
-                        month: values.month || undefined,
-                        missingAlt: values.missingAlt || undefined,
-                        unused: values.unused || undefined,
-                        uploadedFor: values.uploadedFor || undefined,
-                        after: after ?? undefined,
-                    },
-                }),
-            )) as PickerPage;
+            const mine = ++asked.current;
+            let page: PickerPage;
+
+            try {
+                page = (await submit(
+                    mediaPicker({
+                        query: {
+                            kinds:
+                                values.type !== ''
+                                    ? [values.type]
+                                    : kindNames.split(','),
+                            search: values.search || undefined,
+                            month: values.month || undefined,
+                            missingAlt: values.missingAlt || undefined,
+                            unused: values.unused || undefined,
+                            uploadedFor: values.uploadedFor || undefined,
+                            after: after ?? undefined,
+                        },
+                    }),
+                )) as PickerPage;
+            } catch {
+                if (mine === asked.current) {
+                    setFailed(true);
+                }
+
+                return;
+            }
+
+            if (mine !== asked.current) {
+                return;
+            }
+
+            setFailed(false);
             setRows((current) =>
                 after === null ? page.rows : [...current, ...page.rows],
             );
@@ -272,11 +300,24 @@ export function MediaPickerDialog({
 
     const onBatch = useCallback(
         (batch: UploadedBatch) => {
-            // The new files are chosen, the last alone when only one may be.
-            const picked = multi ? batch.ids : batch.ids.slice(-1);
+            // The new files are chosen, the last alone when only one may be; one of a
+            // kind this picker isn't for stays in the library only (issue 1686).
+            const fit = batch.ids.filter(
+                (id) =>
+                    batch.kinds[id] === undefined ||
+                    kindNames.split(',').includes(batch.kinds[id]),
+            );
+            const picked = multi ? fit : fit.slice(-1);
             setChosen(picked);
             setSideId(picked[picked.length - 1] ?? null);
-            setUploaded(uploadedSentence(batch));
+            setUploaded(
+                fit.length === batch.ids.length
+                    ? uploadedSentence(batch)
+                    : __n(
+                          '1 file went into the library but can’t be used here.|:count files went into the library but can’t be used here.',
+                          batch.ids.length - fit.length,
+                      ),
+            );
             setTab('library');
 
             // Cleared, so the new files show: loading follows the filters' change.
@@ -287,7 +328,7 @@ export function MediaPickerDialog({
                 void load(null);
             }
         },
-        [otherFiltersOn, load, multi, values.uploadedFor],
+        [otherFiltersOn, load, multi, kindNames, values.uploadedFor],
     );
 
     // The file the library already had: fetched and put in the grid first, so a choice is
@@ -359,12 +400,13 @@ export function MediaPickerDialog({
         setTab('library');
     };
 
-    const waiting = chosen.some((id) => known[id]?.processing !== 'ready');
+    // One whose sizes couldn't be made will never be ready: said, not waited for (issue 1696).
+    const unusable = chosen.some((id) => known[id]?.processing === 'failed');
+    const preparing = (id: string): boolean =>
+        !['ready', 'failed'].includes(known[id]?.processing ?? '');
+    const waiting = chosen.some(preparing);
     // Chosen ids still preparing, sorted for a stable effect key.
-    const pendingKey = chosen
-        .filter((id) => known[id]?.processing !== 'ready')
-        .toSorted()
-        .join(',');
+    const pendingKey = chosen.filter(preparing).toSorted().join(',');
     // Start of the current wait: stalled is derived from elapsed time (no setState for it).
     const waitStartedAt = useRef<number | null>(null);
     const [now, setNow] = useState(() => Date.now());
@@ -503,24 +545,28 @@ export function MediaPickerDialog({
     const status =
         uploads.pending > 0
             ? __n('Uploading 1 file…|Uploading :count files…', uploads.pending)
-            : stalled
+            : unusable
               ? __(
-                    'Images are prepared in the background, and nothing on this site is running that: ask whoever runs the server.',
+                    'Teme couldn’t prepare this image, so it can’t be used here. Choose another, or try it again from Media.',
                 )
-              : waiting
-                ? __('Waiting for the image to be prepared…')
-                : uploaded !== null
-                  ? uploaded
-                  : chosen.length > 0
-                    ? __n(
-                          '1 file selected|:count files selected',
-                          chosen.length,
-                      )
-                    : multi
-                      ? __(
-                            'Select one or more files. Space selects; Enter confirms.',
+              : stalled
+                ? __(
+                      'Images are prepared in the background, and nothing on this site is running that: ask whoever runs the server.',
+                  )
+                : waiting
+                  ? __('Waiting for the image to be prepared…')
+                  : uploaded !== null
+                    ? uploaded
+                    : chosen.length > 0
+                      ? __n(
+                            '1 file selected|:count files selected',
+                            chosen.length,
                         )
-                      : __('Select a file. Space selects; Enter confirms.');
+                      : multi
+                        ? __(
+                              'Select one or more files. Space selects; Enter confirms.',
+                          )
+                        : __('Select a file. Space selects; Enter confirms.');
 
     const side =
         sideId !== null && chosen.includes(sideId)
@@ -667,6 +713,15 @@ export function MediaPickerDialog({
                                             )}
                                         </p>
                                     ))}
+                                {failed && (
+                                    <DetailsFailed
+                                        onRetry={() => void load(null)}
+                                    >
+                                        {__(
+                                            'Teme couldn’t load the library. Check your connection.',
+                                        )}
+                                    </DetailsFailed>
+                                )}
                                 <MediaGrid
                                     rows={rows}
                                     size={PICKER_TILE}
@@ -907,7 +962,7 @@ export function MediaPickerDialog({
                     </Button>
                     <Button
                         type="button"
-                        disabled={chosen.length === 0 || waiting}
+                        disabled={chosen.length === 0 || waiting || unusable}
                         aria-describedby="media-modal-status"
                         onClick={() => insert(chosen)}
                         data-test="media-modal-use"
@@ -921,6 +976,7 @@ export function MediaPickerDialog({
                     ref={input}
                     data-test="media-modal-upload-input"
                     type="file"
+                    accept={acceptOf(kinds)}
                     multiple
                     hidden
                     onChange={(event) => {

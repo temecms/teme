@@ -82,3 +82,31 @@ it('shows as many rows as the person types, from 1 to 100', function (): void {
     $page->assertValue('[data-test="pager-rows"] input', '100');
     expect(($this->mine)('lists.per_page'))->toBe(100);
 });
+
+it('puts back only the view removed, beside one saved since (issue 1691)', function (): void {
+    $key = 'lists.post.saved_views';
+    $views = fn (): array => array_column(($this->mine)($key), 'name');
+    $save = function (mixed $page, string $name): void {
+        $page->click('[data-test="save-view"]');
+        cmWaitUntil($page, "document.querySelector('#view-name') !== null");
+        $page->clear('#view-name')->type('#view-name', $name)->click('[role="dialog"] button[type="submit"]');
+        cmWaitUntil($page, "document.querySelector('[role=\"dialog\"]') === null");
+    };
+    $page = ($this->rows)(cmSignIn($this->editor)->resize(1280, 900)->navigate('/admin/posts'), 10);
+    $page->click('[data-test="filter-category"]')->click('[role="option"]:has-text("World")');
+    ($this->rows)($page, 3);
+    $save($page, 'World news');
+
+    $page->click('[aria-label="Remove the view World news"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"saved-views\"] a') === null && document.querySelector('[data-test=\"save-view\"]') !== null");
+    // Pointed at, the message with Undo stays while another view is saved from the keyboard.
+    $page->hover('[data-sonner-toast]:has(button:has-text("Undo"))');
+    $page->script("document.querySelector('[data-test=\"save-view\"]').click()");
+    cmWaitUntil($page, "document.querySelector('#view-name') !== null");
+    $page->clear('#view-name')->type('#view-name', 'Abroad')->script("document.querySelector('#view-name').form.requestSubmit()");
+    cmWaitUntil($page, "document.querySelector('[role=\"dialog\"]') === null && document.querySelectorAll('[data-test=\"saved-views\"] a').length === 1");
+    $page->script("[...document.querySelectorAll('[data-sonner-toast] button')].find((button) => button.textContent === 'Undo').click()");
+    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"saved-views\"] a').length === 2");
+
+    expect($views())->toBe(['World news', 'Abroad']);
+});

@@ -134,6 +134,6 @@ final class MediaLibraryController extends Controller
             ]], 409);
         }
 
-        return response()->json(['id' => $media->id], 201);
+        return response()->json(['id' => $media->id, 'kind' => $media->kind], 201);
     }
 }

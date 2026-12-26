@@ -21,6 +21,7 @@ import {
 } from '@/components/media/attachment-fields';
 import { PluginSpots } from '@/components/plugins/plugin-spots';
 import type { MediaPartProps } from '@/components/plugins/spot-props';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { FileAddress } from '@/components/media/file-address';
 import { FocalPoint } from '@/components/media/focal-point';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
+import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
     Tooltip,
@@ -41,6 +43,7 @@ import { formatDate } from '@/lib/dates';
 import { __, __n } from '@/lib/i18n';
 import { shownTitle } from '@/lib/titles';
 import { uploadFile } from '@/lib/upload';
+import type { UploadAnswer } from '@/lib/upload';
 import { formatInZone } from '@/lib/zoned-time';
 import {
     action as mediaAction,
@@ -264,27 +267,47 @@ export function MediaViewer({
     } | null>(null);
     const item = found?.id === id ? found : null;
     const usages = foundIn?.id === id ? foundIn.usages : null;
+    // The file whose details, or whose uses, couldn't be loaded.
+    const [failedId, setFailedId] = useState<string | null>(null);
+    const [usesFailedId, setUsesFailedId] = useState<string | null>(null);
+    const [tries, setTries] = useState(0);
     const content = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
+        setFailedId(null);
+        setUsesFailedId(null);
 
         // The details and the usages are asked for together: the details
         // draw as soon as they arrive, and Trash waits only for the usages.
         void (async () => {
-            const details = (await submit(
-                showMedia({ media: id }),
-            )) as MediaDetailsData;
+            try {
+                const details = (await submit(
+                    showMedia({ media: id }),
+                )) as MediaDetailsData;
 
-            if (!cancelled) {
-                setFound(details);
+                if (!cancelled) {
+                    setFound(details);
+                }
+            } catch {
+                if (!cancelled) {
+                    setFailedId(id);
+                }
             }
         })();
         void (async () => {
-            const uses = (await submit(mediaUsages({ media: id }))) as Usages;
+            try {
+                const uses = (await submit(
+                    mediaUsages({ media: id }),
+                )) as Usages;
 
-            if (!cancelled) {
-                setFoundIn({ id, usages: uses });
+                if (!cancelled) {
+                    setFoundIn({ id, usages: uses });
+                }
+            } catch {
+                if (!cancelled) {
+                    setUsesFailedId(id);
+                }
             }
         })();
 
@@ -293,7 +316,7 @@ export function MediaViewer({
         };
         // `submit` is stable enough for this; the ID is what matters.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [id]);
+    }, [id, tries]);
 
     // ← and → step while focus is in the dialog and not in a field. Esc closes at once, where a tooltip that is open would take the first press.
     const keyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -386,7 +409,15 @@ export function MediaViewer({
                             {__(':current of :total', position)}
                         </span>
                     </div>
-                    {item === null ? (
+                    {item === null && failedId === id ? (
+                        <div className="order-3 p-5">
+                            <DetailsFailed
+                                onRetry={() => setTries((count) => count + 1)}
+                            >
+                                {__('Teme couldn’t load this file’s details.')}
+                            </DetailsFailed>
+                        </div>
+                    ) : item === null ? (
                         <p
                             className="text-small text-ink-3 order-3 p-5"
                             aria-busy="true"
@@ -398,6 +429,11 @@ export function MediaViewer({
                             key={item.id}
                             item={item}
                             usages={usages}
+                            onRetryUsages={
+                                usages === null && usesFailedId === id
+                                    ? () => setTries((count) => count + 1)
+                                    : null
+                            }
                             zone={zone}
                             uploadedForHref={uploadedForHref}
                             onClose={onClose}
@@ -420,6 +456,7 @@ export function MediaViewer({
 function DetailBody({
     item,
     usages,
+    onRetryUsages,
     zone,
     uploadedForHref,
     onClose,
@@ -428,6 +465,8 @@ function DetailBody({
 }: {
     item: MediaDetailsData;
     usages: Usages | null;
+    /** Asks again where the file is used, once that couldn't be loaded; else null. */
+    onRetryUsages: (() => void) | null;
     zone: string;
     uploadedForHref?: (itemId: string) => string;
     onClose: () => void;
@@ -441,6 +480,8 @@ function DetailBody({
         item.focalY,
     ]);
     const [fileError, setFileError] = useState<string | undefined>(undefined);
+    // How far a replacement is, from 0 to 1; null while none is sent.
+    const [replacing, setReplacing] = useState<number | null>(null);
 
     // A save may finish after the panel has moved on: the screen still hears it.
     const onSaved = useCallback(
@@ -529,11 +570,29 @@ function DetailBody({
     };
 
     const replace = async (file: File) => {
-        const { status, body } = await uploadFile(
-            replaceMedia({ media: item.id }).url,
-            { file },
-            () => {},
-        );
+        setFileError(undefined);
+        setReplacing(0);
+        let answer: UploadAnswer;
+
+        try {
+            answer = await uploadFile(
+                replaceMedia({ media: item.id }).url,
+                { file },
+                setReplacing,
+            );
+        } catch {
+            setFileError(
+                __(
+                    'The connection dropped, so the file wasn’t replaced. Try again.',
+                ),
+            );
+
+            return;
+        } finally {
+            setReplacing(null);
+        }
+
+        const { status, body } = answer;
 
         if (status === 200) {
             setFileError(undefined);
@@ -734,7 +793,13 @@ function DetailBody({
                     <h3 className="text-small font-semibold">
                         {__('Used in')}
                     </h3>
-                    {usages !== null && usages.rows.length === 0 ? (
+                    {onRetryUsages !== null ? (
+                        <DetailsFailed onRetry={onRetryUsages}>
+                            {__(
+                                'Teme couldn’t load where this file is used, so it can’t be moved to the trash yet.',
+                            )}
+                        </DetailsFailed>
+                    ) : usages !== null && usages.rows.length === 0 ? (
                         <p className="text-small text-ink-2">
                             {__('Not used anywhere.')}
                         </p>
@@ -909,13 +974,15 @@ function DetailBody({
                             asChild
                             variant="neutral"
                             size="sm"
-                            className="justify-self-start"
+                            className="justify-self-start aria-disabled:pointer-events-none aria-disabled:opacity-60"
+                            aria-disabled={replacing !== null || undefined}
                         >
                             <label>
                                 {__('Replace…')}
                                 <input
                                     type="file"
                                     hidden
+                                    disabled={replacing !== null}
                                     onChange={(event) => {
                                         const file = event.target.files?.[0];
 
@@ -930,6 +997,13 @@ function DetailBody({
                         </Button>
                     )}
                 </fieldset>
+                {replacing !== null && (
+                    <Progress
+                        value={replacing}
+                        max={1}
+                        label={__('Replacing the file…')}
+                    />
+                )}
                 <InputError message={fileError} />
             </ScrollArea>
         </>

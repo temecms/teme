@@ -43,7 +43,7 @@ final readonly class MediaCopyAnswer
         return new self(self::REDIRECT, address: $address);
     }
 
-    /** No copy to show yet: it is being made. */
+    /** No copy to show yet: it is being made, or couldn't be made just now. */
     public static function wait(): self
     {
         return new self(self::WAIT);

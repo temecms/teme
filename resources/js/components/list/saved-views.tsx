@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { Pin, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -71,6 +71,13 @@ export function SavedViews({
     const [name, setName] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    // The views as last saved, for an Undo pressed after another was added (issue 1691).
+    const latest = useRef(views);
+
+    useEffect(() => {
+        latest.current = views;
+    }, [views]);
+
     const now = viewFilters(filters);
     const canSave =
         narrowed &&
@@ -89,10 +96,29 @@ export function SavedViews({
         const saved = await savePreferences(values);
 
         if (saved) {
+            latest.current = next;
             router.reload({ only: ['preferences'] });
         }
 
         return saved;
+    };
+
+    // The view removed goes back where it was, beside whatever was saved since.
+    const putBack = async (view: SavedView) => {
+        const now = latest.current;
+        const taken = now.some(
+            (each) => each.name.toLowerCase() === view.name.toLowerCase(),
+        );
+
+        if (taken) {
+            toast.error(__('You have a view with that name already.'));
+
+            return;
+        }
+
+        if (!(await keep(now.toSpliced(views.indexOf(view), 0, view)))) {
+            toast.error(__('Couldn’t save. Try again in a moment.'));
+        }
     };
 
     const remove = async (view: SavedView) => {
@@ -103,7 +129,7 @@ export function SavedViews({
         }
 
         toast.success(__('Removed the view “:name”.', { name: view.name }), {
-            action: { label: __('Undo'), onClick: () => void keep(views) },
+            action: { label: __('Undo'), onClick: () => void putBack(view) },
         });
     };
 

@@ -119,7 +119,13 @@ function headingDepth(item: EditorItem): number {
 
 /** What an item shows as: its own label, else its target's title. */
 function nameOf(item: EditorItem): string {
-    return item.label || item.target.replace(/^[^:]+:\s*/, '');
+    // A web address is its own name; other targets read "Post: Title" (issue 1690).
+    return (
+        item.label ||
+        (item.kind === 'url'
+            ? item.target
+            : item.target.replace(/^[^:]+:\s*/, ''))
+    );
 }
 
 /**

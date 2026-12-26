@@ -62,6 +62,8 @@ export function usePaletteSearch(query: string): {
         }
 
         setSearching(true);
+        // Whether this is still the search asked for last: one it replaced says nothing (issue 1693).
+        let current = true;
 
         const timer = window.setTimeout(() => {
             void (
@@ -69,15 +71,26 @@ export function usePaletteSearch(query: string): {
                     SearchController({ query: { q: term } }),
                 ) as Promise<PaletteResults>
             )
-                .then((found) => setResults(found))
+                .then((found) => {
+                    if (current) {
+                        setResults(found);
+                    }
+                })
                 .catch(() => {
                     // Cancelled by the next keystroke, or the connection
                     // failed: the next query asks again.
                 })
-                .finally(() => setSearching(false));
+                .finally(() => {
+                    if (current) {
+                        setSearching(false);
+                    }
+                });
         }, 150);
 
-        return () => window.clearTimeout(timer);
+        return () => {
+            current = false;
+            window.clearTimeout(timer);
+        };
     }, [term, submit, cancel]);
 
     return { results, searching };
