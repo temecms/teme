@@ -59,7 +59,7 @@ export function RepeaterField({
 
         return typeof title === 'string' && title.trim() !== ''
             ? title
-            : `${itemLabel} ${index + 1}`;
+            : `${itemLabel.trim() === '' ? __('Item') : itemLabel} ${index + 1}`;
     };
 
     // Whole translated phrases per case, never an English a/an vowel check.

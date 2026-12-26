@@ -119,7 +119,13 @@ final readonly class FormLayouts
     {
         return array_map(function (array $field) use ($code, $contributes, $within): array {
             $key = $within.(is_string($field['key'] ?? null) ? $field['key'] : '');
-            $field['layout'] = $this->of($code, FormLayout::find($contributes, FormLayout::SETTINGS, $key)['layout'] ?? null);
+            $declared = FormLayout::find($contributes, FormLayout::SETTINGS, $key);
+            $field['layout'] = $this->of($code, $declared['layout'] ?? null);
+
+            // What one item of a repeater is called, as its Add button names it (issue 1791).
+            if (is_string($declared['itemLabel'] ?? null)) {
+                $field['itemLabel'] = ManifestText::for($code)->text($declared['itemLabel'], app()->getLocale());
+            }
 
             if (is_array($field['fields'] ?? null)) {
                 /** @var list<array<string, mixed>> $own */

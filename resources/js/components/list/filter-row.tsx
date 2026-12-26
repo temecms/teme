@@ -26,8 +26,8 @@ const ALL = '';
  * the search, then the filters, then Clear filters once any is on, then, at
  * the end, the column chooser. It wraps on a narrow screen; on a phone the
  * filters fold into "Filters (n)", a sheet of the same controls, each
- * applying at once, with Clear filters at its foot, and the chooser is left
- * out, since cards have no columns.
+ * applying at once, with Clear filters at its foot; the chooser stands beside
+ * it on a list whose cards show their columns, and is left out on the others.
  */
 export function FilterRow({
     search,
@@ -35,6 +35,7 @@ export function FilterRow({
     active,
     clear,
     end,
+    phoneEnd,
 }: {
     /** The search form. */
     search: ReactNode;
@@ -46,6 +47,8 @@ export function FilterRow({
     clear?: ReactNode;
     /** At the end of the row, such as the column chooser; left out on a phone. */
     end?: ReactNode;
+    /** On a phone, beside "Filters (n)", such as the column chooser of a list whose cards show their columns. */
+    phoneEnd?: ReactNode;
 }) {
     const phone = useCards();
     const [open, setOpen] = useState(false);
@@ -54,32 +57,37 @@ export function FilterRow({
         return (
             <div data-test="list-filters" className="grid gap-2">
                 {search}
-                {filters !== undefined && (
-                    <Sheet open={open} onOpenChange={setOpen}>
-                        <Button
-                            type="button"
-                            variant="neutral"
-                            data-test="filters-sheet"
-                            className="justify-self-start"
-                            onClick={() => setOpen(true)}
-                        >
-                            <ListFilter aria-hidden="true" />
-                            {__('Filters (:count)', { count: active })}
-                        </Button>
-                        <SheetContent side="bottom" data-test="filters-panel">
-                            <SheetHeader>
-                                <SheetTitle>{__('Filters')}</SheetTitle>
-                                <SheetDescription className="sr-only">
-                                    {__('Each choice applies at once.')}
-                                </SheetDescription>
-                            </SheetHeader>
-                            <div className="grid gap-3 px-4">{filters}</div>
-                            {active > 0 && clear !== undefined && (
-                                <SheetFooter>{clear}</SheetFooter>
-                            )}
-                        </SheetContent>
-                    </Sheet>
-                )}
+                <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                    {filters !== undefined && (
+                        <Sheet open={open} onOpenChange={setOpen}>
+                            <Button
+                                type="button"
+                                variant="neutral"
+                                data-test="filters-sheet"
+                                onClick={() => setOpen(true)}
+                            >
+                                <ListFilter aria-hidden="true" />
+                                {__('Filters (:count)', { count: active })}
+                            </Button>
+                            <SheetContent
+                                side="bottom"
+                                data-test="filters-panel"
+                            >
+                                <SheetHeader>
+                                    <SheetTitle>{__('Filters')}</SheetTitle>
+                                    <SheetDescription className="sr-only">
+                                        {__('Each choice applies at once.')}
+                                    </SheetDescription>
+                                </SheetHeader>
+                                <div className="grid gap-3 px-4">{filters}</div>
+                                {active > 0 && clear !== undefined && (
+                                    <SheetFooter>{clear}</SheetFooter>
+                                )}
+                            </SheetContent>
+                        </Sheet>
+                    )}
+                    {phoneEnd}
+                </div>
             </div>
         );
     }
