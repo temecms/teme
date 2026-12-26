@@ -91,7 +91,7 @@ export function UploadsCopyPanel({
         toast.success(
             __('The uploads copy is attached. Later imports use it.'),
         );
-        router.reload({ only: ['uploadsCopy'] });
+        router.reload({ only: ['uploadsCopy', 'plan'] });
     }
 
     async function cancel(): Promise<void> {
@@ -165,7 +165,7 @@ export function UploadsCopyPanel({
             return;
         }
 
-        router.reload({ only: ['uploadsCopy'] });
+        router.reload({ only: ['uploadsCopy', 'plan'] });
         toast.message(__('The copy is deleted, and so is its file.'));
     }
 

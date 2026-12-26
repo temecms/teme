@@ -19,7 +19,7 @@ import type {
     PanelSuggestion,
 } from '@/types';
 import {
-    addLinks,
+    addLinksUndoable,
     applyBody,
     placeOfPhrase,
     placeOfWords,
@@ -61,6 +61,8 @@ const WORDS = {
         'That match of the phrase isn’t in the article any more. Find suggestions again to refresh them.',
     overlap:
         'Its words are part of another link you chose. Use it on its own after that one.',
+    changedSince:
+        'The article has changed since. Use the editor’s own Undo to go back.',
     termsFailed:
         'Some of these terms couldn’t be added, so nothing was changed.',
 };
@@ -207,7 +209,18 @@ export function PanelSuggestions({
         void settle(suggestion, { used: true });
     };
 
-    const editorUndo = () => apply.editor?.chain().focus().undo().run();
+    /** The editor's own undo, only while its last change is still this one. */
+    const undoWhole = (editor: Editor) => {
+        const after = editor.state.doc;
+
+        return () => {
+            if (editor.state.doc.eq(after)) {
+                editor.chain().focus().undo().run();
+            } else {
+                showToast({ type: 'error', message: __(WORDS.changedSince) });
+            }
+        };
+    };
 
     /** Where a link suggestion goes now, with the words the person chose. */
     const placeOf = (suggestion: PanelSuggestion): LinkPlace | NoPlace => {
@@ -280,10 +293,12 @@ export function PanelSuggestions({
                 return;
             }
 
-            addLinks(apply.editor, [
-                { place, itemId: suggestion.change.itemId },
-            ]);
-            used(suggestion, editorUndo);
+            used(
+                suggestion,
+                addLinksUndoable(apply.editor, [
+                    { place, itemId: suggestion.change.itemId },
+                ]).undo,
+            );
 
             return;
         }
@@ -345,13 +360,13 @@ export function PanelSuggestions({
         }
 
         if (apply.editor !== null && links.length > 0) {
-            const skipped = addLinks(apply.editor, links);
+            const { skipped, undo } = addLinksUndoable(apply.editor, links);
             links.forEach((link, index) =>
                 skipped.includes(index)
                     ? problem(link.suggestion, __(WORDS.overlap))
                     : done.push(link.suggestion),
             );
-            undos.push(editorUndo);
+            undos.push(undo);
         }
 
         setResult({
@@ -534,7 +549,10 @@ export function PanelSuggestions({
                                             )
                                         ) {
                                             setOpened(null);
-                                            used(suggestion, editorUndo);
+                                            used(
+                                                suggestion,
+                                                undoWhole(apply.editor),
+                                            );
                                         }
                                     }}
                                     onDiscard={() => {

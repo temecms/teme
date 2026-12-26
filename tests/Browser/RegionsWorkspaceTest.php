@@ -256,3 +256,19 @@ it('shows a region as published when it is chosen again after publishing it', fu
     expect(cmAnswer($page, "document.querySelector('section[aria-labelledby=\"chosen-region\"]').innerText.includes('Published')", 'regionRequests'))->toBeTrue();
     cmNoJavaScriptErrors($page);
 });
+
+it('brings back only the card whose removal is undone (issue 1703)', function (): void {
+    $region = regionCreate($this->editor, 'default', 'after-content');
+    regionSave($region, $this->editor, [docText('Alpha'), docText('Beta'), docText('Gamma')]);
+    $rows = "[...document.querySelectorAll('[data-test=\"region-card-row\"]')].map((row) => ['Alpha', 'Beta', 'Gamma'].find((word) => row.textContent.includes(word))).join('|')";
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1280, 900), '/admin/regions?region=after-content');
+    cmWaitUntil($page, "({$rows}) === 'Alpha|Beta|Gamma'");
+
+    $page->click('[data-test="region-card-row"] >> nth=0 >> button[aria-label^="Remove"]');
+    cmWaitUntil($page, "({$rows}) === 'Beta|Gamma'");
+    $page->script("window.firstUndo = [...document.querySelectorAll('[data-sonner-toast] button')].find((button) => button.textContent === 'Undo')");
+    $page->click('[data-test="region-card-row"] >> nth=0 >> button[aria-label^="Remove"]');
+    cmWaitUntil($page, "({$rows}) === 'Gamma'");
+    $page->script('window.firstUndo.click()');
+    cmWaitUntil($page, "({$rows}) === 'Alpha|Gamma'");
+});

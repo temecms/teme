@@ -111,7 +111,11 @@ export default function NavigationEdit({
 
     const languageOfPlaces = readersOf === defaultLanguage ? '' : readersOf;
 
+    /** The tree as it is now, for a save's answer to compare with the one it sent. */
+    const latestTree = useRef(tree);
+
     const change = (next: EditorItem[]) => {
+        latestTree.current = next;
         setTree(next);
         setDirty(true);
         setShowErrors(false);
@@ -192,6 +196,8 @@ export default function NavigationEdit({
 
     const save = () => {
         const places = Object.values(pending);
+        const sent = tree;
+        latestTree.current = tree;
 
         setSaving(true);
         setPlaceError(null);
@@ -213,8 +219,12 @@ export default function NavigationEdit({
                 preserveState: true,
                 preserveScroll: true,
                 onSuccess: (page) => {
-                    setTree(withKeys(page.props.items as MenuItem[]));
-                    setDirty(false);
+                    // Changed while it was saving: what is on the page stays, still to be saved (issue 1635).
+                    if (latestTree.current === sent) {
+                        setTree(withKeys(page.props.items as MenuItem[]));
+                        setDirty(false);
+                    }
+
                     savePlaces(places);
                 },
                 onError: () => {

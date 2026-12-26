@@ -97,27 +97,56 @@ export function useLivePreview(
         frameUrl === null ||
         new URL(frameUrl).origin === window.location.origin;
 
+    // A failed save makes no new draft, so no reload would take the cover off (issue 1705).
+    useEffect(() => {
+        if (design.saveState === 'failed') {
+            setCovered(false);
+        }
+    }, [design.saveState]);
+
+    /** Leaves with the last change in the draft; one that can't be saved keeps the page open (issue 1541). */
+    const leave = async () => {
+        if (await design.save()) {
+            router.visit(themesIndex());
+        }
+    };
+
     const close = () => {
-        if (count > 0 && !previewing) {
+        if (
+            !previewing &&
+            (count > 0 || Object.keys(design.edits).length > 0)
+        ) {
             setAsking(true);
 
             return;
         }
 
-        router.visit(themesIndex());
+        void leave();
     };
 
     const publish = () => {
         setPublishing(true);
         setCovered(true);
-        design.finish('publish', () => setPublishing(false));
+        void design.finish('publish', (done) => {
+            setPublishing(false);
+
+            if (!done) {
+                setCovered(false);
+            }
+        });
     };
 
     const discard = () => {
         const held = design.draft?.values ?? {};
 
         setCovered(true);
-        design.finish('discard', () => {
+        void design.finish('discard', (done) => {
+            if (!done) {
+                setCovered(false);
+
+                return;
+            }
+
             // The same words, with an Undo, in place of the server's own toast.
             toast.dismiss();
             showToast({
@@ -170,6 +199,6 @@ export function useLivePreview(
         close,
         publish,
         discard,
-        leave: () => router.visit(themesIndex()),
+        leave: () => void leave(),
     };
 }

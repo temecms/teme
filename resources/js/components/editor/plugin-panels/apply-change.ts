@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import type { JSONContent } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
+import type { Transaction } from '@tiptap/pm/state';
 import type { EditorDocument } from '@/types';
 
 /**
@@ -316,6 +317,66 @@ export function addLinks(
     }
 
     return skipped;
+}
+
+/**
+ * addLinks(), and the way back: undo() takes out these links alone, wherever
+ * their words are now, and leaves everything written since. The editor's own
+ * undo would take back whatever was done last (issue 1531).
+ */
+export function addLinksUndoable(
+    editor: Editor,
+    links: { place: LinkPlace; itemId: string }[],
+): { skipped: number[]; undo: () => void } {
+    const skipped = addLinks(editor, links);
+    let ranges = links
+        .filter((_, index) => !skipped.includes(index))
+        .map(({ place, itemId }) => ({
+            from: place.from,
+            to: place.to,
+            href: `teme:content/${itemId}`,
+        }));
+
+    const follow = ({ transaction }: { transaction: Transaction }) => {
+        ranges = ranges
+            .map((range) => ({
+                ...range,
+                from: transaction.mapping.map(range.from, 1),
+                to: transaction.mapping.map(range.to, -1),
+            }))
+            .filter((range) => range.from < range.to);
+    };
+
+    editor.on('transaction', follow);
+
+    return {
+        skipped,
+        undo: () => {
+            editor.off('transaction', follow);
+
+            const { tr, schema } = editor.state;
+
+            for (const { from, to, href } of ranges) {
+                editor.state.doc.nodesBetween(from, to, (node, at) => {
+                    const mark = node.marks.find(
+                        (each) =>
+                            each.type === schema.marks.link &&
+                            each.attrs.href === href,
+                    );
+
+                    if (mark !== undefined) {
+                        tr.removeMark(
+                            Math.max(from, at),
+                            Math.min(to, at + node.nodeSize),
+                            mark,
+                        );
+                    }
+                });
+            }
+
+            editor.view.dispatch(tr);
+        },
+    };
 }
 
 /** Links one phrase's match, as placeOfPhrase() finds it, and says whether it did. */

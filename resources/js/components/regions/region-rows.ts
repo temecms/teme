@@ -163,6 +163,31 @@ export function replaced(
     return { ...document, content };
 }
 
+/**
+ * The document with a removed block back where it was: before the block that
+ * followed it, after the one it followed, or at its old place when both have
+ * changed or gone. Nothing done since is undone.
+ */
+export function putBack(
+    document: JSONContent,
+    was: JSONContent,
+    index: number,
+): JSONContent {
+    const content = [...(document.content ?? [])];
+    const before = was.content ?? [];
+    const next = content.indexOf(before[index + 1]);
+    const previous = content.indexOf(before[index - 1]);
+    const at =
+        next !== -1
+            ? next
+            : previous !== -1
+              ? previous + 1
+              : Math.min(index, content.length);
+    content.splice(at, 0, before[index]);
+
+    return { ...document, content };
+}
+
 /** The document with this block added at its end. */
 export function appended(
     document: JSONContent,

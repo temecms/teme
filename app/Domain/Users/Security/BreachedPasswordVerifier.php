@@ -29,8 +29,9 @@ final class BreachedPasswordVerifier implements UncompromisedVerifier
      */
     public function verify($data): bool
     {
+        // False would mean found in a leak: a copy asks no one, so its passwords pass unchecked (issue 1488).
         if (SiteCopy::holdsOutbound()) {
-            return false;
+            return true;
         }
 
         $hash = strtoupper(sha1((string) ($data['value'] ?? '')));

@@ -7,6 +7,7 @@ import { Link } from '@tiptap/extension-link';
 import { StarterKit } from '@tiptap/starter-kit';
 import {
     addLinks,
+    addLinksUndoable,
     applyLink,
     placeOfPhrase,
     placeOfWords,
@@ -340,6 +341,43 @@ function check(name, ok) {
             placeOfWords(fresh, 'Not here at all.', start) === 'moved',
     );
     fresh.destroy();
+}
+
+{
+    const phrase = (editor, words) => placeOfPhrase(editor, words, 1, null);
+    const typed = editorWith([
+        {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Feed the roses in spring.' }],
+        },
+    ]);
+    const { undo } = addLinksUndoable(typed, [
+        { place: phrase(typed, 'roses'), itemId },
+    ]);
+    typed.view.dispatch(typed.state.tr.insertText('Always. ', 1));
+    typed.view.dispatch(
+        typed.state.tr.insertText(' More.', typed.state.doc.content.size - 1),
+    );
+    undo();
+    check(
+        '#1531 takes the link out and leaves what was written since',
+        linkedText(typed) === '' &&
+            typed.getText() === 'Always. Feed the roses in spring. More.',
+    );
+    typed.destroy();
+
+    const still = editorWith([
+        {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Feed the roses in spring.' }],
+        },
+    ]);
+    const back = addLinksUndoable(still, [
+        { place: phrase(still, 'roses'), itemId },
+    ]);
+    back.undo();
+    check('#1531 undoes the link straight away', linkedText(still) === '');
+    still.destroy();
 }
 
 if (failed > 0) {

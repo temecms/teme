@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Contents\BulkRunJobKind;
 use App\Domain\Contents\BulkRunWords;
 use App\Domain\Contents\Jobs\AdvanceBulkRun;
+use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\Input\RecordBulkRunStepInput;
 use App\Domain\Contents\Operations\Input\StartBulkRunInput;
@@ -445,4 +446,25 @@ it('walks every match of a list sorted by views, which has no cursor', function 
     ($this->start)($this->editor, ['tab' => 'all', 'sort' => 'views']);
 
     expect(($this->trashed)($ids))->toBe(101);
+});
+
+it('keeps what an interrupted step had moved, for the count and the undo (issue 1546)', function (): void {
+    Queue::fake();
+    $ids = BulkRuns::drafts($this->editor, 5);
+    $started = ($this->start)($this->editor);
+    $trashed = 0;
+    Content::deleting(function () use (&$trashed): void {
+        if (++$trashed === 4) {
+            throw new RuntimeException('deadlock detected');
+        }
+    });
+
+    expect(fn () => ($this->step)($started['runId'], $this->editor))->toThrow(RuntimeException::class)
+        ->and(DB::table('bulk_run_items')->where('run_id', $started['runId'])->count())->toBe(($this->trashed)($ids))->toBeGreaterThan(0);
+
+    ($this->step)($started['runId'], $this->editor);
+
+    expect(($this->trashed)($ids))->toBe(5)
+        ->and(DB::table('bulk_run_items')->where('run_id', $started['runId'])->count())->toBe(5)
+        ->and(($this->job)($started['runId'])->message)->toBe('Moved 5 posts to the trash.');
 });

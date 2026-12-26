@@ -20,10 +20,12 @@ use App\Domain\Contents\Operations\ChangeContentLanguage;
 use App\Domain\Contents\Operations\Input\ChangeContentLanguageInput;
 use App\Domain\Contents\Operations\Input\LinkTranslationsInput;
 use App\Domain\Contents\Operations\Input\MarkTranslationUpToDateInput;
+use App\Domain\Contents\Operations\Input\ReplaceTranslationInput;
 use App\Domain\Contents\Operations\Input\TranslateContentInput;
 use App\Domain\Contents\Operations\Input\UnlinkTranslationInput;
 use App\Domain\Contents\Operations\LinkTranslations;
 use App\Domain\Contents\Operations\MarkTranslationUpToDate;
+use App\Domain\Contents\Operations\ReplaceTranslation;
 use App\Domain\Contents\Operations\TranslateContent;
 use App\Domain\Contents\Operations\UnlinkTranslation;
 use App\Domain\Contents\Queries\ContentPointers;
@@ -58,7 +60,15 @@ final class TranslationsController extends Controller
         $this->belongs($type, $content);
         $with = $request->string('with')->toString();
 
-        app(LinkTranslations::class)->execute(new LinkTranslationsInput([$content, $with], $this->actor($request)));
+        // In place of a version the item has: both or neither, so a refused link never loses the old one (issue 1532).
+        $replaces = $request->filled('replaces') ? $request->string('replaces')->toString() : null;
+        abort_if($replaces !== null && $this->messages->versionTitle($content, $replaces) === null, 404);
+
+        if ($replaces === null) {
+            app(LinkTranslations::class)->execute(new LinkTranslationsInput([$content, $with], $this->actor($request)));
+        } else {
+            app(ReplaceTranslation::class)->execute(new ReplaceTranslationInput($content, $replaces, $with, $this->actor($request)));
+        }
 
         return $this->done($type, $this->messages->linked($with));
     }

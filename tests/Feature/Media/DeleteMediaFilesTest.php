@@ -5,7 +5,10 @@ declare(strict_types=1);
 use App\Domain\Media\Jobs\DeleteMediaFiles;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\VariantMaker;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Fixtures\Backups\OtherSession;
@@ -86,4 +89,18 @@ it('deletes the variants a change no longer needs through the same wait, never a
     Queue::assertPushed(DeleteMediaFiles::class, fn (DeleteMediaFiles $job): bool => $job->pathsByDisk === ['public' => ['01JOLDITEM0000000000000000/1/w640.webp']]);
 
     expect(MediaDisks::public()->exists('01JOLDITEM0000000000000000/1/w640.webp'))->toBeTrue();
+});
+
+it('leaves a file the picture’s record names again, when its copies were being remade (issue 1502)', function (): void {
+    $this->seed(RoleSeeder::class);
+    $media = pageImage(User::factory()->create()->assignRole('editor'), 640, 480);
+    [$new, $old] = ["{$media->id}/1/share.webp", "{$media->id}/1/w640.jpg"];
+    DB::table('media')->where('id', $media->id)->update(['variants' => json_encode(['share' => ['path' => $new, 'width' => 640, 'height' => 336, 'bytes' => 9]])]);
+    MediaDisks::public()->put($new, 'made meanwhile');
+    MediaDisks::public()->put($old, 'from before');
+
+    app()->call([(new DeleteMediaFiles(['public' => [$new, $old]], (string) $media->id))->withFakeQueueInteractions(), 'handle']);
+
+    expect(MediaDisks::public()->exists($new))->toBeTrue()
+        ->and(MediaDisks::public()->exists($old))->toBeFalse();
 });
