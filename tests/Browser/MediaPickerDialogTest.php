@@ -437,7 +437,7 @@ it('stops waiting for an upload whose sizes couldn’t be made, and says so (iss
 
 it('keeps the grid in the tab order when a search hides the chosen file (issue 1694)', function (): void {
     $page = mpOpen(mpCatalogue($this->editor), 'gallery')->click(mpTile($this->dunes));
-    $page->type('[role="dialog"] input[type="search"]', 'ferry');
+    $page->type('[role="dialog"] input[type="search"]', 'ferry')->keys('[role="dialog"] input[type="search"]', 'Enter');
     cmWaitUntil($page, "document.querySelectorAll('[role=\"dialog\"] [role=\"option\"]').length === 1");
     $page->assertScript("document.querySelector('[role=\"dialog\"] [role=\"option\"]').tabIndex", 0);
 });
