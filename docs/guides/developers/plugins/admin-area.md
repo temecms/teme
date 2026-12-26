@@ -65,7 +65,7 @@ A page draws its blocks in order. For a page that changes with what your plugin 
 |---|---|---|
 | `figures` | A row of figures, each with its change | `items`, each an `id`, a `label` and a `format`: `number`, `percent` or `text`; one to eight a block |
 | `chart` | A line or bar chart, with a table of the same numbers for screen readers | `label`, `kind` (`line` or `bar`) and `series`, each an `id` and a `label` |
-| `table` | One record's rows, with search, filters, sorting, pages, a row menu and bulk actions | `record`, `columns` (`text`, `number`, `badge`, `link` or `switch`, `sortable`), `search`, `filters`, `perPage` (up to 100), `rowActions`, `bulkActions`, and `add: false` for a report |
+| `table` | One record's rows, with search, filters, sorting, pages, a row menu and bulk actions | `record`, `columns` (`text`, `number`, `badge`, `link`, `switch`, `time` or `code`, `sortable`), `search`, `filters`, `perPage` (up to 100), `rowActions`, `bulkActions`, and `add: false` for a report |
 | `actions` | Buttons that queue the jobs behind your declared actions | `actions`, ids from `contributes.actions` |
 | `notice` | One line of text | `text`, a `tone`, and optionally `visibleWhen` |
 
@@ -80,6 +80,16 @@ Row actions are `edit`, `duplicate`, `enable`, `disable` and `delete`, and up to
 A `text` column can name a content type: give the cell as `Cell::type($key)`, with the type's key such as `post`, and core shows the type's name, "Post". Since `teme/contracts` 1.26.0.
 
 A `link` column shows an outside address: the cell is `Cell::link($text, $href)`. Core draws only an `https://` address with no user or password, in a new tab with the host under the link; anything else shows as no link. Content lists never use link cells.
+
+A `time` column says how long ago something was, such as "3 hours ago", with the date and time behind it: the cell is `Cell::time($moment)`. A `code` column shows text a machine reads, such as a path: `Cell::code('/old-market/')`. Both since `teme/contracts` 1.39.0.
+
+A row can offer one of your own actions for several things, such as each language still missing. Give the row its `choices`, by the action's id, with each choice's words by its value:
+
+```php
+new Row($id, $cells, choices: ['translate' => ['yo' => 'Yoruba', 'ha' => 'Hausa']]);
+```
+
+The row's menu then lists **Translate: Yoruba** and **Translate: Hausa**. The job finds what was chosen as `choice` in its payload. A row gives an action up to ten choices, and with an empty list the action isn't offered. Core asks for the row again before queuing, and refuses a choice it no longer gives. Since `teme/contracts` 1.39.0.
 
 A `switch` column turns a row on and off where it stands: see [Switch a row on and off in its table](form-layout.md#switch-a-row-on-and-off-in-its-table).
 

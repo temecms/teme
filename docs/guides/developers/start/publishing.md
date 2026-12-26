@@ -20,6 +20,18 @@ The directory's own rules, every check it runs and the exact fields are in its r
 - The manifest may name an `icon` and up to eight `screenshots`, which the directory shows. See [The manifest](../concepts/manifest.md).
 - A **release is tagged** that Composer reads as a version, such as `v1.0.0`.
 
+## Check it
+
+In your [development site](development-site.md), give Teme the plugin's folder:
+
+```sh
+php artisan teme:plugins:check ../my-plugin
+```
+
+It lists everything that would stop a site using the plugin: what is wrong in the manifest, a file the manifest names and the package doesn't have, a `composer.json` that can't be installed. Then it warns about what will trouble someone later, such as a `requires.teme` that names Teme's own version, and shows what people will be asked to allow. It runs none of the plugin's code, and it fails when there is an error, so your own checks can run it with `--json`.
+
+For a theme, use `php artisan teme:theme:check my-theme`.
+
 ## List it
 
 Open a pull request on [temecms/directory](https://github.com/temecms/directory) that adds one file, `listings/<vendor>/<name>.json`, named after your package's Composer name, with your repository's address, `plugin` or `theme`, and its categories. The Submit page on temecms.com opens the same pull request for you.

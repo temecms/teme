@@ -29,6 +29,7 @@ use App\Domain\Themes\Theme;
 use App\Domain\Themes\ThemeH1Check;
 use App\Domain\Themes\ThemeRegistry;
 use App\Domain\Themes\ThemeScripts;
+use App\Domain\Updates\TemeVersion;
 use App\Http\Site\PublicPage;
 use FilesystemIterator;
 use Illuminate\Console\Command;
@@ -130,7 +131,8 @@ final class CheckTheme extends Command
             $warnings[] = __('Lists don’t call x-teme::between-items, so plugins can’t place content between items.');
         }
 
-        $warnings = [...$warnings, ...$this->overrideWarnings($theme), ...self::blockHints($theme->path)];
+        $names = TemeVersion::namesTeme($manifest?->requiresTeme() ?? '');
+        $warnings = [...$warnings, ...($names === null ? [] : [$names]), ...$this->overrideWarnings($theme), ...self::blockHints($theme->path)];
 
         $css = array_sum(array_map(fn (array $file): int => str_ends_with($file['file'], '.css') ? $file['bytes'] : 0, $files));
         $js = array_sum(array_map(fn (array $file): int => str_ends_with($file['file'], '.js') ? $file['bytes'] : 0, $files));

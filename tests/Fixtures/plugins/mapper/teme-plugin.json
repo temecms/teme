@@ -9,8 +9,13 @@
         "teme": "^0.5"
     },
     "plugin": "Tests\\Fixtures\\Plugins\\Mapper\\Mapper",
+    "capabilities": ["jobs"],
+    "jobs": [{ "key": "translate", "label": "Translate a link", "tries": 1, "backoff": [1] }],
     "contributes": {
         "menuForEveryone": true,
+        "actions": [
+            { "id": "translate", "label": "Translate…", "job": "translate", "row": true, "queued": "Translating" }
+        ],
         "permissions": [
             {
                 "id": "use",
@@ -44,7 +49,12 @@
                             "id": "broken",
                             "record": "link",
                             "add": false,
-                            "columns": [{ "id": "from", "label": "In", "kind": "text" }]
+                            "columns": [
+                                { "id": "from", "label": "In", "kind": "text" },
+                                { "id": "seen", "label": "Last seen", "kind": "time" },
+                                { "id": "to", "label": "Points to", "kind": "code" }
+                            ],
+                            "rowActions": ["translate"]
                         }
                     ]
                 },

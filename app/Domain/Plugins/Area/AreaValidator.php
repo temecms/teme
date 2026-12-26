@@ -45,7 +45,7 @@ final class AreaValidator
      *
      * @since 1.9.0
      */
-    public const array COLUMN_KINDS = ['text', 'number', 'badge', 'link', 'switch'];
+    public const array COLUMN_KINDS = ['text', 'number', 'badge', 'link', 'switch', 'time', 'code'];
 
     /** The actions a table may run on the rows chosen. */
     public const array BULK_ACTIONS = ['duplicate', 'enable', 'disable', 'delete'];
@@ -597,7 +597,7 @@ final class AreaValidator
             }
 
             if (! in_array($column['kind'] ?? null, self::COLUMN_KINDS, true)) {
-                $errors[] = __('A column’s kind must be text, number, badge, link or switch.');
+                $errors[] = __('A column’s kind must be text, number, badge, link, switch, time or code.');
             }
 
             if (array_key_exists('sortable', $column) && ! is_bool($column['sortable'])) {

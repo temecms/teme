@@ -45,6 +45,7 @@ The kit loads your plugin's classes, from the `psr-4` folders in its `composer.j
 |---|---|
 | `person('editor')` | A new person with that role: administrator, editor, author or contributor. The first one made sets the site up. |
 | `plugin($folderOrName)` | Your plugin, from its folder or its Composer name. The test fails, saying why, if Teme can't use it. |
+| `->check()` | The problems `teme:plugins:check` finds, empty when it passes. |
 | `->enable($person)` | Enables it as that person, a new administrator when you name none, agreeing to what its manifest asks for, and starts it. A refusal fails the test with its words. |
 | `->disable($person)` | Disables it. |
 | `->changeSettings([...])` | Saves its settings, secrets included, as the person who enabled it; `changeSettings('general', [...])` saves another group. |

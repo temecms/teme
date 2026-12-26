@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Jobs\Models\TrackedJob;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\EnablePlugin;
@@ -45,7 +46,7 @@ beforeEach(function (): void {
     MapperArea::reset();
     $this->admin = User::factory()->create()->assignRole('administrator');
     PluginFixtures::use('mapper');
-    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/mapper', '1.0.0', [], [], [], null));
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/mapper', '1.0.0', ['jobs'], [], [], null));
     app(PluginLoader::class)->load();
     $this->sideways = fn (mixed $page): int => (int) $page->script('() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)');
 });
@@ -106,3 +107,20 @@ it('asks, as it is turned on, to be in everyone’s menu, and takes no for an an
         ->click('#consent-in-menu')
         ->assertAttribute('#consent-in-menu', 'aria-checked', 'false');
 });
+
+it('says how long ago something was, shows code as code, and lists an action once for each choice', function (int $width): void {
+    $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/plugin/mapper/map');
+    cmWaitUntil($page, 'document.querySelector(\'[data-part="nothing-yet"]\') !== null');
+    $page->click('button:has-text("Scan site")');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="area-table"]\') !== null');
+
+    $page->assertSeeIn('[data-test="area-table"] time', '3 hours ago')->assertSeeIn('[data-test="area-table"] code', '/old-market/')
+        ->click('[aria-label="More actions for A week in Enugu"]')
+        ->assertSee('Translate: Yoruba')->assertSee('Translate: Hausa')
+        ->click('[data-action="translate:yo"]');
+    // The job runs at once here, and is told which was chosen.
+    $page->assertSee('Queued: Translate');
+    expect(TrackedJob::query()->sole()->payload)->toBe(['action' => 'translate', 'record' => '1', 'choice' => 'yo'])
+        ->and(($this->sideways)($page))->toBe(0);
+    $page->assertNoJavaScriptErrors();
+})->with([390, 1366]);

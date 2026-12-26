@@ -66,6 +66,9 @@ final class RunPluginAction extends BaseOperation
     /** The longest record id a row action may name. */
     private const int MOST_RECORD = 120;
 
+    /** The longest value a choice may have. @since next */
+    public const int MOST_CHOICE = 64;
+
     protected function validate(OperationInput $input): void
     {
         /** @var RunPluginActionInput $input */
@@ -96,8 +99,9 @@ final class RunPluginAction extends BaseOperation
     }
 
     /**
-     * Re-reads the row's unavailable list the same way the table does, and
-     * refuses when this action is listed, or when the rows can't be read.
+     * Re-reads what the row offers the same way the table does, and refuses
+     * when this action is listed as unavailable, when it was sent without one
+     * of the choices the row gives it, or when the rows can't be read.
      * The job may still check; core refuses first so a stale menu or a
      * crafted post cannot queue work the UI hid.
      *
@@ -109,18 +113,38 @@ final class RunPluginAction extends BaseOperation
         $table = $plugin === null ? null : $this->tableFor($input, $plugin);
 
         if ($plugin === null || $table === null || $input->recordId === null || $input->recordId === '') {
+            $this->refuseChoice($input, []);
+
             return;
         }
 
-        $unavailable = $this->unavailableFor($plugin, $table, $input->recordId, $input->actorId);
+        $offers = $this->offersOf($plugin, $table, $input->recordId, $input->actorId);
 
-        if ($unavailable === false) {
+        if ($offers === false) {
             throw ValidationException::withMessages([
                 'action' => __('That row couldn’t be checked just now. Try again.'),
             ]);
         }
 
-        if ($unavailable !== null && in_array($input->action, $unavailable, true)) {
+        if ($offers !== null && in_array($input->action, $offers['unavailable'], true)) {
+            throw ValidationException::withMessages([
+                'action' => __('That action isn’t available for this row.'),
+            ]);
+        }
+
+        $this->refuseChoice($input, $offers['choices'] ?? []);
+    }
+
+    /**
+     * Refuses a choice the row doesn't give the action now, and none where it gives some.
+     *
+     * @param  array<string, list<array{value: string, label: string}>>  $choices  by action
+     */
+    private function refuseChoice(RunPluginActionInput $input, array $choices): void
+    {
+        $given = array_key_exists($input->action, $choices) ? array_column($choices[$input->action], 'value') : [null];
+
+        if (! in_array($input->choice, $given, true)) {
             throw ValidationException::withMessages([
                 'action' => __('That action isn’t available for this row.'),
             ]);
@@ -161,18 +185,18 @@ final class RunPluginAction extends BaseOperation
     }
 
     /**
-     * Fresh unavailable action ids for this row, read under the area's
+     * What the row says of its actions now, read under the area's
      * budgets; false when a read failed or ran over, and null when the row
      * isn't on the pages read (up to 1,000 rows). A plugin that reads one row
      * by id (HasRowById) is asked for that row instead, so no page limit applies.
      *
      * @param  array<string, mixed>  $table
      *
-     * @return list<string>|false|null
+     * @return array{unavailable: list<string>, choices: array<string, list<array{value: string, label: string}>>}|false|null
      *
      * @since 1.9.0
      */
-    private function unavailableFor(AreaPlugin $plugin, array $table, string $recordId, string $actorId): array|false|null
+    private function offersOf(AreaPlugin $plugin, array $table, string $recordId, string $actorId): array|false|null
     {
         if (! $plugin->data instanceof PluginArea) {
             return false;
@@ -193,7 +217,7 @@ final class RunPluginAction extends BaseOperation
 
             foreach ($given['rows'] as $row) {
                 if ($row['id'] === $recordId) {
-                    return $row['unavailable'];
+                    return ['unavailable' => $row['unavailable'], 'choices' => $row['choices']];
                 }
             }
 
@@ -232,12 +256,16 @@ final class RunPluginAction extends BaseOperation
             $payload['record'] = $input->recordId;
         }
 
+        if ($input->choice !== null) {
+            $payload['choice'] = $input->choice;
+        }
+
         $jobs = new PluginJobs($action['name'], $input->code, $this->start, $this->registry, JobActor::person($input->actorId), notifyOnFinish: true);
         $id = $jobs->queue(
             $action['job'],
             $payload,
             $action['label'],
-            new QueueOptions(uniqueKey: self::uniqueKey($action['id'], $input->recordId)),
+            new QueueOptions(uniqueKey: self::uniqueKey($action['id'], $input->recordId, $input->choice)),
         );
 
         return ['job' => $id, 'label' => $action['label']];
@@ -246,23 +274,25 @@ final class RunPluginAction extends BaseOperation
     /**
      * The key that keeps a second click from queuing the same work while
      * one waits: the action alone on a settings button, or the action and
-     * the row when the click came from a table. The record id keeps its case;
+     * the row, with the choice when there was one, when the click came from a
+     * table. The record id keeps its case;
      * a key over 64 characters is hashed.
      *
      * @since 1.9.0
      */
-    public static function uniqueKey(string $action, ?string $recordId = null): string
+    public static function uniqueKey(string $action, ?string $recordId = null, ?string $choice = null): string
     {
         if ($recordId === null || $recordId === '') {
             return 'action:'.$action;
         }
 
-        $key = "action:{$action}:{$recordId}";
+        $about = $choice === null ? $recordId : "{$recordId}:{$choice}";
+        $key = "action:{$action}:{$about}";
 
         if (strlen($key) <= self::KEY_LENGTH) {
             return $key;
         }
 
-        return 'action:'.substr(sha1($action.':'.$recordId), 0, self::KEY_LENGTH - strlen('action:'));
+        return 'action:'.substr(sha1($action.':'.$about), 0, self::KEY_LENGTH - strlen('action:'));
     }
 }

@@ -101,6 +101,21 @@ final class PluginRegistry
     }
 
     /**
+     * The plugin in any folder of this machine, read and scanned now, whether or not the
+     * site has it, and what the worker-safety scan found in its code. Runs none of it.
+     *
+     * @return array{0: FoundPlugin, 1: WorkerScan}
+     *
+     * @since next
+     */
+    public function in(string $folder): array
+    {
+        [$entry, $worker] = $this->scanned($folder, null, '');
+
+        return [$this->found($entry), $worker];
+    }
+
+    /**
      * This plugin read again from its folder, never from the cache: its
      * manifest checked and its code scanned now, as enabling it needs.
      */

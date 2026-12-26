@@ -292,4 +292,29 @@ final class TemeVersion
 
         return $kit !== null && Semver::satisfies(ltrim($kit, 'vV'), $constraint);
     }
+
+    /**
+     * What is wrong with a requires.teme that is met today only because it
+     * names Teme's own version, not the developer kit's: it stops being met at
+     * Teme's next first number (issue 1780). Null when it names the kit, when it isn't
+     * met at all, or when it isn't a constraint, which the manifest check says.
+     *
+     * @since next
+     */
+    public static function namesTeme(string $constraint): ?string
+    {
+        $kit = self::kit();
+
+        try {
+            if ($kit === null || ! self::meets($constraint) || Semver::satisfies(ltrim($kit, 'vV'), $constraint)) {
+                return null;
+            }
+        } catch (UnexpectedValueException) {
+            return null;
+        }
+
+        $names = implode('.', array_slice(explode('.', ltrim($kit, 'vV')), 0, 2));
+
+        return __('requires.teme ":constraint" names Teme’s own version, so it will stop working at a later Teme. Name the developer kit’s instead, such as "^:kit".', ['constraint' => $constraint, 'kit' => $names]);
+    }
 }

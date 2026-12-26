@@ -285,6 +285,7 @@ final class PluginAreaController extends Controller
                 $recordId,
                 $kind,
                 $request->boolean('confirmed'),
+                $request->filled('choice') ? $request->string('choice')->toString() : null,
             ));
         } catch (AuthorizationException|ValidationException $refused) {
             $message = $refused instanceof ValidationException ? (string) collect($refused->errors())->flatten()->first() : $refused->getMessage();
