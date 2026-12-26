@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.4] — 2026-12-26
+
+Bug fixes: menus, addresses, comments and the editor.
+
+### Fixed
+
+- **Menus:** Save works again after a lost connection or a server error (#1521). Email and phone links stay when a plugin changes a menu (#1518). Deleting a menu chosen for another language shows the default language's menu there, never nothing (#1519).
+- **Editor:** Save, Publish and Ask AI say so when the connection is lost (#1528). Adding a tag keeps the cursor in the field, so the next one can be typed at once (#1533). A card's side panel no longer shows another card's lists (#1530).
+- A password asked for again no longer drops what it was asked for: switching site code off, deleting it, and revoking an API token (#1523).
+- A title is no longer refused because another address ends in a long number (#1511), and a restored post keeps a number that belongs to its title, as in covid-19 (#1544). An empty address is refused (#1547).
+- **Quick edit** saves a comment that came without an email address (#1512).
+- Media files brought in with Load more show their changes (#1522).
+- A plugin's chosen category or tag stays chosen on sites with more than 500 of them (#1513).
+- An open editor no longer puts back a number an import has changed (#1549).
+- The search page's heading is in the page's language (#1605).
+- An API token works through the day it expires on, by the site's clock (#1619).
+- Turning a plugin off from the server says which plugin still needs it (#1630), and a failed export of a plugin's records names them properly (#1602).
+
 ## [4.9.3] — 2026-12-26
 
 Bug fixes: saves, undo and copies that lost something.

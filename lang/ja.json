@@ -132,6 +132,7 @@
     "Save my name and email address in this browser for next time": "次回のために、名前とメールアドレスをこのブラウザーに保存する",
     "Save my name, email address and website in this browser for next time": "次回のために、名前、メールアドレス、ウェブサイトをこのブラウザーに保存する",
     "Search": "検索",
+    "Search results for “:query”": "「:query」の検索結果",
     "See your comment": "コメントを見る",
     "Server Error": "サーバーエラー",
     "Service Unavailable": "サービスは利用できません",

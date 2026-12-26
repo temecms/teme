@@ -112,7 +112,7 @@ final readonly class PluginRecordFile
                 $answered = $answer['value'];
 
                 if (! $answer['ok'] || ! $answered instanceof RecordPage) {
-                    throw new PluginSettingsRefused(__(':plugin couldn’t export its :plural. Nothing was exported.', ['plugin' => $plugin->label, 'plural' => $declared['label']]));
+                    throw new PluginSettingsRefused(__(':plugin couldn’t export its :plural. Nothing was exported.', ['plugin' => $plugin->label, 'plural' => $declared['plural']]));
                 }
 
                 foreach ($answered->items as $item) {

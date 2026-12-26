@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Contents\Queries;
 
+use App\Domain\Cards\BlockIds;
 use App\Domain\Contents\Models\ContentRevision;
 
 final class PicturesArrived
@@ -44,7 +45,7 @@ final class PicturesArrived
         $after = (array) $now->document;
 
         // A catch-up brings an article's new words the same way: that is a change to show the person.
-        if ($was->title !== $now->title || $was->terms != $now->terms || self::shape($before) != self::shape($after)) {
+        if ($was->title !== $now->title || ! self::same($was->terms, $now->terms) || ! self::same(self::shape($before), self::shape($after))) {
             return null;
         }
 
@@ -53,7 +54,7 @@ final class PicturesArrived
         $fields = [];
 
         foreach (self::cards($after) as $id => $attrs) {
-            $changed = array_filter($attrs, fn (mixed $value, string $key): bool => ($old[$id][$key] ?? null) != $value, ARRAY_FILTER_USE_BOTH);
+            $changed = array_filter($attrs, fn (mixed $value, string $key): bool => ! self::same($old[$id][$key] ?? null, $value), ARRAY_FILTER_USE_BOTH);
 
             if ($changed !== []) {
                 $cards[$id] = $changed;
@@ -63,12 +64,21 @@ final class PicturesArrived
         foreach ((array) $now->fields as $handle => $value) {
             $previous = ((array) $was->fields)[$handle] ?? null;
 
-            if ($previous != $value) {
+            if (! self::same($previous, $value)) {
                 $fields[$handle] = ['was' => $previous, 'now' => $value];
             }
         }
 
         return ['cards' => $cards, 'fields' => $fields];
+    }
+
+    /**
+     * Whether two values are the same content, whatever order their keys are
+     * in: "10.0" and "10" are not, as `==` would have it (issue 1549).
+     */
+    private static function same(mixed $one, mixed $other): bool
+    {
+        return BlockIds::same([$one], [$other]);
     }
 
     /**

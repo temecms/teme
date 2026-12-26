@@ -139,3 +139,12 @@ it('says every capability in words, never by its code (issue 1297)', function ()
         expect(PluginWords::capability($capability->value))->not->toBe($capability->value);
     }
 });
+
+it('says which plugin needs it when it can’t be disabled from the console (issue 1630)', function (): void {
+    PluginFixtures::use('relay', 'relay-pro');
+    PluginRecord::factory()->enabled()->create(['name' => 'tests/relay', 'code' => 'relay']);
+    PluginRecord::factory()->enabled()->create(['name' => 'tests/relay-pro', 'code' => 'relay-pro']);
+
+    expect(Artisan::call('teme:plugins:disable', ['name' => 'tests/relay']))->toBe(1)
+        ->and(Artisan::output())->toContain('needs it. Turn');
+});

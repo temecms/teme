@@ -165,3 +165,25 @@ it('shows the host\'s notice and no way to change anything while the host disall
         ->assertNotPresent('[data-test="site-code-edit"]')
         ->assertNotPresent('[data-test="site-code-switch"]');
 });
+
+it('asks for a lapsed password in place before a switch, and then switches (issue 1523)', function (): void {
+    $page = cmSignIn($this->admin)
+        ->navigate('/admin/settings/site-code')
+        ->click('[data-test="site-code-add"]')
+        ->type('#site-code-name', 'Visitor analytics')
+        ->type('#site-code-code', '<script>window.a = 1;</script>')
+        ->click('[data-test="site-code-save"]');
+    $confirm = function () use ($page): void {
+        cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+        $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    };
+    $confirm();
+    ($this->textShown)($page, 'Code added. Every public page includes “Visitor analytics” in the head.');
+
+    $this->travel(20)->minutes();
+    $page->click('[data-test="site-code-switch"]');
+    $confirm();
+    ($this->textShown)($page, 'Switched off. No page includes “Visitor analytics” until it’s on again.');
+
+    expect(array_column(scLog(), 'type'))->toBe(['site_code.added', 'site_code.switched_off']);
+});

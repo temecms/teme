@@ -142,3 +142,10 @@ it('says when a person’s role changes, when they are suspended, and when they 
         ->and($heard[2]->reassignedTo)->toBe($by)
         ->and(json_encode($heard))->not->toContain('ada@harbour.example')->not->toContain('editor');
 });
+
+it('keeps email and phone links a plugin hands back (issue 1518)', function (): void {
+    $item = fn (string $label, string $url): array => ['label' => $label, 'url' => $url, 'current' => false, 'opensNewTab' => false, 'heading' => false, 'network' => null, 'children' => []];
+    ($this->on)(MenuItems::class, fn (array $items): array => [...$items, new MenuItem('Ring', 'tel:+441632960000')]);
+
+    expect(array_column(app(PluginMenuItems::class)->for('main', [$item('Home', '/'), $item('Write', 'mailto:desk@example.org')], '/'), 'url'))->toBe(['/', 'mailto:desk@example.org', 'tel:+441632960000']);
+});

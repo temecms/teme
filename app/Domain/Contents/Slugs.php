@@ -108,14 +108,15 @@ final class Slugs
         // do we look for the highest numeric suffix — otherwise an existing
         // "covid-19" (from a title "Covid 19") would push a new "Covid" to
         // "covid-20". When both are taken the result can skip numbers, which
-        // is harmless: it is still unique.
+        // is harmless: it is still unique. A longer number, such as an order's or
+        // a phone's, is no suffix of ours, and wouldn't fit the count (issue 1511).
         $row = DB::table('contents')
             ->where('type', $type)
             ->whereNull('deleted_at')
             // One language's slugs: null is the default language (I-3360).
             ->where(fn ($query) => $language === null ? $query->whereNull('language') : $query->where('language', $language))
             ->where(fn ($query) => $query->where('slug', $base)->orWhere('slug', 'like', $base.'-%'))
-            ->whereRaw('slug ~ ?', ['^'.preg_quote($base, '/').'(-[0-9]+)?$'])
+            ->whereRaw('slug ~ ?', ['^'.preg_quote($base, '/').'(-[0-9]{1,9})?$'])
             ->selectRaw(
                 'max(case when slug = ? then 1 else 0 end) as base_taken, '
                 // The position argument must be cast explicitly: an untyped bound

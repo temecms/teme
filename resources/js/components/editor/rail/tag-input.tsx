@@ -162,7 +162,9 @@ export function TagInput({
                 id={id}
                 value={typed}
                 autoComplete="off"
-                disabled={busy}
+                // Not disabled: a browser takes the cursor out of a disabled field (issue 1533).
+                readOnly={busy}
+                aria-busy={busy || undefined}
                 placeholder={__('Add a :name and press Enter', {
                     name: singular.toLowerCase(),
                 })}

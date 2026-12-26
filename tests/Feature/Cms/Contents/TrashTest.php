@@ -8,14 +8,18 @@ use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Operations\DeleteContentPermanently;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
+use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\RestoreContent;
 use App\Domain\Contents\Operations\TrashContent;
 use App\Domain\Contents\Operations\UnpublishContent;
+use App\Domain\Contents\Operations\UpdateContentDetails;
+use App\Domain\Taxonomy\TermSlugs;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
@@ -140,4 +144,28 @@ it('lets an editor remove anyone\'s content', function (): void {
     lifecycleAct(TrashContent::class, $content, $editor);
 
     expect(Content::withTrashed()->findOrFail($content->id)->trashed())->toBeTrue();
+});
+
+it('keeps a number that belongs to the title when it restores into a taken slug (issue 1544)', function (): void {
+    $old = lifecycleDraft($this->author, 'Covid 19');
+    lifecycleAct(TrashContent::class, $old, $this->author);
+    lifecycleDraft($this->author, 'Covid 19');
+
+    expect(lifecycleAct(RestoreContent::class, $old, $this->author)->slug)->toBe('covid-19-2');
+});
+
+it('makes a slug beside one that ends in a long number (issue 1511)', function (): void {
+    DB::table('contents')->where('id', lifecycleDraft($this->author, 'Order')->id)->update(['slug' => 'order-20261225001']);
+
+    expect(lifecycleDraft($this->author, 'Order')->slug)->toBe('order')
+        ->and(lifecycleDraft($this->author, 'Order')->slug)->toBe('order-2')
+        ->and(TermSlugs::unique('tag', taxonomyTerm('tag', 'Nokia 08012345678')->slug === '' ? '' : 'nokia'))->toBe('nokia');
+});
+
+it('refuses an empty address (issue 1547)', function (): void {
+    $item = lifecycleDraft($this->author, 'About');
+
+    expect(fn () => app(UpdateContentDetails::class)->execute(new UpdateContentDetailsInput(contentId: $item->id, expectedRevisionId: (string) $item->working_revision_id, actorId: (string) $this->author->id, slug: '')))
+        ->toThrow(ValidationException::class)
+        ->and($item->refresh()->slug)->toBe('about');
 });

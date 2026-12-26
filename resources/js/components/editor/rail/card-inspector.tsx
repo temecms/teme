@@ -43,7 +43,13 @@ export function CardInspector({
                 <p className="text-ink-2 text-small">{entry.description}</p>
             )}
             {Settings ? (
+                // Drawn afresh for each card: one keeps its own lists while they are typed (issue 1530).
                 <Settings
+                    key={
+                        typeof selected.attrs.id === 'string'
+                            ? selected.attrs.id
+                            : selected.name
+                    }
                     attrs={selected.attrs}
                     update={(attrs) =>
                         editor

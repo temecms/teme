@@ -1,7 +1,6 @@
 import { copyText } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { Form } from '@/components/form';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ManagementApiController from '@/actions/App/Http/Admin/Settings/ManagementApiController';
@@ -11,6 +10,7 @@ import { SettingsField } from '@/components/fields/settings-field';
 import { SettingsForm } from '@/components/fields/settings-form';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
+import { useAsk } from '@/components/extensions/use-ask';
 import { FreshPasswordInline } from '@/components/patterns/fresh-password';
 import { ResponsiveDialogContent } from '@/components/patterns/responsive-dialog';
 import { SettingsPage } from '@/components/patterns/settings-page';
@@ -90,6 +90,9 @@ function KeyState({ row }: { row: ApiKeyRow }) {
 
 /** One token in the list, with Revoke while it still signs in. */
 function KeyRow({ row, abilities }: { row: ApiKeyRow; abilities: Option[] }) {
+    const { ask, busy, password } = useAsk(
+        __('Revoking a token asks for your password.'),
+    );
     const named = row.abilities.map(
         (value) =>
             abilities.find((option) => option.value === value)?.label ?? value,
@@ -100,6 +103,7 @@ function KeyRow({ row, abilities }: { row: ApiKeyRow; abilities: Option[] }) {
             data-test="api-key"
             className="border-line grid gap-2 border-b py-3 last:border-b-0"
         >
+            {password}
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-body flex flex-wrap items-center gap-2">
                     <strong className="font-medium">{row.name}</strong>
@@ -107,36 +111,35 @@ function KeyRow({ row, abilities }: { row: ApiKeyRow; abilities: Option[] }) {
                     <KeyState row={row} />
                 </p>
                 {row.live && (
-                    <Form
-                        {...ManagementApiController.destroy.form({
-                            key: row.id,
+                    <ConfirmAction
+                        title={__('Revoke “:name”?', {
+                            name: row.name,
                         })}
-                        options={{ preserveScroll: true }}
-                    >
-                        {({ processing }) => (
-                            <ConfirmAction
-                                title={__('Revoke “:name”?', {
-                                    name: row.name,
-                                })}
-                                description={__(
-                                    'Tools using this token are refused from now on. This can’t be undone; make a new token instead.',
-                                )}
-                                confirmLabel={__('Revoke token')}
-                            >
-                                <Button
-                                    type="submit"
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={processing}
-                                    data-test="api-key-revoke"
-                                    className="text-danger-ink"
-                                >
-                                    {__('Revoke')}
-                                    <span className="sr-only"> {row.name}</span>
-                                </Button>
-                            </ConfirmAction>
+                        description={__(
+                            'Tools using this token are refused from now on. This can’t be undone; make a new token instead.',
                         )}
-                    </Form>
+                        confirmLabel={__('Revoke token')}
+                        onConfirm={() =>
+                            ask({
+                                url: ManagementApiController.destroy.url({
+                                    key: row.id,
+                                }),
+                                method: 'delete',
+                            })
+                        }
+                    >
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy}
+                            data-test="api-key-revoke"
+                            className="text-danger-ink"
+                        >
+                            {__('Revoke')}
+                            <span className="sr-only"> {row.name}</span>
+                        </Button>
+                    </ConfirmAction>
                 )}
             </div>
             <dl className="text-small text-ink-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">

@@ -158,3 +158,12 @@ it('gives administrators api.keys.manage on an existing site, adding only', func
         ->and(Role::findByName('editor')->hasPermissionTo('api.keys.manage'))->toBeFalse()
         ->and(RoleSeeder::PERMISSIONS)->toContain('api.keys.manage');
 });
+
+it('lets a key work through the day it expires on, by the site’s clock (issue 1619)', function (): void {
+    $this->travelTo('2026-06-10 12:00:00');
+    cmSettings(['timezone' => 'America/New_York'], 'general');
+
+    expect(makeApiKey($this->admin, $this->writer, expiresAt: '2026-06-10')['key']->refresh()->expires_at->utc()->format('Y-m-d H:i:s'))->toBe('2026-06-11 03:59:59')
+        ->and(makeApiKey($this->admin, $this->writer, expiresAt: '2026-06-12T08:00:00Z', name: 'Exact')['key']->refresh()->expires_at->utc()->format('Y-m-d H:i:s'))->toBe('2026-06-12 08:00:00')
+        ->and(fn () => makeApiKey($this->admin, $this->writer, expiresAt: '2026-06-09', name: 'Late'))->toThrow(ValidationException::class);
+});

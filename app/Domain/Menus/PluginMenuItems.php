@@ -32,6 +32,9 @@ final class PluginMenuItems
     /** How many items of the menu being read are kept so far. */
     private int $kept = 0;
 
+    /** @var array<string, true> the addresses the menu being asked about holds itself */
+    private array $own = [];
+
     public function __construct(private readonly AskPlugins $plugins) {}
 
     /**
@@ -51,6 +54,7 @@ final class PluginMenuItems
             return $tree;
         }
 
+        $this->own = [];
         $networks = [];
         $items = array_map(fn (array $item): MenuItem => $this->handed($item, $networks), $tree);
         $given = $this->plugins->changed(new MenuItems($menu, $items));
@@ -68,6 +72,10 @@ final class PluginMenuItems
     private function handed(array $item, array &$networks): MenuItem
     {
         $url = is_string($item['url'] ?? null) ? $item['url'] : null;
+
+        if ($url !== null) {
+            $this->own[$url] = true;
+        }
 
         if ($url !== null && is_string($item['network'] ?? null)) {
             $networks[$url] = $item['network'];
@@ -96,7 +104,8 @@ final class PluginMenuItems
                 continue;
             }
 
-            if ($item->url !== null && ! self::address($item->url)) {
+            // An address the site's own menu holds is never the reason an item goes (issue 1518).
+            if ($item->url !== null && ! isset($this->own[$item->url]) && ! self::address($item->url)) {
                 continue;
             }
 
@@ -126,7 +135,7 @@ final class PluginMenuItems
     }
 
     /**
-     * Whether an address may stand in a menu: one of this site's paths, or a whole http or https address.
+     * Whether an address may stand in a menu: one of this site's paths, a whole http or https address, or an email or phone link.
      */
     private static function address(string $url): bool
     {
@@ -134,6 +143,6 @@ final class PluginMenuItems
             return false;
         }
 
-        return preg_match('#^/(?!/)#', $url) === 1 || (preg_match('#^https?://#i', $url) === 1 && filter_var($url, FILTER_VALIDATE_URL) !== false);
+        return preg_match('#^/(?!/)#', $url) === 1 || preg_match('/^(mailto|tel):.+$/i', $url) === 1 || (preg_match('#^https?://#i', $url) === 1 && filter_var($url, FILTER_VALIDATE_URL) !== false);
     }
 }
