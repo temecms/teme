@@ -214,7 +214,7 @@ final class PluginAreaController extends Controller
             Inertia::flash('toast', ['type' => $answer->good ? 'success' : 'error', 'message' => $answer->text]);
         }
 
-        return to_route('plugins.area.show', ['code' => $code, 'page' => $page]);
+        return to_route('plugins.area.show', [$code, $page]);
     }
 
     public function create(Request $request, string $code, string $record, PluginAreaScreen $screen, PluginRecordForm $form): Response

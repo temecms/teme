@@ -62,7 +62,7 @@ it('puts a plugin in nobody’s menu that doesn’t ask, and says which part it 
     ($this->enable)();
 
     expect(($this->screen)($this->editor))->toMatchArray(['fits' => 'structure', 'everyone' => false])
-        ->and(array_column(($this->screen)($this->editor)['pages'], 'label'))->toBe(['Overview', 'Ads'])
+        ->and(array_column(($this->screen)($this->editor)['listed'], 'label'))->toBe(['Overview', 'Ads'])
         // Who may not use the plugin has nothing of it.
         ->and(($this->screen)($this->author))->toBeNull();
 });

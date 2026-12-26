@@ -45,7 +45,7 @@ export type AdminNavScreen = {
     /** The part of the menu a plugin fits, whether everyone has it there, and the pages listed under it (issue 1794). */
     fits?: 'home' | 'content' | 'structure' | 'manage';
     everyone?: boolean;
-    pages?: { key: string; label: string; href: string }[];
+    listed?: { key: string; label: string; href: string }[];
 };
 
 /** One entry of the admin's main menu, as the server shares it in `nav`. */

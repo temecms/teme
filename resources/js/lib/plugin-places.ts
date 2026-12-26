@@ -18,7 +18,7 @@ export type PluginPlace = 'top' | 'fits' | 'under' | 'none';
 export type PluginScreen = AdminNavScreen & {
     fits: NavSection;
     everyone: boolean;
-    pages: { key: string; label: string; href: string }[];
+    listed: { key: string; label: string; href: string }[];
 };
 
 /** The preference that holds each place, and the most it takes, as the server declares them (BuiltInPreferences). */
@@ -41,7 +41,7 @@ export function usePluginScreens(): PluginScreen[] {
         (screen): screen is PluginScreen =>
             screen.fits !== undefined &&
             screen.everyone !== undefined &&
-            screen.pages !== undefined,
+            screen.listed !== undefined,
     );
 }
 
@@ -229,7 +229,7 @@ export function useListedInMenu(code: string | undefined): boolean {
     }
 
     return (
-        screen.pages.length > 1 &&
+        screen.listed.length > 1 &&
         (isMobile || state === 'expanded') &&
         !folded(place === 'top' ? 'pinned' : screen.fits)
     );

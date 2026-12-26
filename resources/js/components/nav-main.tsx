@@ -154,7 +154,7 @@ function EntryButton({
                 isActive={active}
                 data-test={`nav-${item.key}`}
                 tooltip={{ children: item.label }}
-                className={cn(LINE, roomAfter && 'pe-9 max-md:pe-12')}
+                className={cn(LINE, roomAfter && 'pe-10 max-md:pe-12')}
             >
                 <Link
                     href={item.href}
@@ -227,7 +227,7 @@ function PluginLine({
 }) {
     const [opened, setOpened] = useState(false);
     const here = within(plugin.href);
-    const pages = plugin.pages.length > 1 ? plugin.pages : [];
+    const pages = plugin.listed.length > 1 ? plugin.listed : [];
     const shown = pages.length > 0 && (here || opened);
     // A page with no line of its own, such as a record's form, is the first page's.
     const current =

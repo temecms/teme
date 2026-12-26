@@ -29,7 +29,7 @@ final readonly class PluginsHub implements NavHub
     /**
      * Each plugin this person may open, with its tabs and shortcuts.
      *
-     * @return list<array{key: string, label: string, icon: string, description: string, href: string, fits: string, everyone: bool, pages: list<array{key: string, label: string, href: string}>, tabs: list<array{key: string, label: string, href: string, external: bool}>}>
+     * @return list<array{key: string, label: string, icon: string, description: string, href: string, fits: string, everyone: bool, listed: list<array{key: string, label: string, href: string}>, tabs: list<array{key: string, label: string, href: string, external: bool}>}>
      */
     public function pagesFor(User $user): array
     {
@@ -43,7 +43,7 @@ final readonly class PluginsHub implements NavHub
             // Where it stands in the menu, and the pages listed under it there (issue 1794).
             'fits' => $home['fits'],
             'everyone' => $home['everyone'],
-            'pages' => array_map(fn (array $tab): array => ['key' => "{$home['key']}.{$tab['id']}", 'label' => $tab['label'], 'href' => $tab['href']], $home['tabs']),
+            'listed' => array_map(fn (array $tab): array => ['key' => "{$home['key']}.{$tab['id']}", 'label' => $tab['label'], 'href' => $tab['href']], $home['tabs']),
             'tabs' => [
                 ...array_map(fn (array $tab): array => ['key' => "{$home['key']}.{$tab['id']}", 'label' => $tab['label'], 'href' => $tab['href'], 'external' => false], $home['tabs']),
                 ...array_map(fn (array $link): array => ['key' => $link['key'], 'label' => $link['label'], 'href' => $link['href'], 'external' => $link['external']], $home['shortcuts']),

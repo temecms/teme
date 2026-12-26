@@ -73,7 +73,7 @@ On the plugin's page, choose **Add to menu**. It goes in the part of the menu it
 To move it, go to **Plugins**, open the menu with three dots (⋯) on its row, and choose a place under **In your menu**:
 
 - **At the top** puts it under **Pinned**, for a plugin you use every day.
-- **In** the part it fits, such as **In Structure, where it fits**.
+- The next choice names the part it fits, such as Structure, and puts it there.
 - **Under Plugins** gives it a smaller line there. Its pages are then tabs on its own page.
 - **Nowhere** takes it out of your menu.
 

@@ -154,7 +154,7 @@ final readonly class AdminNavigation
                     // A plugin's own tabs and shortcuts, for the palette alone (issue 1758).
                     ...(isset($screen['tabs']) ? ['tabs' => $screen['tabs']] : []),
                     // A plugin's place in the menu and its pages there (issue 1794).
-                    ...(isset($screen['fits'], $screen['everyone'], $screen['pages']) ? ['fits' => $screen['fits'], 'everyone' => $screen['everyone'], 'pages' => $screen['pages']] : []),
+                    ...(isset($screen['fits'], $screen['everyone'], $screen['listed']) ? ['fits' => $screen['fits'], 'everyone' => $screen['everyone'], 'listed' => $screen['listed']] : []),
                 ], $screens),
             ];
         }
