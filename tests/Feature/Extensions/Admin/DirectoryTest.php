@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 
 require_once __DIR__.'/support.php';
 require_once __DIR__.'/../Sources/directory-support.php';
@@ -174,4 +175,15 @@ it('drops a picture that isn’t on the directory’s own address', function ():
     $answer = $this->actingAs($this->admin)->getJson(route('extensions.directory'))->json();
 
     expect($answer['results'][0]['icon'])->toBeNull();
+});
+
+it('draws Add a theme for whoever may install, knowing the themes the site has by their packages', function (): void {
+    $admin = User::factory()->create()->assignRole('administrator');
+
+    $this->actingAs($admin)->get('/admin/themes/add')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('themes/add')
+        ->where('themes', fn ($themes): bool => collect($themes)->contains(fn (array $theme): bool => $theme['package'] === 'teme/theme-default' && $theme['here'] === false))
+        ->has('extensions.directory'));
+
+    $this->actingAs(User::factory()->create()->assignRole('editor'))->get('/admin/themes/add')->assertForbidden();
 });
