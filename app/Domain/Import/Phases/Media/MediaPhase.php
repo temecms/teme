@@ -308,7 +308,9 @@ final readonly class MediaPhase implements ListPhase, PassesOverLeftKinds, Prepa
         }
 
         return self::warned(ImportResult::updated('media', $mediaId), $said)
-            ->withFacts([...self::facts($item), 'written' => $update['written'], 'duplicate' => false, 'picture_from' => self::source($prepared)]);
+            ->withFacts([...self::facts($item), 'written' => $update['written'], 'duplicate' => false,
+                // Only a file this run stored counts as brought (issue 1563).
+                'picture_from' => $prepared->file === null || $update['refused'] ? null : self::source($prepared)]);
     }
 
     /**

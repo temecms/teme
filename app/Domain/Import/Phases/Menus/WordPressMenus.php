@@ -290,7 +290,8 @@ final class WordPressMenus
 
         $leadsTo = match (true) {
             $type === self::POST_TYPE && $objectId > 0 => MenuNode::ITEM,
-            $type === self::TAXONOMY && $objectId > 0 => MenuNode::TERM,
+            // Below zero for a term an import reader brings: Teme numbers those itself (issue 1481).
+            $type === self::TAXONOMY && $objectId !== 0 => MenuNode::TERM,
             default => MenuNode::ADDRESS,
         };
 

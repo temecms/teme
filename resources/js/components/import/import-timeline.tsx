@@ -316,8 +316,10 @@ function Block({ block, latest }: { block: TimelineBlock; latest: boolean }) {
                             </Button>
                         )}
                     </Form>
-                ) : (
+                ) : block.state === 'finished' ? (
                     <StatusPill tone="ok">{__('Finished')}</StatusPill>
+                ) : (
+                    <StatusPill tone="warn">{__('Stopped')}</StatusPill>
                 )}
             </PanelHeader>
             <PanelBody className="text-body gap-3">

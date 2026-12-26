@@ -56,3 +56,9 @@ it('makes the paragraphs WordPress makes of a classic post', function (string $n
     expect(Paragraphs::make((string) file_get_contents("{$dir}/{$name}.html")))
         ->toBe((string) file_get_contents("{$dir}/{$name}.autop.html"));
 })->with(['classic-article', 'classic-shortcodes']);
+
+it('ends a paragraph that is never closed at the next blank line or block (issue 1557)', function (): void {
+    expect(Paragraphs::make("<p>Intro\n\nSecond\n\nThird"))->toBe("<p>Intro\n<p>Second</p>\n<p>Third</p>\n")
+        ->and(Paragraphs::make("<p>Intro\n<ul><li>One</li></ul>\nAfter"))->toBe("<p>Intro\n\n<ul><li>One</li></ul>\n<p>After</p>\n")
+        ->and(Paragraphs::make('<p>Closed <select><option>a</option></select> all the same</p>'))->toBe("<p>Closed <select><option>a</option></select> all the same</p>\n");
+});

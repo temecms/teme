@@ -118,7 +118,7 @@ it('names each sitemap the old site served, by its plugin and the import’s cou
     expect(SitemapAddresses::for($plugin, $counts, ['category', 'post_tag']))->toBe($paths);
 })->with([
     'Yoast SEO' => ['yoast', ['post' => 1500, 'page' => 3, 'author' => 1], ['/post-sitemap.xml', '/post-sitemap2.xml', '/page-sitemap.xml', '/author-sitemap.xml']],
-    'Rank Math' => ['rank_math', ['post' => 450, 'category' => 0], ['/post-sitemap.xml', '/post-sitemap2.xml', '/post-sitemap3.xml', '/category-sitemap.xml']],
+    'Rank Math' => ['rank_math', ['post' => 450, 'category' => 0], ['/post-sitemap1.xml', '/post-sitemap.xml', '/post-sitemap2.xml', '/post-sitemap3.xml', '/category-sitemap.xml']],
     'WordPress itself' => [null, ['post' => 2001, 'post_tag' => 5, 'author' => 1], ['/wp-sitemap-posts-post-1.xml', '/wp-sitemap-posts-post-2.xml', '/wp-sitemap-taxonomies-post_tag-1.xml', '/wp-sitemap-users-1.xml']],
 ]);
 

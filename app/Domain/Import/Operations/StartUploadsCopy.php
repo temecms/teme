@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Operations;
 
+use App\Domain\Import\File\FileLimit;
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Models\ImportUpload;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
@@ -60,9 +61,9 @@ final class StartUploadsCopy extends BaseOperation
         $limitBytes = max(1, (int) config('teme.import.max_uploads_mb')) * 1024 * 1024;
 
         if ($input->sizeBytes > $limitBytes) {
-            $gigabytes = max(1, intdiv(max(1, (int) config('teme.import.max_uploads_mb')), 1024));
+            $limit = FileLimit::words(max(1, (int) config('teme.import.max_uploads_mb')));
 
-            throw ValidationException::withMessages(['size' => "This copy is larger than {$gigabytes} GB. Attach a folder or a zip on the server instead, with teme:import:uploads."]);
+            throw ValidationException::withMessages(['size' => "This copy is larger than {$limit}. Attach a folder or a zip on the server instead, with teme:import:uploads."]);
         }
 
         $free = disk_free_space(Storage::disk('local')->path(''));

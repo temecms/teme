@@ -158,6 +158,20 @@ final class ReadImportFile implements ShouldQueue
     }
 
     /**
+     * Says that the file couldn't be read once the queue has given up on it,
+     * or its page would wait for ever (issue 1472).
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $this->actor->bind();
+        $file = ImportFile::query()->find($this->fileId);
+
+        if ($file !== null && $file->state === 'reading' && $file->deleted_at === null) {
+            app(RefuseImportFile::class)->execute(new RefuseImportFileInput($this->fileId, 'Teme stopped while reading this file, because of a problem on the server. Upload it again; if it stops again, the server’s log says why.', $this->actor->userId));
+        }
+    }
+
+    /**
      * Reads a file a plugin's import reader reads, a page at a time through
      * keep(), as a WordPress export is. A stored cursor resumes the next
      * part; later-page references are resolved by joining stored source IDs

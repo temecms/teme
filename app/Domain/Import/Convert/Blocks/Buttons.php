@@ -65,8 +65,9 @@ final readonly class Buttons implements BlockMapping
         $url = $link === null ? null : $context->site->absolute($href);
         $url = $url !== null && strlen($url) <= self::LONGEST && Str::isUrl($url, ['http', 'https']) ? $url : null;
 
+        // An email or phone address, or a place on the page, is no Button card's: the links' own rules keep it, or say it went (issue 1471).
         if ($url === null || mb_strlen($label) > self::LABEL) {
-            return $this->paragraph($root, $link, $url, $context);
+            return $this->paragraph($root, $link, $url ?? ($href === '' ? null : $href), $context);
         }
 
         return [$this->card($context, $label, null, $url, $outline)];

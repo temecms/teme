@@ -733,3 +733,13 @@ it('reports a 404 for a picture the uploads copy lacks once, not once per place 
     rmdir($copy.'/2024');
     rmdir($copy);
 });
+
+it('counts no picture as brought when a catch-up changes only its words (issue 1563)', function (): void {
+    $this->files['/wp-content/uploads/2024/05/Harbour One.jpg'] = $this->harbour;
+    impRun($this->companion, $this->source, [impAttachment(12)]);
+
+    $run = impRun($this->companion, $this->source, [impAttachment(12, fields: ['title' => 'Harbour at dusk'])]);
+
+    expect(Media::query()->sole()->title)->toBe('Harbour at dusk')
+        ->and(app(ImportScreen::class)->report($run->id)['pictures'])->toBe(['copy' => 0, 'site' => 0]);
+});

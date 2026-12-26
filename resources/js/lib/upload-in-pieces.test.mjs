@@ -394,6 +394,66 @@ function waiters() {
     );
 }
 
+{
+    const { sleep } = waiters();
+    const urls = {
+        start: '/start',
+        piece: () => '/pieces',
+        finish: () => '/finish',
+    };
+    const json = (body, status = 200) =>
+        new Response(JSON.stringify(body), { status });
+    const offline = await uploadInPieces({
+        file: fileOf('x'.repeat(10)),
+        urls,
+        sleep,
+        fetchImpl: async () => {
+            throw new TypeError('Failed to fetch');
+        },
+    });
+    check(
+        '#1682 says so when the connection is gone at the start',
+        offline.ok === false && offline.message.includes('connection dropped'),
+    );
+
+    let finishes = 0;
+    const answers = (finish) => async (url) =>
+        url === '/start'
+            ? json({ fileId: 'f1', receivedBytes: 0, sizeBytes: 10 })
+            : url === '/pieces'
+              ? json({ receivedBytes: 10, sizeBytes: 10 })
+              : finish();
+    const again = await uploadInPieces({
+        file: fileOf('x'.repeat(10)),
+        urls,
+        sleep,
+        fetchImpl: answers(() => {
+            finishes += 1;
+
+            if (finishes === 1) {
+                throw new TypeError('Failed to fetch');
+            }
+
+            return json({ fileId: 'f1', refused: false });
+        }),
+    });
+    check(
+        '#1682 tries the end again when the connection drops there',
+        again.ok === true && finishes === 2,
+    );
+
+    const refused = await uploadInPieces({
+        file: fileOf('x'.repeat(10)),
+        urls,
+        sleep,
+        fetchImpl: answers(() => json({ message: 'It was cancelled.' }, 422)),
+    });
+    check(
+        '#1718 shows a refusal at the end, never success',
+        refused.ok === false && refused.message === 'It was cancelled.',
+    );
+}
+
 if (failed > 0) {
     console.error(`${failed} failed`);
     process.exit(1);

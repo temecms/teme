@@ -3,7 +3,11 @@
 declare(strict_types=1);
 
 use App\Domain\Import\File\Jobs\ReadImportFile;
+use App\Domain\Import\ImportRunKind;
+use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportFile;
+use App\Domain\Import\Models\ImportRun;
+use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Operations\CancelImportUpload;
 use App\Domain\Import\Operations\DeleteImportFile;
 use App\Domain\Import\Operations\FinishImportUpload;
@@ -14,6 +18,7 @@ use App\Domain\Import\Operations\Input\ReceiveImportPieceInput;
 use App\Domain\Import\Operations\Input\StartImportUploadInput;
 use App\Domain\Import\Operations\ReceiveImportPiece;
 use App\Domain\Import\Operations\StartImportUpload;
+use App\Domain\Support\Security\JobActor;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -21,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
@@ -218,3 +224,32 @@ it('writes nothing when authorization fails for each upload operation', function
     expect(ImportFile::query()->orderBy('id')->get()->toJson())->toBe($before)
         ->and(Storage::disk('local')->allFiles('imports'))->toBe($files);
 })->with(['start', 'receive', 'finish', 'cancel', 'delete']);
+
+it('keeps the export file while an import from it runs (issue 1474)', function (): void {
+    Queue::fake();
+    $body = ($this->wxr)();
+    $kept = ($this->start)($this->admin, 'site.xml', strlen($body));
+    ($this->receive)($kept['fileId'], 0, $body);
+    ($this->finish)($kept['fileId']);
+    $file = ImportFile::query()->findOrFail($kept['fileId']);
+    $source = ImportSource::query()->create(['address' => 'https://old.example']);
+    ImportRun::query()->create(['source_id' => $source->id, 'file_id' => $file->id, 'kind' => ImportRunKind::MediaPass, 'state' => ImportRunState::Running, 'phase_token' => strtolower((string) Str::ulid()), 'options' => [], 'choices' => [], 'high_water_at' => now(), 'started_at' => now()]);
+
+    expect(fn () => app(DeleteImportFile::class)->execute(new DeleteImportFileInput($file->id, (string) $this->admin->id)))
+        ->toThrow(ValidationException::class, 'An import from this file is running')
+        ->and(Storage::disk('local')->exists($file->path()))->toBeTrue();
+});
+
+it('says that a file couldn’t be read once the queue gives up on it (issue 1472)', function (): void {
+    Queue::fake();
+    $body = ($this->wxr)();
+    $kept = ($this->start)($this->admin, 'site.xml', strlen($body));
+    ($this->receive)($kept['fileId'], 0, $body);
+    ($this->finish)($kept['fileId']);
+    expect(ImportFile::query()->findOrFail($kept['fileId'])->state)->toBe('reading');
+
+    (new ReadImportFile($kept['fileId'], JobActor::person($this->admin->id)))->failed(new RuntimeException('Killed.'));
+
+    $file = ImportFile::query()->findOrFail($kept['fileId']);
+    expect($file->state)->toBe('refused')->and($file->refused)->toContain('Teme stopped while reading this file');
+});

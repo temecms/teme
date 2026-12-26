@@ -286,7 +286,8 @@ final readonly class ImportScreen
             ->where('source_id', $run->source_id)->where('object_type', self::POSTS)->whereNotNull('teme_id')
             ->whereRaw("(facts -> 'waiting_media') <> '[]'::jsonb")
             ->count();
-        $again = $run->state === ImportRunState::Finished && $waiting > 0 && $this->runs->running((string) $run->source_id) === null;
+        $again = $run->state === ImportRunState::Finished && $waiting > 0 && $this->runs->running((string) $run->source_id) === null
+            && ($run->file_id === null || ImportFile::query()->whereKey($run->file_id)->where('state', 'ready')->whereNull('deleted_at')->exists());
         $analysis = $run->file_id === null ? app(ImportAnalysis::class)->kept((string) $run->source_id)?->toArray() : null;
         $media = $analysis === null ? null : collect($analysis['comes'])->firstWhere('key', 'media');
         $total = $run->file_id === null ? ($media['count'] ?? null) : app(ImportFiles::class)->counts((string) $run->file_id)['mediaCount'];

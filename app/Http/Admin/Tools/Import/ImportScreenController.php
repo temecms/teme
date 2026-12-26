@@ -145,9 +145,10 @@ final class ImportScreenController extends Controller
             'categoryList' => $read->reported ? app(SourceCategories::class)->of($source) : [],
             'chosenCategories' => LeftBehind::of($screen->catchUpWith($source)['choices'] ?? [])->categories(),
             'form' => $read->reported && ! isset($site['file']['id']) ? $choices->form($read, $person) : null,
-            // An export file's plan has its own choices: its authors, its media, its addresses.
+            // An export file's plan has its own choices: its authors, its media, its addresses. Those a password's
+            // confirmation interrupted come before the last import's: the start is sent again with them (issue 1462).
             'fileForm' => $read->reported && isset($site['file']['id'])
-                ? $choices->fileForm($read, $site['file']['id'], $person, $screen->catchUpWith($source)['choices'] ?? [])
+                ? $choices->fileForm($read, $site['file']['id'], $person, $request->session()->get(ImportRunController::REMEMBERED.$source) ?? $screen->catchUpWith($source)['choices'] ?? [])
                 : null,
             // Whether the old site answers now, so its media files can be downloaded during the import.
             'oldSiteAnswers' => isset($site['file']['id']) ? app(FileDownloader::class)->answers($site['address']) : null,

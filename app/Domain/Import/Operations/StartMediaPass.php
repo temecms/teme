@@ -21,6 +21,7 @@ use App\Domain\Import\ImportEngine;
 use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\ImportStatus;
+use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Models\ImportMapEntry;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
@@ -72,6 +73,11 @@ final class StartMediaPass extends BaseOperation
 
         if ($parent->state !== ImportRunState::Finished) {
             throw ValidationException::withMessages(['run' => 'The pictures come once the articles’ import has finished.']);
+        }
+
+        // The pictures are listed in the file: without it the pass would find none and call itself done (issue 1475).
+        if ($parent->file_id !== null && ! ImportFile::query()->whereKey($parent->file_id)->where('state', 'ready')->whereNull('deleted_at')->exists()) {
+            throw ValidationException::withMessages(['run' => 'Teme no longer has that export file. Upload it again, then bring the pictures.']);
         }
 
         // One run per site at a time, as StartImportRun keeps it.
