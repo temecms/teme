@@ -133,6 +133,8 @@ it('tries a refused push again, and fails only when every try is refused (issue 
     // A docker that refuses the first pushes as the registry did, and a sleep that takes no time.
     file_put_contents("{$folder}/docker", <<<'SH'
         #!/bin/bash
+        # As the real one, it reads the token it is given.
+        if [ "$1" = login ]; then cat > /dev/null; fi
         if [ "$1" = push ]; then
           echo "$2" >> "$STAND_IN/pushes"
           if [ "$(wc -l < "$STAND_IN/pushes")" -le "$REFUSALS" ]; then echo "unknown blob" >&2; exit 1; fi
