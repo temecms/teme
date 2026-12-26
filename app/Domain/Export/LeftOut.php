@@ -31,4 +31,11 @@ final class LeftOut
         ['what' => 'The discussion settings’ hold list and block list', 'why' => 'Moderators can type IP addresses into them, and no IP address leaves the site.'],
         ['what' => 'Nothing is picked out of an item’s or a term’s fields, or out of any other setting’s value: each is written whole', 'why' => 'None of them holds a secret or an IP address today: secrets are a setting type of their own, left out above, and no field type holds one. A field or setting that ever does will be left out by name, as the two lists are.'],
     ];
+
+    /**
+     * What a copy of the writing alone leaves out besides.
+     *
+     * @since next
+     */
+    public const array NOT_WRITING = ['what' => 'Pictures and other files, people, comments, menus, redirects, settings and plugins’ own files', 'why' => 'This copy was asked for with only the writing in it.'];
 }

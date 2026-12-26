@@ -4,10 +4,14 @@ audience: editors
 kind: task
 who: Administrators
 screens:
+  - tools.index
   - tools.backups.index
   - tools.backups.setup
   - tools.backups.keys.index
 sources:
+  - resources/js/pages/tools/index.tsx
+  - resources/js/components/tools/site-copy-dialog.tsx
+  - app/Domain/Navigation
   - resources/js/pages/tools/backups
   - resources/js/components/backups
   - app/Domain/Backups/BackupWords.php
@@ -86,3 +90,15 @@ You do not restore from this screen. Restoring is run at a terminal on the serve
 A restore checks everything first, backs the site up as it is, then restores.
 
 After a restore, backups are paused until an administrator says whether this server is now the site or a copy of it, because two sites must never back up into one place. The screen asks the question and shows what each answer does.
+
+## To take a copy of the site with you
+
+A backup brings this site back. A copy is for keeping, or for moving somewhere else: your writing, pictures and people as plain files that can be read without Teme.
+
+1. Open **Tools**, and choose **Make a copy** beside **Export**.
+2. Choose **Everything**, or **Only the writing** for a much smaller copy without the pictures. Each says about how big it is.
+3. Choose **Make the copy**, and type your password.
+
+You can leave the page. When the copy is ready, your inbox has the download, one ZIP file. It stays on the server for seven days.
+
+Passwords and secret keys are left out. Your drafts and people's email addresses are in it, so keep it somewhere safe. A copy can't be used to restore this site: that is what the backups are for.

@@ -58,6 +58,7 @@ final class EditorGuide
         'Change settings' => 'settings.general.manage',
         'Manage people' => 'users.manage',
         'Manage backups' => 'backups.manage',
+        'Take a copy of the site' => 'site.export',
         'Add and switch on plugins and themes' => 'plugins.manage',
     ];
 

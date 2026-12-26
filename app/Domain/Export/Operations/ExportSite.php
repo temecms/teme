@@ -26,8 +26,10 @@ use App\Domain\Export\ExportKinds;
 use App\Domain\Export\ExportManifest;
 use App\Domain\Export\ExportSnapshot;
 use App\Domain\Export\ExportsRunning;
+use App\Domain\Export\LeftOut;
 use App\Domain\Export\MediaTally;
 use App\Domain\Export\Operations\Input\ExportSiteInput;
+use App\Domain\Export\SiteCopies\SiteCopies;
 use App\Domain\Plugins\Exports\PluginKind;
 use App\Domain\Plugins\Exports\PluginKindFailed;
 use App\Domain\Security\SecurityEventType;
@@ -35,6 +37,7 @@ use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Support\Security\Operator;
 use App\Domain\Types\TypesFile;
+use App\Domain\Users\Actors;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -47,13 +50,21 @@ final class ExportSite extends BaseOperation
     public function __construct(
         private readonly ExportKinds $kinds,
         private readonly SecurityLog $log,
+        private readonly Actors $actors,
     ) {}
 
     protected function authorize(OperationInput $input): void
     {
         /** @var ExportSiteInput $input */
-        // Every draft and every email address, at the server only (I-2407).
+        // Every draft and every email address: the operator, at the server, into any folder (I-2407).
         if ($input->actorId() === null && Operator::isPresent()) {
+            return;
+        }
+
+        // A person who may take a copy (issue 1372), into Teme's own folder for them and nowhere else.
+        if ($input->actorId() !== null
+            && dirname(self::folder($input->folder)) === self::folder(app(SiteCopies::class)->folder())
+            && $this->actors->find($input->actorId())?->can(SiteCopies::ABILITY) === true) {
             return;
         }
 
@@ -103,7 +114,7 @@ final class ExportSite extends BaseOperation
         $names = [];
 
         try {
-            foreach ($this->kinds->all() as $kind) {
+            foreach ($input->writingOnly ? $this->kinds->writing() : $this->kinds->all() as $kind) {
                 // A plugin's file never stops the export: one that fails is left out, and said so.
                 if ($kind instanceof PluginKind) {
                     $file = null;
@@ -160,7 +171,7 @@ final class ExportSite extends BaseOperation
 
             $typesFile = $folder->writeTypesFile(TypesFile::json());
 
-            $folder->writeManifest(ExportManifest::make($files, $typesFile, $media, ExportJson::now(), $pluginKinds, $leftOut));
+            $folder->writeManifest(ExportManifest::make($files, $typesFile, $media, ExportJson::now(), $pluginKinds, [...$leftOut, ...($input->writingOnly ? [LeftOut::NOT_WRITING] : [])]));
 
             $counts = [];
 

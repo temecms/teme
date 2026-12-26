@@ -21,6 +21,8 @@ final readonly class ExportSiteInput implements OperationInput
         public string $folder,
         public ?int $pageSize = null,
         public ?string $actorId = null,
+        /** Only what people wrote: the items, their terms and their bylines, with no pictures. @since next */
+        public bool $writingOnly = false,
     ) {}
 
     public function actorId(): ?string

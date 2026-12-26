@@ -273,7 +273,8 @@ A grace period is study G's 6.4 item, so it is parked.
   - redirects added, changed, switched and deleted (`redirect.created`, `redirect.changed`, `redirect.switched`, `redirect.deleted`), and a CSV file imported, one event for the file with how many lines it added and how many it left out (`redirect.imported`); I-694, I-1053;
   - site code added, changed, switched on, switched off and deleted (`site_code.*`; *Site code*, below);
   - backups set up, places added, changed and removed, and recovery keys added, replaced and checked (`backup.*`), with labels and counts, never a key (`docs/architecture/backups.md`, *Keys*);
-  - a site export made at the command line (`export.made`), one event for the whole export with its folder and counts, never its contents (`docs/reference/export.md`; I-2407);
+  - a copy of the site downloaded from Tools › Export (`export.downloaded`), with the copy's ID
+  - a site export made at the command line or from Tools › Export (`export.made`), one event for the whole export with its folder and counts, never its contents (`docs/reference/export.md`; I-2407);
   - the page cache cleared by hand from the admin (`page_cache.cleared`; *Permissions for search, redirects, the page cache and site code*, below);
   - mail that failed to send.
 - The subject is either `user:<id>` or, for an address with no account, a keyed hash of the address. **Typed addresses are never stored.**

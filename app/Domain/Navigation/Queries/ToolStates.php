@@ -20,6 +20,7 @@ use App\Domain\Ai\Queries\AiSpend;
 use App\Domain\Ai\UsageLimits;
 use App\Domain\Backups\Queries\BackupStatus;
 use App\Domain\Cache\PageCache;
+use App\Domain\Export\SiteCopies\SiteCopyJobKind;
 use App\Domain\Jobs\Queries\TrackedJobList;
 use App\Domain\Status\StatusBanner;
 use App\Domain\Status\StatusChecks;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Settings\SettingsReader;
 
 /**
- * @phpstan-type State array{words: string, pill: string|null, tone: 'ok'|'info'|'warn'|'danger', needs: bool, action: array{label: string, href: string|null, does: 'backup'|'clear-cache'|null}|null}
+ * @phpstan-type State array{words: string, pill: string|null, tone: 'ok'|'info'|'warn'|'danger', needs: bool, action: array{label: string, href: string|null, does: 'backup'|'clear-cache'|'copy'|null}|null}
  */
 final readonly class ToolStates
 {
@@ -68,6 +69,7 @@ final readonly class ToolStates
                 'backups' => $this->backups($banners['backups'] ?? null),
                 'jobs' => $this->jobs(),
                 'import' => $this->import(),
+                'export' => $this->export(),
                 'redirects' => $this->redirects(),
                 'page-cache' => $this->pageCache(),
                 'ai-activity' => $this->ai(),
@@ -160,6 +162,18 @@ final readonly class ToolStates
     }
 
     /**
+     * @return State
+     */
+    private function export(): array
+    {
+        $making = DB::table('tracked_jobs')->where('kind', SiteCopyJobKind::KEY)->whereIn('state', ['waiting', 'running'])->exists();
+
+        return $making
+            ? self::state(__('Making a copy now. The download comes to the inbox of whoever asked for it.'), __('Running'), 'info')
+            : self::state(__('Take a copy of your posts, pictures and people with you.'), null, action: ['label' => __('Make a copy'), 'href' => null, 'does' => 'copy']);
+    }
+
+    /**
      * @return State|null
      */
     private function import(): ?array
@@ -218,7 +232,7 @@ final readonly class ToolStates
 
     /**
      * @param  'ok'|'info'|'warn'|'danger'  $tone
-     * @param  array{label: string, href: string|null, does: 'backup'|'clear-cache'|null}|null  $action
+     * @param  array{label: string, href: string|null, does: 'backup'|'clear-cache'|'copy'|null}|null  $action
      *
      * @return State
      */

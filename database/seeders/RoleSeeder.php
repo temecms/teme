@@ -63,6 +63,7 @@ final class RoleSeeder extends Seeder
         'ai.use',
         'ai-activity.view',
         'backups.manage',
+        'site.export',
         'types.manage',
         'updates.manage',
         'plugins.manage',

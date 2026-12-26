@@ -6,6 +6,7 @@ import type { ComponentType, ReactNode } from 'react';
 import BackUpNowController from '@/actions/App/Http/Admin/Tools/Backups/BackUpNowController';
 import PageCacheController from '@/actions/App/Http/Admin/Tools/PageCacheController';
 import { ListPage } from '@/components/patterns/list-page';
+import { SiteCopyDialog } from '@/components/tools/site-copy-dialog';
 import { ResponsiveDialogContent } from '@/components/patterns/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,7 +33,7 @@ const SECTIONS: { title: () => string; keys: string[] }[] = [
     },
     {
         title: () => __('Bring in and send on'),
-        keys: ['import', 'redirects'],
+        keys: ['import', 'export', 'redirects'],
     },
     {
         title: () => __('Speed and cost'),
@@ -127,6 +128,13 @@ function Section({ title, rows }: { title: string; rows: ReactNode[] }) {
 export default function ToolsIndex({ tools, states, checks }: ToolsIndexPage) {
     const [clearing, setClearing] = useState(false);
     const [busy, setBusy] = useState<ToolAction['does']>(null);
+    // Export's own address opens the question.
+    const [copying, setCopying] = useState(
+        () =>
+            typeof window !== 'undefined' &&
+            new URLSearchParams(window.location.search).has('copy') &&
+            tools.some((tool) => tool.key === 'export'),
+    );
 
     setLayoutProps({ breadcrumbs: [{ title: __('Tools'), href: index() }] });
 
@@ -146,6 +154,8 @@ export default function ToolsIndex({ tools, states, checks }: ToolsIndexPage) {
     const act = (action: ToolAction) => {
         if (action.does === 'clear-cache') {
             setClearing(true);
+        } else if (action.does === 'copy') {
+            setCopying(true);
         } else if (action.does) {
             post(action.does);
         }
@@ -240,6 +250,7 @@ export default function ToolsIndex({ tools, states, checks }: ToolsIndexPage) {
                         )
                         .map(row)}
                 />
+                <SiteCopyDialog open={copying} onOpenChange={setCopying} />
                 <Dialog open={clearing} onOpenChange={setClearing}>
                     <ResponsiveDialogContent phone="foot">
                         <DialogHeader>

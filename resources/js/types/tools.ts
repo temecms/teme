@@ -13,7 +13,7 @@ export type ToolPage = {
 export type ToolAction = {
     label: string;
     href: string | null;
-    does?: 'backup' | 'clear-cache' | null;
+    does?: 'backup' | 'clear-cache' | 'copy' | null;
 };
 
 /** How a tool is doing (issue 1379). */

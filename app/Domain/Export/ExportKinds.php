@@ -67,6 +67,18 @@ final readonly class ExportKinds
     }
 
     /**
+     * The kinds that hold what people wrote: bylines, terms and the items themselves.
+     *
+     * @return list<ExportKind>
+     *
+     * @since next
+     */
+    public function writing(): array
+    {
+        return array_values(array_filter($this->kinds, fn (ExportKind $kind): bool => $kind instanceof BylinesKind || $kind instanceof TermsKind || $kind instanceof ContentsKind));
+    }
+
+    /**
      * @return list<ExportKind>
      */
     public function all(): array

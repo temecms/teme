@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 use App\Domain\Comments\CommentModeration;
+use App\Domain\Export\SiteCopies\SiteCopies;
 use App\Domain\Extensions\ExtensionsAccess;
 use App\Domain\Plugins\PluginAccess;
 use App\Domain\Themes\ManifestValidator;
@@ -116,6 +117,7 @@ use App\Http\Admin\Tools\Backups\RecoveryKeyController;
 use App\Http\Admin\Tools\Backups\RequireFreshPassword;
 use App\Http\Admin\Tools\Backups\RestoredSiteController;
 use App\Http\Admin\Tools\Backups\SftpStepController;
+use App\Http\Admin\Tools\ExportController;
 use App\Http\Admin\Tools\ExportRedirectsController;
 use App\Http\Admin\Tools\Import\ImportFileController;
 use App\Http\Admin\Tools\Import\ImportRunController;
@@ -846,6 +848,14 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             Route::get('/', UpdatesController::class)->name('index');
             Route::post('requests', RequestUpdateController::class)->middleware('throttle:6,1')->name('requests.store');
             Route::post('requests/{update}/cancel', CancelUpdateController::class)->where('update', '[0-9a-hjkmnp-tv-z]{26}')->name('requests.cancel');
+        });
+
+        // Tools › Export (issue 1372): a copy of the whole site; asking for one asks for the password.
+        Route::middleware('can:'.SiteCopies::ABILITY)->prefix('tools/export')->name('tools.export.')->group(function (): void {
+            Route::get('/', [ExportController::class, 'index'])->name('index');
+            Route::get('sizes', [ExportController::class, 'sizes'])->name('sizes');
+            Route::post('/', [ExportController::class, 'store'])->middleware('throttle:6,1')->name('store');
+            Route::get('{copy}/download', [ExportController::class, 'download'])->where('copy', '[0-9a-hjkmnp-tv-z]{26}')->middleware('throttle:20,1')->name('download');
         });
 
         // Tools › Backups (I-364): administrators only; every change asks for the password again.
