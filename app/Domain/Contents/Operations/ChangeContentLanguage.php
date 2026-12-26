@@ -33,6 +33,7 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Operations\Concerns\PurgesTranslations;
 use App\Domain\Contents\Operations\Input\ChangeContentLanguageInput;
+use App\Domain\Contents\PendingRevision;
 use App\Domain\Contents\SearchText;
 use App\Domain\Contents\Slugs;
 use App\Domain\Contents\Tree\ContentTree;
@@ -112,12 +113,15 @@ final class ChangeContentLanguage extends BaseOperation
         // Revisions are never edited in place: each one in use is copied with its terms mapped.
         $termsBefore = (array) ContentRevision::query()->whereKey($item->working_revision_id)->value('terms');
         $same = $item->working_revision_id === $item->published_revision_id;
+        $wasWorking = (string) $item->working_revision_id;
         $published = $item->published_revision_id === null ? null : self::mapped((string) $item->published_revision_id, $terms, (int) $input->actorId());
         $item->published_revision_id = $published;
         $item->working_revision_id = $same ? $published : self::mapped((string) $item->working_revision_id, $terms, (int) $input->actorId());
         $item->language = $language;
         $item->slug = $free ? $slug : Slugs::unique($type, $slug, $language);
         $item->save();
+        // A schedule or a review names the copy it was made for (issue 1463).
+        PendingRevision::follow($item, $wasWorking, (string) $item->working_revision_id, $input->actorId());
         ItemTerms::announce($item, $termsBefore, (array) ContentRevision::query()->whereKey($item->working_revision_id)->value('terms'), (string) $input->actorId());
 
         ContentCounts::apply($before, ContentState::of($item));

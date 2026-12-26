@@ -72,6 +72,13 @@ export function zonedToIso(date: string, time: string, zone: string): string {
     return `${date}T${time}:00${sign}${pad(Math.trunc(offset / 60))}:${pad(offset % 60)}`;
 }
 
+/** A moment as a date and time box holds it, on a clock in `zone`: "2026-09-18T18:00". */
+export function zonedInput(at: string, zone: string): string {
+    const clock = wallClockAt(new Date(at).getTime(), zone);
+
+    return `${clock.year}-${pad(clock.month)}-${pad(clock.day)}T${pad(clock.hour)}:${pad(clock.minute)}`;
+}
+
 /** Today's date and a time, now, on a clock in `zone`. */
 export function nowIn(zone: string): { date: string; time: string } {
     const clock = wallClockAt(Date.now(), zone);

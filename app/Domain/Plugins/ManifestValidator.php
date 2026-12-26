@@ -243,7 +243,9 @@ final readonly class ManifestValidator
     {
         $listed = $read->ownsTables();
 
-        foreach ($read->contributes()['listFilters'] ?? [] as $entry) {
+        $filters = $read->contributes()['listFilters'] ?? null;
+
+        foreach (is_array($filters) ? $filters : [] as $entry) {
             if (is_array($entry) && is_string($entry['table'] ?? null) && ! in_array($entry['table'], $listed, true)) {
                 return [__('A list filter reads :table, which the plugin doesn’t list under owns.tables.', ['table' => $entry['table']])];
             }
@@ -955,7 +957,7 @@ final readonly class ManifestValidator
 
         $keys = [];
 
-        foreach ($manifest['jobs'] ?? [] as $entry) {
+        foreach (is_array($manifest['jobs'] ?? null) ? $manifest['jobs'] : [] as $entry) {
             if (is_array($entry) && is_string($entry['key'] ?? null) && preg_match(DeclaredJobs::KEY, $entry['key']) === 1) {
                 $keys[$entry['key']] = true;
             }
@@ -1134,7 +1136,9 @@ final readonly class ManifestValidator
 
         $texts = [];
 
-        foreach ($read->contributes()['settings'] ?? [] as $setting) {
+        $settings = $read->contributes()['settings'] ?? null;
+
+        foreach (is_array($settings) ? $settings : [] as $setting) {
             if (is_array($setting) && ($setting['type'] ?? null) === 'text' && is_string($setting['key'] ?? null)) {
                 $texts[] = $setting['key'];
             }

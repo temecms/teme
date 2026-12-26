@@ -20,6 +20,7 @@ use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Plugins\Area\AreaContexts;
 use App\Domain\Plugins\Area\AreaForms;
 use App\Domain\Plugins\Area\AreaPlugin;
+use App\Domain\Plugins\Area\AreaSecrets;
 use App\Domain\Plugins\Area\AreaTooSlow;
 use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\Columns\ColumnClock;
@@ -244,6 +245,10 @@ final readonly class PluginRecordFile
                     $stored = $read['value'];
                 }
 
+                // A record that is here keeps what the file leaves out: saved without it, a field would be emptied (issue 1457).
+                $kept = $id === null ? [] : array_diff_key(AreaForms::kept($fields, $stored)[0], array_flip(AreaSecrets::fieldKeys($fields)));
+                $values = [...$kept, ...$values];
+
                 try {
                     $checked = AreaForms::validated($fields, $values, $actorId, $plugin->label, $stored);
                 } catch (ValidationException $refused) {
@@ -252,7 +257,7 @@ final readonly class PluginRecordFile
                     continue;
                 }
 
-                // Only the fields the file gave: AreaForms fills the others with defaults, which would overwrite them.
+                // Only the fields given: AreaForms fills the others with defaults, which would overwrite them.
                 $checked = array_intersect_key($checked, $values);
                 $shown = $this->out($fields, $checked);
 

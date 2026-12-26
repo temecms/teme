@@ -8,11 +8,14 @@ use App\Domain\Contents\Exceptions\StaleRevisionException;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Operations\ChangeContentLanguage;
 use App\Domain\Contents\Operations\Input\ChangeContentLanguageInput;
+use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
+use App\Domain\Contents\Operations\SchedulePublication;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\Fixtures\Languages\LanguageSite;
 
@@ -151,3 +154,19 @@ it('refuses to move the home page or the posts page to another language, and wri
         expect(clState($page))->toBe($before);
     }
 });
+
+it('moves a schedule and an open review to the copy filed in the new language (issue 1463)', function (bool $scheduled): void {
+    $item = Content::query()->findOrFail($this->site->alone);
+    docSave($item, $this->site->editor, docWith(docText('Later')), terms: [$this->site->news]);
+    $working = (string) $item->refresh()->working_revision_id;
+    $scheduled
+        ? app(SchedulePublication::class)->execute(new SchedulePublicationInput($item->id, $working, 'update', now()->addHour()->toIso8601String(), (string) $this->site->editor->id))
+        : DB::table('content_reviews')->insert(['id' => strtolower((string) Str::ulid()), 'content_id' => $item->id, 'revision_id' => $working, 'submitted_by' => $this->site->editor->id, 'submitted_at' => now()]);
+
+    clChange($this->site->editor, $item->id, 'fr');
+
+    $table = $scheduled ? 'scheduled_publications' : 'content_reviews';
+    $open = DB::table($table)->where('content_id', $item->id)->whereNull($scheduled ? 'cancelled_at' : 'decided_at')->pluck('revision_id')->all();
+    expect($open)->toBe([(string) $item->refresh()->working_revision_id])
+        ->and(DB::table('content_revisions')->where('id', $open[0])->value('terms'))->toBe(json_encode([$this->site->newsFr]));
+})->with(['a schedule' => true, 'a review' => false]);

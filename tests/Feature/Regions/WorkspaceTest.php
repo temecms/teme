@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Contents\Exceptions\StaleRevisionException;
+use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
+use App\Domain\Contents\Operations\SchedulePublication;
 use App\Domain\Regions\Operations\DiscardRegionChanges;
 use App\Domain\Regions\Operations\Input\DiscardRegionChangesInput;
 use App\Domain\Themes\ManifestValidator;
@@ -144,4 +146,24 @@ it('discards only a region', function (): void {
     $post = lifecycleDraft($this->editor, 'A story');
 
     $this->actingAs($this->editor)->post("/admin/regions/{$post->id}/discard", ['working_revision_id' => $post->working_revision_id])->assertNotFound();
+});
+
+it('cancels a scheduled change with the changes it discards (issue 1460)', function (): void {
+    $region = regionCreate($this->editor);
+    regionSave($region, $this->editor, [docText('Live')]);
+    listsPublish($region, $this->editor);
+    regionSave($region->refresh(), $this->editor, [docText('Never shown')]);
+    app(SchedulePublication::class)->execute(new SchedulePublicationInput($region->id, (string) $region->refresh()->working_revision_id, 'update', now()->addHour()->toIso8601String(), (string) $this->editor->id));
+    $region->refresh();
+
+    ($this->discard)($region->id, $region->working_revision_id, $this->editor);
+
+    $this->travel(2)->hours();
+    $this->artisan('teme:content:run-due-publications')->assertSuccessful();
+    $region->refresh();
+
+    expect($region->scheduled_for)->toBeNull()
+        ->and($region->status)->toBe('published')
+        ->and(DB::table('scheduled_publications')->where('content_id', $region->id)->whereNull('cancelled_at')->count())->toBe(0)
+        ->and(DB::table('content_revisions')->where('id', $region->published_revision_id)->value('document'))->toContain('Live')->not->toContain('Never shown');
 });

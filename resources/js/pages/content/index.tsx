@@ -98,7 +98,7 @@ import type { Discussion } from '@/lib/discussion';
 import { __, __n } from '@/lib/i18n';
 import { inTreeOrder } from '@/lib/term-tree';
 import { shownTitle } from '@/lib/titles';
-import { formatInZone } from '@/lib/zoned-time';
+import { formatInZone, zonedInput, zonedToIso } from '@/lib/zoned-time';
 import {
     edit as contentEdit,
     index as contentIndex,
@@ -188,6 +188,14 @@ function QuickEdit({
         0,
     );
     const [picking, setPicking] = useState(false);
+    const shownDate =
+        row.publishedAt === null || row.publishedAt === undefined
+            ? ''
+            : zonedInput(row.publishedAt, page.siteTimezone);
+    const [publishedAt, setPublishedAt] = useState(shownDate);
+    const [day = '', time = ''] = publishedAt.split('T');
+    const publishedIso =
+        time === '' ? '' : zonedToIso(day, time, page.siteTimezone);
 
     return (
         <Form
@@ -452,11 +460,19 @@ function QuickEdit({
                                         id={`date-${row.id}`}
                                         aria-describedby={`date-${row.id}-error`}
                                         type="datetime-local"
-                                        name="published_at"
-                                        defaultValue={
-                                            row.publishedAt?.slice(0, 16) ?? ''
+                                        value={publishedAt}
+                                        onChange={(event) =>
+                                            setPublishedAt(event.target.value)
                                         }
                                     />
+                                    {/* Sent only when it was changed, on the site's clock as it is shown (issue 1465). */}
+                                    {publishedAt !== shownDate && (
+                                        <input
+                                            type="hidden"
+                                            name="published_at"
+                                            value={publishedIso}
+                                        />
+                                    )}
                                     <InputError
                                         id={`date-${row.id}-error`}
                                         message={errors.published_at}

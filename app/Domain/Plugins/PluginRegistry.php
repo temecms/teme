@@ -507,10 +507,31 @@ final class PluginRegistry
             $manifest->code() !== '' ? $manifest->code() : basename($path),
             $path,
             $manifest,
-            [...$this->validator->errorsGiven($raw, $composer, $entry['reading']), ...$entry['types']['problems'], ...$entry['code']],
+            [...$this->problems($raw, $composer, $entry['reading']), ...$entry['types']['problems'], ...$entry['code']],
             $entry['migrations'],
             $entry['types']['version'],
         );
+    }
+
+    /**
+     * What is wrong with one manifest. A check that itself fails on it makes
+     * that plugin unusable, never the others (issue 1589).
+     *
+     * @param  array<string, mixed>  $manifest
+     * @param  array<string, mixed>|null  $composer
+     * @param  array<string, mixed>|null  $reading
+     *
+     * @return list<string>
+     */
+    private function problems(array $manifest, ?array $composer, ?array $reading): array
+    {
+        try {
+            return $this->validator->errorsGiven($manifest, $composer, $reading);
+        } catch (Throwable $failure) {
+            report($failure);
+
+            return [__('teme-plugin.json couldn’t be checked: something in it isn’t the kind of value it should be.')];
+        }
     }
 
     /**

@@ -341,3 +341,15 @@ it('passes the editor\'s save number through the autosave route, and ignores an 
 
     expect(DB::table('content_autosaves')->where('user_id', $this->author->id)->value('document'))->toContain('Newer words.');
 });
+
+it('keeps the words typed in a newer tab when an older tab saves (issue 1464)', function (): void {
+    $content = lifecycleDraft($this->author, 'Harbour festival');
+    $older = (string) $content->working_revision_id;
+    docSave($content, $this->author, docWith(docText('Saved in the newer tab')));
+    edSave($content->id, $this->author, docWith(docText('Typed after it')));
+
+    $stale = edSave($content->id, $this->author, docWith(docText('One letter in the older tab')), $older);
+
+    expect($stale->stale)->toBeTrue()
+        ->and(DB::table('content_autosaves')->where('user_id', $this->author->id)->value('document'))->toContain('Typed after it');
+});

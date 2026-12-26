@@ -313,3 +313,12 @@ describe('across enabled plugins and core', function (): void {
             ->and(PluginRecord::query()->where('name', 'tests/first')->sole()->getAttributes())->toBe($before);
     });
 });
+
+it('refuses a pattern that can’t be read, naming the route (issue 1709)', function (array $more, string $where): void {
+    $route = ['id' => 'item', 'method' => 'GET', 'path' => '/{code}/{id}', 'handler' => 'Tests\\Fixtures\\Plugins\\Hello\\Hello', ...$more];
+
+    expect(($this->errors)([$route]))->toContain("The route item has a pattern Teme can’t read, in {$where}.");
+})->with([
+    'in where' => [['where' => ['id' => '[0-9']], 'where: id'],
+    'in a condition' => [['when' => ['query' => ['page' => '(']]], 'when.query: page'],
+]);
