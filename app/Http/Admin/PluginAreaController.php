@@ -94,7 +94,10 @@ final class PluginAreaController extends Controller
         $periodId = is_string($periodId) ? $periodId : null;
         [$from, $to] = $this->customRange($request, $periodId);
         $compares = $screen->compares($personId);
-        $period = $screen->period($plugin, $frame['current']['id'], $personId, $periodId, $from, $to, $compares);
+        // Nothing on a page the plugin draws may follow a period; then there is none to choose.
+        $period = $parts !== null && ! array_any($frame['blocks'], fn (array $block): bool => PluginAreaScreen::followsPeriod($block))
+            ? null
+            : $screen->period($plugin, $frame['current']['id'], $personId, $periodId, $from, $to, $compares);
         $asks = PluginAreaScreen::asks($frame['blocks'], $request->query('t'));
         $data = [];
 
@@ -196,7 +199,7 @@ final class PluginAreaController extends Controller
     /**
      * A button on a page the plugin draws from parts; the page then asks for its parts again (issue 1787).
      *
-     * @since next
+     * @since 4.3.0
      */
     public function press(Request $request, string $code, string $page, PressPartButton $press): RedirectResponse
     {

@@ -5,7 +5,7 @@
  * everyone who may use it has it in their menu.
  *
  * @package Teme
- * @since   next
+ * @since   4.3.0
  * @license MIT
  */
 

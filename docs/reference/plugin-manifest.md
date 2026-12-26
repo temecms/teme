@@ -66,6 +66,7 @@
 | `hooks` | array | no | The hooks the plugin listens to, by name: a Teme hook's, or another plugin's as code:Name. |  |
 | `asks` | object | no | The actions of other plugins this plugin asks to do, by the other plugin's code, each with the action names. Needs plugins.ask, and each plugin listed under requires.plugins. A person agrees to each name. |  |
 | `contributes` | object | no | What the plugin adds to the admin. |  |
+| `contributes.menuForEveryone` | boolean | no | Asks for a line in the menu of everyone who may use the plugin, in the part it fits. Whoever turns the plugin on may say no. Only for a plugin with an area or a page of its own. |  |
 | `contributes.fixedLabel` | string | no | The label core draws on the plugin's fixed insertions; Advertisement when absent. |  |
 | `contributes.types` | string | no | The path, inside the plugin, of a teme-types file, version 1, as Settings › Types exports: the content types, taxonomies and fields the plugin brings. They work while the plugin is enabled. | ^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\.json$ |
 | `contributes.settings` | array | no | Settings the plugin declares. |  |
@@ -364,12 +365,14 @@
 | `contributes.area.label` | string | yes | The area's word for what it holds, used inside it. |  |
 | `contributes.area.description` | string | no | A line about the area. |  |
 | `contributes.area.permission` | string | yes | The id of the declared permission that opens the area. |  |
-| `contributes.area.menu` | enum | no | Where earlier versions of Teme put the area. Since Teme 4.0.0 every plugin opens from Plugins, whatever this says. | "content", "site", "tools" |
-| `contributes.area.icon` | enum | no | The icon beside the plugin's name when a person pins it to their menu. | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line", "sparkles", "pen-line", "list-checks", "mail", "inbox", "layout", "list", "user", "globe", "code", "grid" |
+| `contributes.area.menu` | enum | no | The part of the menu the plugin fits: content for Content, site for Structure, tools for Manage. A person, or whoever manages plugins for everyone, may put the plugin there. Manage when absent. | "content", "site", "tools" |
+| `contributes.area.icon` | enum | no | The icon beside the plugin's name in the menu. | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line", "sparkles", "pen-line", "list-checks", "mail", "inbox", "layout", "list", "user", "globe", "code", "grid" |
 | `contributes.area.purges` | array | no | What core purges after a write that changed something. | "insertions", "page-insertions" |
 | `contributes.area.navigation` | enum | no | How its pages are drawn: a row of tabs, the default; a list at the side, which may group them; or menu, drawn as that list since Teme 4.0.0. | "tabs", "sidebar", "menu" |
-| `contributes.area.pages` | array | yes | The area's pages, each its id, label and blocks: at most 8, or 16 with a sidebar. |  |
+| `contributes.area.pages` | array | yes | The area's pages, each its id, label and blocks: at most 8, or 16 with a sidebar. A page with parts may leave its blocks out. |  |
 | `contributes.area.pages[].group` | string | no | The heading the page is listed under, when the area's navigation is sidebar. |  |
+| `contributes.area.pages[].parts` | const "plugin" | no | The plugin says itself what the page shows, from ready-made parts, by answering DrawsPageParts (docs/guides/developers/plugins/page-parts.md). | "plugin" |
+| `contributes.area.pages[].pictures` | array | no | The pictures in the plugin's package that a page with parts may show, each a .png, .jpg, .webp or .svg. |  |
 | `contributes.area.records` | array | no | The kinds of record the area's tables list and its forms edit. |  |
 | `contributes.area.records[].item` | boolean | no | Whether the record's rows are the site's own items, by their IDs; its form then opens the item in the editor (docs/guides/developers/plugins/admin-area.md). |  |
 | `contributes.area.records[].sections` | array | no | The parts of the record's form, each its id, label and fields. |  |

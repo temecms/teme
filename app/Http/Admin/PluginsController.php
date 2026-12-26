@@ -187,7 +187,7 @@ final class PluginsController extends Controller
     /**
      * Puts a plugin in the menu of everyone who may use it, or takes it out (issue 1794).
      *
-     * @since next
+     * @since 4.3.0
      */
     public function place(Request $request, string $code, PluginList $list, PlacePluginInMenu $place): RedirectResponse
     {

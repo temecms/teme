@@ -492,7 +492,7 @@
             "properties": {
                 "menuForEveryone": {
                     "type": "boolean",
-                    "$comment": "@since next",
+                    "$comment": "@since 1.38.0",
                     "description": "Asks for a line in the menu of everyone who may use the plugin, in the part it fits. Whoever turns the plugin on may say no. Only for a plugin with an area or a page of its own."
                 },
                 "fixedLabel": {
@@ -2667,7 +2667,7 @@
                                     },
                                     "parts": {
                                         "const": "plugin",
-                                        "$comment": "@since next",
+                                        "$comment": "@since 1.38.0",
                                         "description": "The plugin says itself what the page shows, from ready-made parts, by answering DrawsPageParts (docs/guides/developers/plugins/page-parts.md)."
                                     },
                                     "pictures": {
@@ -2676,7 +2676,7 @@
                                         "items": {
                                             "type": "string"
                                         },
-                                        "$comment": "@since next",
+                                        "$comment": "@since 1.38.0",
                                         "description": "The pictures in the plugin's package that a page with parts may show, each a .png, .jpg, .webp or .svg."
                                     }
                                 }

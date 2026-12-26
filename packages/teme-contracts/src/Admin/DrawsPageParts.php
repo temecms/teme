@@ -6,7 +6,7 @@
  * (docs/guides/developers/plugins/page-parts.md).
  *
  * @package Teme
- * @since   next
+ * @since   1.38.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Admin;
  * Gives the parts of a page whose manifest says "parts": "plugin". The plugin's area
  * object implements it.
  *
- * @since next
+ * @since 1.38.0
  */
 interface DrawsPageParts
 {
@@ -29,7 +29,7 @@ interface DrawsPageParts
      *
      * @return list<Part>
      *
-     * @since next
+     * @since 1.38.0
      */
     public function parts(string $page, AreaContext $context): array;
 
@@ -40,7 +40,7 @@ interface DrawsPageParts
      * @param  string  $action  as the button names it
      * @param  string  $value  as the button gave it, sent back by the browser: check it
      *
-     * @since next
+     * @since 1.38.0
      */
     public function pressed(string $page, string $action, string $value, AreaContext $context): FieldAnswer;
 }

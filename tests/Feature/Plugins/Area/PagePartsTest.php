@@ -66,12 +66,15 @@ it('shows what the plugin gives now, and only the blocks it placed', function ()
         ->where('parts.list.0.kind', 'nothing-yet')
         ->where('parts.list.0.button', ['label' => 'Scan site', 'href' => null, 'action' => 'scan', 'value' => '', 'question' => '', 'explanation' => ''])
         ->where('parts.list.1.inside.0.parts.0.text', 'It never changes your articles.')
-        ->where('blocks', []));
+        ->where('blocks', [])
+        // No figures on it yet, so no period to choose.
+        ->where('period', null));
 
     ($this->press)($this->editor, 'scan')->assertRedirect(route('plugins.area.show', ['code' => 'mapper', 'page' => 'map']));
 
     ($this->open)()->assertInertia(fn (Assert $page) => $page
         ->where('parts.list.0.title', 'Scanned just now')
+        ->has('period.id')
         ->where('parts.list.0.button.question', 'Forget the scan?')
         ->where('parts.list.1', ['kind' => 'block', 'id' => 'totals'])
         ->where('parts.list.2.inside.0.parts.0.bars.0', ['label' => 'Another article links to it', 'value' => 92, 'outOf' => 100, 'shown' => '92%'])

@@ -7,7 +7,7 @@
  * part, or stands where it can't, is left out and recorded; the rest is drawn.
  *
  * @package Teme
- * @since   next
+ * @since   4.3.0
  * @license MIT
  */
 

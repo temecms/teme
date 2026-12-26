@@ -6,7 +6,7 @@
  * theirs. Only whoever manages plugins may.
  *
  * @package Teme
- * @since   next
+ * @since   4.3.0
  * @license MIT
  */
 

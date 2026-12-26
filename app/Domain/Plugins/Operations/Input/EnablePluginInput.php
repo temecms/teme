@@ -36,7 +36,7 @@ final readonly class EnablePluginInput implements OperationInput
         public ?string $actorId,
         public array $settingHosts = [],
         public ?string $schedulesAs = null,
-        /** Whether everyone who may use it has it in their menu; null leaves it as it is, or as it asks the first time. @since next */
+        /** Whether everyone who may use it has it in their menu; null leaves it as it is, or as it asks the first time. @since 4.3.0 */
         public ?bool $inMenu = null,
     ) {}
 

@@ -5,7 +5,7 @@
  * that opens another of the plugin's pages.
  *
  * @package Teme
- * @since   next
+ * @since   1.38.0
  * @license MIT
  */
 
@@ -16,22 +16,22 @@ namespace Teme\Contracts\Admin;
 /**
  * A button beside a part's words.
  *
- * @since next
+ * @since 1.38.0
  */
 final readonly class PartButton
 {
     private function __construct(
-        /** @since next */
+        /** @since 1.38.0 */
         public string $label,
-        /** @since next */
+        /** @since 1.38.0 */
         public ?string $action = null,
-        /** @since next */
+        /** @since 1.38.0 */
         public string $value = '',
-        /** @since next */
+        /** @since 1.38.0 */
         public ?string $page = null,
-        /** @since next */
+        /** @since 1.38.0 */
         public string $question = '',
-        /** @since next */
+        /** @since 1.38.0 */
         public string $explanation = '',
     ) {}
 
@@ -41,7 +41,7 @@ final readonly class PartButton
      * @param  string  $action  2 to 40 lower-case letters, digits and hyphens
      * @param  string  $value  what it is about, such as a record's id; at most 191 characters
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function press(string $label, string $action, string $value = ''): self
     {
@@ -53,7 +53,7 @@ final readonly class PartButton
      *
      * @param  string  $page  the id of one of the area's pages, or `settings`
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function open(string $label, string $page): self
     {
@@ -63,7 +63,7 @@ final readonly class PartButton
     /**
      * The same button, asking first: a question, and what happens after a yes.
      *
-     * @since next
+     * @since 1.38.0
      */
     public function asking(string $question, string $explanation): self
     {

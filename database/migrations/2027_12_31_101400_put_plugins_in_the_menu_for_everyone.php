@@ -5,7 +5,7 @@
  * it fits (issue 1794). None does until somebody says so.
  *
  * @package Teme
- * @since   next
+ * @since   4.3.0
  * @license MIT
  */
 

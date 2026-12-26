@@ -6,7 +6,7 @@
  * person who may open the plugin's area can press one.
  *
  * @package Teme
- * @since   next
+ * @since   4.3.0
  * @license MIT
  */
 

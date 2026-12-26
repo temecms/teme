@@ -6,7 +6,7 @@
  * there for everyone who may use it. Whoever runs the site has the last word.
  *
  * @package Teme
- * @since   next
+ * @since   4.3.0
  * @license MIT
  */
 

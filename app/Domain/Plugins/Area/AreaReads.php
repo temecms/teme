@@ -688,7 +688,7 @@ final class AreaReads
      *
      * @return array<array-key, mixed>|null
      *
-     * @since next
+     * @since 4.3.0
      */
     public function parts(AreaPlugin $plugin, string $page, AreaContext $context, ?string &$failed = null): ?array
     {
@@ -708,7 +708,7 @@ final class AreaReads
     /**
      * Records an answer of the area that couldn't be drawn as given.
      *
-     * @since next
+     * @since 4.3.0
      */
     public function refuse(AreaPlugin $plugin, string $why): void
     {

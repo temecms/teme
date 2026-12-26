@@ -5,7 +5,7 @@
  * and values, a picture, one of the page's own blocks, and what arranges them.
  *
  * @package Teme
- * @since   next
+ * @since   1.38.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use InvalidArgumentException;
  * shortens what is too long. A part that holds others, sideBySide(), tabs() or
  * fold(), can't stand inside another that does.
  *
- * @since next
+ * @since 1.38.0
  */
 final readonly class Part
 {
@@ -29,18 +29,18 @@ final readonly class Part
      * @param  list<array{title: string, parts: list<Part>}>  $inside  what a part that holds others holds
      */
     private function __construct(
-        /** @since next */
+        /** @since 1.38.0 */
         public string $kind,
-        /** @since next */
+        /** @since 1.38.0 */
         public array $data = [],
-        /** @since next */
+        /** @since 1.38.0 */
         public array $inside = [],
     ) {}
 
     /**
      * A heading, and maybe a sentence under it.
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function heading(string $title, string $text = ''): self
     {
@@ -50,7 +50,7 @@ final readonly class Part
     /**
      * A quiet line, such as when something was counted.
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function small(string $text): self
     {
@@ -60,7 +60,7 @@ final readonly class Part
     /**
      * A box with a title and a sentence, and maybe a button beside them.
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function text(string $title, string $text, ?PartButton $button = null): self
     {
@@ -72,7 +72,7 @@ final readonly class Part
      *
      * @throws InvalidArgumentException for no bar, or more than 12
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function bars(string $title, PartBar ...$bars): self
     {
@@ -90,7 +90,7 @@ final readonly class Part
      *
      * @throws InvalidArgumentException for none, or more than 30
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function values(string $title, array $values): self
     {
@@ -106,7 +106,7 @@ final readonly class Part
      *
      * @param  string  $alt  what it shows, for someone who can't see it
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function picture(string $path, string $alt): self
     {
@@ -116,7 +116,7 @@ final readonly class Part
     /**
      * Text to copy, with a button that does.
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function copy(string $title, string $text): self
     {
@@ -126,7 +126,7 @@ final readonly class Part
     /**
      * What stands where there is nothing to show yet, and maybe the button that starts it.
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function nothingYet(string $title, string $text, ?PartButton $button = null): self
     {
@@ -137,7 +137,7 @@ final readonly class Part
      * One of the blocks the page declares in the manifest, by its id: its figures, its
      * chart or its table, loaded and drawn as on any page.
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function block(string $id): self
     {
@@ -151,7 +151,7 @@ final readonly class Part
      *
      * @throws InvalidArgumentException for one column, or more than three
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function sideBySide(array ...$columns): self
     {
@@ -171,7 +171,7 @@ final readonly class Part
      *
      * @throws InvalidArgumentException for one tab, or more than six
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function tabs(string $label, array $tabs): self
     {
@@ -187,7 +187,7 @@ final readonly class Part
      *
      * @throws InvalidArgumentException for none
      *
-     * @since next
+     * @since 1.38.0
      */
     public static function fold(string $title, Part ...$parts): self
     {

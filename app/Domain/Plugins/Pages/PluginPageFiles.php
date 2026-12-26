@@ -84,7 +84,7 @@ final class PluginPageFiles
     /**
      * The address of a picture the plugin's forms or pages show, or null when it isn't one of them or isn't there.
      *
-     * @since next
+     * @since 4.3.0
      */
     public function pictureUrl(string $code, string $path): ?string
     {
