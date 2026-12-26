@@ -16,6 +16,7 @@ import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
 import { EmptyState } from '@/components/list/empty-state';
+import { useAsk } from '@/components/extensions/use-ask';
 import {
     FreshPasswordDialog,
     FreshPasswordInline,
@@ -131,6 +132,9 @@ function EntryCard({
     onEdit: (entry: SiteCodeEntry) => void;
 }) {
     const hosts = hostsOf(entry);
+    const { ask, busy, password } = useAsk(
+        __('Changing site code asks for your password.'),
+    );
     const changed = __('Last changed by :who, :when.', {
         who: entry.changedBy,
         when: formatInZone(entry.changedAt, siteTimezone),
@@ -138,6 +142,7 @@ function EntryCard({
 
     return (
         <Card label={entry.name}>
+            {password}
             <div
                 data-test="site-code-entry"
                 className="flex flex-wrap items-center gap-3"
@@ -171,71 +176,55 @@ function EntryCard({
                             <span className="sr-only"> {entry.name}</span>
                         </Button>
 
-                        <Form
-                            {...SiteCodeController.toggle.form({
-                                entry: entry.id,
-                            })}
-                            options={{ preserveScroll: true }}
+                        <Button
+                            type="button"
+                            variant="neutral"
+                            size="sm"
+                            disabled={busy}
+                            data-test="site-code-switch"
+                            onClick={() =>
+                                ask({
+                                    url: SiteCodeController.toggle.url({
+                                        entry: entry.id,
+                                    }),
+                                    method: 'put',
+                                    data: { on: entry.on ? '0' : '1' },
+                                })
+                            }
                         >
-                            {({ processing }) => (
-                                <>
-                                    <input
-                                        type="hidden"
-                                        name="on"
-                                        value={entry.on ? '0' : '1'}
-                                    />
-                                    <Button
-                                        type="submit"
-                                        variant="neutral"
-                                        size="sm"
-                                        disabled={processing}
-                                        data-test="site-code-switch"
-                                    >
-                                        {entry.on
-                                            ? __('Switch off')
-                                            : __('Switch on')}
-                                        <span className="sr-only">
-                                            {' '}
-                                            {entry.name}
-                                        </span>
-                                    </Button>
-                                </>
-                            )}
-                        </Form>
+                            {entry.on ? __('Switch off') : __('Switch on')}
+                            <span className="sr-only"> {entry.name}</span>
+                        </Button>
 
-                        <Form
-                            {...SiteCodeController.destroy.form({
-                                entry: entry.id,
+                        <ConfirmAction
+                            title={__('Delete “:name”?', {
+                                name: entry.name,
                             })}
-                            options={{ preserveScroll: true }}
-                        >
-                            {({ processing }) => (
-                                <ConfirmAction
-                                    title={__('Delete “:name”?', {
-                                        name: entry.name,
-                                    })}
-                                    description={__(
-                                        'It’s taken out of every public page. The list of changes keeps a copy of its code.',
-                                    )}
-                                    confirmLabel={__('Delete code')}
-                                >
-                                    <Button
-                                        type="submit"
-                                        variant="danger-quiet"
-                                        size="sm"
-                                        disabled={processing}
-                                        data-test="site-code-delete"
-                                    >
-                                        <Trash2 aria-hidden="true" />
-                                        {__('Delete')}
-                                        <span className="sr-only">
-                                            {' '}
-                                            {entry.name}
-                                        </span>
-                                    </Button>
-                                </ConfirmAction>
+                            description={__(
+                                'It’s taken out of every public page. The list of changes keeps a copy of its code.',
                             )}
-                        </Form>
+                            confirmLabel={__('Delete code')}
+                            onConfirm={() =>
+                                ask({
+                                    url: SiteCodeController.destroy.url({
+                                        entry: entry.id,
+                                    }),
+                                    method: 'delete',
+                                })
+                            }
+                        >
+                            <Button
+                                type="button"
+                                variant="danger-quiet"
+                                size="sm"
+                                disabled={busy}
+                                data-test="site-code-delete"
+                            >
+                                <Trash2 aria-hidden="true" />
+                                {__('Delete')}
+                                <span className="sr-only"> {entry.name}</span>
+                            </Button>
+                        </ConfirmAction>
                     </div>
                 )}
             </div>

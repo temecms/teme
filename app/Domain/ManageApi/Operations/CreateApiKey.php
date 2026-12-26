@@ -25,6 +25,7 @@ use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Actors;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
+use Teme\Contracts\Settings\SettingsReader;
 
 final class CreateApiKey extends BaseOperation implements RequiresElevation
 {
@@ -58,7 +60,7 @@ final class CreateApiKey extends BaseOperation implements RequiresElevation
                 'name' => trim($input->name),
                 'user' => $input->userId,
                 'abilities' => $input->abilities,
-                'expires_at' => $input->expiresAt,
+                'expires_at' => self::end($input->expiresAt),
             ],
             [
                 'name' => ['required', 'string', 'max:100'],
@@ -75,6 +77,17 @@ final class CreateApiKey extends BaseOperation implements RequiresElevation
                 'expires_at' => __('expiry'),
             ],
         )->validate();
+    }
+
+    /**
+     * A bare date is the end of that day on the site's clock: a token that
+     * expires on a day works on it (issue 1619). Anything else is as given.
+     */
+    private static function end(?string $given): ?string
+    {
+        return $given !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $given) === 1 && strtotime($given) !== false
+            ? CarbonImmutable::parse($given, app(SettingsReader::class)->string('general', 'timezone'))->endOfDay()->utc()->toIso8601String()
+            : $given;
     }
 
     protected function perform(OperationInput $input): NewApiKey
@@ -101,7 +114,7 @@ final class CreateApiKey extends BaseOperation implements RequiresElevation
             'abilities' => $abilities,
             'token_hash' => ApiKeys::hash($secret),
             'token_start' => substr($secret, 0, ApiKeys::START),
-            'expires_at' => $input->expiresAt === null ? null : Date::parse($input->expiresAt),
+            'expires_at' => $input->expiresAt === null ? null : Date::parse((string) self::end($input->expiresAt)),
             'created_by' => $input->actorId() === null ? null : (int) $input->actorId(),
         ]);
 

@@ -107,7 +107,7 @@ final class SettingsForm
             ],
             'ability' => $definition->ability,
             'screen' => $definition->screen,
-            'fields' => ListSorts::withUnavailable($group, $this->withPeople(array_map(fn (Setting $setting): array => $this->field($setting, $group), $definition->settings), $values, $removed)),
+            'fields' => ListSorts::withUnavailable($group, $this->withPeople($this->withTerms(array_map(fn (Setting $setting): array => $this->field($setting, $group), $definition->settings), $definition->settings, $values), $values, $removed)),
             'values' => $values,
             'secrets' => $secrets,
             'media' => $media,
@@ -125,6 +125,36 @@ final class SettingsForm
 
         // How each field looks, kept apart from what it is (docs/guides/developers/plugins/form-layout.md).
         return [...$form, 'fields' => app(FormLayouts::class)->settings(substr($group, strlen('plugin.')), $form['fields'], $contributes)];
+    }
+
+    /**
+     * Each term setting's field with its chosen terms among the choices when
+     * they come after the first 500: left out, they would show as none and be
+     * saved as none (issue 1513).
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @param  list<Setting>  $settings  in the fields' order
+     * @param  array<string, mixed>  $values
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function withTerms(array $fields, array $settings, array $values): array
+    {
+        foreach ($settings as $index => $setting) {
+            if ($setting->type !== SettingType::Term) {
+                continue;
+            }
+
+            /** @var array<string, string> $options */
+            $options = $fields[$index]['options'];
+            $chosen = array_filter((array) ($values[$setting->key] ?? []), fn (mixed $slug): bool => is_string($slug) && $slug !== '' && ! isset($options[$slug]));
+
+            if ($chosen !== []) {
+                $fields[$index]['options'] = $options + DB::table('terms')->where('taxonomy', (string) $setting->taxonomy)->whereIn('slug', $chosen)->orderBy('name')->pluck('name', 'slug')->map(strval(...))->all();
+            }
+        }
+
+        return $fields;
     }
 
     /**

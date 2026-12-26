@@ -84,16 +84,23 @@ final class RestoreContent extends BaseOperation
 
         if (! Slugs::isAvailable($content->type, $content->slug, $content->id, $content->language)) {
             $previousSlug = $content->slug;
-            $content->slug = Slugs::unique($content->type, (string) preg_replace('/-\d+$/', '', $content->slug), $content->language);
+            // The whole of it: a number at its end may be the title's own, as in covid-19 (issue 1544).
+            $content->slug = Slugs::unique($content->type, $content->slug, $content->language);
         }
 
         // A restored published item also needs a free address: while another
         // target holds the one it would take, it takes the next suffix.
         if ($content->status === 'published') {
-            $base = (string) preg_replace('/-\d+$/', '', $content->slug);
+            $base = $content->slug;
 
             for ($n = 2; $this->addressTaken($content); $n++) {
-                $previousSlug ??= $content->slug;
+                $previousSlug ??= $base;
+
+                // One a draft has holds no address yet, and is taken all the same.
+                while (! Slugs::isAvailable($content->type, $base.'-'.$n, $content->id, $content->language)) {
+                    $n++;
+                }
+
                 $content->slug = $base.'-'.$n;
             }
         }

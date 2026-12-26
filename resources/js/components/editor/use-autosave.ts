@@ -851,6 +851,18 @@ export function useAutosave({
 
             try {
                 return await writing;
+            } catch {
+                // No answer at all: said, or the button would seem to do nothing (issue 1528).
+                setFailure(
+                    versionRefused(
+                        __(
+                            'The connection was lost, so this didn’t go through. Try again.',
+                        ),
+                    ),
+                );
+                setState('refused');
+
+                return null;
             } finally {
                 if (inFlight.current === done) {
                     inFlight.current = null;

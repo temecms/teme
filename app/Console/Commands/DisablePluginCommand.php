@@ -20,6 +20,7 @@ use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use Illuminate\Console\Command;
+use Illuminate\Validation\ValidationException;
 
 final class DisablePluginCommand extends Command
 {
@@ -51,7 +52,14 @@ final class DisablePluginCommand extends Command
 
         // The operator (docs/architecture/operations.md, The operator).
         $this->laravel->instance(Elevation::class, new OperatorElevation);
-        $disable->execute(new DisablePluginInput($name, null));
+
+        try {
+            $disable->execute(new DisablePluginInput($name, null));
+        } catch (ValidationException $refused) {
+            $this->components->error((string) collect($refused->errors())->flatten()->first());
+
+            return self::FAILURE;
+        }
 
         $this->components->info(__(':label disabled.', ['label' => $label]));
 

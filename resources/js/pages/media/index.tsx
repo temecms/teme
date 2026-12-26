@@ -173,10 +173,38 @@ export default function MediaIndex(page: MediaIndexPage) {
             { preserveState: true },
         );
 
+    // The rows Load more brought, read again after the first page: a file changed or trashed there shows as it is now (issue 1522).
+    const refreshMore = useRef<(after: string | null) => Promise<void>>(
+        async () => undefined,
+    );
+    refreshMore.current = async (after) => {
+        if (extra.length === 0) {
+            return;
+        }
+
+        const read: MediaRow[] = [];
+        let next = after;
+
+        while (next !== null && read.length < extra.length) {
+            const part = (await submit(
+                mediaMore({ query: { ...filters, after: next } }),
+            )) as { rows: MediaRow[]; older: string | null };
+
+            read.push(...part.rows);
+            next = part.older;
+        }
+
+        setMore({ key: listKey, rows: read, older: next });
+    };
+
     const reload = useCallback(
         () =>
             router.reload({
                 only: ['rows', 'older', 'paging', 'tabs', 'months'],
+                onSuccess: (fresh) =>
+                    void refreshMore
+                        .current((fresh.props.older ?? null) as string | null)
+                        .catch(() => undefined),
             }),
         [],
     );
@@ -205,6 +233,23 @@ export default function MediaIndex(page: MediaIndexPage) {
             stop();
         }
     }, [pending, start, stop]);
+
+    // The poll reads the first page; a file still being prepared past it is asked for here.
+    const pendingMore = extra.some((row) => row.processing === 'pending');
+    const firstOlder = page.older;
+
+    useEffect(() => {
+        if (!pendingMore) {
+            return;
+        }
+
+        const timer = window.setInterval(
+            () => void refreshMore.current(firstOlder).catch(() => undefined),
+            3000,
+        );
+
+        return () => window.clearInterval(timer);
+    }, [pendingMore, firstOlder]);
 
     const values: MediaFilterValues = {
         type: filters.type ?? '',

@@ -51,6 +51,9 @@ final class EditComment extends BaseOperation
     {
         /** @var EditCommentInput $input */
         $text = self::text($input->text);
+        // A reply from the fediverse came with no email address, and may have no name: none is asked for then (issue 1512).
+        $comment = Comment::query()->find($input->commentId);
+        $asked = fn (?string $held): string => $held === null || $held === '' ? 'nullable' : 'required';
 
         Validator::make(
             [
@@ -60,8 +63,8 @@ final class EditComment extends BaseOperation
                 'text' => $text,
             ],
             [
-                'name' => ['required', 'string', 'max:100'],
-                'email' => ['required', 'string', 'email:rfc', 'max:254'],
+                'name' => [$asked($comment?->author_name), 'string', 'max:100'],
+                'email' => [$asked($comment?->author_email), 'string', 'email:rfc', 'max:254'],
                 'url' => ['nullable', 'string', 'max:200', 'url:http,https'],
                 'text' => ['required', 'string', 'max:5000'],
             ],
@@ -104,8 +107,8 @@ final class EditComment extends BaseOperation
         $changed = $text !== trim(CommentText::plain($stored));
         $madePlain = $changed && ! CommentText::isPlain($stored);
 
-        $comment->author_name = trim($input->name);
-        $comment->author_email = mb_strtolower(trim($input->email));
+        $comment->author_name = trim($input->name) === '' ? $comment->author_name : trim($input->name);
+        $comment->author_email = trim($input->email) === '' ? $comment->author_email : mb_strtolower(trim($input->email));
         $comment->author_url = self::website($input->url);
 
         if ($changed) {

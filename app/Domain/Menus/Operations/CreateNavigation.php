@@ -70,7 +70,7 @@ final class CreateNavigation extends BaseOperation
     {
         $row = DB::table('navigations')
             ->where(fn ($query) => $query->where('handle', $base)->orWhere('handle', 'like', $base.'-%'))
-            ->whereRaw('handle ~ ?', ['^'.preg_quote($base, '/').'(-[0-9]+)?$'])
+            ->whereRaw('handle ~ ?', ['^'.preg_quote($base, '/').'(-[0-9]{1,9})?$'])
             ->selectRaw(
                 'max(case when handle = ? then 1 else 0 end) as base_taken, '
                 // Cast the position: an untyped parameter makes Postgres pick

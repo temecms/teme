@@ -35,7 +35,7 @@ final class UserSlugs
      */
     public static function free(string $base): string
     {
-        $pattern = '^'.preg_quote($base, '/').'(-[0-9]+)?$';
+        $pattern = '^'.preg_quote($base, '/').'(-[0-9]{1,9})?$';
         $taken = DB::table('users')->select('slug')
             ->where(fn ($query) => $query->where('slug', $base)->orWhere('slug', 'like', $base.'-%'))
             ->whereRaw('slug ~ ?', [$pattern])

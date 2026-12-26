@@ -55,6 +55,13 @@ final class DeleteNavigation extends BaseOperation
             $this->writer->write(new SettingsWrite(group: $group, values: array_fill_keys($keys, ''), actorId: $input->actorId, origin: 'human'));
         }
 
+        // Another language's place shows the default language's menu again, never nothing (issue 1519).
+        foreach ($this->slots->showingInOthers($navigation->id) as $group => $languages) {
+            foreach ($languages as $language => $keys) {
+                $this->writer->writeTranslations($group, $language, [], $keys, null, $input->actorId);
+            }
+        }
+
         $navigation->delete();
 
         // Every page that drew it; SettingsWriter above purges the design's

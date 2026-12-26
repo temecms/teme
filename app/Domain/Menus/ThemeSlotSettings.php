@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Menus;
 
+use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Themes\Manifest;
 use App\Domain\Themes\Theme;
@@ -104,6 +105,35 @@ final readonly class ThemeSlotSettings
             foreach ($group->settings as $setting) {
                 if (str_starts_with($setting->key, self::SETTING_PREFIX) && $this->settings->string($group->key, $setting->key) === $navigationId) {
                     $showing[$group->key][] = $setting->key;
+                }
+            }
+        }
+
+        return $showing;
+    }
+
+    /**
+     * The slots, of every theme, this menu is chosen for in another language:
+     * group => language => its setting keys.
+     *
+     * @return array<string, array<string, list<string>>>
+     *
+     * @since 4.9.4
+     */
+    public function showingInOthers(string $navigationId): array
+    {
+        $showing = [];
+
+        foreach (SettingsGroupRecord::query()->where('group_key', 'like', self::GROUP_PREFIX.'%')->whereNotNull('translations')->get() as $record) {
+            if ($this->registry->find($record->group_key) === null) {
+                continue;
+            }
+
+            foreach ($record->translations ?? [] as $language => $words) {
+                foreach ($words as $key => $value) {
+                    if (str_starts_with((string) $key, self::SETTING_PREFIX) && $value === $navigationId) {
+                        $showing[$record->group_key][(string) $language][] = (string) $key;
+                    }
                 }
             }
         }

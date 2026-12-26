@@ -57,7 +57,7 @@ final readonly class SearchViews
         $query = mb_substr(trim($query), 0, self::QUERY_LENGTH);
 
         if ($query === '') {
-            return new ListingView(new Subject('search', 'Search'), [], new Pagination(1, 1, null, null), new SearchDetails('', [], 0, false, true), total: 0);
+            return new ListingView(new Subject('search', __('Search')), [], new Pagination(1, 1, null, null), new SearchDetails('', [], 0, false, true), total: 0);
         }
 
         $perPage = $this->listings->perPage();
@@ -79,7 +79,7 @@ final readonly class SearchViews
         $pages = max(1, (int) ceil($hits->total / $perPage));
 
         return new ListingView(
-            new Subject('search', 'Search results for “'.$query.'”'),
+            new Subject('search', __('Search results for “:query”', ['query' => $query])),
             array_map(fn (SearchResult $result) => $result->item, $results),
             new Pagination(
                 $page,

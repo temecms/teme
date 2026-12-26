@@ -29,7 +29,7 @@ final class TermSlugs
             ->where(fn ($query) => $language === null ? $query->whereNull('language') : $query->where('language', $language))
             ->when($exceptId !== null, fn ($query) => $query->where('id', '!=', $exceptId))
             ->where(fn ($query) => $query->where('slug', $base)->orWhere('slug', 'like', $base.'-%'))
-            ->whereRaw('slug ~ ?', ['^'.preg_quote($base, '/').'(-[0-9]+)?$'])
+            ->whereRaw('slug ~ ?', ['^'.preg_quote($base, '/').'(-[0-9]{1,9})?$'])
             ->selectRaw(
                 'max(case when slug = ? then 1 else 0 end) as base_taken, '
                 .'max(case when slug = ? then 1 else substring(slug from ?::int)::int end) as highest',

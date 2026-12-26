@@ -158,6 +158,7 @@ export default function NavigationEdit({
             return;
         }
 
+        let answered = false;
         router.put(
             NavigationController.updateSlots.url({ id: navigation.id }),
             {
@@ -169,7 +170,14 @@ export default function NavigationEdit({
             {
                 preserveState: true,
                 preserveScroll: true,
+                // A server error or a lost connection answers neither: Save works again (issue 1521).
+                onFinish: () => {
+                    if (!answered) {
+                        setSaving(false);
+                    }
+                },
                 onSuccess: () => {
+                    answered = true;
                     setPending((current) => {
                         const next = { ...current };
                         delete next[pendingKey(place.language, place.slot)];
@@ -179,6 +187,7 @@ export default function NavigationEdit({
                     savePlaces(rest);
                 },
                 onError: (found) => {
+                    answered = true;
                     const label =
                         slots.find((slot) => slot.slot === place.slot)?.label ??
                         place.slot;
@@ -208,6 +217,7 @@ export default function NavigationEdit({
             return;
         }
 
+        let answered = false;
         router.put(
             NavigationController.updateItems.url({ id: navigation.id }),
             {
@@ -218,7 +228,13 @@ export default function NavigationEdit({
             {
                 preserveState: true,
                 preserveScroll: true,
+                onFinish: () => {
+                    if (!answered) {
+                        setSaving(false);
+                    }
+                },
                 onSuccess: (page) => {
+                    answered = true;
                     // Changed while it was saving: what is on the page stays, still to be saved (issue 1635).
                     if (latestTree.current === sent) {
                         setTree(withKeys(page.props.items as MenuItem[]));
@@ -228,6 +244,7 @@ export default function NavigationEdit({
                     savePlaces(places);
                 },
                 onError: () => {
+                    answered = true;
                     setSaving(false);
                     setShowErrors(true);
                 },
