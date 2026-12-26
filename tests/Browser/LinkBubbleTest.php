@@ -278,3 +278,37 @@ it('keeps the selection when the Link menu opens, so the link lands on the selec
 
     cmWaitUntil($page, "document.querySelector('.teme-prose a')?.textContent === 'timetable'");
 });
+
+it('opens a link to this site\'s content in a new tab without choosing it again (issue 1654)', function (): void {
+    $page = ($this->lbOpen)("teme:content/{$this->festival->id}");
+    $page->script(($this->lbSelect)(false));
+    cmWaitUntil($page, "document.querySelector('{$this->lbBubble}')?.textContent.includes('Harbour festival')");
+    $page->click("{$this->lbBubble} button:text-is(\"Edit\")");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"link-editor\"]') !== null");
+    $page->assertScript("Array.from(document.querySelectorAll('[data-test=\"link-editor\"] button')).find((button) => button.textContent === 'Apply').disabled", true);
+
+    $before = ($this->lbSavedAt)($page);
+    $page->click('[data-test="link-editor"] [role="checkbox"]');
+    $page->click('[data-test="link-editor"] button:text-is("Apply")');
+    cmWaitUntil($page, "document.querySelector('.teme-prose a')?.getAttribute('target') === '_blank'");
+
+    expect(($this->lbSavedLinkSince)($page, $before, 'timetable'))->toMatchArray(['href' => "teme:content/{$this->festival->id}", 'target' => '_blank']);
+});
+
+it('shows on a link clicked after Esc closed the form in plain text, and stays shut on the link Esc closed it on (issue 1656)', function (): void {
+    $page = ($this->lbOpen)('https://example.org/tide');
+    $page->script("(() => { const body = document.querySelector('.teme-prose'); body.focus(); getSelection().collapse(body.children[0].firstChild, 2); })()");
+    $page->keys('.teme-prose', 'Control+k');
+    cmWaitUntil($page, "document.activeElement === document.querySelector('[data-test=\"link-editor\"] [data-slot=\"combobox-trigger\"]')");
+    $page->page()->locator(':focus')->press('Escape');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"link-editor\"]') === null && document.activeElement === document.querySelector('.teme-prose')");
+
+    $page->script(($this->lbSelect)(false));
+    cmWaitUntil($page, "document.querySelector('{$this->lbBubble}') !== null");
+
+    $page->keys('.teme-prose', 'Escape');
+    cmWaitUntil($page, "document.querySelector('{$this->lbBubble}') === null");
+    $page->keys('.teme-prose', 'ArrowRight');
+    $page->wait(0.5);
+    $page->assertScript("document.querySelector('{$this->lbBubble}')", null);
+});

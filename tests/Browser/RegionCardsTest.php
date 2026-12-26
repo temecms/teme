@@ -250,3 +250,23 @@ it('draws a region\'s own bar and facts in place of a post\'s Publish section, a
     // The callout's eight words are counted.
     cmWaitUntil($page, "(document.querySelector('[data-test=\"body-counts\"]')?.innerText ?? '').includes('8 words')");
 });
+
+it('lets a person retype how many featured posts to show (issue 1660)', function (): void {
+    regionSave($this->region, $this->editor, [['type' => 'featured-posts', 'attrs' => ['id' => (string) Str::ulid(), 'source' => 'latest', 'type' => 'post', 'count' => 5]]]);
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1280, 900), $this->edit));
+    ($this->openSettings)($page, 'Featured posts');
+    cmWaitUntil($page, "document.querySelector('.ProseMirror input[type=\"number\"]') !== null");
+    $count = "document.querySelector('.ProseMirror input[type=\"number\"]').value";
+
+    $page->click('.ProseMirror input[type="number"]');
+    $page->page()->locator(':focus')->press('End');
+    $page->page()->locator(':focus')->press('Backspace');
+    $page->assertScript($count, '');
+    $page->page()->locator(':focus')->press('8');
+    $page->assertScript($count, '8');
+
+    // Emptied and left, it shows the number last kept.
+    $page->page()->locator(':focus')->press('Backspace');
+    $page->page()->locator(':focus')->press('Tab');
+    cmWaitUntil($page, "{$count} === '8'");
+});

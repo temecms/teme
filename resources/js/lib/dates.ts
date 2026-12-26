@@ -86,6 +86,17 @@ function dayOf(at: Moment, inZone: string): string {
     }).format(new Date(at));
 }
 
+/** A moment as short as it can be said without being mistaken: its time today, its day and time before that. */
+export function formatSince(
+    at: Moment,
+    now: Moment = Date.now(),
+    inZone: string = zone,
+): string {
+    return dayOf(at, inZone) === dayOf(now, inZone)
+        ? formatTime(at, inZone)
+        : formatDateTime(at, inZone);
+}
+
 /**
  * A recent moment as people say it, on the site's clock: "Today, 08:52"
  * and "Yesterday, 17:20", and an earlier one as its day, "12 Nov 2026".

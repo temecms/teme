@@ -217,3 +217,24 @@ it('shows the stale dialog when a publish comes back 409 with stale', function (
         ->toContain('answer.status === 409 && answer.body.stale === true')
         ->toContain('saving.markStale(answer.body)');
 });
+
+it('reads only a web address as a link, in its own letters (issue 1529)', function (): void {
+    expect(guardCall('components/editor/tidy-slug.ts', 'tidySlug', [
+        ['https://example.org/日本語/'],
+        ['https://example.org/%E6%97%A5%E6%9C%AC%E8%AA%9E/'],
+        ['Review: iPhone 15'],
+        ['https://example.org/100%/'],
+    ]))->toBe(['日本語', '日本語', 'review-iphone-15', 'https-example-org-100']);
+});
+
+it('says a card’s nested settings as they are kept, and old figures’ day with their time (issues 1661 and 1659)', function (): void {
+    expect(guardCall('components/editor/cards/setting-words.ts', 'settingWords', [['wide'], [3], [['spacing' => ['top' => 2]]], [['a', 'b']]]))
+        ->toBe(['wide', '3', '{"spacing":{"top":2}}', '["a","b"]'])
+        ->and(guardCall('lib/dates.ts', 'formatSince', [
+            ['2026-11-13T14:05:00Z', '2026-11-13T18:00:00Z', 'UTC'],
+            ['2026-11-12T14:05:00Z', '2026-11-13T18:00:00Z', 'UTC'],
+        ]))->sequence(
+            fn ($today) => $today->not->toContain('Nov')->toContain('05'),
+            fn ($before) => $before->toContain('Nov')->toContain('12')->toContain('05'),
+        );
+});

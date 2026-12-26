@@ -86,7 +86,8 @@ export type PublishingActions = {
     submit: () => void;
     /** Publishes the submitted version now, or at `runAt` (I-437). */
     approve: (runAt?: string) => void;
-    sendBack: (note: string) => void;
+    /** Whether the item went back to its writer. */
+    sendBack: (note: string) => Promise<boolean>;
     /** Takes a live item off the site, a draft again. */
     unpublish: () => void;
 };
@@ -248,6 +249,10 @@ function ActionBar({
     unpublished,
     liveAddress,
     onShowLive,
+    returning,
+    setReturning,
+    note,
+    setNote,
 }: {
     session: EditorSession;
     status: string;
@@ -274,13 +279,16 @@ function ActionBar({
     liveAddress: string;
     /** Shows a live item's card: view it, copy its link, share it. */
     onShowLive: () => void;
+    /** The form that returns the item to its writer, and its note: kept by the rail, so a card's settings opening over this bar never lose them (issue 1527). */
+    returning: boolean;
+    setReturning: (open: boolean) => void;
+    note: string;
+    setNote: (note: string) => void;
 }) {
     const split = session.can.publish && !region;
-    const [returning, setReturning] = useState(false);
     const [approvingLater, setApprovingLater] = useState(false);
     const [approveAt, setApproveAt] = useState('');
     const [approveError, setApproveError] = useState<string | null>(null);
-    const [note, setNote] = useState('');
     const canPublish = session.can.publish;
     const live = status === 'published';
     const pending = review?.state === 'pending' ? review : null;
@@ -347,7 +355,7 @@ function ActionBar({
                 size="sm"
                 disabled={busy}
                 aria-expanded={returning}
-                onClick={() => setReturning((open) => !open)}
+                onClick={() => setReturning(!returning)}
             >
                 {__('Return')}
             </Button>
@@ -619,9 +627,13 @@ function ActionBar({
                     className="grid gap-2"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        actions.sendBack(note);
-                        setReturning(false);
-                        setNote('');
+                        void actions.sendBack(note).then((went) => {
+                            // Kept until it is sent, so a lost connection loses nothing.
+                            if (went) {
+                                setReturning(false);
+                                setNote('');
+                            }
+                        });
                     }}
                 >
                     <label
@@ -967,6 +979,8 @@ export function EditorRail({
     sticky: boolean | null;
     onChangeSticky: (on: boolean) => void;
 }) {
+    const [returning, setReturning] = useState(false);
+    const [note, setNote] = useState('');
     const { pane, leavePane } = useRail();
     const [when, setWhen] = useState<WhenChoice>(() => ({
         later: false,
@@ -1063,6 +1077,10 @@ export function EditorRail({
     return (
         <div className="flex min-h-full flex-col">
             <ActionBar
+                returning={returning}
+                setReturning={setReturning}
+                note={note}
+                setNote={setNote}
                 session={session}
                 status={status}
                 schedule={schedule}

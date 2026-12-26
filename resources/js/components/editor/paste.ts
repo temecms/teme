@@ -202,6 +202,66 @@ function googleDocs(html: string): string {
 }
 
 /**
+ * The HTML with every `<` and `>` inside a quoted attribute value escaped, so
+ * the patterns below, which read a tag up to its first `>`, read all of it
+ * (issue 1657). One walk through the string, whatever quotes it leaves open.
+ */
+function quotedBrackets(html: string): string {
+    let out = '';
+    let at = 0;
+
+    while (at < html.length) {
+        const open = html.indexOf('<', at);
+
+        if (open === -1) {
+            break;
+        }
+
+        if (html.startsWith('<!--', open)) {
+            const end = html.indexOf('-->', open);
+            const to = end === -1 ? html.length : end + 3;
+            out += html.slice(at, to);
+            at = to;
+
+            continue;
+        }
+
+        out += html.slice(at, open + 1);
+        at = open + 1;
+
+        if (!/[a-z]/i.test(html[at] ?? '')) {
+            continue;
+        }
+
+        while (at < html.length && html[at] !== '>') {
+            const quote =
+                html[at] === '='
+                    ? /^=\s*(["'])/.exec(html.slice(at, at + 20))
+                    : null;
+            const from = quote === null ? -1 : at + quote[0].length;
+            const end = quote === null ? -1 : html.indexOf(quote[1], from);
+
+            if (end === -1) {
+                out += html[at];
+                at += 1;
+
+                continue;
+            }
+
+            out +=
+                html.slice(at, from) +
+                html
+                    .slice(from, end + 1)
+                    .replaceAll('<', '&lt;')
+                    .replaceAll('>', '&gt;');
+            at = end + 1;
+        }
+    }
+
+    return out + html.slice(at);
+}
+
+/**
  * The clipboard's HTML without Word's and Google Docs' markup, before
  * ProseMirror parses it against Teme's schema. It works on the string, never
  * on a DOM, so it runs the same in Node's tests. The server still normalises
@@ -230,7 +290,7 @@ export function cleanPastedHtml(
         return headings;
     }
 
-    let cleaned = wordLists(headings);
+    let cleaned = wordLists(quotedBrackets(headings));
 
     // Comments (and Word's <!--[if …]> … <![endif]--> with its <xml>), Word's
     // downlevel conditionals, and elements that carry no content.

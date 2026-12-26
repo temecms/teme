@@ -22,6 +22,8 @@ final class LinkTargetsController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        return response()->json(LinkTargets::search($request->string('q')->limit(200, '')->toString()));
+        $types = array_values(array_filter((array) $request->query('types', []), is_string(...)));
+
+        return response()->json(LinkTargets::search($request->string('q')->limit(200, '')->toString(), types: $types));
     }
 }

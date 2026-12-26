@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { NodeViewWrapper } from '@tiptap/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { showToast } from '@/components/flash-toast';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -9,7 +9,13 @@ import { ulid } from '@/lib/ulid';
 import { uploadFile } from '@/lib/upload';
 import type { UploadAnswer } from '@/lib/upload';
 import { store as storeMedia } from '@/routes/media';
-import { arriving } from './arriving-pictures';
+import {
+    arriving,
+    arrivingState,
+    letGo,
+    onArriving,
+    tellArriving,
+} from './arriving-pictures';
 import { useCardEnvironment } from './cards/card-environment';
 import { PASTED_IMAGE } from './pasted-images';
 
@@ -64,7 +70,7 @@ function settle(editor: Editor, key: string, mediaId: string): boolean {
             }),
         ),
     );
-    arriving.delete(key);
+    letGo(key);
 
     return true;
 }
@@ -99,8 +105,9 @@ export function ArrivingPictureView({
     selected: boolean;
 }) {
     const { addMedia, uploadedFor } = useCardEnvironment();
-    const [progress, setProgress] = useState(0);
-    const [problem, setProblem] = useState<string | null>(null);
+    const { progress, problem } = useSyncExternalStore(onArriving, () =>
+        arrivingState(uploadKey),
+    );
     const picture = arriving.get(uploadKey);
     const target = uploadedFor.id;
 
@@ -112,13 +119,13 @@ export function ArrivingPictureView({
         }
 
         sending.add(uploadKey);
-        setProblem(null);
+        tellArriving(uploadKey, { problem: null });
 
         try {
             const answer = await uploadFile(
                 storeMedia().url,
                 { file: waiting.file, uploaded_for: target },
-                setProgress,
+                (progress) => tellArriving(uploadKey, { progress }),
             );
             const duplicate = answer.body.duplicate as
                 | { id?: string }
@@ -140,21 +147,24 @@ export function ArrivingPictureView({
                     });
                 }
             } else {
-                setProblem(reason(answer));
+                tellArriving(uploadKey, { problem: reason(answer) });
             }
         } catch {
-            setProblem(
-                __(
+            tellArriving(uploadKey, {
+                problem: __(
                     'Teme couldn’t reach the server. Check your connection, then try again.',
                 ),
-            );
+            });
         } finally {
             sending.delete(uploadKey);
         }
     }, [addMedia, editor, target, uploadKey]);
 
     useEffect(() => {
-        void send();
+        // Its place was moved after it failed: it waits for Try again.
+        if (arrivingState(uploadKey).problem === null) {
+            void send();
+        }
         // Once, when its place appears; Try again calls it after that.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -201,7 +211,7 @@ export function ArrivingPictureView({
                         size="sm"
                         variant="ghost"
                         onClick={() => {
-                            arriving.delete(uploadKey);
+                            letGo(uploadKey);
                             remove();
                         }}
                     >

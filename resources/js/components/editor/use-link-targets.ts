@@ -13,10 +13,14 @@ export type LinkTarget = {
 /**
  * The articles whose titles match the query, fetched a moment after typing
  * stops, while `enabled` is true. The link popover and the button card
- * search the same way.
+ * search the same way. With `types`, only articles of those types.
  */
-export function useLinkTargets(query: string, enabled: boolean): LinkTarget[] {
-    return useLinkSearch(query, enabled).targets;
+export function useLinkTargets(
+    query: string,
+    enabled: boolean,
+    types: string[] = [],
+): LinkTarget[] {
+    return useLinkSearch(query, enabled, types).targets;
 }
 
 /**
@@ -27,10 +31,13 @@ export function useLinkTargets(query: string, enabled: boolean): LinkTarget[] {
 export function useLinkSearch(
     query: string,
     enabled: boolean,
+    types: string[] = [],
 ): { targets: LinkTarget[]; pending: boolean } {
     const [targets, setTargets] = useState<LinkTarget[]>([]);
     const [answered, setAnswered] = useState<string | null>(null);
     const { submit } = useHttp();
+    // One word for the list, so a new array of the same types asks nothing again.
+    const only = types.join(',');
 
     useEffect(() => {
         if (!enabled) {
@@ -39,22 +46,27 @@ export function useLinkSearch(
 
         let current = true;
         const timer = window.setTimeout(() => {
-            void submit(LinkTargetsController({ query: { q: query } })).then(
-                (found) => {
-                    // An answer to words typed over since is no answer.
-                    if (current) {
-                        setTargets(found as LinkTarget[]);
-                        setAnswered(query);
-                    }
-                },
-            );
+            void submit(
+                LinkTargetsController({
+                    query: {
+                        q: query,
+                        ...(only === '' ? {} : { types: only.split(',') }),
+                    },
+                }),
+            ).then((found) => {
+                // An answer to words typed over since is no answer.
+                if (current) {
+                    setTargets(found as LinkTarget[]);
+                    setAnswered(query);
+                }
+            });
         }, 200);
 
         return () => {
             current = false;
             window.clearTimeout(timer);
         };
-    }, [enabled, query, submit]);
+    }, [enabled, only, query, submit]);
 
     return { targets, pending: enabled && answered !== query };
 }

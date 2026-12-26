@@ -122,11 +122,21 @@ export function LinkBubble({
     const [editing, setEditing] = useState(false);
     const editingRef = useRef(false);
     editingRef.current = editing;
-    // Set by Esc; lasts until the caret leaves the link.
-    const dismissed = useRef(false);
+    // Where the link Esc closed the bubble on starts; that one only, until the caret leaves it (issue 1656).
+    const dismissed = useRef<number | null>(null);
     const viewRef = useRef<HTMLDivElement | null>(null);
     // The link the caret is in, read when the bubble is drawn.
     const [href, setHref] = useState('');
+
+    // Where the link the caret is in starts, or null in plain text.
+    const linkStart = useCallback((): number | null => {
+        const { state } = editor;
+
+        return editor.isActive('link')
+            ? (getMarkRange(state.selection.$from, state.schema.marks.link)
+                  ?.from ?? null)
+            : null;
+    }, [editor]);
 
     const tell = useCallback(
         (meta: 'show' | 'hide' | 'updatePosition') => {
@@ -155,10 +165,10 @@ export function LinkBubble({
 
     // Esc in the form: it and the bubble close, and the bubble stays shut until the caret leaves the link.
     const cancel = useCallback(() => {
-        dismissed.current = true;
+        dismissed.current = linkStart();
         finish();
         tell('hide');
-    }, [finish, tell]);
+    }, [finish, linkStart, tell]);
 
     // The bubble is drawn again when its words change to the form's, and moves to fit.
     useEffect(() => {
@@ -172,7 +182,7 @@ export function LinkBubble({
         const asked = (event: Event): void => {
             if (!event.defaultPrevented) {
                 event.preventDefault();
-                dismissed.current = false;
+                dismissed.current = null;
                 startEditing();
             }
         };
@@ -188,7 +198,7 @@ export function LinkBubble({
                 event.key === 'Tab' &&
                 !event.shiftKey &&
                 !editingRef.current &&
-                !dismissed.current &&
+                dismissed.current === null &&
                 editor.isActive('link')
             ) {
                 const first =
@@ -209,13 +219,13 @@ export function LinkBubble({
                 !editingRef.current &&
                 editor.isActive('link')
             ) {
-                dismissed.current = true;
+                dismissed.current = linkStart();
                 tell('hide');
             }
         };
         const moved = (): void => {
-            if (!editor.isActive('link')) {
-                dismissed.current = false;
+            if (linkStart() !== dismissed.current) {
+                dismissed.current = null;
             }
         };
 
@@ -231,7 +241,7 @@ export function LinkBubble({
             editor.off('focus', back);
             editor.off('selectionUpdate', moved);
         };
-    }, [editor, startEditing, finish, tell]);
+    }, [editor, startEditing, finish, linkStart, tell]);
 
     // The link the caret is in, kept for the bubble's words.
     useEffect(() => {
@@ -256,18 +266,23 @@ export function LinkBubble({
 
     const shouldShow = useCallback<
         NonNullable<ComponentProps<typeof BubbleMenu>['shouldShow']>
-    >(({ editor: current, element, view }) => {
-        if (editingRef.current) {
-            return true;
-        }
+    >(
+        ({ editor: current, element, view }) => {
+            if (editingRef.current) {
+                return true;
+            }
 
-        return (
-            !isTouch() &&
-            !dismissed.current &&
-            current.isActive('link') &&
-            (view.hasFocus() || element.contains(document.activeElement))
-        );
-    }, []);
+            return (
+                !isTouch() &&
+                // Asked again here: this may run before the selection's own news clears it.
+                (dismissed.current === null ||
+                    dismissed.current !== linkStart()) &&
+                current.isActive('link') &&
+                (view.hasFocus() || element.contains(document.activeElement))
+            );
+        },
+        [linkStart],
+    );
 
     // Under the link's text, or under the caret or selection when it is not in one.
     const placeAt = useCallback(() => {

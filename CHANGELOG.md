@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.7] — 2026-12-26
+
+Bug fixes: the editor.
+
+### Fixed
+
+- **Writing:** Turn into changes a whole list or quote, not only its first line (#1526). Ctrl+B makes text bold without moving the admin menu (#1543). A pasted link whose title holds ">" stays a link (#1657).
+- **Links:** "Open in a new tab" can be changed on a link to the site's own content (#1654). The link bubble shows on the next link after Esc (#1656). The Address field keeps the letters of a pasted address in any script, and reads "Review: iPhone 15" as words (#1529).
+- **Returning an item to its writer:** the note stays until it is sent, also while a block's settings are open (#1527).
+- **Blocks:** how many featured posts to show can be retyped (#1660). An imported block's nested settings are readable (#1661). Clicking in a plugin block's settings no longer counts as a change (#1662). A picture that fails to upload after its place was moved says why and can be tried again (#1658).
+- The recent items in the editor's top bar are of the type being edited, however many others changed since (#1655). A screen reader hears a draft's status and stage (#1663).
+- **Home:** figures from an earlier day show their day, not only a time (#1659).
+
 ## [4.9.6] — 2026-12-26
 
 Bug fixes: backups, moving a site, and addresses.

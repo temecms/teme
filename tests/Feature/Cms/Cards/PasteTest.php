@@ -191,3 +191,12 @@ it('keeps the space between two words when the space alone was bold, italic or a
     'a link' => ['<p>red<a href="https://example.org/"> </a>car</p>', '<p>red car</p>'],
     'an empty paragraph still goes' => ['<p>red</p><p> </p><p>car</p>', '<p>red</p><p>car</p>'],
 ]);
+
+it('reads a tag whole when a quoted value holds < or > (issue 1657)', function (string $html, string $kept): void {
+    expect(histPaste(['html' => $html])['html'])->toBe($kept);
+})->with([
+    'a title with >' => ['<p><a title="Home > News" href="https://example.com/">News</a></p>', '<p><a href="https://example.com/">News</a></p>'],
+    'a tag in a value' => ['<p><span title=\'a <b> c\'>One</span> two</p>', '<p>One two</p>'],
+    'a quote never closed' => ['<p title="open>One</p>', '<p>One</p>'],
+    'words with a sign' => ['<p>1 < 2 and "a > b"</p>', '<p>1 < 2 and "a > b"</p>'],
+]);

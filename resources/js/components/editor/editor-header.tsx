@@ -122,8 +122,10 @@ export type EditorPlace = {
  */
 function PlaceSwitch({ place }: { place: EditorPlace }) {
     const [open, setOpen] = useState(false);
-    const recent = useLinkTargets('', open && place.type !== null).filter(
-        (target) => target.type === place.type,
+    const recent = useLinkTargets(
+        '',
+        open && place.type !== null,
+        place.type === null ? [] : [place.type],
     );
 
     if (place.type === null) {

@@ -31,9 +31,8 @@ function PagePicker({
     onChange: (id: string, title: string) => void;
 }) {
     const [query, setQuery] = useState('');
-    const found = useLinkTargets(query, query.trim() !== '').filter(
-        (target) =>
-            pageTypes.includes(target.type) && target.status === 'published',
+    const found = useLinkTargets(query, query.trim() !== '', pageTypes).filter(
+        (target) => target.status === 'published',
     );
 
     return (

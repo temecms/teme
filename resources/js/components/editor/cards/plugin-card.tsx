@@ -23,6 +23,7 @@ import { CARD_ACTION_EVENT, requestCardAction } from './card-actions';
 import { CardFrame } from './card-frame';
 import { useCardEnvironment } from './card-environment';
 import type { CardSettingsProps } from './card-environment';
+import { settingWords } from './setting-words';
 
 /** One of a plugin card's fields: a setting's, or a choice. */
 type CardField = PluginCardEntry['fields'][number];
@@ -324,7 +325,7 @@ function KeptCardRail({ attrs }: { attrs: Record<string, unknown> }) {
                 {entries.map(([field, value]) => (
                     <div key={field}>
                         <dt className="text-ink-2">{field}</dt>
-                        <dd>{String(value)}</dd>
+                        <dd className="break-words">{settingWords(value)}</dd>
                     </div>
                 ))}
             </dl>
@@ -379,7 +380,26 @@ function CardFields({
     const selected = (field: CardField): unknown =>
         values[field.key] ?? field.default ?? null;
 
-    // Controls write into the form; after each change, the card keeps what the form holds.
+    // What each control held as the settings opened: one still so, and never stored, is one nobody touched.
+    const untouched = useRef<Record<string, string>>({});
+
+    useEffect(() => {
+        if (form.current !== null) {
+            const data = new FormData(form.current);
+
+            untouched.current = Object.fromEntries(
+                fields.map((field) => [
+                    field.key,
+                    JSON.stringify(readField(data, field)),
+                ]),
+            );
+        }
+        // Once, before anything is typed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Controls write into the form; after each change, the card keeps what the form holds. A click or a key that
+    // changes nothing writes nothing (issue 1662).
     const sync = (): void => {
         window.setTimeout(() => {
             if (form.current === null) {
@@ -388,19 +408,32 @@ function CardFields({
 
             const data = new FormData(form.current);
             const next: Record<string, unknown> = {};
+            const held: Record<string, unknown> = {};
 
             for (const field of fields) {
-                const value =
+                const kept = latest.current[field.key];
+                const read =
                     field.type === 'choice' || field.type === 'select'
-                        ? latest.current[field.key]
+                        ? kept
                         : readField(data, field);
+                const value =
+                    kept === undefined &&
+                    JSON.stringify(read) === untouched.current[field.key]
+                        ? undefined
+                        : read;
 
                 if (value !== null && value !== undefined && value !== '') {
                     next[field.key] = value;
                 }
+
+                if (kept !== null && kept !== undefined && kept !== '') {
+                    held[field.key] = kept;
+                }
             }
 
-            update({ values: next });
+            if (JSON.stringify(next) !== JSON.stringify(held)) {
+                update({ values: next });
+            }
         }, 0);
     };
 

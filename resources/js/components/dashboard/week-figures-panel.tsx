@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { PluginMark } from '@/components/ui/plugin-mark';
-import { adminLocale, formatTime } from '@/lib/dates';
+import { adminLocale, formatSince } from '@/lib/dates';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { WeekFigures } from '@/types';
@@ -129,11 +129,11 @@ export function WeekFiguresPanel({ figures }: { figures: WeekFigures }) {
                             failed:
                                 figures.failedAt === null
                                     ? ''
-                                    : formatTime(figures.failedAt),
+                                    : formatSince(figures.failedAt),
                             ok:
                                 figures.lastOkAt === null
                                     ? ''
-                                    : formatTime(figures.lastOkAt),
+                                    : formatSince(figures.lastOkAt),
                         },
                     )}
                 </Notice>

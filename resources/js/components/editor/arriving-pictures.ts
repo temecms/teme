@@ -11,6 +11,37 @@ export type ArrivingPicture = { file: File; alt: string | null };
 /** Each one by the key its place in the article carries; it is let go of once it is in. */
 export const arriving = new Map<string, ArrivingPicture>();
 
+/** How far each one is, from 0 to 1, and why it stopped: kept beside its file, so whichever view draws its place shows them (issue 1658). */
+export type ArrivingState = { progress: number; problem: string | null };
+
+const WAITING: ArrivingState = { progress: 0, problem: null };
+const states = new Map<string, ArrivingState>();
+const listeners = new Set<() => void>();
+
+export function arrivingState(key: string): ArrivingState {
+    return states.get(key) ?? WAITING;
+}
+
+export function tellArriving(
+    key: string,
+    change: Partial<ArrivingState>,
+): void {
+    states.set(key, { ...arrivingState(key), ...change });
+    listeners.forEach((listener) => listener());
+}
+
+export function onArriving(listener: () => void): () => void {
+    listeners.add(listener);
+
+    return () => listeners.delete(listener);
+}
+
+/** Lets go of a picture that is in, or was removed. */
+export function letGo(key: string): void {
+    arriving.delete(key);
+    states.delete(key);
+}
+
 /** The pictures among a paste's or a drop's files. */
 export function picturesOf(files: FileList | undefined | null): File[] {
     return Array.from(files ?? []).filter((file) =>
