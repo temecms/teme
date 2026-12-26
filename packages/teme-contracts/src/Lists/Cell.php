@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Teme\Contracts\Lists;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
@@ -55,6 +56,22 @@ final readonly class Cell
      * @since 1.37.0
      */
     public const string SWITCH = 'switch';
+
+    /**
+     * A moment, drawn only in a plugin area's table: how long ago it was, with
+     * the date and time behind it.
+     *
+     * @since 1.39.0
+     */
+    public const string TIME = 'time';
+
+    /**
+     * Text a machine reads, such as a path or an address, drawn only in a
+     * plugin area's table.
+     *
+     * @since 1.39.0
+     */
+    public const string CODE = 'code';
 
     /**
      * The most parts a group holds.
@@ -155,6 +172,28 @@ final readonly class Cell
     public static function onOff(bool $on): self
     {
         return new self(self::SWITCH, $on ? 1 : 0, null);
+    }
+
+    /**
+     * A moment, for an area table's column of kind `time`: "3 hours ago", in
+     * the reader's own language, and its date on the site's clock behind it.
+     *
+     * @since 1.39.0
+     */
+    public static function time(DateTimeImmutable $at): self
+    {
+        return new self(self::TIME, $at->getTimestamp(), null);
+    }
+
+    /**
+     * Text a machine reads, such as `/feed.xml`, for an area table's column of
+     * kind `code`.
+     *
+     * @since 1.39.0
+     */
+    public static function code(string $text): self
+    {
+        return new self(self::CODE, $text, null);
     }
 
     /**

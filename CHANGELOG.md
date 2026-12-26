@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.4.0] — 2026-12-26
+
+For plugin developers. Developer kit 1.39.0. Nothing changes for a site until its plugins use it.
+
+### Added
+
+- **Check a plugin before you release it:** `php artisan teme:plugins:check` with the plugin's folder. It lists what would stop a site using it, files its manifest names and doesn't have, and what people will be asked to allow, without running its code. The testing kit has it as `->check()` (#1790).
+- **A warning about the version a plugin or theme asks for:** both checks say when `requires.teme` names Teme's own version instead of the developer kit's, which a later Teme would stop accepting (#1780).
+- **An action for one of several things:** a table's row can offer Translate once for each language still missing, and the plugin is told which was chosen (#1788).
+- **Two more kinds of column** in a plugin's table: how long ago something was, such as "3 hours ago", with its date behind it, and code, such as a path (#1788).
+
 ## [4.3.1] — 2026-12-26
 
 Posts on a phone.

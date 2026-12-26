@@ -20,6 +20,10 @@ export type PluginCellValue =
           href: string | null;
           host: string | null;
       }
+    /** A moment, in seconds, in an area table. */
+    | { kind: 'time'; value: number }
+    /** Text a machine reads, in an area table. */
+    | { kind: 'code'; value: string }
     /** Whether an area table's row is on: 1 or 0. */
     | { kind: 'switch'; value: number }
     | { kind: 'group'; value?: undefined; parts: PluginCellPart[] };

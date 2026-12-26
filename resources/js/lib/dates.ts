@@ -118,3 +118,24 @@ export function formatRecent(
 
     return formatDate(at, inZone);
 }
+
+/** How long ago a moment was, or how far off it is, in the admin's language: "3 hours ago", "in 2 days". */
+export function formatAgo(at: Moment, now: Moment = Date.now()): string {
+    const seconds = (new Date(at).getTime() - new Date(now).getTime()) / 1000;
+    const steps: [Intl.RelativeTimeFormatUnit, number][] = [
+        ['year', 31_557_600],
+        ['month', 2_629_800],
+        ['week', 604_800],
+        ['day', 86_400],
+        ['hour', 3600],
+        ['minute', 60],
+    ];
+    const [unit, length] = steps.find(
+        ([, step]) => Math.abs(seconds) >= step,
+    ) ?? ['second', 1];
+
+    return new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(
+        Math.trunc(unit === 'second' ? 0 : seconds / length),
+        unit,
+    );
+}

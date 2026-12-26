@@ -39,6 +39,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use DateTimeInterface;
 use Illuminate\Queue\QueueManager;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
 use LogicException;
@@ -61,6 +62,24 @@ final class PluginUnderTest
         private readonly Acting $acting,
         private readonly Closure $administrator,
     ) {}
+
+    /**
+     * Returns the problems `teme:plugins:check` finds in the plugin, each as
+     * it words it; empty when it passes.
+     *
+     * @return list<string>
+     *
+     * @since 4.4.0
+     */
+    public function check(): array
+    {
+        Artisan::call('teme:plugins:check', ['plugin' => $this->name, '--json' => true]);
+        $report = json_decode(Artisan::output(), true);
+
+        return is_array($report) && is_array($report['errors'] ?? null)
+            ? array_values(array_map(strval(...), $report['errors']))
+            : ['teme:plugins:check gave no report.'];
+    }
 
     /**
      * Enables the plugin through EnablePlugin as this person, a new

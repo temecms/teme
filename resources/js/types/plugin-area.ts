@@ -55,7 +55,7 @@ export type AreaTableBlock = {
     columns: {
         id: string;
         label: string;
-        kind: 'text' | 'number' | 'badge' | 'link' | 'switch';
+        kind: 'text' | 'number' | 'badge' | 'link' | 'switch' | 'time' | 'code';
         sortable: boolean;
         /** Empty link cell text; only on link columns. */
         empty?: string;
@@ -178,6 +178,8 @@ export type AreaRowsData = {
         id: string;
         cells: Record<string, PluginCellValue>;
         unavailable: string[];
+        /** By action, what it may be run for on this row; an action with none here runs as it is. */
+        choices?: Record<string, { value: string; label: string }[]>;
         /** Custom action ids with a waiting or running job for this row. */
         queued?: string[];
     }[];

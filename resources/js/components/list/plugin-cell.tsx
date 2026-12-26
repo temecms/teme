@@ -1,13 +1,14 @@
 import { ExternalLink } from 'lucide-react';
 import { PluginCellGroup } from '@/components/list/plugin-cell-group';
 import { StatusPill } from '@/components/ui/status-pill';
+import { formatAgo, formatDateTime } from '@/lib/dates';
 import { __ } from '@/lib/i18n';
 import type { PluginCellValue } from '@/types/plugin-columns';
 
 /**
  * One cell of a plugin list column: plain text, a tabular number, a Status
- * pill, several counts and icons, an outside link (area tables only), or
- * an empty dash. Never
+ * pill, several counts and icons, or an empty dash; in an area's table, an
+ * outside link, how long ago something was, or code too. Never
  * interprets markup.
  */
 export function PluginCell({
@@ -80,6 +81,29 @@ export function PluginCell({
     // Where the row can't be switched, such as a table on Home, it reads as a word.
     if (value.kind === 'switch') {
         return <span>{value.value === 1 ? __('On') : __('Off')}</span>;
+    }
+
+    if (value.kind === 'time') {
+        const at = value.value * 1000;
+
+        return (
+            <time
+                dateTime={new Date(at).toISOString()}
+                title={formatDateTime(at)}
+                className="whitespace-nowrap"
+            >
+                {formatAgo(at)}
+                <span className="sr-only">{`, ${formatDateTime(at)}`}</span>
+            </time>
+        );
+    }
+
+    if (value.kind === 'code') {
+        return (
+            <code className="bg-surface-2 text-small inline-block max-w-full truncate rounded-sm px-2 align-middle font-mono">
+                {value.value}
+            </code>
+        );
     }
 
     if (value.kind === 'group') {

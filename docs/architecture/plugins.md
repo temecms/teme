@@ -112,6 +112,7 @@ Study C Decision 3 is the lifecycle: present → installed → enabled ⇄ disab
 |---|---|
 | `teme:plugins:cache` | Cache what Teme found in the installed plugins |
 | `teme:plugins:clear` | Remove the plugin cache |
+| `teme:plugins:check` | Check a plugin before it is released, from its folder, without running its code (4.4.0) |
 | `teme:plugins:enable` | Enable a plugin, agreeing to what it asks for |
 | `teme:plugins:disable` | Disable a plugin |
 | `teme:plugins:migrate` | Run waiting database changes for enabled plugins |

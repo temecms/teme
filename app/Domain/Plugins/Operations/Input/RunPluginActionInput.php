@@ -30,6 +30,8 @@ final readonly class RunPluginActionInput implements OperationInput
         public ?string $recordKind = null,
         /** Whether the person confirmed, for an action that declares a confirm and acts on no row. @since 1.23.1 */
         public bool $confirmed = false,
+        /** What the person chose, for an action the row gives choices. @since 4.4.0 */
+        public ?string $choice = null,
     ) {}
 
     public function actorId(): string

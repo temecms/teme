@@ -34,6 +34,9 @@ final class MapperArea implements DrawsPageParts, PluginArea
     /** @var list<array{string, string, string}> every button pressed: its page, action and value */
     public static array $pressed = [];
 
+    /** @var array<string, array<string, string>> the choices of the first row's actions */
+    public static array $choices = ['translate' => ['yo' => 'Yoruba', 'ha' => 'Hausa']];
+
     /** An item a value leads to. */
     public static string $item = '';
 
@@ -42,6 +45,7 @@ final class MapperArea implements DrawsPageParts, PluginArea
         self::$parts = null;
         self::$pressed = [];
         self::$item = '';
+        self::$choices = ['translate' => ['yo' => 'Yoruba', 'ha' => 'Hausa']];
         Cache::forget('mapper.scanned');
     }
 
@@ -113,7 +117,7 @@ final class MapperArea implements DrawsPageParts, PluginArea
 
     public function rows(string $record, TableQuery $query, AreaContext $context): RowPage
     {
-        return new RowPage([new Row('1', ['from' => Cell::text('A week in Enugu')])], 1);
+        return new RowPage([new Row('1', ['from' => Cell::text('A week in Enugu'), 'seen' => Cell::time(now()->subHours(3)->toDateTimeImmutable()), 'to' => Cell::code('/old-market/')], [], self::$choices)], 1);
     }
 
     public function values(string $record, string $id, AreaContext $context): ?array

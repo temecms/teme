@@ -320,11 +320,11 @@ final class AreaReads
     }
 
     /**
-     * The unavailable action ids of one row, read by its id; false when the
+     * What one row says of its actions, read by its id; false when the
      * read failed or ran over, and null when the plugin has no row by id or
      * no such row.
      *
-     * @return list<string>|false|null
+     * @return array{unavailable: list<string>, choices: array<string, list<array{value: string, label: string}>>}|false|null
      *
      * @since 1.11.0
      */
@@ -345,7 +345,7 @@ final class AreaReads
             return null;
         }
 
-        return array_slice(array_values(array_filter($given->unavailable, is_string(...))), 0, self::MOST_UNAVAILABLE);
+        return self::offers($given);
     }
 
     /**
@@ -385,7 +385,7 @@ final class AreaReads
      *
      * @param  array<string, mixed>  $table
      *
-     * @return array{rows: list<array{id: string, cells: array<string, array{kind: string, value: string|int|float, tone?: string}>, unavailable: list<string>, queued: list<string>}>, total: int|null, failed: string|null}
+     * @return array{rows: list<array{id: string, cells: array<string, array{kind: string, value: string|int|float, tone?: string}>, unavailable: list<string>, choices: array<string, list<array{value: string, label: string}>>, queued: list<string>}>, total: int|null, failed: string|null}
      */
     public function rows(AreaPlugin $plugin, array $table, TableQuery $query, AreaContext $context): array
     {
@@ -424,7 +424,7 @@ final class AreaReads
             $this->fault($plugin, new AreaAnswerRefused("The rows of {$record} answered with the wrong shape."));
         }
 
-        $queued = $this->queuedByRow($custom, array_column($rows, 'id'));
+        $queued = $this->queuedByRow($custom, $rows);
 
         foreach ($rows as $index => $row) {
             $rows[$index]['queued'] = $queued[$row['id']] ?? [];
@@ -441,7 +441,7 @@ final class AreaReads
      * @param  mixed  $row  what the plugin put in its page of rows
      * @param  array<string, string>  $kinds  each column's kind, by its id
      *
-     * @return array{id: string, cells: array<string, array{kind: string, value: string|int|float, tone?: string, href?: string|null, host?: string|null}>, unavailable: list<string>}|null
+     * @return array{id: string, cells: array<string, array{kind: string, value: string|int|float, tone?: string, href?: string|null, host?: string|null}>, unavailable: list<string>, choices: array<string, list<array{value: string, label: string}>>, queued: list<string>}|null
      */
     private function row(mixed $row, array $kinds, bool &$refused): ?array
     {
@@ -464,13 +464,38 @@ final class AreaReads
             }
         }
 
-        $unavailable = array_values(array_filter($row->unavailable, is_string(...)));
-
         return [
             'id' => $row->id,
             'cells' => $cells,
-            'unavailable' => array_slice($unavailable, 0, self::MOST_UNAVAILABLE),
+            ...self::offers($row),
             'queued' => [],
+        ];
+    }
+
+    /**
+     * What a row says of its actions: those not offered on it, and the choices of one that has some.
+     *
+     * @return array{unavailable: list<string>, choices: array<string, list<array{value: string, label: string}>>}
+     */
+    private static function offers(Row $row): array
+    {
+        $choices = [];
+
+        foreach ($row->choices as $action => $given) {
+            $choices[(string) $action] = [];
+
+            foreach ($given as $value => $label) {
+                $label = (string) CellText::clean((string) $label, PluginColumns::MOST_BADGE);
+
+                if ($label !== '' && mb_strlen((string) $value) <= RunPluginAction::MOST_CHOICE) {
+                    $choices[(string) $action][] = ['value' => (string) $value, 'label' => $label];
+                }
+            }
+        }
+
+        return [
+            'unavailable' => array_slice(array_values(array_filter($row->unavailable, is_string(...))), 0, self::MOST_UNAVAILABLE),
+            'choices' => $choices,
         ];
     }
 
@@ -479,21 +504,23 @@ final class AreaReads
      * record id.
      *
      * @param  list<string>  $actions
-     * @param  list<string>  $recordIds
+     * @param  list<array{id: string, choices: array<string, list<array{value: string, label: string}>>, ...}>  $rows
      *
      * @return array<string, list<string>>
      */
-    private function queuedByRow(array $actions, array $recordIds): array
+    private function queuedByRow(array $actions, array $rows): array
     {
-        if ($actions === [] || $recordIds === []) {
+        if ($actions === [] || $rows === []) {
             return [];
         }
 
         $keys = [];
 
-        foreach ($recordIds as $recordId) {
+        foreach ($rows as $row) {
             foreach ($actions as $action) {
-                $keys[RunPluginAction::uniqueKey($action, $recordId)] = [$recordId, $action];
+                foreach ([null, ...array_column($row['choices'][$action] ?? [], 'value')] as $choice) {
+                    $keys[RunPluginAction::uniqueKey($action, $row['id'], $choice)] = [$row['id'], $action];
+                }
             }
         }
 
@@ -511,7 +538,7 @@ final class AreaReads
             $found[$recordId][] = $action;
         }
 
-        return $found;
+        return array_map(fn (array $ids): array => array_values(array_unique($ids)), $found);
     }
 
     /**
@@ -533,8 +560,9 @@ final class AreaReads
             return ['kind' => Cell::NUMBER, 'value' => $cell->value];
         }
 
-        if ($kind === Cell::SWITCH) {
-            return ['kind' => Cell::SWITCH, 'value' => $cell->value];
+        // On or off, or a moment in seconds: the page says it in the reader's words.
+        if ($kind === Cell::SWITCH || $kind === Cell::TIME) {
+            return ['kind' => $kind, 'value' => $cell->value];
         }
 
         $clean = CellText::clean(CellText::of($cell), $kind === Cell::BADGE ? PluginColumns::MOST_BADGE : PluginColumns::MOST_TEXT);
@@ -559,7 +587,7 @@ final class AreaReads
             ];
         }
 
-        return ['kind' => Cell::TEXT, 'value' => $clean];
+        return ['kind' => $kind, 'value' => $clean];
     }
 
     /**

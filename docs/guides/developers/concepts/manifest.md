@@ -80,4 +80,5 @@ Optional keys cover templates, navigations, regions, settings, assets, fonts, an
 ## Check before you ship
 
 - Plugins: enable only after the manifest matches what you agree to on the consent screen (`php artisan teme:plugins:enable`).
+- Before you release a plugin: run `php artisan teme:plugins:check` with its folder and fix every error. It also warns when `requires.teme` names Teme's own version.
 - Themes: run `php artisan teme:theme:check` and fix every error.

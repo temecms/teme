@@ -264,7 +264,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ListColumn::class, '1.0.0'],
     [ListRows::class, '1.0.0'],
     [ListRow::class, '1.0.0'],
-    [Cell::class, '1.0.0', ['link' => '1.9.0', 'type' => '1.26.0', 'group' => '1.28.0', 'onOff' => '1.37.0']],
+    [Cell::class, '1.0.0', ['link' => '1.9.0', 'type' => '1.26.0', 'group' => '1.28.0', 'onOff' => '1.37.0', 'time' => '1.39.0', 'code' => '1.39.0']],
     [CellPart::class, '1.28.0'],
     [AnswersFieldButtons::class, '1.37.0'],
     [FieldAnswer::class, '1.37.0'],

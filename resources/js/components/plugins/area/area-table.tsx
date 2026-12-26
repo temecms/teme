@@ -84,6 +84,7 @@ export function AreaTable({
     const [confirming, setConfirming] = useState<{
         action: AreaCustomRowAction;
         row: Row;
+        choice?: string;
     } | null>(null);
     const [busy, setBusy] = useState(false);
     const [search, setSearch] = useState(ask.search ?? '');
@@ -169,13 +170,17 @@ export function AreaTable({
             },
         );
 
-    const runCustom = (action: AreaCustomRowAction, row: Row) =>
+    const runCustom = (
+        action: AreaCustomRowAction,
+        row: Row,
+        choice?: string,
+    ) =>
         router.post(
             PluginAreaController.action.url({
                 code: plugin.code,
                 action: action.id,
             }),
-            { record: row.id, kind: block.record.id },
+            { record: row.id, kind: block.record.id, choice },
             {
                 preserveScroll: true,
                 onStart: () => setBusy(true),
@@ -256,7 +261,31 @@ export function AreaTable({
                         (action === 'enable' || action === 'disable')
                     ),
             )
-            .map((action) => asAction(row, action));
+            .flatMap((action) => {
+                const choices = row.choices?.[action];
+                const custom = customById[action];
+
+                // An action with choices has a line for each, such as "Translate: Yoruba" (issue 1788).
+                return choices === undefined || custom === undefined
+                    ? [asAction(row, action)]
+                    : choices.map((choice): RowAction => ({
+                          id: `${action}:${choice.value}`,
+                          owner: plugin.name,
+                          label: __(':action: :choice', {
+                              action: custom.label.replace(/…$/, ''),
+                              choice: choice.label,
+                          }),
+                          icon: custom.icon,
+                          onSelect: () =>
+                              custom.confirm !== null
+                                  ? setConfirming({
+                                        action: custom,
+                                        row,
+                                        choice: choice.value,
+                                    })
+                                  : runCustom(custom, row, choice.value),
+                      }));
+            });
 
     const toggle = (id: string, on: boolean) =>
         setSelected((current) => {
@@ -744,7 +773,12 @@ export function AreaTable({
                     confirmLabel={confirming.action.confirm.button}
                     cancelLabel={confirming.action.confirm.cancel}
                     onConfirm={() =>
-                        !busy && runCustom(confirming.action, confirming.row)
+                        !busy &&
+                        runCustom(
+                            confirming.action,
+                            confirming.row,
+                            confirming.choice,
+                        )
                     }
                 />
             )}

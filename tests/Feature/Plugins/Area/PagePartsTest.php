@@ -40,7 +40,7 @@ beforeEach(function (): void {
     $this->editor = User::factory()->create()->assignRole('editor');
     $this->author = User::factory()->create()->assignRole('author');
     PluginFixtures::use('mapper');
-    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/mapper', '1.0.0', [], [], [], null));
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/mapper', '1.0.0', ['jobs'], [], [], null));
     app(PluginLoader::class)->load();
 
     $this->open = fn (string $page = 'map') => $this->actingAs($this->editor)->get(route('plugins.area.show', ['code' => 'mapper', 'page' => $page]))->assertOk();
