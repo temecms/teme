@@ -118,6 +118,6 @@ it('hands a plugin nothing that writes, registers or changes a setting', functio
         $reader->group($group->key);
     }
 
-    expect(array_keys($offered))->toEqualCanonicalizing([SettingsReader::class, SecretReader::class, OutboundHttp::class, OutboundDownloads::class, OutboundTogether::class, SiteInfo::class, HtmlToDocument::class, RequestMemo::class])
+    expect(array_keys($offered))->toEqualCanonicalizing([SettingsReader::class, SecretReader::class, OutboundHttp::class, OutboundDownloads::class, OutboundTogether::class, OutboundDelete::class, SiteInfo::class, HtmlToDocument::class, RequestMemo::class])
         ->and(DB::table('settings')->orderBy('group_key')->get()->toJson())->toBe($before);
 });
