@@ -71,7 +71,7 @@ final readonly class ExportKinds
      *
      * @return list<ExportKind>
      *
-     * @since next
+     * @since 4.7.0
      */
     public function writing(): array
     {

@@ -6,7 +6,7 @@
  * and the download sent to the person's inbox.
  *
  * @package Teme
- * @since   next
+ * @since   4.7.0
  * @license MIT
  */
 

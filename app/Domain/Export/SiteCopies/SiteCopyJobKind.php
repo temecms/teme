@@ -5,7 +5,7 @@
  * from the start, as whoever asked for it.
  *
  * @package Teme
- * @since   next
+ * @since   4.7.0
  * @license MIT
  */
 

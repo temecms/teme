@@ -7,7 +7,7 @@
  * and its workers share.
  *
  * @package Teme
- * @since   next
+ * @since   4.7.0
  * @license MIT
  */
 

@@ -5,7 +5,7 @@
  * for one, and its download, for administrators alone.
  *
  * @package Teme
- * @since   next
+ * @since   4.7.0
  * @license MIT
  */
 

@@ -4,7 +4,7 @@
  * Migration: adds the permission to take a copy of the site.
  *
  * @package Teme
- * @since   next
+ * @since   4.7.0
  * @license MIT
  */
 

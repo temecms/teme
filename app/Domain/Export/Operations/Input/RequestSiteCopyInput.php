@@ -4,7 +4,7 @@
  * What RequestSiteCopy needs: who asks, and whether the copy leaves the pictures and everything but the writing out.
  *
  * @package Teme
- * @since   next
+ * @since   4.7.0
  * @license MIT
  */
 

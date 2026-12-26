@@ -35,7 +35,7 @@ final class LeftOut
     /**
      * What a copy of the writing alone leaves out besides.
      *
-     * @since next
+     * @since 4.7.0
      */
     public const array NOT_WRITING = ['what' => 'Pictures and other files, people, comments, menus, redirects, settings and plugins’ own files', 'why' => 'This copy was asked for with only the writing in it.'];
 }

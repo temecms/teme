@@ -6,7 +6,7 @@
  * work runs in the background, and its download comes to the person's inbox.
  *
  * @package Teme
- * @since   next
+ * @since   4.7.0
  * @license MIT
  */
 

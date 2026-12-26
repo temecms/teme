@@ -5,7 +5,7 @@
  * Export once their seven days are over. Runs daily.
  *
  * @package Teme
- * @since   next
+ * @since   4.7.0
  * @license MIT
  */
 
