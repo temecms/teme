@@ -119,3 +119,12 @@ it('renews nothing on a copy of the site, asking nothing of the service, so the 
 
     Http::assertNothingSent();
 });
+
+it('tries again later when the service is too slow or asked too often (issue 1583)', function (int $status): void {
+    $account = makeAccount(['refresh_token' => 'refresh-old', 'expires_at' => now()->addMinutes(5)]);
+    Http::fake(['https://mastodon.social/oauth/token' => Http::response('', $status)]);
+    app()->instance(Elevation::class, new OperatorElevation);
+
+    expect(app(RenewAccountTokens::class)->execute(new RenewAccountTokensInput($account->id)))->toBe('unreachable')
+        ->and($account->fresh()->state)->toBe('connected');
+})->with([408, 429]);

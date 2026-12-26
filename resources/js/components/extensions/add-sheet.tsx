@@ -616,6 +616,8 @@ function UploadTab({
                 data-test="extension-upload"
                 onChange={(event) => {
                     choose(event.target.files?.[0]);
+                    // The same file can be chosen again.
+                    event.target.value = '';
                 }}
             />
             <div
@@ -760,6 +762,15 @@ export function AddSheet({
     const [sourceId, setSourceId] = useState('');
     const [constraint, setConstraint] = useState('');
     const [uploaded, setUploaded] = useState<ExtensionUpload | null>(null);
+
+    // Another package starts without the last one's version (issue 1678).
+    const choosePackage = (name: string | null) => {
+        if (name !== chosen) {
+            setConstraint('');
+        }
+
+        setChosen(name);
+    };
 
     const switchTo = (next: Tab) => {
         setTab(next);
@@ -910,7 +921,7 @@ export function AddSheet({
                                         (one) => one.package,
                                     )}
                                     chosen={chosen}
-                                    onChoose={setChosen}
+                                    onChoose={choosePackage}
                                     constraint={constraint}
                                     onConstraint={setConstraint}
                                 />
@@ -921,7 +932,7 @@ export function AddSheet({
                                 kind={kind}
                                 enabled={data.packagist}
                                 chosen={chosen}
-                                onChoose={setChosen}
+                                onChoose={choosePackage}
                                 constraint={constraint}
                                 onConstraint={setConstraint}
                             />

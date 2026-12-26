@@ -63,7 +63,7 @@ final readonly class ConnectedAccountsScreen
         ])->values()->all();
 
         $working = count(array_filter($rows, fn (array $row): bool => $row['state'] === ConnectedAccount::CONNECTED));
-        $attention = count(array_filter($rows, fn (array $row): bool => $row['state'] !== ConnectedAccount::CONNECTED));
+        $attention = count(array_filter($rows, fn (array $row): bool => $row['state'] === ConnectedAccount::RECONNECT));
         $keys = AccountAppKey::query()->pluck('client_id', 'provider');
         $inUse = ConnectedAccount::query()->where('state', '!=', ConnectedAccount::REVOKED)->get(['provider', 'server'])
             ->map(fn (ConnectedAccount $account): string => $account->provider."\n".$account->server)->flip();

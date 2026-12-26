@@ -216,10 +216,6 @@ final class RunPluginJob implements ShouldQueue
             return;
         } catch (JobStopped) {
             return;
-        } catch (Throwable $failure) {
-            report($failure);
-
-            throw $failure;
         }
 
         // Background runs stay quiet on success; a person-started run tells their inbox.

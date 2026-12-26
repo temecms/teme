@@ -83,3 +83,11 @@ it('refuses a plugin with more files, or a larger file, than it scans', function
         ->and(app(CodeScan::class)->problems($large, PluginFixtures::composer('hello')))->toBe(['src/Large.php is larger than 1 MB, so Teme can’t check it.'])
         ->and(app(CodeScan::class)->sourceFiles($large, PluginFixtures::composer('hello')))->toBe([$large.'/src/Hello.php']);
 });
+
+it('reads the type of a parameter promoted with PHP 8.4’s private(set) (issue 1588)', function (string $words): void {
+    $copy = PluginFixtures::copy('hello', files: ['src/Asks.php' => "<?php\n\nnamespace Tests\\Fixtures\\Plugins\\Hello;\n\nuse Teme\\Contracts\\Http\\OutboundHttp;\n\nfinal class Asks\n{\n    public function __construct({$words} OutboundHttp \$http) {}\n}\n"]);
+    $composer = json_decode((string) file_get_contents($copy.'/composer.json'), true);
+
+    expect(app(CodeScan::class)->pluginClass($copy, $composer, 'Tests\\Fixtures\\Plugins\\Hello\\Asks')['parameters'])
+        ->toBe([['name' => 'http', 'type' => 'Teme\\Contracts\\Http\\OutboundHttp', 'named' => true]]);
+})->with(['public private(set)', 'private(set)', 'public protected(set) readonly']);

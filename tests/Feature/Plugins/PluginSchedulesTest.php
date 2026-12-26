@@ -205,3 +205,15 @@ PHP,
         ->and(TrackedJob::query()->where('owner', 'jobs-other')->count())->toBe(1)
         ->and(TrackedJob::query()->where('owner', 'jobs')->count())->toBe(0);
 });
+
+it('runs each minute’s and each hour’s schedule on time, though the pass before began a few seconds late (issue 1594)', function (): void {
+    ($this->enable)();
+    Queue::fake();
+    $runs = fn (): int => TrackedJob::query()->where('owner', 'jobs')->where('run_id', 'write-line')->count();
+
+    foreach (['2026-11-15 12:00:05' => 1, '2026-11-15 12:59:58' => 1, '2026-11-15 13:00:01' => 2] as $at => $expected) {
+        $this->travelTo($at);
+        $this->artisan('teme:plugins:run-due-schedules')->assertSuccessful();
+        expect($runs())->toBe($expected, $at);
+    }
+});

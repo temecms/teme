@@ -35,7 +35,7 @@ final class ForgetAccountApp extends BaseOperation
         /** @var ForgetAccountAppInput $input */
         $used = ConnectedAccount::query()
             ->where('provider', $input->provider)
-            ->where('server', $input->server)
+            ->whereRaw("coalesce(server, '') = ?", [$input->server])
             ->where('state', '!=', ConnectedAccount::REVOKED)
             ->exists();
 
@@ -52,7 +52,7 @@ final class ForgetAccountApp extends BaseOperation
         /** @var ForgetAccountAppInput $input */
         return AccountAppRegistration::query()
             ->where('provider', $input->provider)
-            ->where('server', $input->server)
+            ->whereRaw("coalesce(server, '') = ?", [$input->server])
             ->delete() > 0;
     }
 }

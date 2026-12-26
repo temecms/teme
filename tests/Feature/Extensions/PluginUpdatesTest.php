@@ -162,3 +162,15 @@ it('looks and updates only for someone who may install', function (): void {
     $this->actingAs($editor)->post(route('plugins.check'))->assertForbidden();
     $this->actingAs($editor)->post(route('plugins.update'), ['versions' => ['a/b' => '1.0.0']])->assertForbidden();
 });
+
+it('tries a refused version again at the next look (issue 1487)', function (): void {
+    $this->folder->install('fixtures/hello-extension', '1.0.0');
+    ($this->once)();
+    DB::table('extension_updates')->update(['blocked' => 'The network was down.']);
+
+    $this->travel(1)->minutes();
+    app(AskForUpdateCheck::class)->execute(new AskForUpdateCheckInput((string) $this->admin->id));
+    ($this->once)();
+
+    expect(DB::table('extension_updates')->sole()->blocked)->toBeNull();
+})->group('composer');

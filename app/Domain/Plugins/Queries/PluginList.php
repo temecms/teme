@@ -224,7 +224,8 @@ final readonly class PluginList
         $date = $record->disabled_at === null ? '' : SiteDates::inSite($record->disabled_at)->format('j F Y');
 
         return [PluginState::Disabled, $record->disabled_by === null
-            ? __('Turned off from the server’s console on :date.', ['date' => $date])
+            // By the server's operator, or by someone whose account was deleted since (issue 1599).
+            ? __('Turned off on :date. Its data is kept.', ['date' => $date])
             : __('Turned off by :name on :date. Its data is kept.', ['name' => $people[$record->disabled_by] ?? '', 'date' => $date])];
     }
 

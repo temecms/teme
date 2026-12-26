@@ -657,3 +657,16 @@ it('queues new work under the same key once the run has started, though its hand
     expect($during)->toBe('running')
         ->and($jobs()->queue('nest-queue', ['line' => 'three'], options: $key))->not->toBe($first);
 });
+
+it('leaves an error of a handler for the queue to report, once a try (issue 1595)', function (): void {
+    ($this->enable)();
+    Queue::fake();
+    Exceptions::fake();
+    $id = ($this->jobs)()->queue('throw', []);
+    $job = new RunPluginJob('jobs', 'throw', $id, JobActor::operator());
+
+    expect(fn () => $job->handle(app(PluginRegistry::class), app(PluginLoader::class), app(SafeMode::class), app(CancelJob::class), app(FailJob::class), app(FinishJob::class), app(ReportJobProgress::class)))
+        ->toThrow(RuntimeException::class);
+
+    Exceptions::assertNothingReported();
+});

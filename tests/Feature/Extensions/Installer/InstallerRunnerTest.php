@@ -448,3 +448,18 @@ final readonly class ExtJoinPrivateRepositorySource implements SourceKind
 
     public function prepare(ExtensionRequest $request, string $releasePath, string $extensionsPath): void {}
 }
+
+it('goes on when it was stopped just after the switch (issue 1580), and offers no way back past the oldest release (issue 1582)', function (): void {
+    config(['teme.extensions.path' => $this->folder->root]);
+    $first = $this->folder->install('fixtures/hello-extension', '1.0.0');
+    $id = ($this->ask)('update', 'fixtures/hello-extension', '1.1.0');
+    expect(($this->settle)($id)->status)->toBe('done');
+    // As the installer left it when it was killed: switched, its step not yet noted.
+    DB::table('extension_requests')->where('id', $id)->update(['status' => 'running', 'step' => 'switching', 'finished_at' => null]);
+    $row = ($this->settle)($id);
+    expect($row->status)->toBe('done', (string) $row->error);
+
+    expect(app(ExtensionsScreen::class)->earlierReleases())->toBe([$first]);
+    ($this->settle)(($this->ask)('rollback'));
+    expect($this->folder->store->current())->toBe($first)->and(app(ExtensionsScreen::class)->earlierReleases())->toBe([]);
+})->group('composer');

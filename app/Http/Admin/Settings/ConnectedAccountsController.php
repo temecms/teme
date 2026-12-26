@@ -98,8 +98,9 @@ final class ConnectedAccountsController extends Controller
                 : $connect->execute(new ConnectAccountInput($code, $state, $pending, $redirectUri, $actor));
         } catch (ValidationException $refused) {
             // The server didn't know Teme's app: forget it, so connecting again registers a new one.
-            if (array_key_exists('app', $refused->errors()) && $pending !== null && $pending['server'] !== null) {
-                $forget->execute(new ForgetAccountAppInput($pending['provider'], $pending['server'], $actor, true));
+            if (array_key_exists('app', $refused->errors()) && $pending !== null) {
+                // A network people don't name a server of keeps its app under an empty one (issue 1584).
+                $forget->execute(new ForgetAccountAppInput($pending['provider'], (string) $pending['server'], $actor, true));
             }
 
             Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);

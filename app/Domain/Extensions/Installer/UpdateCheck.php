@@ -118,7 +118,7 @@ final readonly class UpdateCheck
             }
 
             $before = $known->get($name);
-            // Tried once for each version and each Teme: the answer can't have changed since.
+            // Looked at once for each version and each Teme.
             $tried = $before !== null && $before->latest === $found['latest'] && $before->installed === $found['installed'] && $before->core === $this->pins['hash'];
 
             $updates[] = [
@@ -128,7 +128,8 @@ final readonly class UpdateCheck
                 'latest' => $found['latest'],
                 'released_at' => $found['released'],
                 'notes' => $tried ? $before->notes : $this->notes($name, $kinds[$name], $found['latest']),
-                'blocked' => $tried ? $before->blocked : $this->blocked($release, $name, $found['latest'], $auth),
+                // A refusal is tried again: it may have waited for another package, or for the network (issue 1487).
+                'blocked' => $tried && $before->blocked === null ? null : $this->blocked($release, $name, $found['latest'], $auth),
                 'core' => $this->pins['hash'],
             ];
         }

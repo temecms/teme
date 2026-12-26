@@ -27,6 +27,7 @@ use App\Domain\Security\Gates\Models\GateRuleRecord;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Site\Insertions\Scripts\PluginScript;
 use App\Domain\Site\Insertions\Websites\PluginWebsite;
+use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\TypeOwners;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -108,12 +109,17 @@ final readonly class PluginInventory
 
         if ($cards['ids'] !== []) {
             $count = count($cards['ids']);
-            $trashed = DB::table('contents')->whereIn('id', $cards['ids'])->whereNotNull('deleted_at')->count();
+            $gone = DB::table('contents')->whereIn('id', $cards['ids'])->whereNotNull('deleted_at')->pluck('type', 'id');
+            $trashed = $gone->count();
+            // An item in the trash has no editor to open: the first that isn't, else the trash itself (issue 1601).
+            $open = array_values(array_filter($cards['ids'], fn (string $id): bool => ! $gone->has($id)))[0] ?? null;
+            $types = app(ContentTypeRegistry::class);
+            $type = $open === null ? (string) $gone->first() : '';
             $text = trans_choice('{1} Its cards are placed in 1 item or region. Remove them first.|[2,*] Its cards are placed in :count items or regions. Remove them first.', $count, ['count' => $count]);
             $found[] = [
                 'text' => $trashed > 0 ? $text.' '.trans_choice('{1} 1 is in the trash.|[2,*] :count are in the trash.', $trashed, ['count' => $trashed]) : $text,
-                'route' => 'content.edit',
-                'params' => ['content' => (string) $cards['ids'][0]],
+                'route' => $open === null && $types->has($type) ? 'content.index' : 'content.edit',
+                'params' => $open === null && $types->has($type) ? ['type' => $types->get($type)->segment, 'tab' => 'trash'] : ['content' => $open ?? (string) $cards['ids'][0]],
             ];
         }
 
