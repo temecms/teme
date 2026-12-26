@@ -119,7 +119,7 @@ Route::middleware(['public', 'throttle:api', MarkCacheable::class])->get('site.w
 Route::middleware(['public', MarkCacheable::class])->group(function (): void {
     Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemaps.index');
     Route::get('sitemap.xsl', [SitemapController::class, 'stylesheet'])->name('sitemaps.stylesheet');
-    Route::get('sitemap-{file}.xml', [SitemapController::class, 'child'])->where('file', '[a-z0-9][a-z0-9.-]*')->name('sitemaps.child');
+    Route::get('sitemap-{file}.xml', [SitemapController::class, 'child'])->where('file', '[a-z0-9][a-z0-9._-]*')->name('sitemaps.child');
     Route::get('wp-sitemap.xml', [SitemapController::class, 'moved'])->name('sitemaps.wordpress');
     Route::get('sitemap_index.xml', [SitemapController::class, 'moved'])->name('sitemaps.yoast');
 });

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.10] — 2026-12-26
+
+Bug fix: the sitemap.
+
+### Fixed
+
+- The sitemap answers again on sites where a content type or taxonomy has an underscore in its key (#1827).
+
 ## [4.9.9] — 2026-12-26
 
 Bug fixes: plugins, connected accounts and people's pictures.

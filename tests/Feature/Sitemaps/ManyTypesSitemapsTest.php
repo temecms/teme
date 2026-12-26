@@ -63,3 +63,14 @@ it('records the lists each child shows for the page cache: authors the types wit
         ->and(app(TermsSitemap::class)->tags(TermsSitemap::PREFIX.'tag'))->toBe(['list:post', 'list:recipe'])
         ->and(app(HomeSitemap::class)->tags(HomeSitemap::NAME))->toBe(['list:post']);
 });
+
+it('draws the sitemaps of a type and a taxonomy whose keys hold an underscore (issue 1827)', function (): void {
+    ctCreate(null, ['key' => 'plugin_page', 'singular' => 'Plugin page', 'plural' => 'Plugin pages', 'segment' => 'plugin-pages', 'icon' => 'plug']);
+    txCreate(null, ['key' => 'directory_category', 'singular' => 'Directory category', 'plural' => 'Directory categories', 'segment' => 'directory-categories'], ['plugin_page']);
+    app()->forgetScopedInstances();
+    ltItem($this->admin, 'plugin_page', 'Teme SEO', [typesTerm($this->admin, 'directory_category', 'Search')]);
+
+    $this->get('/sitemap.xml')->assertOk()->assertSee('/sitemap-items-plugin_page.xml')->assertSee('/sitemap-terms-directory_category.xml');
+    $this->get('/sitemap-items-plugin_page.xml')->assertOk()->assertSee('teme-seo');
+    $this->get('/sitemap-terms-directory_category.xml')->assertOk()->assertSee('search');
+});
