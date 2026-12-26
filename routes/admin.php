@@ -310,6 +310,10 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('{code}/enable', [PluginsController::class, 'enable'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('enable');
+                // In everyone's menu, or out of it (issue 1794).
+                Route::post('{code}/menu', [PluginsController::class, 'place'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('menu');
                 Route::post('{code}/hosts/agree', [PluginsController::class, 'agreeHost'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('hosts.agree');

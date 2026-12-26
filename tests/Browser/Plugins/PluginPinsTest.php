@@ -77,40 +77,81 @@ it('opens a shortcut to another site in a new tab and tells screen readers so', 
         ->and(cmAxeViolations($page))->toBe([]);
 });
 
-it('pins a plugin at the top of the menu, moves it under Plugins, and takes it out again', function (): void {
-    $pin = '[data-test="nav-plugin.workbench"]';
-    $groups = '() => [...document.querySelectorAll(\'nav[aria-label="Main"] button[aria-expanded] span\')].map((label) => label.textContent.trim())';
+it('adds a plugin to the menu where it fits, with its pages there and no longer as tabs', function (): void {
+    $line = '[data-test="nav-plugin.workbench"]';
     $page = cmNavigate(cmSignIn($this->admin)->resize(1440, 900), '/admin/plugin/workbench/settings');
-    shellSettled($page, '[data-test="pin-plugin"]');
+    shellSettled($page, '[data-test="add-to-menu"]');
 
-    // Nothing pinned, no Pinned heading: the plugin is Plugins'.
-    $page->assertSeeIn('[data-test="pin-plugin"]', 'Pin to menu')
-        ->assertNotPresent($pin)
+    // Not in the menu: its pages are tabs, and the page is Plugins'.
+    $page->assertNotPresent($line)
+        ->assertPresent('[data-slot="in-page-nav"]')
         ->assertAttribute('[data-test="nav-plugins"]', 'aria-current', 'page');
-    expect($page->script($groups))->toBe(['Content', 'Structure', 'Manage']);
 
-    $page->click('[data-test="pin-plugin"]')->click('[data-test="pin-top"]');
-    cmWaitUntil($page, "document.querySelector('{$pin}') !== null");
-    expect($page->script($groups))->toBe(['Pinned', 'Content', 'Structure', 'Manage']);
-    $page->assertAttribute($pin, 'aria-current', 'page')
+    $page->click('[data-test="add-to-menu"]');
+    cmWaitUntil($page, "document.querySelector('{$line}') !== null");
+    // Listed under it, the open one marked; the tabs and the button are gone.
+    $page->assertAttribute('[data-test="nav-plugin.workbench.settings"]', 'aria-current', 'page')
+        ->assertNotPresent('[data-slot="in-page-nav"]')
+        ->assertNotPresent('[data-test="add-to-menu"]')
         ->assertNotPresent('[data-test="nav-plugins"][aria-current]')
-        ->assertSeeIn('[data-test="pin-plugin"]', 'Pinned');
-    expect($this->admin->refresh()->preferences['nav.pinned'] ?? null)->toBe(['plugin.workbench']);
-
-    $page->click('[data-test="pin-plugin"]')->click('[data-test="pin-under"]');
-    cmWaitUntil($page, "document.querySelector('[data-sidebar=\"menu-sub\"] {$pin}') !== null");
-    // Never in both.
-    expect($page->script($groups))->toBe(['Content', 'Structure', 'Manage'])
-        ->and($page->script("() => document.querySelectorAll('{$pin}').length"))->toBe(1);
+        ->assertNotPresent('[data-test="nav-pages-plugin.workbench"]');
+    expect($this->admin->refresh()->preferences['nav.fitted'] ?? null)->toBe(['plugin.workbench'])
+        // In Manage, before Tools.
+        ->and($page->script("() => !!(document.querySelector('{$line}').compareDocumentPosition(document.querySelector('[data-test=\"nav-tools\"]')) & Node.DOCUMENT_POSITION_FOLLOWING)"))->toBeTrue();
     cmNoAccessibilityIssues($page, 3);
 
-    // It stays there on a page that starts no plugin.
-    $page = cmNavigate($page, '/admin/plugins');
-    cmWaitUntil($page, "document.querySelector('[data-sidebar=\"menu-sub\"] {$pin}') !== null");
+    // From elsewhere, behind an arrow.
+    $page = cmNavigate($page, '/admin/tools');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"nav-pages-plugin.workbench\"]') !== null");
+    $page->assertNotPresent('[data-test="nav-plugin.workbench.settings"]')
+        ->click('[data-test="nav-pages-plugin.workbench"]')
+        ->assertPresent('[data-test="nav-plugin.workbench.settings"]');
 
+    // A folded part lists nothing, so the page has its tabs.
     $page = cmNavigate($page, '/admin/plugin/workbench/settings');
-    shellSettled($page, '[data-test="pin-plugin"]');
-    $page->click('[data-test="pin-plugin"]')->click('[data-test="pin-out"]');
-    cmWaitUntil($page, "document.querySelector('{$pin}') === null");
-    expect($this->admin->refresh()->preferences)->toMatchArray(['nav.pinned' => [], 'nav.pinned_under' => []]);
+    cmWaitUntil($page, "document.querySelector('{$line}') !== null");
+    $page->click('button[aria-label="Show or hide Manage"]')
+        ->assertPresent('[data-slot="in-page-nav"]')
+        ->click('button[aria-label="Show or hide Manage"]')
+        ->assertNotPresent('[data-slot="in-page-nav"]');
+});
+
+it('moves a plugin about the menu from its row in Plugins, one place at a time', function (): void {
+    $line = '[data-test="nav-plugin.workbench"]';
+    $groups = '() => [...document.querySelectorAll(\'nav[aria-label="Main"] [data-slot="sidebar-group-fold"] span\')].map((label) => label.textContent.trim())';
+    $page = cmNavigate(cmSignIn($this->admin)->resize(1440, 900), '/admin/plugins');
+    shellSettled($page, '[data-test="plugin-menu"]');
+
+    $page->click('[data-test="plugin-menu"]')->click('[data-test="place-top"]');
+    cmWaitUntil($page, "document.querySelector('{$line}') !== null");
+    expect($page->script($groups))->toBe(['Pinned', 'Content', 'Structure', 'Manage']);
+
+    $page->click('[data-test="plugin-menu"]')->click('[data-test="place-under"]');
+    cmWaitUntil($page, "document.querySelector('[data-sidebar=\"menu-sub\"] {$line}') !== null");
+    expect($page->script($groups))->toBe(['Content', 'Structure', 'Manage'])
+        ->and($page->script("() => document.querySelectorAll('{$line}').length"))->toBe(1);
+
+    $page->click('[data-test="plugin-menu"]')->click('[data-test="place-none"]');
+    cmWaitUntil($page, "document.querySelector('{$line}') === null");
+    expect($this->admin->refresh()->preferences)->toMatchArray(['nav.pinned' => [], 'nav.fitted' => [], 'nav.pinned_under' => [], 'nav.left_out' => ['plugin.workbench']]);
+
+    // For everyone: this person left it out, so their own menu stays as it is.
+    $page->click('[data-test="plugin-menu"]')->click('[data-test="place-everyone"]')
+        ->assertSee('Everyone who may use')
+        ->assertNotPresent($line);
+
+    $other = User::factory()->create()->assignRole('administrator');
+    $page = cmNavigate(cmSignIn($other)->resize(1440, 900), '/admin/tools');
+    cmWaitUntil($page, "document.querySelector('{$line}') !== null");
+});
+
+it('lists a plugin’s pages in a phone’s menu, and has no tabs there either', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin)->resize(390, 844), '/admin/plugin/workbench/settings');
+    shellSettled($page, '[data-test="add-to-menu"]');
+    $page->click('[data-test="add-to-menu"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-slot="in-page-nav"]\') === null');
+
+    $page->click('button[aria-label="Open menu"]')
+        ->assertPresent('[data-test="nav-plugin.workbench.settings"]');
+    expect((int) $page->script('() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)'))->toBe(0);
 });

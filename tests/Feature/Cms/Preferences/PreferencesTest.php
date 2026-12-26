@@ -50,6 +50,8 @@ it('gives a person the declared defaults before they change anything', function 
         'nav.order' => [],
         'nav.pinned' => [],
         'nav.pinned_under' => [],
+        'nav.fitted' => [],
+        'nav.left_out' => [],
         'dashboard.order' => [],
         'dashboard.hidden' => [],
         'dashboard.sizes' => [],

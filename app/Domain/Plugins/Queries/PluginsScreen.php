@@ -32,6 +32,7 @@ use App\Domain\Plugins\ManifestText;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Notices\DeclaredNotices;
 use App\Domain\Plugins\Pages\DeclaredPages;
+use App\Domain\Plugins\Pages\MenuPlace;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\PluginState;
 use App\Domain\Plugins\PluginWords;
@@ -134,6 +135,11 @@ final readonly class PluginsScreen
                 'action' => $this->action($row, $enabled, $newImports || ($row->added['aiTasks'] ?? []) !== []),
                 'hasSettings' => $this->labels($manifest?->contributes()['settings'] ?? null) !== [],
                 'adds' => $this->places($manifest, $words, $locale),
+                // Whether it asks to be in everyone's menu, in which part, and whether the turn-on dialog has that ticked (issue 1794).
+                'menu' => $manifest === null || ! MenuPlace::asks($manifest->contributes()) ? null : [
+                    'fits' => MenuPlace::of($manifest->contributes())->value,
+                    'ticked' => $record?->enabled_at === null || $record->in_menu,
+                ],
                 // Each tool it offers on the management API, for the dialog's "Tools it offers" (issue 785).
                 'tools' => $this->toolRows($manifest, $tools, $words, $locale),
                 // Every setting's label, shown in a collapsed part of the consent and details dialogs, never as a line of its own (issue 877).

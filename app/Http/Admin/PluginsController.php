@@ -36,11 +36,13 @@ use App\Domain\Plugins\Operations\Input\DisablePluginInput;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\Operations\Input\ForgetPluginInput;
 use App\Domain\Plugins\Operations\Input\MigratePluginInput;
+use App\Domain\Plugins\Operations\Input\PlacePluginInMenuInput;
 use App\Domain\Plugins\Operations\Input\RemovePluginDataInput;
 use App\Domain\Plugins\Operations\Input\RemovePluginHostInput;
 use App\Domain\Plugins\Operations\Input\TakePluginOutInput;
 use App\Domain\Plugins\Operations\Input\UninstallPluginInput;
 use App\Domain\Plugins\Operations\MigratePlugin;
+use App\Domain\Plugins\Operations\PlacePluginInMenu;
 use App\Domain\Plugins\Operations\RemovePluginData;
 use App\Domain\Plugins\Operations\RemovePluginHost;
 use App\Domain\Plugins\Operations\TakePluginOut;
@@ -168,6 +170,7 @@ final class PluginsController extends Controller
                 hooks: array_values($request->array('hooks')),
                 actorId: (string) $request->user()?->getAuthIdentifier(),
                 settingHosts: array_values(array_filter($request->array('settingHosts'), is_string(...))),
+                inMenu: $request->has('inMenu') ? $request->boolean('inMenu') : null,
             ));
         } catch (ValidationException $refused) {
             Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
@@ -179,6 +182,30 @@ final class PluginsController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => trim(__(':name is on: :places.', ['name' => $row->label, 'places' => $places]).' '.$list->typesReport($row->name))]);
 
         return to_route('plugins.index');
+    }
+
+    /**
+     * Puts a plugin in the menu of everyone who may use it, or takes it out (issue 1794).
+     *
+     * @since next
+     */
+    public function place(Request $request, string $code, PluginList $list, PlacePluginInMenu $place): RedirectResponse
+    {
+        $row = $this->row($list, $code);
+
+        try {
+            $placed = $place->execute(new PlacePluginInMenuInput($row->name, $request->boolean('everyone'), (string) $request->user()?->getAuthIdentifier()));
+        } catch (ValidationException $refused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
+
+            return back();
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $placed
+            ? __('Everyone who may use :name has it in their menu.', ['name' => $row->label])
+            : __(':name is no longer in everyone’s menu.', ['name' => $row->label])]);
+
+        return back();
     }
 
     /**

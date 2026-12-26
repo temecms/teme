@@ -34,7 +34,7 @@ use App\Models\User;
 /**
  * @phpstan-type HomeTab array{id: string, label: string, group: string|null, href: string, area: bool}
  * @phpstan-type Shortcut array{key: string, label: string, description: string, icon: string, href: string, external: bool}
- * @phpstan-type Home array{key: string, code: string, label: string, description: string, icon: string, href: string, navigation: string, tabs: list<HomeTab>, shortcuts: list<Shortcut>}
+ * @phpstan-type Home array{key: string, code: string, label: string, description: string, icon: string, href: string, navigation: string, tabs: list<HomeTab>, shortcuts: list<Shortcut>, fits: string, everyone: bool}
  */
 final readonly class PluginHomes
 {
@@ -143,6 +143,9 @@ final readonly class PluginHomes
             'navigation' => $area->area->navigation ?? 'tabs',
             'tabs' => $tabs,
             'shortcuts' => $shortcuts,
+            // The part of the menu it fits, and whether everyone has it there (issue 1794).
+            'fits' => MenuPlace::of($manifest->contributes())->value,
+            'everyone' => (bool) $record->in_menu,
         ];
     }
 

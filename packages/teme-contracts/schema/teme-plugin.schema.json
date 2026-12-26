@@ -490,6 +490,11 @@
             "additionalProperties": false,
             "description": "What the plugin adds to the admin.",
             "properties": {
+                "menuForEveryone": {
+                    "type": "boolean",
+                    "$comment": "@since next",
+                    "description": "Asks for a line in the menu of everyone who may use the plugin, in the part it fits. Whoever turns the plugin on may say no. Only for a plugin with an area or a page of its own."
+                },
                 "fixedLabel": {
                     "type": "string",
                     "minLength": 1,
@@ -2606,7 +2611,7 @@
                         },
                         "menu": {
                             "enum": ["content", "site", "tools"],
-                            "description": "Where earlier versions of Teme put the area. Since Teme 4.0.0 every plugin opens from Plugins, whatever this says."
+                            "description": "The part of the menu the plugin fits: content for Content, site for Structure, tools for Manage. A person, or whoever manages plugins for everyone, may put the plugin there. Manage when absent."
                         },
                         "icon": {
                             "enum": [

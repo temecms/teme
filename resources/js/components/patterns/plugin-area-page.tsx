@@ -4,16 +4,17 @@ import { InPageNav } from '@/components/patterns/in-page-nav';
 import { SideNav } from '@/components/patterns/side-nav';
 import { Page } from '@/components/patterns/page';
 import { PageHeader } from '@/components/patterns/page-header';
-import { PinPlugin } from '@/components/plugins/pin-plugin';
+import { AddToMenu } from '@/components/plugins/place-menu';
 import { ErrorState } from '@/components/ui/error-state';
 import { Panel } from '@/components/ui/panel';
 import { PluginIcon } from '@/components/ui/plugin-icon';
 import { PluginMark } from '@/components/ui/plugin-mark';
 import { __ } from '@/lib/i18n';
+import { useListedInMenu } from '@/lib/plugin-places';
 import { sameName } from '@/lib/same-name';
 
 export type PluginAreaPageProps = {
-    /** The plugin whose area this is: its name, its picture when it ships one, and its code where the page offers Pin to menu. */
+    /** The plugin whose area this is: its name, its picture when it ships one, and its code where the page offers Add to menu. */
     plugin: { name: string; icon?: string | null; code?: string };
     title: string;
     description?: ReactNode;
@@ -75,7 +76,8 @@ class PluginAreaBoundary extends Component<
  * A plugin's own area (docs/architecture/design-system.md, section 5): the
  * plugin's icon at 32 leading the page header, its mark when the area has
  * another name, the area's pages as in-page navigation, five shown and the
- * rest under More, or as a list at the side when the area asks for one,
+ * rest under More, or as a list at the side when the area asks for one, and
+ * neither while the menu lists them under the plugin's own line,
  * then what the plugin draws, inside a boundary that keeps a failure to one
  * sentence naming the plugin.
  */
@@ -93,7 +95,10 @@ export function PluginAreaPage({
 }: PluginAreaPageProps) {
     // The plugin is named once: its mark only beside a different name (issue 1192).
     const marked = !sameName(plugin.name, areaLabel ?? title);
-    const sidebar = navigation !== 'tabs' && pages.length > 1;
+    // Its pages are in the menu or here, never in both (issue 1794).
+    const listed = useListedInMenu(plugin.code);
+    const navigates = pages.length > 1 && !listed;
+    const sidebar = navigation !== 'tabs' && navigates;
     // A new page of the area starts afresh, so a failure doesn't follow it.
     const current = pages.find((page) => page.current)?.href ?? title;
 
@@ -123,7 +128,7 @@ export function PluginAreaPage({
                     ) : (
                         <>
                             {actions}
-                            <PinPlugin code={plugin.code} name={plugin.name} />
+                            <AddToMenu code={plugin.code} />
                         </>
                     )
                 }
@@ -139,7 +144,7 @@ export function PluginAreaPage({
                     />
                 }
             />
-            {pages.length > 1 && (
+            {navigates && (
                 <InPageNav
                     label={__(':name pages', { name: plugin.name })}
                     items={pages}

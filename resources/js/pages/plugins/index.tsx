@@ -226,13 +226,14 @@ export default function Plugins({
     );
 
     /** Turns one on; what its dialog showed goes with it. */
-    const enable = (plugin: PluginRowPage) => {
+    const enable = (plugin: PluginRowPage, inMenu?: boolean) => {
         setAsking(null);
         setAsked([plugin.name]);
         // The hosts its settings name now, as the dialog showed them (docs/plans/plugin-sockets-1.md, A2).
         const post: PluginEnablePost = {
             ...plugin.shown,
             settingHosts: settingHosts[plugin.name]?.hosts ?? [],
+            ...(inMenu === undefined ? {} : { inMenu }),
         };
         ask({
             url: PluginsController.enable.url({ code: plugin.code }),

@@ -45,6 +45,7 @@ use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\Concerns\AuthorizesPluginChanges;
 use App\Domain\Plugins\Operations\Input\ApplyPluginTypesInput;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\Pages\MenuPlace;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
@@ -271,6 +272,8 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
             // Its schedules run as this person: who enabled it, or whom the operator named.
             'consented_by' => $consentedBy === null ? null : (int) $consentedBy,
             'consented_at' => $now,
+            // In everyone's menu: as the person said, else as it asks the first time, and as it was ever after (issue 1794).
+            'in_menu' => $input->inMenu ?? ($record->enabled_at === null ? MenuPlace::asks($manifest->contributes()) : $record->in_menu),
             'enabled_at' => $now,
             // Enabling again is the manual clear of what Teme stopped.
             'faults' => [],

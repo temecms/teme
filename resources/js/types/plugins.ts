@@ -21,6 +21,8 @@ export type PluginEnablePost = {
     hosts: string[];
     hooks: string[];
     settingHosts?: string[];
+    /** Whether everyone who may use it has it in their menu; sent only for a plugin that asks. */
+    inMenu?: boolean;
 };
 
 /**
@@ -87,6 +89,8 @@ export type PluginRowPage = {
     action: 'enable' | 'review' | 'migrate' | 'disable' | null;
     hasSettings: boolean;
     adds: string[];
+    /** It asks to be in everyone's menu: the part it fits, and whether the dialog has that ticked; null when it doesn't ask (issue 1794). */
+    menu: { fits: 'content' | 'structure' | 'manage'; ticked: boolean } | null;
     /** Each tool it offers on the management API, with the permission it needs; null permission: administrators only (issue 785). */
     tools: PluginToolRow[];
     /** Every setting's label, for the collapsed "Show its settings" part of the dialogs (issue 877). */

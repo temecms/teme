@@ -208,7 +208,7 @@ final class AreaValidator
             $errors[] = __('An area must name one of the permissions the plugin declares.');
         }
 
-        if (! in_array($area['menu'] ?? null, self::MENUS, true)) {
+        if (array_key_exists('menu', $area) && ! in_array($area['menu'], self::MENUS, true)) {
             $errors[] = __('An area’s menu must be content, site or tools.');
         }
 

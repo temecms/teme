@@ -89,10 +89,13 @@ final class BuiltInPreferences
 
         $registry->register(new PreferenceDefinition('nav.hidden', 'list', [], 'Hidden menu entries', allowed: $menuKeys));
         $registry->register(new PreferenceDefinition('nav.order', 'list', [], 'Menu order', allowed: $menuKeys));
-        // A person's own pins of plugins (issue 1758): at the top of the menu, or under Plugins.
+        // Where a person put a plugin in their own menu (issues 1758, 1794): at the top, in the part it fits,
+        // under Plugins, or nowhere although everyone has it. In none of the four, it is where it is for everyone.
         $pluginKeys = fn (): array => app(PluginHomes::class)->allKeys();
         $registry->register(new PreferenceDefinition('nav.pinned', 'list', [], 'Plugins pinned at the top of the menu', allowed: $pluginKeys, maxItems: 10));
         $registry->register(new PreferenceDefinition('nav.pinned_under', 'list', [], 'Plugins pinned under Plugins in the menu', allowed: $pluginKeys, maxItems: 10));
+        $registry->register(new PreferenceDefinition('nav.fitted', 'list', [], 'Plugins in the part of the menu they fit', allowed: $pluginKeys, maxItems: 50));
+        $registry->register(new PreferenceDefinition('nav.left_out', 'list', [], 'Plugins left out of the menu', allowed: $pluginKeys, maxItems: 50));
 
         // Home (I-210): each person's order, hidden panels and sizes, over the
         // registry's declared order and sizes, which are the site default.

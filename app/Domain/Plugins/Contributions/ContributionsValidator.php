@@ -37,6 +37,7 @@ use App\Domain\Plugins\Images\ImageServiceDeclaration;
 use App\Domain\Plugins\ImportedBlocks\DeclaredImportedBlocks;
 use App\Domain\Plugins\Layout\FormLayout;
 use App\Domain\Plugins\Notices\DeclaredNotices;
+use App\Domain\Plugins\Pages\MenuPlace;
 use App\Domain\Plugins\Readers\ImportReaderDeclaration;
 use App\Domain\Plugins\Scripts\DeclaredScripts;
 use App\Domain\Plugins\Seams\ContributionsCheck;
@@ -339,7 +340,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...StageDeclarations::errors($contributes['statuses'], $declaredIds));
-            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer', 'importedBlocks', 'pages', 'pageHeaders', 'consent', 'figures'], true)) {
+            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer', 'importedBlocks', 'pages', 'pageHeaders', 'consent', 'figures', 'menuForEveryone'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }
         }
@@ -428,6 +429,7 @@ final class ContributionsValidator implements ContributionsCheck
 
         // How its fields and sections look on the forms (docs/guides/developers/plugins/form-layout.md).
         $errors = [...$errors, ...FormLayout::errors($contributes)];
+        $errors = [...$errors, ...MenuPlace::errors($contributes)];
 
         if (array_key_exists('aiTasks', $contributes)) {
             $errors = [...$errors, ...PluginAiTasks::errors($contributes['aiTasks'])];
