@@ -427,7 +427,8 @@ it('makes words bold with Ctrl B and leaves the admin menu alone (issue 1543)', 
     $state = "document.querySelector('[data-slot=\"sidebar\"][data-state]')?.dataset.state";
     $page->script(($this->ebkCaret)(1));
     $before = $page->script($state);
-    $page->script("getSelection().selectAllChildren(document.querySelector('.teme-prose').children[1])");
+    // Just after it takes focus the editor puts its own caret back over a selection made meanwhile, so the word is selected until the editor holds it (issue 1838).
+    cmWaitUntil($page, "(getSelection().selectAllChildren(document.querySelector('.teme-prose').children[1]), document.querySelector('.teme-prose').editor.state.selection.to - document.querySelector('.teme-prose').editor.state.selection.from === 3)");
     $page->keys('.teme-prose', 'Control+b');
 
     cmWaitUntil($page, "document.querySelector('.teme-prose strong')?.textContent === 'Two'");
