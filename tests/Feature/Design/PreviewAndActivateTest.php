@@ -57,7 +57,7 @@ afterEach(function (): void {
 it('starts previewing a theme through the design draft, leaving the live theme as it is', function (): void {
     $this->actingAs($this->admin)->post('/admin/themes/quiet/preview')
         ->assertSessionHasNoErrors()
-        ->assertRedirect('/admin/themes');
+        ->assertRedirect('/admin/themes/quiet/settings');
 
     expect(($this->draftOf)('design'))->toBe(['theme' => 'quiet'])
         ->and(app(SettingsReader::class)->string('design', 'theme'))->toBe('good');

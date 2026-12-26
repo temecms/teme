@@ -54,6 +54,9 @@ it('chooses a logo on the theme settings, publishes it, and the header shows it'
 
     $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/themes/default/settings');
 
+    cmWaitUntil($page, "document.querySelector('[data-group=\"theme-settings-logo-and-icon\"]') !== null");
+    $page->click('[data-group="theme-settings-logo-and-icon"]');
+
     cmWaitUntil($page, "document.querySelector('[data-test=\"logo-and-icon\"] [data-test=\"media-choose\"]') !== null");
 
     $page->assertSeeIn('[data-test="logo-hint"]', 'Your theme shows the logo in its header.')
@@ -86,6 +89,9 @@ it('passes axe on Logo and icon in both schemes', function (string $scheme): voi
 
     $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/themes/default/settings');
 
+    cmWaitUntil($page, "document.querySelector('[data-group=\"theme-settings-logo-and-icon\"]') !== null");
+    $page->click('[data-group="theme-settings-logo-and-icon"]');
+
     cmWaitUntil($page, "document.querySelector('[data-test=\"logo-and-icon\"] [data-test=\"media-preview\"]') !== null");
 
     $page->assertSeeIn('[data-test="logo-and-icon"]', 'A PNG, JPEG or WebP picture.');
@@ -101,6 +107,9 @@ it('says on a text-only theme\'s settings that it shows the site title, not a lo
     $this->actingAs($this->admin)->get('/admin/themes/good/settings')->assertOk();
 
     $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/themes/good/settings');
+
+    cmWaitUntil($page, "document.querySelector('[data-group=\"theme-settings-logo-and-icon\"]') !== null");
+    $page->click('[data-group="theme-settings-logo-and-icon"]');
 
     cmWaitUntil($page, "document.querySelector('[data-test=\"logo-hint\"]') !== null");
 
