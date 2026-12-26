@@ -38,6 +38,9 @@ final class RunInstaller extends Command
     /** The most passes `--once` takes to carry one request as far as it goes. */
     private const int MOST_PASSES = 50;
 
+    /** The longest the loop rests between passes with nothing to carry out, in seconds. */
+    private const int REST_SECONDS = 30;
+
     /** @var string */
     protected $signature = 'teme:installer
         {--once : Check the folder, carry out the open request as far as it goes, then stop}
@@ -84,13 +87,10 @@ final class RunInstaller extends Command
         }
 
         while (! $this->stopping) {
-            $this->pass();
-
-            if ($this->stopping) {
-                break;
+            // A step taken: the next one follows at once.
+            if (! $this->pass()) {
+                $this->rest();
             }
-
-            Sleep::for($this->wait())->seconds();
         }
 
         return self::SUCCESS;
@@ -138,9 +138,10 @@ final class RunInstaller extends Command
     /**
      * One pass: shows the installer is alive and, holding the lock, takes
      * one step of the open request. A failure is reported and the loop goes
-     * on: the row is the state, and the next pass reads it again.
+     * on: the row is the state, and the next pass reads it again. Returns
+     * whether it began a request or took a step of one.
      */
-    public function pass(): void
+    public function pass(): bool
     {
         app(Heartbeats::class)->beat(Heartbeats::INSTALLER);
 
@@ -149,18 +150,18 @@ final class RunInstaller extends Command
             $this->prepare();
 
             if ($this->blocked !== null) {
-                return;
+                return false;
             }
         }
 
         try {
             // Taken at the start of every pass, never kept: a reconnect would drop a kept lock without a word.
             if (! DB::selectOne('SELECT pg_try_advisory_lock(hashtext(?)) AS got', [self::LOCK])->got) {
-                return;
+                return false;
             }
 
             try {
-                $this->runner()->tick();
+                return $this->runner()->tick();
             } finally {
                 DB::select('SELECT pg_advisory_unlock(hashtext(?))', [self::LOCK]);
             }
@@ -170,6 +171,8 @@ final class RunInstaller extends Command
             if ($failure instanceof QueryException || $failure instanceof PDOException) {
                 DB::disconnect();
             }
+
+            return false;
         }
     }
 
@@ -179,9 +182,23 @@ final class RunInstaller extends Command
         return $this->laravel->bound(InstallerRunner::class) ? $this->laravel->make(InstallerRunner::class) : InstallerRunner::make();
     }
 
-    /** Returns the seconds to wait before the next pass: 3 while a request runs, else 30. */
-    public function wait(): int
+    /**
+     * Rests until the next pass: up to half a minute, ending within a second
+     * of a request that can go on, so nobody waits on an idle installer.
+     */
+    public function rest(): void
     {
-        return $this->runner()->running() ? 3 : 30;
+        for ($second = 0; $second < self::REST_SECONDS && ! $this->stopping; $second++) {
+            Sleep::for(1)->second();
+
+            try {
+                if ($this->runner()->hasWork()) {
+                    return;
+                }
+            } catch (QueryException|PDOException) {
+                // The database is away: the next pass says so and connects again.
+                DB::disconnect();
+            }
+        }
     }
 }

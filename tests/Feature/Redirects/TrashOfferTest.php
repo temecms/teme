@@ -52,3 +52,17 @@ it('offers nothing to someone who can\'t manage redirects, or after trashing wha
         ->assertInertiaFlash('toast.message', 'Moved to the trash.')
         ->assertInertiaFlashMissing('toast.link');
 })->with(['an author trashing their own published post', 'an editor trashing a draft']);
+
+it('leads to the list after an item is trashed from its own editor, and back to where it was from anywhere else (issue 1833)', function (): void {
+    $trashed = function (string $from): string {
+        $item = lifecycleDraft($this->editor, 'Harbour news');
+
+        return (string) $this->actingAs($this->editor)->from(str_replace('{id}', $item->id, $from))
+            ->post(route('content.action', ['type' => 'posts', 'content' => $item->id, 'action' => 'trash']))
+            ->headers->get('Location');
+    };
+
+    expect($trashed('/admin/content/{id}/edit'))->toEndWith('/admin/posts')
+        ->and($trashed('/admin/content/{id}/compare'))->toEndWith('/admin/posts')
+        ->and($trashed('/admin/posts?tab=drafts&page=2'))->toEndWith('/admin/posts?tab=drafts&page=2');
+});

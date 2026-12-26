@@ -132,3 +132,35 @@ it('waits for the installer lock before the start check', function (): void {
     expect($stampedWhileHeld)->toBeFalse()
         ->and($stamp)->toBeFile();
 })->group('composer');
+
+it('takes one step after another without a rest, and starts a new request within a second of its asking (issue 1832)', function (): void {
+    app()->instance(InstallerRunner::class, $this->folder->runner());
+    $id = strtolower((string) Str::ulid());
+    $rests = 0;
+    $restsAtTheStart = null;
+
+    Sleep::fake();
+    Sleep::whenFakingSleep(function () use (&$rests, &$restsAtTheStart, $id): void {
+        $rests++;
+        $status = DB::table('extension_requests')->where('id', $id)->value('status');
+
+        // Asked for in the middle of the installer's rest.
+        if ($rests === 5) {
+            DB::table('extension_requests')->insert([
+                'id' => $id, 'action' => 'install', 'kind' => 'plugin', 'package' => 'fixtures/hello-extension', 'constraint' => '1.0.0',
+                'source_kind' => ExtensionsFolder::SOURCE, 'status' => 'requested', 'requested_at' => now(),
+            ]);
+        } elseif ($status !== null) {
+            $restsAtTheStart = $rests;
+            throw new LogicException("The installer rested with the request {$status}.");
+        }
+    });
+
+    try {
+        $this->artisan('teme:installer');
+    } catch (LogicException $rested) {
+        expect($rested->getMessage())->toBe('The installer rested with the request done.');
+    }
+
+    expect($restsAtTheStart)->toBe(6);
+})->group('composer');

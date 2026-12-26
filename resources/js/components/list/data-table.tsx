@@ -129,7 +129,11 @@ function sizes(column: {
 
     return {
         ...(column.width !== undefined
-            ? { '--col-w': `${column.width}px` }
+            ? {
+                  '--col-w': `${column.width}px`,
+                  // What a cell's own text may take: the width less the cell's padding.
+                  '--col-text': `${column.width - 32}px`,
+              }
             : {}),
         ...(column.minWidth !== undefined
             ? { '--col-min': `${column.minWidth}px` }

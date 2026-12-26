@@ -103,7 +103,19 @@ final class InstallerRunner
         );
     }
 
-    /** Whether a request runs now, so the loop looks again sooner. */
+    /** Whether there is something to carry out now, so a resting loop goes on: a request asked for, running or agreed to. */
+    public function hasWork(): bool
+    {
+        if ($this->running()) {
+            return true;
+        }
+
+        $waiting = DB::table('extension_requests')->where('status', RequestStatus::Waiting->value)->orderBy('requested_at')->first();
+
+        return $waiting !== null && self::agreed(ExtensionRequest::fromRow($waiting));
+    }
+
+    /** Whether a request runs now, so --once goes on. */
     public function running(): bool
     {
         return DB::table('extension_requests')->whereIn('status', [RequestStatus::Running->value, RequestStatus::Requested->value])->exists()
@@ -112,9 +124,10 @@ final class InstallerRunner
 
     /**
      * One pass: begins the oldest request, takes one step of the one that
-     * runs, or looks again at one that waits for agreement.
+     * runs, or looks again at one that waits for agreement. Returns whether
+     * the request moved on, so the next pass may follow at once.
      */
-    public function tick(): void
+    public function tick(): bool
     {
         $row = DB::table('extension_requests')->whereIn('status', ['requested', 'running', 'waiting'])->orderBy('requested_at')->first();
 
@@ -126,7 +139,7 @@ final class InstallerRunner
             $this->sweep();
             $this->lookForUpdates();
 
-            return;
+            return false;
         }
 
         $request = ExtensionRequest::fromRow($row);
@@ -136,6 +149,17 @@ final class InstallerRunner
             RequestStatus::Waiting => $this->lookAgain($request),
             default => $this->step($request),
         };
+
+        $now = DB::table('extension_requests')->where('id', $request->id)->first(['status', 'step']);
+
+        // One that stayed where it was is left a moment, never tried again and again without a rest.
+        return $now === null || $now->status !== $row->status || $now->step !== $row->step;
+    }
+
+    /** Whether an administrator has agreed to everything this request waits for. */
+    private static function agreed(ExtensionRequest $request): bool
+    {
+        return $request->needs !== [] && (new StageOutcome(needs: $request->needs))->coveredBy($request->agreed);
     }
 
     /**
@@ -471,7 +495,7 @@ final class InstallerRunner
     /** A request that waits is looked at again: on once agreed, cancelled after a day. */
     private function lookAgain(ExtensionRequest $request): void
     {
-        if ($request->needs !== [] && (new StageOutcome(needs: $request->needs))->coveredBy($request->agreed)) {
+        if (self::agreed($request)) {
             $this->record($request, RequestStep::Validating, RequestStep::RUNNING, 'Agreed; checking again.', status: RequestStatus::Running);
 
             return;

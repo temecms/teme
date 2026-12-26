@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.11] — 2026-12-26
+
+Bug fixes: quicker installs, and pages that say what happened.
+
+### Added
+
+- Four pages in the developers' guide: the component kit, the read API, and where to start with a plugin or a theme (#1829).
+
+### Fixed
+
+- **Installing a plugin or theme** starts within a second or two and goes from step to step without a pause. The installer could rest for half a minute before it began, and for three seconds after each step (#1832).
+- When the backup an update makes first fails, **Tools › Updates** says why, where it only said that it had (#1831).
+- Moving a post or page to the trash from its editor leads to its list. It ended on a page that said nothing was there (#1833).
+- A long address in a list's column wraps inside it, with the whole of it on hover, where it ran under the row's menu (#1834).
+
 ## [4.9.10] — 2026-12-26
 
 Bug fix: the sitemap.
