@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Teme\Testing;
 
+use App\Domain\Ai\AiProviders;
 use App\Domain\Comments\Models\Comment;
 use App\Domain\Comments\Operations\Input\ModerateCommentInput;
 use App\Domain\Comments\Operations\ModerateComment;
@@ -85,6 +86,8 @@ trait InteractsWithTeme
     private int $temePeople = 0;
 
     private ?FakeOutbound $temeOutbound = null;
+
+    private ?FakeAi $temeAi = null;
 
     /**
      * Readies the site for a test: the roles, the Teme version the checkout's
@@ -503,6 +506,25 @@ trait InteractsWithTeme
     public function outbound(): FakeOutbound
     {
         return $this->temeOutbound ??= new FakeOutbound;
+    }
+
+    /**
+     * Returns the fake that answers what plugins ask the site's AI from now
+     * on, and records it. AI is switched on for the site; a task has a model
+     * once it is given an answer.
+     *
+     * @since 4.9.1
+     */
+    public function ai(): FakeAi
+    {
+        if ($this->temeAi === null) {
+            $this->temeAi = new FakeAi(new Acting, fn (): Person => $this->temeOwner ??= $this->temeSetUpSite());
+            config(['teme.ai.enabled' => true]);
+            app()->instance(FakeAi::class, $this->temeAi);
+            app()->tag([FakeAi::class], AiProviders::TAG);
+        }
+
+        return $this->temeAi;
     }
 
     /**

@@ -231,7 +231,7 @@
 | `contributes.searchSection.fields[].label` | string | yes | The field's label. |  |
 | `contributes.searchSection.fields[].description` | string | no | A line under the field. |  |
 | `contributes.searchSection.fields[].maxLength` | integer | no | The longest text a text or textarea field takes, or each entry of a list; 200, 2,000 and 100 when absent. |  |
-| `contributes.searchSection.fields[].choices` | enum | no | A select whose options the plugin lists each time the panel opens. Takes no options. | "plugin" |
+| `contributes.searchSection.fields[].choices` | enum | no | A select whose options the plugin lists each time the editor opens; its class implements OffersFieldChoices. Takes no options. | "plugin" |
 | `contributes.searchSection.fields[].options` | object | no | A select or multiselect field's options, each value and its label. |  |
 | `contributes.searchSection.fields[].min` | number | no | A number field's least value. |  |
 | `contributes.searchSection.fields[].max` | number | no | A number field's greatest value. |  |

@@ -65,6 +65,25 @@ final readonly class PanelChoices
             return null;
         }
 
+        ['options' => $options, 'refused' => $refused] = self::read($given);
+
+        if ($refused) {
+            $this->fault($panel, new PanelAnswerRefused("The choices of {$action}.{$field} answered with the wrong shape."));
+        }
+
+        return $options;
+    }
+
+    /**
+     * A plugin's answer as options: labels as plain text, each value once, at
+     * most 50; and whether any part of it had the wrong shape.
+     *
+     * @return array{options: list<array{value: string, label: string}>, refused: bool}
+     *
+     * @since 4.9.1
+     */
+    public static function read(mixed $given): array
+    {
         $options = [];
         $seen = [];
         $refused = ! is_array($given);
@@ -91,11 +110,7 @@ final readonly class PanelChoices
             }
         }
 
-        if ($refused) {
-            $this->fault($panel, new PanelAnswerRefused("The choices of {$action}.{$field} answered with the wrong shape."));
-        }
-
-        return $options;
+        return ['options' => $options, 'refused' => $refused];
     }
 
     /**

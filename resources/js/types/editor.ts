@@ -511,6 +511,8 @@ export type PluginSearchField = {
     label: string;
     description: string;
     maxLength: number | null;
+    /** `plugin` when the plugin lists the options itself, as the editor opens. */
+    choices: 'plugin' | null;
     options: { value: string; label: string }[];
     min: number | null;
     max: number | null;

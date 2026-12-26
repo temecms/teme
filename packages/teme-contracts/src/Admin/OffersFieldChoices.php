@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A plugin's area or panel object that lists the options of a select field
+ * A plugin's area or panel object, or its class, that lists the options of a select field
  * whose manifest says "choices": "plugin", each time the form opens.
  *
  * @package Teme
@@ -26,7 +26,7 @@ interface OffersFieldChoices
      * The options for one field whose manifest says "choices": "plugin", at
      * most 50, in the order shown.
      *
-     * @param  string  $form  the area record's name, or the panel action's id
+     * @param  string  $form  the area record's name, or the panel action's id; `searchSection` for a field on items, asked of the plugin's class (since 1.40.0)
      * @param  string  $field  the field's key
      *
      * @return list<FieldChoice>

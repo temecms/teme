@@ -58,6 +58,7 @@ The kit loads your plugin's classes, from the `psr-4` folders in its `composer.j
 | `upload('Ferry.png')` | Adds a small picture the kit draws to the library, or the file at `path:`; answers its `MediaRef`. |
 | `comment($item, 'Words')`, `moderate($id, 'spam')` | Leaves a visitor's comment, approved, and answers its ID; then moves it to `approved`, `pending`, `spam` or `trash`. |
 | `outbound()` | The fake behind your plugin's outbound door, described below. |
+| `ai()` | The fake that answers for the site's AI, described below. |
 | `fetch('/path/')` | The site's answer to one request for that exact path, with the method, headers and body you give. |
 | `theme($folderOrCode)` | Your theme. `->check()` answers the problems `teme:theme:check` finds, empty when it passes; `->activate()` makes it the site's theme; `->changeSettings([...])`, `->fillRegion('slug', [...])` and `->menu('place', [...])` set up what the theme draws. |
 | `assertWorkerSafe([...])` | Runs those addresses many times through one running site, as a long-lived worker would, and fails when a request leaves something behind for the next. Described below. |
@@ -95,6 +96,22 @@ A test sends nothing out of the machine: any request a plugin sends fails the te
 - `assertSent(fn ($request) => ...)` and `assertNothingSent()` check them.
 
 The fake sits behind the door, so the door's own checks still run: a host your manifest doesn't list is refused, as on a real site.
+
+## The site's AI
+
+A new site has no AI model chosen, so in a test every task is refused with `no-model`, until the test calls `ai()` and gives the task an answer:
+
+- `answer('article', 'The text…')` answers every request for that task with this text. `answer('titles', data: ['titles' => [...]])` answers one that carries a schema, and `sources: [...]` gives the pages a task that searches the web cites.
+- `refuse('article', 'rate-limited')` fails it with a reason the AI service gives: `unavailable`, `rate-limited`, `refused`, `invalid-output`, `timeout` or `search-off`.
+- `asked('article')` lists what was sent, each with its `instructions`, `inputs`, `schema`, `personId` and `itemId`; `assertNothingAsked()` checks that nothing was.
+
+```php
+$ai = $this->ai()->answer('article', 'An article about ferries.');
+$plugin->runJob('write', ['brief' => 'Ferries']);
+expect($ai->asked('article')[0]->inputs)->toBe(['brief' => 'Ferries']);
+```
+
+The fake sits behind the door, so the door's own checks still run: a task your manifest doesn't declare, a person who may not use AI, or a search outside a long job is refused, as on a real site. It answers `SiteAi` only, not runs with tools or embeddings.
 
 ## Jobs
 

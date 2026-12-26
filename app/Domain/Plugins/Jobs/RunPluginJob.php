@@ -21,6 +21,7 @@ use App\Domain\Jobs\Operations\FinishJob;
 use App\Domain\Jobs\Operations\Input\CancelJobInput;
 use App\Domain\Jobs\Operations\Input\FailJobInput;
 use App\Domain\Jobs\Operations\Input\FinishJobInput;
+use App\Domain\Jobs\Operations\Input\ReportJobProgressInput;
 use App\Domain\Jobs\Operations\ReportJobProgress;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\Doors\CurrentJobActor;
@@ -187,6 +188,12 @@ final class RunPluginJob implements ShouldQueue
             $this->actor,
             $report,
         );
+
+        // Running before the handler reads anything: work queued under the same unique key from now on
+        // is a new run, not a repeat of this one (issue 1775). False when it was cancelled a moment ago.
+        if (! $report->execute(new ReportJobProgressInput($this->trackedJobId, actorId: $this->actor->userId))) {
+            return;
+        }
 
         try {
             $handler->handle($context);

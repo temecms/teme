@@ -44,12 +44,13 @@ use Teme\Contracts\Http\HostRefused;
 use Teme\Contracts\Http\HttpAnswer;
 use Teme\Contracts\Http\HttpDownload;
 use Teme\Contracts\Http\HttpFile;
+use Teme\Contracts\Http\OutboundDelete;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Http\OutboundTogether;
 use Teme\Contracts\Http\RequestFailed;
 
-final readonly class PluginHttp implements OutboundDownloads, OutboundHttp, OutboundTogether
+final readonly class PluginHttp implements OutboundDelete, OutboundDownloads, OutboundHttp, OutboundTogether
 {
     public const int MOST_SECONDS = 10;
 
@@ -165,6 +166,14 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp, Outb
         return $this->followsRedirects
             ? $this->follow('GET', $url, $headers, $timeoutSeconds, $this->maxBytes, null)
             : $this->send('GET', $url, null, '', $headers, $timeoutSeconds);
+    }
+
+    /**
+     * @since 4.9.1
+     */
+    public function delete(string $url, array $headers = [], int $timeoutSeconds = 5): HttpAnswer
+    {
+        return $this->send('DELETE', $url, null, '', $headers, $timeoutSeconds);
     }
 
     public function postJson(string $url, array $json, array $headers = [], int $timeoutSeconds = 5): HttpAnswer
@@ -291,6 +300,7 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp, Outb
             $response = match ($method) {
                 'GET' => $request->get((string) $uri),
                 'HEAD' => $request->head((string) $uri),
+                'DELETE' => $request->delete((string) $uri),
                 default => $request->withBody((string) $body, $contentType)->post((string) $uri),
             };
         } catch (Exception $failure) {

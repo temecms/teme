@@ -14,10 +14,13 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ItemBody;
 use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCardReader;
+use Teme\Contracts\Content\ItemMediaReader;
 use Teme\Contracts\Content\ItemQuery;
 use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Content\ReadRefused;
@@ -173,4 +176,35 @@ it('says when an item was first published, on its body, card and list, and nothi
         ->and($when($offered[ItemCardReader::class]->card($item->id)->item))->toBe('2024-03-05T10:00:00+00:00')
         ->and($when($offered[ContentReader::class]->published(new ItemQuery)->items[0]))->toBe('2024-03-05T10:00:00+00:00')
         ->and($when(Payloads::item($draft)))->toBeNull();
+});
+
+it('gives the addresses of the pictures and files in a published body, and of nothing else', function (): void {
+    $author = User::factory()->create()->assignRole('editor');
+    Storage::fake('public');
+    Storage::fake('local');
+    $image = pageImage($author, 1200, 800);
+    $trashed = pageImage($author, 900, 600);
+    $unused = pageImage($author, 640, 480);
+    $sound = mediaUpload($author, avAudioFile(), 'Bell.mp3');
+    DB::table('media')->where('id', $image->id)->update(['alt' => 'A ferry']);
+    DB::table('media')->where('id', $trashed->id)->update(['deleted_at' => now()]);
+    $card = fn (string $type, array $attrs): array => ['type' => $type, 'attrs' => ['id' => (string) Str::ulid(), ...$attrs]];
+    $item = pageArticle($author, 'Live harbour', words: 3);
+    $revision = $item->refresh()->published_revision_id;
+    DB::table('content_revisions')->where('id', $revision)->update(['document' => json_encode(['type' => 'doc', 'content' => [
+        $card('image', ['mediaId' => $image->id]), $card('gallery', ['mediaIds' => [$image->id, $trashed->id]]), $card('audio', ['mediaId' => $sound->id]),
+    ]])]);
+    $reader = app(PluginDoors::class)->for('tests/librarian', 'librarian', ['content.read'], [])[ItemMediaReader::class];
+
+    $media = $reader->media($item->id);
+
+    expect(array_keys($media))->toEqualCanonicalizing([$image->id, $sound->id])
+        ->and($media)->not->toHaveKey($unused->id)
+        ->and($media[$image->id])->kind->toBe('image')->alt->toBe('A ferry')->address->toStartWith('http')
+        ->and($media[$image->id]->sizes)->not->toBe([])
+        ->and($media[$image->id]->address)->toBe(collect($media[$image->id]->sizes)->filter(fn ($size): bool => str_starts_with($size->name, 'w'))->last()->address)
+        ->and($media[$sound->id])->kind->toBe('audio')->sizes->toBe([])->address->toStartWith('http');
+
+    $item->forceFill(['status' => 'draft'])->saveQuietly();
+    expect(fn () => $reader->media($item->id))->toThrow(ReadRefused::class);
 });
