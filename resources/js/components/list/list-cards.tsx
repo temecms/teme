@@ -6,6 +6,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import type { CardLayout } from '@/types/list-pages';
 import type { Column, SortDirection } from './data-table';
+import { StackedCard } from './stacked-card';
 
 /** Whether a cell draws anything: an empty one leaves no fact, and no dot. */
 const drawn = (node: ReactNode): boolean =>
@@ -15,7 +16,8 @@ const drawn = (node: ReactNode): boolean =>
  * A list's rows as cards on a phone (I-3422): each card holds the tick box,
  * the title cell with its line of actions, one line of facts the list
  * declares, a body when it declares one, and the "…" menu at the top right.
- * Above them, Select all and Sort.
+ * Above them, Select all and Sort. A list with `stacked` puts its facts in
+ * lines of their own and its other columns behind an arrow (issue 1796).
  */
 export function ListCards<Row>({
     columns,
@@ -30,7 +32,7 @@ export function ListCards<Row>({
     rows: Row[];
     rowKey: (row: Row) => string | number;
     caption: string;
-    layout: CardLayout;
+    layout: CardLayout<Row>;
     onSort?: (key: string, direction: SortDirection | null) => void;
     selectedKeys?: Set<string | number>;
 }) {
@@ -141,24 +143,32 @@ export function ListCards<Row>({
                                     </div>
                                 )}
                             </div>
-                            {shown.length > 0 && (
-                                <div
-                                    data-card="facts"
-                                    className="text-small text-ink-3 flex flex-wrap items-center gap-x-1"
-                                >
-                                    {shown.map((fact, at) => (
-                                        <Fragment key={fact.id}>
-                                            {at > 0 && (
-                                                <span aria-hidden="true">
-                                                    ·
+                            {layout.stacked !== undefined ? (
+                                <StackedCard
+                                    row={row}
+                                    stacked={layout.stacked}
+                                    state={shown[0]?.node}
+                                />
+                            ) : (
+                                shown.length > 0 && (
+                                    <div
+                                        data-card="facts"
+                                        className="text-small text-ink-3 flex flex-wrap items-center gap-x-1"
+                                    >
+                                        {shown.map((fact, at) => (
+                                            <Fragment key={fact.id}>
+                                                {at > 0 && (
+                                                    <span aria-hidden="true">
+                                                        ·
+                                                    </span>
+                                                )}
+                                                <span data-fact={fact.id}>
+                                                    {fact.node}
                                                 </span>
-                                            )}
-                                            <span data-fact={fact.id}>
-                                                {fact.node}
-                                            </span>
-                                        </Fragment>
-                                    ))}
-                                </div>
+                                            </Fragment>
+                                        ))}
+                                    </div>
+                                )
                             )}
                             {body !== undefined && (
                                 <div

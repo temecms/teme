@@ -69,6 +69,8 @@ it('gives the settings form each field’s layout, with the plugin’s own parts
             ->where('fields.4.layout.control.script', fn (string $url): bool => str_starts_with($url, '/admin/_plugins/stylist/dist/stars.js?v='))
             ->where('fields.8.layout.button', 'Test it')
             ->where('fields.9.layout', null)
+            // What the plugin calls one of them, for the Add button (issue 1791).
+            ->where('fields.9.itemLabel', 'Partner')
             ->where('fields.9.fields.1.layout.button', 'Look it up')
             ->where('panels.0.preview.id', 'sample')
             ->missing('panels.1.preview'));

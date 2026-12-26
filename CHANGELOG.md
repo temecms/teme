@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.3.1] — 2026-12-26
+
+Posts on a phone.
+
+### Fixed
+
+- **A post's card on a phone shows every column you have on.** An arrow opens them, each by its name: categories, tags, comments and plugins' columns. Before, it left out categories and tags and showed two of the plugins' columns at most. **Columns** is there on a phone too, and is the same choice as on a computer (#1796).
+- **The card's lines no longer break apart.** The state and its date share one line, the author has the next, and Edit, Quick edit and Preview stand in one row (#1796).
+- **The Add button of a repeating plugin setting** uses the plugin's own word, such as Add partner, instead of Add item (#1791).
+
 ## [4.3.0] — 2026-12-26
 
 A plugin can have its own line in the menu, with its pages under it, and pages that change with what it knows. Developer kit 1.38.0.

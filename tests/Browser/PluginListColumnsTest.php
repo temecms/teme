@@ -115,12 +115,14 @@ it('says once that a column couldn\'t be shown, and keeps the rest of the list',
     cmNoJavaScriptErrors($page);
 });
 
-it('puts a shown plugin column in a card\'s facts on a phone, after the core facts', function (): void {
+it('puts a shown plugin column behind a card\'s arrow on a phone, by its name', function (): void {
     lscrPrefer($this->editor, ['lists.post.columns' => ['plugin:columns:score']]);
 
     $page = cmNavigate(cmSignIn($this->editor)->resize(375, 812), '/admin/posts');
-    cmWaitUntil($page, "document.querySelector('[data-card-facts]') !== null");
-    $page->assertAttribute('[data-card-facts]', 'data-card-facts', 'status date author plugin:columns:score');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"card-details\"]') !== null");
+    $page->click('[data-test="card-details"]')->assertVisible('[data-detail="plugin:columns:score"]')
+        ->assertScript("[...document.querySelectorAll('[data-detail]')].length", 1)
+        ->assertSeeIn('[data-detail="plugin:columns:score"] dt', 'SEO score');
     expect($page->script('() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)'))->toBe(0)
         ->and(cmAxeViolations($page))->toBe([]);
     cmNoJavaScriptErrors($page);

@@ -406,23 +406,29 @@ it('opens a row menu inside the main landmark, drawn by the shared menu (#286)',
         ->assertScript("document.querySelector('[role=\"menu\"] [data-action]') !== null", true);
 });
 
-it('lists posts as cards on a phone with status, date and author, and no column chooser', function (): void {
+it('lists posts as cards on a phone: state and date, author, actions, and the columns that are on behind an arrow', function (): void {
     $page = cmSignIn($this->editor)->resize(375, 812)->navigate('/admin/posts');
 
     cmWaitUntil($page, "document.querySelectorAll('[data-slot=\"list-card\"]').length === 25")
-        ->assertScript("document.querySelector('[data-slot=\"list-cards\"]').dataset.cardFacts", 'status date author')
-        ->assertScript("document.querySelector('[data-test=\"columns\"]') === null && document.querySelector('[data-test=\"column-chooser\"]') === null", true)
         ->assertScript("document.querySelector('table') === null", true);
 
-    $facts = cmScriptArray($page, "[...document.querySelectorAll('[data-slot=\"list-card\"] [data-card=\"facts\"]')].map((line) => ({ order: [...line.querySelectorAll('[data-fact]')].map((fact) => fact.dataset.fact).join(' '), text: line.innerText.trim() }))", 'ContentListPatternTest');
+    $cards = cmScriptArray($page, "[...document.querySelectorAll('[data-slot=\"list-card\"]')].map((card) => { const top = (part) => Math.round(card.querySelector(part).getBoundingClientRect().top); const actions = [...card.querySelectorAll('[data-test=\"row-line\"] [data-action]')].map((one) => Math.round(one.getBoundingClientRect().top)); return { facts: [...card.querySelectorAll('[data-fact]')].map((fact) => fact.dataset.fact).join(' '), dateLines: card.querySelector('[data-fact=\"date\"]').getClientRects().length, under: top('[data-fact=\"author\"]') > top('[data-fact=\"status\"]'), actionLines: new Set(actions).size, open: card.querySelector('[data-card=\"details\"]') !== null }; })", 'ContentListPatternTest');
 
-    expect($facts)->toHaveCount(25);
+    expect($cards)->toHaveCount(25)
+        ->and(array_unique($cards, SORT_REGULAR))->toBe([['facts' => 'status date author', 'dateLines' => 1, 'under' => true, 'actionLines' => 1, 'open' => false]]);
 
-    foreach ($facts as $line) {
-        expect($line['order'])->toBe('status date author')
-            ->and($line['text'])->not->toStartWith('·')
-            ->and($line['text'])->not->toEndWith('·');
-    }
+    $details = "[...document.querySelectorAll('[data-card=\"details\"] [data-detail]')].map((one) => one.dataset.detail).join(' ')";
+    $page->click('[aria-label="Details of Post 30"]')
+        ->assertScript($details, 'taxonomy-category')
+        ->assertAttribute('[aria-label="Details of Post 30"]', 'aria-expanded', 'true');
+
+    // The same choice as on a computer: what is ticked shows, what isn't doesn't.
+    $page->click('[data-test="columns"]')->click('[data-test="column-chooser"] label:has-text("Tags")')
+        ->click('[data-test="column-chooser"] label:has-text("Author")')->click('[data-test="column-chooser"] button:has-text("Apply")');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"column-chooser\"]') === null && document.querySelector('[data-fact=\"author\"]') === null");
+    $page->assertScript($details, 'taxonomy-category taxonomy-tag')
+        ->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth <= 0', true);
+    cmNoJavaScriptErrors($page);
 });
 
 it('sorts the cards with the Sort control and reverses the order', function (): void {
@@ -506,16 +512,16 @@ it('reaches everything at 320 pixels with nothing clipped and no sideways page s
     $page->navigate('/admin/posts');
     cmWaitUntil($page, "document.querySelector('[aria-label=\"Select Post 30\"]') !== null");
 
-    // From the first card's tick box, Tab reaches the title, every action on its line, then its menu.
+    // From the first card's tick box, Tab reaches the title, its menu, every action in their row, then the arrow.
     $reached = [];
     $page->click('[aria-label="Select Post 30"]');
 
-    foreach (range(1, 5) as $step) {
+    foreach (range(1, 6) as $step) {
         $page->keys(':focus', 'Tab');
         $reached[] = $page->script("document.activeElement?.dataset.action ?? document.activeElement?.dataset.test ?? ''");
     }
 
-    expect($reached)->toBe(['row-title', 'edit', 'quick-edit', 'preview', 'row-menu']);
+    expect($reached)->toBe(['row-title', 'row-menu', 'edit', 'quick-edit', 'preview', 'card-details']);
 });
 
 it('passes axe on the cards, the filters sheet and a card\'s menu, every target 44 pixels or more on touch, in both schemes', function (string $scheme): void {
@@ -540,6 +546,8 @@ it('passes axe on the cards, the filters sheet and a card\'s menu, every target 
 
     cmWaitUntil($page, "document.querySelectorAll('[data-slot=\"list-card\"]').length === 25 && {$this->fontsIn}");
     cmWaitUntil($page, $noTooltip);
+    expect(cmAxeViolations($page))->toBe([]);
+    $page->click('[aria-label="Details of Post 30"]');
     expect(cmAxeViolations($page))->toBe([]);
     $cards = $small('[data-slot="list-card"], [data-slot="cards-bar"]');
 

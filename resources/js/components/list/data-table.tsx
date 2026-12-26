@@ -177,7 +177,7 @@ export function DataTable<Row>({
     /** Column ids kept in view at the start and at the end while the rest scroll. */
     pinned?: { start: string[]; end: string[] };
     /** How the rows draw as cards on a phone; without it, the table everywhere. */
-    cards?: CardLayout;
+    cards?: CardLayout<Row>;
     /** Drawn inside the frame under the rows, such as the pager. */
     footer?: ReactNode;
     /** Said under the rows while the table is wider than its frame. */

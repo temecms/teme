@@ -43,7 +43,7 @@ Choose **Columns**. Other people keep their own choices.
 2. Tick **Thumbnails** to see each item's picture beside its title.
 3. Choose **Apply**.
 
-The list always fits your window. A column with no room, such as the author on a small screen, is written under the title instead.
+The list always fits your window. A column with no room, such as the author on a small screen, is written under the title instead. On a phone, each post is a card: press the arrow on it to see the columns you have on.
 
 To choose how many items a page holds, type a number from 1 to 100 in **Rows on a page**, at the foot of the list, and press Enter. Every list in the admin then uses it.
 

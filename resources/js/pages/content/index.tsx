@@ -85,6 +85,8 @@ import {
 } from '@/components/ui/sheet';
 import { StatusPill } from '@/components/ui/status-pill';
 import { TermChips } from '@/components/ui/term-chips';
+import { TermLinks } from '@/components/list/term-links';
+import { useCards } from '@/components/list/use-cards';
 import { TextButton } from '@/components/ui/text-button';
 import {
     Tooltip,
@@ -904,6 +906,31 @@ function DateCell({ row, page }: { row: ContentRow; page: ContentIndexPage }) {
     );
 }
 
+/** The Date column on one line, for a card on a phone: "Edited 23 Dec 2026, 20:46". */
+function dateLine(row: ContentRow, page: ContentIndexPage): string {
+    const at = (moment: string) =>
+        __(':date, :time', {
+            date: formatDate(moment, page.siteTimezone),
+            time: formatTime(moment, page.siteTimezone),
+        });
+
+    if (row.status === 'scheduled' && row.scheduledFor !== null) {
+        const date = at(row.scheduledFor);
+
+        return row.scheduleIssue === null
+            ? __('Goes live :date', { date })
+            : __(':reason: :date', { reason: scheduleReason(row), date });
+    }
+
+    if (row.review !== null) {
+        return __('Sent :date', { date: at(row.review.submittedAt) });
+    }
+
+    return row.status === 'published' && !row.trashed
+        ? at(row.publishedAt ?? row.updatedAt)
+        : __('Edited :date', { date: at(row.updatedAt) });
+}
+
 /** The Date column in a few words, for under the title when the column has no room. */
 function dateWords(row: ContentRow, page: ContentIndexPage): string {
     if (row.status === 'scheduled' && row.scheduledFor !== null) {
@@ -946,6 +973,9 @@ const WIDTHS: Record<string, number> = {
     date: 172,
     views: 116,
 };
+
+/** The type whose cards show its columns on a phone (issue 1796). */
+const CARDS_WITH_COLUMNS = 'post';
 
 export default function ContentIndex(page: ContentIndexPage) {
     const { preferences, contentTypes } = usePage().props;
@@ -1370,6 +1400,17 @@ export default function ContentIndex(page: ContentIndexPage) {
             ),
     };
     const siteLanguages = page.languages ?? [];
+    // A Posts card on a phone has its actions in a row of their own (issue 1796).
+    const stacked = useCards() && typeKey === CARDS_WITH_COLUMNS;
+    const rowLine = (row: ContentRow) => (
+        <RowLine
+            title={shownTitle(row.title)}
+            items={lineActions(row, page, () => {
+                opener.current = document.activeElement as HTMLElement | null;
+                setEditing(row.id);
+            })}
+        />
+    );
     const titleColumn: Column<ContentRow> = {
         id: 'title',
         owner: 'core',
@@ -1398,14 +1439,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                                 states={row.versions ?? {}}
                             />
                         )}
-                        <RowLine
-                            title={shownTitle(row.title)}
-                            items={lineActions(row, page, () => {
-                                opener.current =
-                                    document.activeElement as HTMLElement | null;
-                                setEditing(row.id);
-                            })}
-                        />
+                        {!stacked && rowLine(row)}
                     </>
                 }
             />
@@ -1750,11 +1784,76 @@ export default function ContentIndex(page: ContentIndexPage) {
         )
         .map((column) => column.id)
         .slice(0, 2);
-    const cards: CardLayout = {
+    const chooser = page.rows.length > 0 && (
+        <ColumnChooser
+            list={typeKey}
+            columns={ordered.map((column) => ({
+                id: column.id,
+                label: column.label,
+                width: column.width,
+                plugin:
+                    'plugin' in column && typeof column.plugin === 'string'
+                        ? column.plugin
+                        : undefined,
+            }))}
+            shown={ordered
+                .filter((column) => isShown(column.id))
+                .map((column) => column.id)}
+            thumbnails={thumbnails}
+            hint={
+                page.figures.collecting
+                    ? undefined
+                    : __(
+                          'Views aren’t offered because no figures source is chosen. An administrator can choose one in Plugins › Provider choices.',
+                      )
+            }
+        />
+    );
+    const cards: CardLayout<ContentRow> = {
         titleColumn: 'title',
         select: 'select',
         menu: 'menu',
-        facts: ['status', 'date', 'author', ...pluginFactIds],
+        facts: stacked
+            ? ['status']
+            : ['status', 'date', 'author', ...pluginFactIds],
+        stacked: stacked
+            ? {
+                  date: isShown('date') ? (row) => dateLine(row, page) : null,
+                  who: isShown('author')
+                      ? (row) => row.authorName ?? null
+                      : null,
+                  actions: rowLine,
+                  name: (row) => shownTitle(row.title),
+                  details: shownOptional
+                      .filter(
+                          (column) =>
+                              column.id !== 'date' && column.id !== 'author',
+                      )
+                      .map((column) => ({
+                          id: column.id,
+                          label: column.header,
+                          value: (row) => {
+                              const taxonomy = page.typeTaxonomies.find(
+                                  (one) => `taxonomy-${one.key}` === column.id,
+                              );
+
+                              return taxonomy === undefined ? (
+                                  column.cell(row)
+                              ) : (
+                                  <TermLinks
+                                      terms={row.terms[taxonomy.key] ?? []}
+                                      emptyLabel={__('No :plural', {
+                                          plural: taxonomy.plural.toLowerCase(),
+                                      })}
+                                      hrefOf={(id) =>
+                                          hrefFor({ [taxonomy.key]: id })
+                                      }
+                                  />
+                              );
+                          },
+                      })),
+              }
+            : undefined,
         selectLabel: __('Select all :count :plural shown', {
             count: editable.length,
             plural,
@@ -2117,6 +2216,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                         </Link>
                     </Button>
                 }
+                phoneEnd={stacked ? chooser : undefined}
                 end={
                     // Columns change the table, so an empty list has none to offer.
                     page.hasParent || page.rows.length > 0 ? (
@@ -2132,32 +2232,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                                     current="list"
                                 />
                             )}
-                            {page.rows.length > 0 && (
-                                <ColumnChooser
-                                    list={typeKey}
-                                    columns={ordered.map((column) => ({
-                                        id: column.id,
-                                        label: column.label,
-                                        width: column.width,
-                                        plugin:
-                                            'plugin' in column &&
-                                            typeof column.plugin === 'string'
-                                                ? column.plugin
-                                                : undefined,
-                                    }))}
-                                    shown={ordered
-                                        .filter((column) => isShown(column.id))
-                                        .map((column) => column.id)}
-                                    thumbnails={thumbnails}
-                                    hint={
-                                        page.figures.collecting
-                                            ? undefined
-                                            : __(
-                                                  'Views aren’t offered because no figures source is chosen. An administrator can choose one in Plugins › Provider choices.',
-                                              )
-                                    }
-                                />
-                            )}
+                            {chooser}
                         </>
                     ) : undefined
                 }

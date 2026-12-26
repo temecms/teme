@@ -107,7 +107,7 @@ it('asks the plugin with what is typed, a new secret among it, and shows its ans
         ->assertSee('Connected as Ada.');
 
     // Inside a repeater, the plugin is given that item alone.
-    $page->click('button:has-text("Add item")')
+    $page->click('button:has-text("Add partner")')
         ->type('#field-values-partners-0-name', 'Grace')
         ->click('label:has-text("Shop")')
         ->click('button:has-text("Look it up")')
