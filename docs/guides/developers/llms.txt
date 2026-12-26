@@ -3,6 +3,8 @@
 Guides for people and agents who build Teme plugins and themes. Reference under docs/reference/ is generated; these pages are written and tested against the code.
 
 - [Plugin or theme?](start/plugin-or-theme.md): Which package you need — a plugin that adds behavior, or a theme that draws the public site.
+- [The plugin handbook](start/plugin-handbook.md): Which guide to read for what your plugin should do, from the first plugin to the directory, in the order most plugins need them.
+- [The theme handbook](start/theme-handbook.md): Which guide to read for each part of a theme, from the first template to the directory, in the order most themes need them.
 - [Your first plugin](start/first-plugin.md): From an empty folder to an enabled plugin that listens to a hook.
 - [Your first theme](start/first-theme.md): A theme with an index template and a single template, from the handbook example.
 - [Set up a development site](start/development-site.md): One local Teme site that loads every plugin and theme you are building, straight from their own folders.
@@ -44,6 +46,7 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [Cards for a theme's regions](plugins/cards.md): How a plugin with pages.insert offers cards that editors place in a theme's regions, with fields core draws, options it gives while a card is filled in, and markup it draws on the public page.
 - [Stylesheets for a plugin's output](plugins/styles.md): How a plugin ships a built stylesheet for its cards and its page insertions, so Teme serves it, wrapped in its own cascade layer, only on a page that shows that output.
 - [A plugin's own admin pages](plugins/pages.md): How a plugin draws its own screen in the admin with Teme's components, from a built script that imports the admin's React and kit by name, and how Teme serves, mounts and guards that page.
+- [The component kit](plugins/kit.md): Every component a plugin's own admin screen can be drawn with, by the job it does, what each needs, and how to choose between them.
 - [The Writura starter](plugins/starter.md): A starter plugin that draws its own admin page from Teme's kit. It covers the manifest, the plugin class, a Vite config that shares the admin's React, and a Jobs page laid out like Writura's approved screen.
 - [The fediverse](plugins/fediverse.md): What core does on the fediverse by itself, and the sockets a plugin can use to hear activities, handle them, change what is sent, and send its own.
 - [List columns](plugins/list-columns.md): How a plugin adds a column to the admin's content lists.
@@ -80,6 +83,7 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [Tokens, styles and fonts](themes/tokens-and-styles.md): How a theme declares core tokens, its own custom tokens, named style variations, fonts with face and unicode_range, and how the site brand colour becomes --teme-brand.
 - [Overriding core's components](themes/components.md): How a theme replaces one of the pieces core draws, which data each one hands its view, what a comment-form override must keep, and how the contract number keeps an override in step with core.
 - [Theme blocks, five pieces core writes for you](themes/blocks.md): The menu toggle, search overlay, scheme switch, load more and share blocks a theme can place instead of writing its own scripts, what each draws, what hooks its markup must keep, and what it does with no script.
+- [The read API](outside/read-api.md): How an app or another site reads what a Teme site has published, as JSON, with every address, its filters, what an item holds, how lists continue, and the answers when something is wrong.
 - [The management API](outside/management-api.md): For a service outside the site, not a plugin, with keys and abilities, the endpoints, the problems it answers, and its limits.
 - [Writing a driver for the updater](updater-drivers.md): How to write a driver that lets the admin's Update button move a site on another host, with the interface, the deployment states, what core does around them, and the tests to write.
 

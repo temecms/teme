@@ -27,6 +27,8 @@ final class GenerateHandbookIndex extends Command
      */
     public const array PAGES = [
         'start/plugin-or-theme.md',
+        'start/plugin-handbook.md',
+        'start/theme-handbook.md',
         'start/first-plugin.md',
         'start/first-theme.md',
         'start/development-site.md',
@@ -68,6 +70,7 @@ final class GenerateHandbookIndex extends Command
         'plugins/cards.md',
         'plugins/styles.md',
         'plugins/pages.md',
+        'plugins/kit.md',
         'plugins/starter.md',
         'plugins/fediverse.md',
         'plugins/list-columns.md',
@@ -104,6 +107,7 @@ final class GenerateHandbookIndex extends Command
         'themes/tokens-and-styles.md',
         'themes/components.md',
         'themes/blocks.md',
+        'outside/read-api.md',
         'outside/management-api.md',
         'updater-drivers.md',
     ];

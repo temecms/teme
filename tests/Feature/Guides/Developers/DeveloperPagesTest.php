@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Domain\Api\ApiPaths;
+use App\Domain\Api\ProblemCode;
+use App\Http\Api\V1\ItemsController;
+use App\Http\Api\V1\TermsController;
 use Illuminate\Support\Facades\Artisan;
 use Tests\Fixtures\Guides\DeveloperGuide;
 use Tests\Fixtures\Guides\GuideFile;
@@ -124,6 +128,7 @@ it('names only classes and hooks that exist in the code', function (GuideFile $p
     $known = array_values(array_unique([
         ...DeveloperGuide::hookBasenames(),
         ...DeveloperGuide::contractBasenames(),
+        ...DeveloperGuide::kitNames(),
     ]));
 
     foreach (DeveloperGuide::codeNames($page) as $name) {
@@ -280,4 +285,30 @@ it('knows the testing kit’s classes as it knows the contracts, and nothing mad
 
 it('lists the contracts reference among the generated pages', function (): void {
     expect(DeveloperGuide::page('README.md')->body())->toContain('| [Contracts](../../reference/contracts.md) |');
+});
+
+it('names every component of the kit on the kit page, and none the kit hasn’t', function (): void {
+    $page = DeveloperGuide::page('plugins/kit.md');
+    preg_match_all('/^\| ((?:`[A-Za-z]+`(?:, )?)+) \|/m', (string) strstr($page->body(), '## Your data and actions', true), $rows);
+    $named = array_map(fn (string $name): string => trim($name, ' `'), explode(',', implode(',', $rows[1])));
+
+    expect([...$named, 'usePluginPage'])->toEqualCanonicalizing(DeveloperGuide::kitNames())
+        ->and($page->body())->toContain('`usePluginPage()`');
+});
+
+it('names every filter and every error of the read API on its page', function (): void {
+    $page = DeveloperGuide::page('outside/read-api.md')->body();
+
+    foreach ([...ItemsController::PARAMETERS['index'], ...TermsController::PARAMETERS] as $filter) {
+        expect($page)->toContain("`{$filter}`");
+    }
+
+    foreach (ProblemCode::cases() as $code) {
+        // Two say only that something went wrong, which a reader needs no table for.
+        if (! in_array($code, [ProblemCode::ServerError, ProblemCode::HttpError], true)) {
+            expect($page)->toContain("`{$code->value}`");
+        }
+    }
+
+    expect($page)->toContain(ApiPaths::PER_MINUTE.' times a minute');
 });

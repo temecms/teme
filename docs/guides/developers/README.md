@@ -14,7 +14,7 @@ It does not cover running a server or writing content. Those have their own guid
 
 ## The order to read it in
 
-1. [Plugin or theme?](start/plugin-or-theme.md), then [Your first plugin](start/first-plugin.md) or [Your first theme](start/first-theme.md), and [Set up a development site](start/development-site.md).
+1. [Plugin or theme?](start/plugin-or-theme.md), then [the plugin handbook](start/plugin-handbook.md) or [the theme handbook](start/theme-handbook.md), which say what to read for what. Then [Your first plugin](start/first-plugin.md) or [Your first theme](start/first-theme.md), and [Set up a development site](start/development-site.md).
 2. [The manifest](concepts/manifest.md) and [Hooks](concepts/hooks.md).
 3. [Operations](concepts/operations.md), [Code standards for plugins and themes](start/code-standards.md), [Worker safety](plugins/worker-safety.md), then [Testing a plugin or theme](testing.md).
 4. For a plugin, [Plugin settings and secrets](plugins/settings.md) and [Your plugin's own tables](plugins/tables.md). For a theme, [Regions, site code and featured posts](themes/regions.md).
@@ -49,6 +49,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [Cards for a theme's regions](plugins/cards.md)
 - [Stylesheets for a plugin's output](plugins/styles.md)
 - [A plugin's own admin pages](plugins/pages.md)
+- [The component kit](plugins/kit.md)
 - [The Writura starter, a plugin's first admin page](plugins/starter.md)
 - [The fediverse](plugins/fediverse.md)
 - [List columns](plugins/list-columns.md)
@@ -85,6 +86,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [Tokens, styles and fonts](themes/tokens-and-styles.md)
 - [Overriding core's components](themes/components.md)
 - [Theme blocks, five pieces core writes for you](themes/blocks.md)
+- [The read API](outside/read-api.md)
 - [The management API](outside/management-api.md)
 - [Writing a driver for the updater](updater-drivers.md)
 
