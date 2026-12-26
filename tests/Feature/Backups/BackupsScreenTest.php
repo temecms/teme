@@ -113,9 +113,9 @@ it('lists Backups in the hub for an administrator only', function (): void {
 
     $this->actingAs($this->admin)->get('/admin/tools')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('tools.4.key', 'backups')
-            ->where('tools.4.icon', 'download')
-            ->where('tools.4.href', '/admin/tools/backups'));
+            ->where('tools.5.key', 'backups')
+            ->where('tools.5.icon', 'download')
+            ->where('tools.5.href', '/admin/tools/backups'));
 
     $this->actingAs($editor)->get('/admin/tools')
         ->assertInertia(fn (Assert $page) => $page->where('tools', fn ($tools): bool => ! collect($tools)->contains('key', 'backups')));
