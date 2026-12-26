@@ -6,7 +6,7 @@
  * development sites only; a live site has no such address.
  *
  * @package Teme
- * @since   next
+ * @since   4.8.0
  * @license MIT
  */
 
