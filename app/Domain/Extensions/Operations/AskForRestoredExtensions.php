@@ -100,7 +100,7 @@ final class AskForRestoredExtensions extends BaseOperation
             $requestId = null;
 
             if ($reason !== null) {
-                // A package that couldn't come back shows on Install requests as a failed request saying why.
+                // A package that couldn't come back shows at the top of Plugins or Themes, saying why.
                 $requestId = strtolower((string) Str::ulid());
                 DB::table('extension_requests')->insert([
                     ...$this->requests->row($request, $requestId),

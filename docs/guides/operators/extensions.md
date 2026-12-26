@@ -70,6 +70,14 @@ Every other file it names, each package's page and the Composer list the install
 
 To switch the directory off, open `/admin/settings/directory` as an administrator; no list in Settings leads there. Off, Teme asks nothing of the directory and installs nothing from it.
 
+## When an install fails, and going back
+
+An install under way, one that waits for your agreement or for the installer, and one that failed stand at the top of **Plugins** or **Themes**, whichever it is for. A failed one has **Try again**, when Teme can fetch it from the same place, and **See why**, with the installer's steps. Closing it closes it for everyone who may install; asking for the same package again clears it too.
+
+**More › Undo the last change…** goes back to the plugins and themes as they were before the last install, update or removal. It is on the page the change belongs to, names what it undoes, and asks for your password. A plugin that is on, or the theme in use, can't be taken out this way: turn it off, or activate another theme, first. After an update of Teme there is nothing to undo until the next change, because the copies kept were made for the version before.
+
+The sources you saved, such as a vendor's with its licence key, are on **Add plugin** and **Add theme**, under **Advanced**, each with **Remove**.
+
 ## When Teme is updated
 
 Plugins and themes in the extensions folder are not part of the image, so updating Teme never removes them. Each copy is marked with the version of Teme it was checked against, and a site loads a copy only when it was checked against the image it runs. The check and, if need be, the rebuild happen when the installer starts after the update.
@@ -82,4 +90,4 @@ After a restore, Teme asks for the same plugins and themes at the same versions,
 
 A plugin that was enabled starts again as soon as its code is back, with the permissions it had; one that was disabled stays disabled.
 
-A package that can't be fetched again, such as one from a private source whose key isn't saved here, or one its author has removed, isn't left out silently. Settings › Status lists it, and it appears on the Install requests tab as a failed request that says why, even when Teme couldn't ask for it, such as when no one knows which source it came from. Install it again from its source; the warning goes when you have, or when a newer restore replaces the list. There is nothing to remove. A backup made before this release, or on a server with no extensions folder, holds no list, and the restore says so.
+A package that can't be fetched again, such as one from a private source whose key isn't saved here, or one its author has removed, isn't left out silently. Settings › Status lists it, and it stands at the top of Plugins or Themes as an install that failed, saying why, even when Teme couldn't ask for it, such as when no one knows which source it came from. Install it again from its source; the warning goes when you have, or when a newer restore replaces the list. There is nothing to remove. A backup made before this release, or on a server with no extensions folder, holds no list, and the restore says so.

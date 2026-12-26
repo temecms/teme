@@ -187,3 +187,33 @@ it('refuses everyone without extensions.install on every route, recording nothin
         ->and(DB::table('extension_sources')->count())->toBe(0)
         ->and(DB::table('extension_uploads')->count())->toBe(0);
 })->with(['editor', 'author', 'contributor']);
+
+it('asks again for a failed install from where it was asked for before, after the password', function (): void {
+    $id = extRequestRow('failed', ['package' => 'acme/tips', 'constraint' => '^2.0', 'kind' => 'theme']);
+
+    $this->actingAs($this->admin)->from('/admin/themes')->post("/admin/extensions/requests/{$id}/again")->assertRedirect(route('password.confirm'));
+    expect(DB::table('extension_requests')->count())->toBe(1);
+
+    $this->actingAs($this->admin)->withSession($this->confirmed)->from('/admin/themes')->post("/admin/extensions/requests/{$id}/again")->assertRedirect('/admin/themes');
+    $again = DB::table('extension_requests')->where('status', 'requested')->first();
+
+    expect($again)->toMatchObject(['action' => 'install', 'kind' => 'theme', 'package' => 'acme/tips', 'constraint' => '^2.0', 'source_kind' => 'packagist']);
+
+    // Only an install that failed can be asked for again.
+    $this->actingAs($this->admin)->withSession($this->confirmed)->post("/admin/extensions/requests/{$again->id}/again")->assertNotFound();
+});
+
+it('closes a failed request’s notice, and only for someone who may install', function (): void {
+    $failed = extRequestRow('failed');
+    $open = extRequestRow('requested');
+
+    $this->actingAs(User::factory()->create()->assignRole('editor'))->post("/admin/extensions/requests/{$failed}/dismiss")->assertForbidden();
+    expect(DB::table('extension_requests')->whereNotNull('dismissed_at')->count())->toBe(0);
+
+    foreach ([$failed, $open] as $id) {
+        $this->actingAs($this->admin)->from('/admin/plugins')->post("/admin/extensions/requests/{$id}/dismiss")->assertRedirect('/admin/plugins');
+    }
+
+    expect(DB::table('extension_requests')->whereNotNull('dismissed_at')->pluck('id')->all())->toBe([$failed])
+        ->and(DB::table('extension_requests')->where('id', $failed)->value('status'))->toBe('failed');
+});

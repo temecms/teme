@@ -34,7 +34,7 @@ export type ExtensionCommands = {
     build: string | null;
 };
 
-/** One request as the Install requests tab lists it. */
+/** One request, as the rows and cards read it. */
 export type ExtensionRequestLine = {
     id: string;
     action: ExtensionAction;
@@ -52,6 +52,8 @@ export type ExtensionRequestLine = {
 
 /** One request as its sheet draws it. */
 export type ExtensionRequestDetail = ExtensionRequestLine & {
+    /** What the directory calls its package, else the package's name; null for an undo or a rebuild. */
+    label: string | null;
     steps: ExtensionStep[];
     needs: Record<string, unknown>;
     agreed: Record<string, unknown>;
@@ -73,6 +75,30 @@ export type ExtensionSourceLine = {
     createdAt: string;
 };
 
+/** The change that made what runs now, which can be undone. */
+export type ExtensionLastChange = {
+    kind: ExtensionKind;
+    action: ExtensionAction;
+    package: string;
+    label: string;
+    /** The version that runs now; null when the change took it out. */
+    version: string | null;
+    /** The version that ran before it; null when there was none. */
+    before: string | null;
+    at: string;
+};
+
+/** A failed request that no installed plugin or theme shows on its own row or card. */
+export type ExtensionFailure = {
+    id: string;
+    action: ExtensionAction;
+    kind: ExtensionKind;
+    /** Null for a failed undo. */
+    label: string | null;
+    error: string | null;
+    canTryAgain: boolean;
+};
+
 /** What the Plugins and Themes screens know of installing from the admin (I-211). */
 export type ExtensionsData = {
     requests: ExtensionRequestLine[];
@@ -86,7 +112,8 @@ export type ExtensionsData = {
     packagist: boolean;
     /** Whether Teme's plugin and theme directory is offered: on, and holding its key. */
     directory: boolean;
-    canRollBack: boolean;
+    lastChange: ExtensionLastChange | null;
+    failures: ExtensionFailure[];
     uploadMax: number;
     /** When the installer last looked for newer versions, why it couldn't, and whether it was asked to look since. */
     checked: { at: string | null; error: string | null; asked: boolean };

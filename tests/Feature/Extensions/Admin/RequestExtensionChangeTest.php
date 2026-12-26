@@ -250,6 +250,18 @@ it('refuses a rollback with no earlier release kept, and records one when there 
         ->and($row->constraint)->toBeNull();
 });
 
+it('refuses to undo the install of a plugin that is on, as removing it is', function (): void {
+    $root = extFolder(['acme/hello' => ['type' => 'teme-plugin']], earlier: 1);
+    [$from, $now] = extReleases($root);
+    extRequestRow('done', ['from_release' => $from, 'to_release' => $now]);
+    DB::table('plugins')->insert(['id' => strtolower((string) Str::ulid()), 'name' => 'acme/hello', 'code' => 'hello', 'state' => 'enabled', 'version' => '1.0.0', 'consent' => '{}', 'consented_at' => now()]);
+
+    expect(($this->ask)(ExtensionAction::Rollback, null))->toThrow(ValidationException::class, 'Turn acme/hello off first');
+
+    DB::table('plugins')->update(['state' => 'disabled']);
+    expect((($this->ask)(ExtensionAction::Rollback, null))())->toBeString();
+});
+
 it('refuses a rebuild: Teme asks for that itself', function (): void {
     expect(($this->ask)(ExtensionAction::Rebuild, null))->toThrow(ValidationException::class, 'it can’t be asked for');
     expect(DB::table('extension_requests')->count())->toBe(0);

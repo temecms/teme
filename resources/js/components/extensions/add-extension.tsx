@@ -10,6 +10,7 @@ import { InstallDialog } from '@/components/extensions/install-dialog';
 import { useInstaller } from '@/components/extensions/installer';
 import { PackageSheet } from '@/components/extensions/package-sheet';
 import type { Offer } from '@/components/extensions/package-sheet';
+import { SavedSources } from '@/components/extensions/saved-sources';
 import { useAsk } from '@/components/extensions/use-ask';
 import { EmptyState } from '@/components/list/empty-state';
 import { SearchField } from '@/components/list/search-field';
@@ -748,6 +749,7 @@ export function AddExtension({
                                 {__('Use another Git address')}
                             </Button>
                         </div>
+                        <SavedSources sources={extensions.sources} />
                     </CollapsibleContent>
                 </Collapsible>
             </PanelBody>

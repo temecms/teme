@@ -398,6 +398,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->group(function (): void {
                 Route::post('requests', [ExtensionsController::class, 'store'])->middleware('throttle:6,1')->name('requests.store');
                 Route::post('requests/{id}/cancel', [ExtensionsController::class, 'cancel'])->name('requests.cancel');
+                Route::post('requests/{id}/again', [ExtensionsController::class, 'again'])->middleware('throttle:6,1')->name('requests.again');
+                Route::post('requests/{id}/dismiss', [ExtensionsController::class, 'dismiss'])->name('requests.dismiss');
                 Route::post('requests/{id}/agree', [ExtensionsController::class, 'agree'])->name('requests.agree');
                 Route::get('requests/{id}', [ExtensionsController::class, 'show'])->name('requests.show');
                 Route::get('search', [ExtensionsController::class, 'search'])->middleware('throttle:60,1')->name('search');

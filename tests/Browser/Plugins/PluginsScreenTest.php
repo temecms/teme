@@ -268,7 +268,7 @@ it('filters by tab with each count, and the ⋯ button has a name', function ():
     $page = cmSignIn($this->admin)->navigate('/admin/plugins');
     ($this->seen)($page, 'Review access for 1.1.0');
 
-    $page->assertScript("[...document.querySelectorAll('[role=tab]')].map((tab) => tab.textContent).join('|') === 'All3|Updates0|Off1|Needs a look2|Install requests0'")
+    $page->assertScript("[...document.querySelectorAll('[role=tab]')].map((tab) => tab.textContent).join('|') === 'All3|Updates0|Off1|Needs a look2'")
         ->assertScript("document.querySelector('[data-test=\"plugin-hello\"] [data-test=\"plugin-menu\"]').getAttribute('aria-label') === 'More for Hello'")
         ->click('[data-test="plugins-tab-attention"]');
 

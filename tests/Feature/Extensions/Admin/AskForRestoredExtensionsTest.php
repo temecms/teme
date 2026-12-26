@@ -194,7 +194,7 @@ it('replaces what an earlier restore left, which comes back inside the restored 
     expect(DB::table('restored_extensions')->where('package', 'acme/stale')->exists())->toBeFalse();
 });
 
-it('lists a refused package on Install requests with its reason, and the warning clears once it is installed', function (): void {
+it('lists a refused package with its reason, and the warning clears once it is installed', function (): void {
     extFolder();
     ($this->ask)();
     $failed = DB::table('extension_requests')->where('package', 'acme/private')->first();

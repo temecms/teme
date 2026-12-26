@@ -242,7 +242,7 @@ export function RequestSheet({
             <ResponsiveSheetContent data-test="extension-request-sheet">
                 <SheetHeader>
                     <SheetTitle>
-                        {request?.package ??
+                        {request?.label ??
                             (request !== null
                                 ? actionLabel(request.action)
                                 : __('Request'))}

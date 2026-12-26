@@ -65,7 +65,7 @@ export function actionLabel(action: ExtensionAction): string {
         case 'remove':
             return __('Remove');
         case 'rollback':
-            return __('Roll back');
+            return __('Undo the last change');
         case 'rebuild':
             return __('Rebuild for a new Teme');
     }

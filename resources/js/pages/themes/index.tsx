@@ -1,8 +1,10 @@
 import { Head, Link, router, setLayoutProps, usePage } from '@inertiajs/react';
 import ThemesController from '@/actions/App/Http/Admin/ThemesController';
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Ellipsis, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { InstallNotices } from '@/components/extensions/install-notices';
 import { useInstaller } from '@/components/extensions/installer';
+import { useUndo } from '@/components/extensions/use-undo';
 import { ConfirmAction } from '@/components/confirm-action';
 import { ListPage } from '@/components/patterns/list-page';
 import { ActivateQuestion } from '@/components/themes/activate-question';
@@ -11,11 +13,19 @@ import { ThemeList } from '@/components/themes/theme-list';
 import type { ThemeVersions } from '@/components/themes/theme-list';
 import { useDesignDraft } from '@/components/themes/use-design-draft';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __ } from '@/lib/i18n';
 import { show as showSettings } from '@/routes/settings';
 import { add as addTheme, index as themesIndex } from '@/routes/themes';
 import type { DesignPage, DesignTheme } from '@/types';
+
+/** How often the page reads itself again while the installer works, in milliseconds. */
+const POLL_MS = 4000;
 
 /**
  * Structure › Themes: the active theme in a card of its own, the others in a
@@ -65,6 +75,23 @@ export default function Design(page: DesignPage) {
         ),
     );
 
+    const undo = useUndo(page.extensions, 'theme');
+    const busy = page.extensions !== null && page.extensions.open !== null;
+
+    // While the installer works, the notice and the cards follow it.
+    useEffect(() => {
+        if (!busy) {
+            return;
+        }
+
+        const timer = window.setInterval(
+            () => router.reload({ only: ['themes', 'extensions'] }),
+            POLL_MS,
+        );
+
+        return () => window.clearInterval(timer);
+    }, [busy]);
+
     /** A theme installed from here: what is known of its versions, as a plugin's row has it (issue 1754). */
     const versionsOf = (theme: DesignTheme): ThemeVersions | undefined => {
         const { extensions } = page;
@@ -112,6 +139,23 @@ export default function Design(page: DesignPage) {
             actions={
                 page.extensions !== null && (
                     <div className="flex flex-wrap gap-2">
+                        {undo.item !== null && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        data-test="themes-more"
+                                    >
+                                        <Ellipsis aria-hidden="true" />
+                                        {__('More')}
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    {undo.item}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                         <Button asChild>
                             <Link href={addTheme()} data-test="themes-add">
                                 <Plus aria-hidden="true" />
@@ -136,6 +180,17 @@ export default function Design(page: DesignPage) {
                         'Something didn’t go through. Fix any field marked below, then try again.',
                     )}
             </p>
+
+            {page.extensions !== null && (
+                <InstallNotices
+                    data={page.extensions}
+                    kind="theme"
+                    rows={page.themes.flatMap((theme) =>
+                        theme.package === null ? [] : [theme.package],
+                    )}
+                    onOpen={installer.openRequest}
+                />
+            )}
 
             <ThemeList
                 themes={page.themes}
@@ -219,6 +274,7 @@ export default function Design(page: DesignPage) {
                 />
             )}
             {installer.sheets}
+            {undo.dialog}
         </ListPage>
     );
 }

@@ -17,9 +17,13 @@ declare(strict_types=1);
 namespace App\Domain\Extensions\Queries;
 
 use App\Domain\Deployment\Health\Heartbeats;
+use App\Domain\Extensions\Directory\DirectoryRefused;
 use App\Domain\Extensions\ExtensionAction;
+use App\Domain\Extensions\ExtensionKind;
 use App\Domain\Extensions\RequestStatus;
+use App\Domain\Extensions\Sources\DirectorySource;
 use App\Domain\Extensions\Sources\ExtensionRequest;
+use App\Domain\Extensions\Sources\PackagistSource;
 use App\Domain\Extensions\Sources\SourceKinds;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Env;
@@ -36,7 +40,7 @@ final readonly class ExtensionsScreen
     /** How recently the installer must have beaten to count as running. */
     private const int PRESENT_SECONDS = 120;
 
-    public function __construct(private Heartbeats $heartbeats, private SourceKinds $kinds) {}
+    public function __construct(private Heartbeats $heartbeats, private SourceKinds $kinds, private LastExtensionChange $last) {}
 
     /**
      * The screens' props: the newest requests, the open one with its steps and the commands that carry
@@ -54,7 +58,8 @@ final readonly class ExtensionsScreen
      *     sourceKinds: list<string>,
      *     packagist: bool,
      *     directory: bool,
-     *     canRollBack: bool,
+     *     lastChange: array{kind: string, action: string, package: string, label: string, version: ?string, before: ?string, at: string}|null,
+     *     failures: list<array{id: string, action: string, kind: string, label: ?string, error: ?string, canTryAgain: bool}>,
      *     uploadMax: int,
      *     checked: array{at: ?string, error: ?string, asked: bool},
      *     updates: array<string, array{latest: string, releasedAt: ?string, notes: ?string, blocked: ?string}>,
@@ -80,7 +85,8 @@ final readonly class ExtensionsScreen
             'sourceKinds' => $this->kinds->keys(),
             'packagist' => (bool) config('teme.extensions.packagist'),
             'directory' => app(DirectoryPackages::class)->enabled(),
-            'canRollBack' => $this->earlierReleases() !== [],
+            'lastChange' => $this->lastChange(),
+            'failures' => $this->failures(),
             'uploadMax' => (int) config('teme.extensions.upload_max'),
             ...$this->updates(),
         ];
@@ -159,6 +165,19 @@ final readonly class ExtensionsScreen
     public function openRequest(): ?ExtensionRequest
     {
         $row = DB::table('extension_requests')->whereIn('status', ['requested', 'running', 'waiting'])->first();
+
+        return $row === null ? null : ExtensionRequest::fromRow($row);
+    }
+
+    /**
+     * Returns the install with this ID when it failed, or null.
+     *
+     * @since 4.9.0
+     */
+    public function failedInstall(string $id): ?ExtensionRequest
+    {
+        $row = DB::table('extension_requests')->where('id', $id)
+            ->where('status', RequestStatus::Failed->value)->where('action', ExtensionAction::Install->value)->first();
 
         return $row === null ? null : ExtensionRequest::fromRow($row);
     }
@@ -306,6 +325,21 @@ final readonly class ExtensionsScreen
     }
 
     /**
+     * The change that made what runs now, which can be undone, or null when there is none.
+     *
+     * @return array{kind: string, action: string, package: string, label: string, version: ?string, before: ?string, at: string}|null
+     *
+     * @since 4.9.0
+     */
+    public function lastChange(): ?array
+    {
+        $root = $this->root();
+        $release = $this->currentRelease();
+
+        return $root === null || $release === null ? null : $this->last->in($root, basename($release));
+    }
+
+    /**
      * How many plugins, or themes, have a newer version that fits this Teme.
      *
      * @param  'plugin'|'theme'  $kind
@@ -416,6 +450,69 @@ final readonly class ExtensionsScreen
     }
 
     /**
+     * The failures no row or card of an installed plugin or theme shows (issue 1751): each package whose
+     * newest request is an install that failed, and a failed undo that nothing followed. One closed by
+     * someone is left out.
+     *
+     * @return list<array{id: string, action: string, kind: string, label: ?string, error: ?string, canTryAgain: bool}>
+     */
+    private function failures(): array
+    {
+        // Each package's newest request, and the newest undo.
+        $newest = DB::table('extension_requests')->selectRaw('DISTINCT ON (package) *')
+            ->where('action', '!=', ExtensionAction::Rebuild->value)
+            ->orderBy('package')->orderByDesc('requested_at')->orderByDesc('id');
+        $rows = DB::query()->fromSub($newest, 'newest')
+            ->where('status', RequestStatus::Failed->value)
+            ->whereIn('action', [ExtensionAction::Install->value, ExtensionAction::Rollback->value])
+            ->whereNull('dismissed_at')
+            ->orderByDesc('requested_at')->limit(self::SHOWN)->get();
+
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $installed = $this->folderPackages();
+        $changed = DB::table('extension_requests')->where('status', RequestStatus::Done->value)->max('requested_at');
+        $failures = [];
+
+        foreach ($rows as $row) {
+            $request = ExtensionRequest::fromRow($row);
+            $undo = $request->action === ExtensionAction::Rollback;
+
+            if ($undo ? $changed !== null && $request->requestedAt->lessThan(CarbonImmutable::parse((string) $changed)) : array_key_exists((string) $request->package, $installed)) {
+                continue;
+            }
+
+            $failures[] = [
+                'id' => $request->id,
+                'action' => $request->action->value,
+                'kind' => $request->kind->value,
+                'label' => $undo ? null : $this->listedName((string) $request->package, $request->kind),
+                'error' => $request->error,
+                // An upload goes with its request, and a removed source has no address left.
+                'canTryAgain' => ! $undo && (in_array($request->sourceKind, [PackagistSource::KEY, DirectorySource::KEY], true) || $request->sourceId !== null),
+            ];
+        }
+
+        return $failures;
+    }
+
+    /**
+     * What Teme's directory calls a package that isn't here, else its package name.
+     */
+    private function listedName(string $package, ExtensionKind $kind): string
+    {
+        try {
+            $label = app(DirectoryPackages::class)->usable()->package($package, $kind)['label'] ?? null;
+        } catch (DirectoryRefused) {
+            $label = null;
+        }
+
+        return is_string($label) && $label !== '' ? $label : $package;
+    }
+
+    /**
      * One request as the list shows it.
      *
      * @return array{id: string, action: string, kind: string, package: ?string, constraint: ?string, sourceKind: ?string, status: string, step: ?string, error: ?string, requestedBy: ?string, requestedAt: string, finishedAt: ?string}
@@ -450,6 +547,7 @@ final readonly class ExtensionsScreen
 
         return [
             ...$this->summary($request),
+            'label' => $request->package === null ? null : $this->listedName($request->package, $request->kind),
             'steps' => array_map(fn (array $entry): array => [
                 'step' => $entry['step'],
                 'state' => $entry['state'],

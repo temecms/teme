@@ -77,6 +77,27 @@ if (! function_exists('extAdmin')) {
     }
 
     /**
+     * The releases of an extensions folder, oldest first.
+     *
+     * @return list<string>
+     */
+    function extReleases(string $root): array
+    {
+        return array_values(array_diff(scandir("{$root}/releases") ?: [], ['.', '..']));
+    }
+
+    /**
+     * Writes which plugins one release of the folder holds, name => version.
+     *
+     * @param  array<string, string>  $plugins
+     */
+    function extRelease(string $root, string $release, array $plugins): void
+    {
+        $installed = array_map(fn (string $name, string $version): array => ['name' => $name, 'type' => 'teme-plugin', 'version' => $version], array_keys($plugins), $plugins);
+        file_put_contents("{$root}/releases/{$release}/vendor/composer/installed.json", json_encode(['packages' => $installed]));
+    }
+
+    /**
      * Writes an extension request row as the installer would leave it, and returns its ID.
      *
      * @param  array<string, mixed>  $values

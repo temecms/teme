@@ -22,9 +22,11 @@ use App\Domain\Extensions\ExtensionKind;
 use App\Domain\Extensions\Operations\AddExtensionSource;
 use App\Domain\Extensions\Operations\AgreeToExtensionRequest;
 use App\Domain\Extensions\Operations\CancelExtensionRequest;
+use App\Domain\Extensions\Operations\DismissFailedRequest;
 use App\Domain\Extensions\Operations\Input\AddExtensionSourceInput;
 use App\Domain\Extensions\Operations\Input\AgreeToExtensionRequestInput;
 use App\Domain\Extensions\Operations\Input\CancelExtensionRequestInput;
+use App\Domain\Extensions\Operations\Input\DismissFailedRequestInput;
 use App\Domain\Extensions\Operations\Input\InstallFromGitHubInput;
 use App\Domain\Extensions\Operations\Input\RemoveExtensionSourceInput;
 use App\Domain\Extensions\Operations\Input\RequestExtensionChangeInput;
@@ -77,7 +79,9 @@ final class ExtensionsController extends Controller
             ));
             Inertia::flash('extensionRequest', $id);
 
-            return __('Request recorded. The installer carries it out; it stays off until you turn it on.');
+            return $body['action'] === ExtensionAction::Rollback->value
+                ? __('Asked to undo the last change.')
+                : __('Request recorded. The installer carries it out; it stays off until you turn it on.');
         });
     }
 
@@ -88,6 +92,44 @@ final class ExtensionsController extends Controller
 
             return __('Request cancelled.');
         });
+    }
+
+    /**
+     * Asks again for an install that failed, from where it was asked for before.
+     *
+     * @since 4.9.0
+     */
+    public function again(Request $request, string $id, ExtensionsScreen $screen, RequestExtensionChange $change): RedirectResponse
+    {
+        $failed = $screen->failedInstall($id);
+        abort_if($failed === null, 404);
+
+        return $this->attempt(function () use ($change, $failed, $request): string {
+            Inertia::flash('extensionRequest', $change->execute(new RequestExtensionChangeInput(
+                $failed->action,
+                $failed->kind,
+                $failed->package,
+                $failed->constraint,
+                $failed->sourceKind,
+                $failed->sourceId,
+                $failed->uploadId,
+                $this->actor($request),
+            )));
+
+            return __('Asked to install.');
+        });
+    }
+
+    /**
+     * Closes a failed request's notice.
+     *
+     * @since 4.9.0
+     */
+    public function dismiss(Request $request, string $id, DismissFailedRequest $dismiss): RedirectResponse
+    {
+        $dismiss->execute(new DismissFailedRequestInput($id, $this->actor($request)));
+
+        return back();
     }
 
     /**
