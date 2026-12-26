@@ -82,6 +82,7 @@ final class GenerateHandbookIndex extends Command
         'plugins/before-save.md',
         'plugins/notices.md',
         'plugins/admin-area.md',
+        'plugins/form-layout.md',
         'plugins/home-panels.md',
         'plugins/editor-panels.md',
         'plugins/seo.md',

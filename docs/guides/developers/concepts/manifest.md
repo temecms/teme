@@ -40,7 +40,11 @@ Settings you declare under `contributes.settings` form one group, keyed `plugin.
 
 ## Which Teme you require
 
-`requires.teme` names the Teme versions your package works with, as a Composer constraint. Make it accept at least the highest **Since** of every contract and hook you use, which the [contracts reference](../../../reference/contracts.md) gives for each. See [Hooks](hooks.md#since-and-the-teme-you-require). A new first number of Teme is a new theme of work, not a break: a package that names Teme 2, such as `^2.4`, keeps working on Teme 3 and later.
+`requires.teme` names the version of the **developer kit** your plugin or theme needs, as a Composer constraint such as `^1.37`. The developer kit is `teme/contracts`: everything a plugin or a theme is built on. There is one, for both.
+
+**The kit has a number of its own, apart from Teme's.** Teme 4.2.0, for one, carries kit 1.37.0. Never put Teme's own version here: one that asks for `^3.3` works on Teme 3 and stops on Teme 4, while one that asks for `^1.36` works on both. The kit's first number changes only when something plugins or themes rely on is removed or changed.
+
+Ask for at least the highest **Since** of every contract and hook you use. The [contracts reference](../../../reference/contracts.md) gives it for each, and the kit's version in its first lines. See [Hooks](hooks.md#since-and-the-teme-you-require).
 
 ## Jobs and schedules
 

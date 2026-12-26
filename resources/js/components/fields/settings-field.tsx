@@ -4,6 +4,8 @@ import { Label } from '@/components/ui/label';
 import { __ } from '@/lib/i18n';
 import type { CardMedia, FieldDefinition, SecretStatus } from '@/types';
 import { FieldControl } from './field-control';
+import { HelpMark, LookControl, WithButton } from './field-layout';
+import { OwnSetting } from './own-setting';
 
 type Props = {
     field: FieldDefinition;
@@ -67,6 +69,7 @@ export function SettingsField({
     const group =
         field.type === 'multiselect' ||
         field.type === 'switches' ||
+        (field.type === 'select' && field.layout?.look != null) ||
         ((field.type === 'term' ||
             field.type === 'type' ||
             field.type === 'person') &&
@@ -115,27 +118,66 @@ export function SettingsField({
             />
         </div>
     );
-    const control = (
-        <FieldControl
-            field={field}
-            name={controlName}
-            value={value}
-            secret={secret}
-            media={media}
-            disabled={disabled}
-            onSelect={onSelect}
-            invalid={error !== undefined && error !== ''}
-        />
-    );
+    const invalid = error !== undefined && error !== '';
+    const describedBy = `field-${field.key}-hint field-${field.key}-error`;
+    const own = field.layout?.control ?? null;
+    const control =
+        own !== null ? (
+            <OwnSetting
+                field={field}
+                control={own}
+                name={controlName}
+                value={value}
+                disabled={disabled}
+                aria-describedby={describedBy}
+            />
+        ) : field.layout?.look != null ? (
+            <LookControl
+                id={`field-${field.key}`}
+                layout={field.layout}
+                label={field.label}
+                options={Object.entries(field.options).map(
+                    ([option, words]) => ({ value: option, label: words }),
+                )}
+                min={field.min}
+                max={field.max}
+                unit={field.unit}
+                name={controlName}
+                value={
+                    typeof value === 'string' || typeof value === 'number'
+                        ? String(value)
+                        : ''
+                }
+                disabled={disabled}
+                required={field.required}
+                aria-describedby={describedBy}
+                aria-invalid={invalid}
+            />
+        ) : (
+            <FieldControl
+                field={field}
+                name={controlName}
+                value={value}
+                secret={secret}
+                media={media}
+                disabled={disabled}
+                onSelect={onSelect}
+                invalid={invalid}
+            />
+        );
+    const help = <HelpMark label={field.label} layout={field.layout} />;
 
-    if (field.type === 'boolean') {
+    if (field.type === 'boolean' && own === null) {
         // The switch beside its label; the hint under the switch row.
         return (
             <div data-slot="settings-field" className={FIELD_CLASS}>
-                <div className="flex items-center gap-2">
-                    <div className="flex h-lh items-center">{control}</div>
-                    {label}
-                </div>
+                <WithButton layout={field.layout} path={field.key} narrow>
+                    <div className="flex items-center gap-2">
+                        <div className="flex h-lh items-center">{control}</div>
+                        {label}
+                        {help}
+                    </div>
+                </WithButton>
                 {hint}
                 {problem}
             </div>
@@ -144,8 +186,25 @@ export function SettingsField({
 
     return (
         <div data-slot="settings-field" className={FIELD_CLASS}>
-            {label}
-            {control}
+            {field.layout?.help == null ? (
+                label
+            ) : (
+                <div className="flex items-center gap-1">
+                    {label}
+                    {help}
+                </div>
+            )}
+            <WithButton
+                layout={field.layout}
+                path={field.key}
+                narrow={
+                    !['text', 'textarea', 'email', 'url', 'urls'].includes(
+                        field.type,
+                    ) && field.layout?.look !== 'slider'
+                }
+            >
+                {control}
+            </WithButton>
             {hint}
             {problem}
         </div>

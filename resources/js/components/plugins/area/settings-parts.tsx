@@ -1,9 +1,16 @@
 import { ConfirmAction } from '@/components/confirm-action';
 import { router } from '@inertiajs/react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import PluginActionController from '@/actions/App/Http/Admin/PluginActionController';
 import { CodeField } from '@/components/fields/code-field';
+import {
+    HelpMark,
+    PluginFormContext,
+    WithButton,
+} from '@/components/fields/field-layout';
+import type { PluginForm } from '@/components/fields/field-layout';
+import { HoldValue, sent } from '@/components/fields/own-setting';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
@@ -43,19 +50,67 @@ function formValue(data: FormData, field: FieldDefinition): unknown {
     return one.at(-1) ?? null;
 }
 
+/** What the form holds as a plugin is told it: numbers as numbers, and no secret. */
+export function toldValues(
+    fields: FieldDefinition[],
+    current: Record<string, unknown>,
+): Record<string, unknown> {
+    return Object.fromEntries(
+        fields
+            .filter((field) => field.type !== 'secret')
+            .map((field) => {
+                const value = current[field.key] ?? null;
+
+                return [
+                    field.key,
+                    field.type === 'number' &&
+                    typeof value === 'string' &&
+                    value !== ''
+                        ? Number(value)
+                        : value,
+                ];
+            }),
+    );
+}
+
+/** The secrets newly typed in the form; one only saved is never among them. */
+function typedSecrets(
+    data: FormData,
+    fields: FieldDefinition[],
+): Record<string, unknown> {
+    return Object.fromEntries(
+        fields
+            .filter((field) => field.type === 'secret')
+            .map((field) => [field.key, data.get(`secrets[${field.key}]`)])
+            .filter(
+                ([, secret]) => typeof secret === 'string' && secret !== '',
+            ),
+    ) as Record<string, unknown>;
+}
+
 /**
  * A plugin's settings with conditions (docs/plans/plugin-sockets-2.md, A4):
  * it follows the form's values as they change and tells its children which
  * settings show. A hidden setting stays in the form, switched off (Hidden),
- * and the server leaves it as stored.
+ * and the server leaves it as stored. A button beside a field reads the whole
+ * form through it.
  */
 export function SettingsConditions({
+    code = null,
     fields,
     values,
+    follows = false,
+    disabled = false,
     children,
 }: {
+    /** The plugin's code; left out for one of Teme's own groups. */
+    code?: string | null;
     fields: FieldDefinition[];
     values: Record<string, unknown>;
+    /** Follow every change although no setting has a condition, for a preview. */
+    follows?: boolean;
+    /** For someone who may only look. */
+    disabled?: boolean;
     children: (
         shown: Set<string>,
         enabled: Set<string>,
@@ -64,11 +119,62 @@ export function SettingsConditions({
 }) {
     const ref = useRef<HTMLDivElement>(null);
     const [current, setCurrent] = useState(values);
-    const conditional = fields.some(
-        (field) =>
-            Object.keys(field.visibleWhen ?? {}).length > 0 ||
-            Object.keys(field.enabledWhen ?? {}).length > 0,
+    // What no form event tells: a repeater's items, and what a plugin's own controls hold.
+    const held = useRef<Record<string, unknown>>(
+        Object.fromEntries(
+            fields
+                .filter(
+                    (field) =>
+                        field.type === 'repeater' ||
+                        field.layout?.control != null,
+                )
+                .map((field) => [field.key, values[field.key]]),
+        ),
     );
+    const hold = useCallback((key: string, value: unknown) => {
+        held.current = { ...held.current, [key]: value };
+        setCurrent((now) => ({ ...now, [key]: value }));
+    }, []);
+    const form = useMemo<PluginForm | null>(
+        () =>
+            code === null
+                ? null
+                : {
+                      code,
+                      form: 'settings',
+                      disabled,
+                      read: () => {
+                          const element = ref.current?.closest('form');
+
+                          if (element == null) {
+                              return {};
+                          }
+
+                          const data = new FormData(element);
+
+                          return {
+                              ...toldValues(fields, {
+                                  ...Object.fromEntries(
+                                      fields.map((field) => [
+                                          field.key,
+                                          formValue(data, field),
+                                      ]),
+                                  ),
+                                  ...held.current,
+                              }),
+                              ...typedSecrets(data, fields),
+                          };
+                      },
+                  },
+        [code, disabled, fields],
+    );
+    const conditional =
+        follows ||
+        fields.some(
+            (field) =>
+                Object.keys(field.visibleWhen ?? {}).length > 0 ||
+                Object.keys(field.enabledWhen ?? {}).length > 0,
+        );
 
     const follow = useCallback(() => {
         const form = ref.current?.closest('form');
@@ -79,11 +185,12 @@ export function SettingsConditions({
 
         const data = new FormData(form);
 
-        setCurrent(
-            Object.fromEntries(
+        setCurrent({
+            ...Object.fromEntries(
                 fields.map((field) => [field.key, formValue(data, field)]),
             ),
-        );
+            ...held.current,
+        });
     }, [fields]);
 
     const shown = visibleKeys(
@@ -102,17 +209,21 @@ export function SettingsConditions({
             onChange={conditional ? follow : undefined}
             onClick={conditional ? () => queueMicrotask(follow) : undefined}
         >
-            {children(
-                shown,
-                new Set(
-                    fields
-                        .filter((field) =>
-                            shows(field.enabledWhen ?? {}, current),
-                        )
-                        .map((field) => field.key),
-                ),
-                current,
-            )}
+            <PluginFormContext value={form}>
+                <HoldValue value={hold}>
+                    {children(
+                        shown,
+                        new Set(
+                            fields
+                                .filter((field) =>
+                                    shows(field.enabledWhen ?? {}, current),
+                                )
+                                .map((field) => field.key),
+                        ),
+                        current,
+                    )}
+                </HoldValue>
+            </PluginFormContext>
         </div>
     );
 }
@@ -199,31 +310,9 @@ function asAreaField(field: FieldDefinition): AreaField {
         multiple: field.multiple ?? false,
         people: field.people ?? [],
         removed: field.removed ?? 0,
+        unit: field.unit,
+        layout: field.layout ?? null,
     };
-}
-
-/** A list's items as the form sends them: one hidden input a value. */
-function sent(name: string, value: unknown): ReactNode[] {
-    if (Array.isArray(value)) {
-        return value.flatMap((one, index) => sent(`${name}[${index}]`, one));
-    }
-
-    if (value !== null && typeof value === 'object') {
-        return Object.entries(value).flatMap(([key, one]) =>
-            sent(`${name}[${key}]`, one),
-        );
-    }
-
-    const text =
-        value === true
-            ? '1'
-            : value === false
-              ? '0'
-              : typeof value === 'string' || typeof value === 'number'
-                ? String(value)
-                : '';
-
-    return [<input key={name} type="hidden" name={name} value={text} />];
 }
 
 /**
@@ -242,6 +331,7 @@ export function RepeaterSetting({
     const [items, setItems] = useState<unknown>(
         Array.isArray(value) ? value : [],
     );
+    const hold = useContext(HoldValue);
     const area = asAreaField(field);
     const list = Array.isArray(items) ? items : [];
 
@@ -250,7 +340,10 @@ export function RepeaterSetting({
             <AreaFieldInput
                 field={area}
                 value={items}
-                onChange={setItems}
+                onChange={(next) => {
+                    setItems(next);
+                    hold(field.key, next);
+                }}
                 errors={errors}
                 path={`values.${field.key}`}
             />
@@ -284,21 +377,29 @@ export function CodeSetting({
             htmlFor={id}
             label={field.label}
             help={field.description !== '' ? field.description : undefined}
+            labelMark={
+                field.layout?.help != null && (
+                    <HelpMark label={field.label} layout={field.layout} />
+                )
+            }
             error={error}
             required={field.required}
         >
-            <CodeField
-                id={id}
-                name={`values[${field.key}]`}
-                defaultValue={typeof value === 'string' ? value : ''}
-                invalid={error !== undefined}
-                waiting={scripts.waiting[`values.${field.key}`] ?? []}
-                approve={scripts.approve}
-                busy={scripts.busy}
-                unusable={
-                    scripts.websites?.unusable?.[`values.${field.key}`] ?? []
-                }
-            />
+            <WithButton layout={field.layout} path={field.key}>
+                <CodeField
+                    id={id}
+                    name={`values[${field.key}]`}
+                    defaultValue={typeof value === 'string' ? value : ''}
+                    invalid={error !== undefined}
+                    waiting={scripts.waiting[`values.${field.key}`] ?? []}
+                    approve={scripts.approve}
+                    busy={scripts.busy}
+                    unusable={
+                        scripts.websites?.unusable?.[`values.${field.key}`] ??
+                        []
+                    }
+                />
+            </WithButton>
         </Field>
     );
 }

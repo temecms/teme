@@ -93,6 +93,20 @@
 | `contributes.settings[].itemLabel` | string | no | What one of a repeater's items is called, as its Add button names it. |  |
 | `contributes.settings[].itemTitle` | string | no | The key of the field whose value titles a collapsed item. |  |
 | `contributes.settings[].scripts` | boolean | no | A code setting whose inline scripts wait for an administrator's approval. |  |
+| `contributes.settings[].layout` | object | no | How the field looks on its form (docs/guides/developers/plugins/form-layout.md). The fields of an area's records, and of a repeater, take the same. |  |
+| `contributes.settings[].layout.width` | enum | no | How much of a row it takes; the whole row when absent, and always on a phone. | "half", "third" |
+| `contributes.settings[].layout.look` | enum | no | A select's options as a row of buttons or as pictures, or a number between its min and max as a slider. | "buttons", "pictures", "slider" |
+| `contributes.settings[].layout.pictures` | object | no | For the look pictures: each option's value to a .png, .jpg, .webp or .svg inside the package. |  |
+| `contributes.settings[].layout.help` | string | no | A longer help, opened from a question mark beside the label. |  |
+| `contributes.settings[].layout.above` | array | no | What stands above the field, and hides with it. |  |
+| `contributes.settings[].layout.above[].kind` | enum | yes | A heading with a label and maybe a text, a note with a text, a line across, or a picture with an image and an alt. | "heading", "note", "line", "picture" |
+| `contributes.settings[].layout.above[].label` | string | no | The heading's words. |  |
+| `contributes.settings[].layout.above[].text` | string | no | The note's words, or the line under the heading. |  |
+| `contributes.settings[].layout.above[].image` | string | no | The picture, a file inside the package. |  |
+| `contributes.settings[].layout.above[].alt` | string | no | What the picture shows, for whoever can't see it. |  |
+| `contributes.settings[].layout.button` | object | no | A button beside the field, which the plugin answers through AnswersFieldButtons. |  |
+| `contributes.settings[].layout.button.label` | string | yes | The button's words. |  |
+| `contributes.settings[].layout.control` | string | no | The id of the plugin's page, placed at form-field, that draws the field's control. |  |
 | `contributes.cards` | array | no | Cards the plugin offers for a theme's regions, each drawn by the class its HasCards::cards() gives under the same id. Needs pages.insert. |  |
 | `contributes.cards[].id` | string | yes | The card's id, unique in the plugin; the card's key is code:id. | ^[a-z][a-z0-9-]{1,40}$ |
 | `contributes.cards[].label` | string | yes | The card's name in Add card. |  |
@@ -247,7 +261,7 @@
 | `contributes.pages[].id` | string | yes | The page's id, as its link carries it. | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.pages[].label` | string | yes | The name of its tab on the plugin's page and the page's heading. |  |
 | `contributes.pages[].icon` | string | yes | A Lucide icon name. |  |
-| `contributes.pages[].place` | string | yes | Where the page sits: content, tools or settings for a tab of the plugin's own page, all the same since Teme 4.0.0, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), under one of Settings' own pages (settings-page), or a whole screen in place of Teme's, once an administrator chooses it (screen), or a part on any screen (any-screen). | "content", "tools", "settings", "editor", "editor-field", "picker", "home", "list", "media", "settings-page", "screen", "any-screen" |
+| `contributes.pages[].place` | string | yes | Where the page sits: content, tools or settings for a tab of the plugin's own page, all the same since Teme 4.0.0, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), under one of Settings' own pages (settings-page), or a whole screen in place of Teme's, once an administrator chooses it (screen), or a part on any screen (any-screen); or in one of the plugin's own forms: the control of a field whose layout names it (form-field), or the preview of a section that names it (form-preview). | "content", "tools", "settings", "editor", "editor-field", "picker", "home", "list", "media", "settings-page", "screen", "any-screen", "form-field", "form-preview" |
 | `contributes.pages[].on` | array | no | For list: the lists it shows above, by type key, or media; every list when absent. For settings-page: the Settings pages it shows on, by the last word of their address, such as media. For screen: the screens it can draw, home, media, comments or a type's key for its list. For any-screen: the screens it shows on, by their address after /admin/, such as comments or tools/redirects, home for Home, or * for every one but Plugins. |  |
 | `contributes.pages[].at` | enum | no | Where on the screen it stands: top or bottom, and for any-screen also side, beside the content on a wide window. Absent, a list's and an any-screen's part stands at the top, a file's and a settings-page's at the bottom. | "top", "bottom", "side" |
 | `contributes.pages[].size` | enum | no | For home: how wide the panel is until the person changes it. Small when absent. | "small", "medium", "large", "full" |
@@ -340,6 +354,7 @@
 | `contributes.settingsSections[].id` | string | yes | The section's id, which a setting's section names. | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.settingsSections[].label` | string | yes | The section's heading. |  |
 | `contributes.settingsSections[].description` | string | no | A line under the heading. |  |
+| `contributes.settingsSections[].preview` | string | no | The id of the plugin's page, placed at form-preview, drawn beside the section from what is typed. |  |
 | `contributes.permissions` | array | no | Permissions the plugin declares, named plugin.{code}.{id}; administrators always hold them. |  |
 | `contributes.permissions[].id` | string | yes | The permission's id. | ^[a-z][a-z0-9-]{1,23}$ |
 | `contributes.permissions[].label` | string | yes | What it lets a person do. |  |
@@ -357,6 +372,9 @@
 | `contributes.area.pages[].group` | string | no | The heading the page is listed under, when the area's navigation is sidebar. |  |
 | `contributes.area.records` | array | no | The kinds of record the area's tables list and its forms edit. |  |
 | `contributes.area.records[].item` | boolean | no | Whether the record's rows are the site's own items, by their IDs; its form then opens the item in the editor (docs/guides/developers/plugins/admin-area.md). |  |
+| `contributes.area.records[].sections` | array | no | The parts of the record's form, each its id, label and fields. |  |
+| `contributes.area.records[].sections[].side` | boolean | no | Whether the section stands in a narrower column beside the others, where there is room. |  |
+| `contributes.area.records[].sections[].preview` | string | no | The id of the plugin's page, placed at form-preview, drawn beside the section from what is typed. |  |
 | `contributes.area.records[].readOnly` | boolean | no | Whether the record is a report: its rows open to read, with no Save and no Add, and core never writes to it. |  |
 | `contributes.area.records[].transfer` | object | no | Lets the record's values go to and come from a settings file with the settings, when the plugin answers TransfersRecords (docs/guides/developers/plugins/settings.md). Key names one field of the record, other than a secret, whose value identifies the record in the file. |  |
 | `contributes.area.records[].transfer.key` | string | yes |  | ^[a-z][a-z0-9_]{0,39}$ |

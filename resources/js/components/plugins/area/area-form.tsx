@@ -6,6 +6,14 @@ import { toast } from 'sonner';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import type { AdWebsitesBox } from '@/components/fields/ad-websites';
 import { CodeField } from '@/components/fields/code-field';
+import {
+    FieldCell,
+    FieldRows,
+    HelpMark,
+    LookControl,
+    OwnControl,
+    WithButton,
+} from '@/components/fields/field-layout';
 import { RepeaterField } from '@/components/fields/repeater-field';
 import type { WaitingScript } from '@/components/fields/code-field';
 import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
@@ -293,6 +301,7 @@ export function AreaFieldInput({
     onChange,
     errors,
     path,
+    item,
 }: {
     field: AreaField;
     value: unknown;
@@ -300,40 +309,54 @@ export function AreaFieldInput({
     errors: Record<string, string>;
     /** Where its error is keyed, as in values.name or values.versions.0.code. */
     path: string;
+    /** Inside a repeater, what the field's item holds. */
+    item?: Values;
 }) {
     const scripts = useContext(ScriptsContext);
     const id = `field-${path.replaceAll('.', '-')}`;
     const error = errors[path];
     const describedBy = field.description !== '' ? `${id}-help` : undefined;
+    const layout = field.layout ?? null;
+    // Its name to the plugin: no `values`, and no item's number.
+    const asked = path.replace(/^values\./, '').replace(/\.\d+\./, '.');
+    const mark = layout?.help != null && (
+        <HelpMark label={field.label} layout={layout} />
+    );
 
-    if (field.type === 'boolean') {
-        return (
-            <div className="grid gap-1" data-field={field.key}>
-                <div className="flex items-start gap-2">
-                    <div className="flex h-lh items-center">
-                        <Checkbox
-                            id={id}
-                            checked={value === true}
-                            onCheckedChange={(checked) =>
-                                onChange(checked === true)
-                            }
-                            aria-describedby={describedBy}
-                        />
-                    </div>
-                    <div className="grid gap-1">
+    if (field.type === 'boolean' && layout?.control == null) {
+        const row = (
+            <div className="flex items-start gap-2">
+                <div className="flex h-lh items-center">
+                    <Checkbox
+                        id={id}
+                        checked={value === true}
+                        onCheckedChange={(checked) =>
+                            onChange(checked === true)
+                        }
+                        aria-describedby={describedBy}
+                    />
+                </div>
+                <div className="grid gap-1">
+                    <div className="flex items-center gap-1">
                         <Label htmlFor={id} className="text-body text-ink">
                             {field.label}
                         </Label>
-                        {describedBy !== undefined && (
-                            <p
-                                id={describedBy}
-                                className="text-caption text-ink-3"
-                            >
-                                {field.description}
-                            </p>
-                        )}
+                        {mark}
                     </div>
+                    {describedBy !== undefined && (
+                        <p id={describedBy} className="text-caption text-ink-3">
+                            {field.description}
+                        </p>
+                    )}
                 </div>
+            </div>
+        );
+
+        return (
+            <div className="grid gap-1" data-field={field.key}>
+                <WithButton layout={layout} path={asked} item={item} narrow>
+                    {row}
+                </WithButton>
                 {error !== undefined && (
                     <p className="text-small text-danger-ink">{error}</p>
                 )}
@@ -368,20 +391,32 @@ export function AreaFieldInput({
                     {(item, index, change) => {
                         const shown = visibleKeys(field.fields, item);
 
-                        return field.fields
-                            .filter((sub) => shown.has(sub.key))
-                            .map((sub) => (
-                                <AreaFieldInput
-                                    key={sub.key}
-                                    field={sub}
-                                    value={item[sub.key]}
-                                    onChange={(next) =>
-                                        change({ ...item, [sub.key]: next })
-                                    }
-                                    errors={errors}
-                                    path={`${path}.${index}.${sub.key}`}
-                                />
-                            ));
+                        return (
+                            <FieldRows fields={field.fields}>
+                                {field.fields
+                                    .filter((sub) => shown.has(sub.key))
+                                    .map((sub) => (
+                                        <FieldCell
+                                            key={sub.key}
+                                            layout={sub.layout}
+                                        >
+                                            <AreaFieldInput
+                                                field={sub}
+                                                value={item[sub.key]}
+                                                onChange={(next) =>
+                                                    change({
+                                                        ...item,
+                                                        [sub.key]: next,
+                                                    })
+                                                }
+                                                errors={errors}
+                                                path={`${path}.${index}.${sub.key}`}
+                                                item={item}
+                                            />
+                                        </FieldCell>
+                                    ))}
+                            </FieldRows>
+                        );
                     }}
                 </RepeaterField>
             </div>
@@ -389,6 +424,36 @@ export function AreaFieldInput({
     }
 
     const control = (() => {
+        if (layout?.control != null) {
+            return (
+                <OwnControl
+                    id={id}
+                    label={field.label}
+                    control={layout.control}
+                    value={value}
+                    onChange={onChange}
+                />
+            );
+        }
+
+        if (layout?.look != null) {
+            return (
+                <LookControl
+                    id={id}
+                    layout={layout}
+                    label={field.label}
+                    options={field.choices}
+                    min={field.min}
+                    max={field.max}
+                    unit={field.unit}
+                    value={text(value)}
+                    onChange={(next) =>
+                        onChange(field.type === 'number' ? Number(next) : next)
+                    }
+                />
+            );
+        }
+
         switch (field.type) {
             case 'textarea':
                 return (
@@ -622,11 +687,23 @@ export function AreaFieldInput({
             <Field
                 htmlFor={id}
                 label={field.label}
+                labelMark={mark}
                 help={field.description !== '' ? field.description : undefined}
                 error={error}
                 required={field.required}
             >
-                {control}
+                <WithButton
+                    layout={layout}
+                    path={asked}
+                    item={item}
+                    narrow={
+                        field.type === 'secret' ||
+                        layout?.look === 'buttons' ||
+                        layout?.look === 'pictures'
+                    }
+                >
+                    {control}
+                </WithButton>
             </Field>
         </div>
     );

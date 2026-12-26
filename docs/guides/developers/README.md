@@ -63,6 +63,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [Check an item before it is saved](plugins/before-save.md)
 - [Notices from plugins](plugins/notices.md)
 - [A plugin's own area](plugins/admin-area.md)
+- [How your forms look](plugins/form-layout.md)
 - [Panels on Home](plugins/home-panels.md)
 - [A panel in the editor](plugins/editor-panels.md)
 - [Search engine plugins](plugins/seo.md)

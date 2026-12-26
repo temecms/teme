@@ -16,6 +16,8 @@ type FieldProps = {
   errorTestId?: string
   /** At the label's end, on its line: a small link such as "Forgotten your password?". */
   labelEnd?: React.ReactNode
+  /** Right after the label, such as the question mark that opens a longer help. */
+  labelMark?: React.ReactNode
   className?: string
   /** The control: it receives `aria-describedby` and `aria-invalid`. */
   children: React.ReactElement<{
@@ -95,14 +97,23 @@ function Field({
   required,
   errorTestId,
   labelEnd,
+  labelMark,
   className,
   children,
 }: FieldProps) {
-  const labelled = (
+  const words = (
     <Label htmlFor={id} className="gap-1">
       {label}
       <RequiredMark required={required} />
     </Label>
+  )
+  const labelled = labelMark ? (
+    <div className="flex items-center gap-1">
+      {words}
+      {labelMark}
+    </div>
+  ) : (
+    words
   )
 
   return (

@@ -628,6 +628,101 @@
                             "scripts": {
                                 "type": "boolean",
                                 "description": "A code setting whose inline scripts wait for an administrator's approval."
+                            },
+                            "layout": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "$comment": "@since 1.37.0",
+                                "description": "How the field looks on its form (docs/guides/developers/plugins/form-layout.md). The fields of an area's records, and of a repeater, take the same.",
+                                "properties": {
+                                    "width": {
+                                        "enum": ["half", "third"],
+                                        "description": "How much of a row it takes; the whole row when absent, and always on a phone."
+                                    },
+                                    "look": {
+                                        "enum": [
+                                            "buttons",
+                                            "pictures",
+                                            "slider"
+                                        ],
+                                        "description": "A select's options as a row of buttons or as pictures, or a number between its min and max as a slider."
+                                    },
+                                    "pictures": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        },
+                                        "description": "For the look pictures: each option's value to a .png, .jpg, .webp or .svg inside the package."
+                                    },
+                                    "help": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600,
+                                        "description": "A longer help, opened from a question mark beside the label."
+                                    },
+                                    "above": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "description": "What stands above the field, and hides with it.",
+                                        "items": {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": ["kind"],
+                                            "properties": {
+                                                "kind": {
+                                                    "enum": [
+                                                        "heading",
+                                                        "note",
+                                                        "line",
+                                                        "picture"
+                                                    ],
+                                                    "description": "A heading with a label and maybe a text, a note with a text, a line across, or a picture with an image and an alt."
+                                                },
+                                                "label": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 60,
+                                                    "description": "The heading's words."
+                                                },
+                                                "text": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 300,
+                                                    "description": "The note's words, or the line under the heading."
+                                                },
+                                                "image": {
+                                                    "type": "string",
+                                                    "description": "The picture, a file inside the package."
+                                                },
+                                                "alt": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 160,
+                                                    "description": "What the picture shows, for whoever can't see it."
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "button": {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "required": ["label"],
+                                        "description": "A button beside the field, which the plugin answers through AnswersFieldButtons.",
+                                        "properties": {
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 30,
+                                                "description": "The button's words."
+                                            }
+                                        }
+                                    },
+                                    "control": {
+                                        "type": "string",
+                                        "description": "The id of the plugin's page, placed at form-field, that draws the field's control."
+                                    }
+                                }
                             }
                         }
                     }
@@ -1798,9 +1893,11 @@
                                     "media",
                                     "settings-page",
                                     "screen",
-                                    "any-screen"
+                                    "any-screen",
+                                    "form-field",
+                                    "form-preview"
                                 ],
-                                "description": "Where the page sits: content, tools or settings for a tab of the plugin's own page, all the same since Teme 4.0.0, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), under one of Settings' own pages (settings-page), or a whole screen in place of Teme's, once an administrator chooses it (screen), or a part on any screen (any-screen)."
+                                "description": "Where the page sits: content, tools or settings for a tab of the plugin's own page, all the same since Teme 4.0.0, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), under one of Settings' own pages (settings-page), or a whole screen in place of Teme's, once an administrator chooses it (screen), or a part on any screen (any-screen); or in one of the plugin's own forms: the control of a field whose layout names it (form-field), or the preview of a section that names it (form-preview)."
                             },
                             "on": {
                                 "type": "array",
@@ -2441,6 +2538,11 @@
                                 "type": "string",
                                 "maxLength": 160,
                                 "description": "A line under the heading."
+                            },
+                            "preview": {
+                                "type": "string",
+                                "$comment": "@since 1.37.0",
+                                "description": "The id of the plugin's page, placed at form-preview, drawn beside the section from what is typed."
                             }
                         }
                     }
@@ -2572,6 +2674,27 @@
                                         "type": "boolean",
                                         "$comment": "@since 1.25.0",
                                         "description": "Whether the record's rows are the site's own items, by their IDs; its form then opens the item in the editor (docs/guides/developers/plugins/admin-area.md)."
+                                    },
+                                    "sections": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 8,
+                                        "description": "The parts of the record's form, each its id, label and fields.",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "side": {
+                                                    "type": "boolean",
+                                                    "$comment": "@since 1.37.0",
+                                                    "description": "Whether the section stands in a narrower column beside the others, where there is room."
+                                                },
+                                                "preview": {
+                                                    "type": "string",
+                                                    "$comment": "@since 1.37.0",
+                                                    "description": "The id of the plugin's page, placed at form-preview, drawn beside the section from what is typed."
+                                                }
+                                            }
+                                        }
                                     },
                                     "readOnly": {
                                         "type": "boolean",

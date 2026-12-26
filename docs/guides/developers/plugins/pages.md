@@ -22,14 +22,14 @@ A page is a screen of the plugin's own, in the admin's frame: a tab of your plug
 | `id` | The page's id, as its link carries it. Two to forty lower-case letters, digits and hyphens |
 | `label` | The name of its tab and the page's heading |
 | `icon` | A Lucide icon name |
-| `place` | `content`, `tools` or `settings` for a page of its own, the same since Teme 4.0.0; or a spot: `editor`, `editor-field`, `picker`, `home`, `list`, `media`, `settings-page`, `any-screen` or `screen` |
+| `place` | `content`, `tools` or `settings` for a page of its own, the same since Teme 4.0.0; or a spot: `editor`, `editor-field`, `picker`, `home`, `list`, `media`, `settings-page`, `any-screen` or `screen`; or a part of your own forms: `form-field` or `form-preview` ([How your forms look](form-layout.md)) |
 | `field` | For `editor-field` only: the key of the field it draws |
 | `on` | For `list`: the lists it shows on, by type key or `media`; every list when absent. Always for `settings-page`: the Settings pages it shows on, by the last word of their address. Always for `any-screen`: the screens it shows on, by their address after `/admin/`. Always for `screen`: the screens it can draw |
 | `at` | Where on the screen it stands. `list`: `top`, the default, or `bottom`. `media` and `settings-page`: `bottom`, the default, or `top`. `any-screen`: `top`, the default, `bottom` or `side` |
 | `size` | For `home` only: `small`, `medium`, `large` or `full`, until the person changes it |
 | `entry` | The built script, a `.js` file inside the package |
 | `style` | Optional. The built stylesheet, a `.css` file inside the package. It is wrapped in the `teme.plugins-admin` layer, below the admin's own styles |
-| `permission` | Optional. The permission a person needs to open the page. Defaults to `plugins.manage`, and for a spot other than `settings-page` to `content.create` |
+| `permission` | Optional. The permission a person needs to open the page. Defaults to `plugins.manage`, for a spot other than `settings-page` to `content.create`, and for a part of a record's form to your area's permission |
 
 At most fifty pages per plugin. Teme refuses enable when `adminApi` is missing or not `1`, and says so.
 

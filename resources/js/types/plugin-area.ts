@@ -1,4 +1,5 @@
-import type { PluginActionConfirm } from '@/types/settings';
+import type { PluginSpotEntry } from '@/components/plugins/spot-props';
+import type { FieldLayout, PluginActionConfirm } from '@/types/settings';
 import type { VisibleWhenRule } from '@/lib/visible-when';
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import type { PluginCellValue } from '@/types/plugin-columns';
@@ -54,7 +55,7 @@ export type AreaTableBlock = {
     columns: {
         id: string;
         label: string;
-        kind: 'text' | 'number' | 'badge' | 'link';
+        kind: 'text' | 'number' | 'badge' | 'link' | 'switch';
         sortable: boolean;
         /** Empty link cell text; only on link columns. */
         empty?: string;
@@ -295,6 +296,10 @@ export type AreaField = {
     people?: AreaChoice[];
     /** A several-person field's: how many of its accounts are gone, dropped from the list. */
     removed?: number;
+    /** The unit a number counts in: a repeater setting's fields alone have one. */
+    unit?: string | null;
+    /** How the plugin asks it to look; null for the usual look. */
+    layout?: FieldLayout | null;
 };
 
 export type PluginRecordPageProps = {
@@ -313,6 +318,10 @@ export type PluginRecordPageProps = {
         id: string;
         label: string;
         description: string;
+        /** Whether it stands in the column beside the others, where there is room. */
+        side: boolean;
+        /** The plugin's own preview of the section. */
+        preview: PluginSpotEntry | null;
         fields: AreaField[];
     }[];
     values: Record<string, unknown>;

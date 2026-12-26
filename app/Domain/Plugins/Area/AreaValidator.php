@@ -39,11 +39,12 @@ final class AreaValidator
     public const array ROW_ACTIONS = ['edit', 'duplicate', 'enable', 'disable', 'delete'];
 
     /**
-     * The kinds a table column may take: list kinds, plus a link to an outside address.
+     * The kinds a table column may take: list kinds, plus a link to an outside address
+     * and a switch that enables and disables its row.
      *
      * @since 1.9.0
      */
-    public const array COLUMN_KINDS = ['text', 'number', 'badge', 'link'];
+    public const array COLUMN_KINDS = ['text', 'number', 'badge', 'link', 'switch'];
 
     /** The actions a table may run on the rows chosen. */
     public const array BULK_ACTIONS = ['duplicate', 'enable', 'disable', 'delete'];
@@ -581,7 +582,7 @@ final class AreaValidator
             }
 
             if (! in_array($column['kind'] ?? null, self::COLUMN_KINDS, true)) {
-                $errors[] = __('A column’s kind must be text, number, badge or link.');
+                $errors[] = __('A column’s kind must be text, number, badge, link or switch.');
             }
 
             if (array_key_exists('sortable', $column) && ! is_bool($column['sortable'])) {
@@ -595,6 +596,19 @@ final class AreaValidator
                     $errors[] = __('A link column’s empty text must be 1 to 40 characters.');
                 }
             }
+        }
+
+        // A switch runs the row's own enable and disable, so the table must offer both.
+        $switches = count(array_filter($columns, fn (mixed $column): bool => is_array($column) && ($column['kind'] ?? null) === 'switch'));
+        $offered = is_array($block['rowActions'] ?? null) ? $block['rowActions'] : [];
+
+        // The first column is the row's name, and its link.
+        if (is_array($columns[0] ?? null) && ($columns[0]['kind'] ?? null) === 'switch') {
+            $errors[] = __('A table’s first column names the row, so it can’t be a switch.');
+        }
+
+        if ($switches > 1 || ($switches === 1 && (! in_array('enable', $offered, true) || ! in_array('disable', $offered, true)))) {
+            $errors[] = __('A table has at most one switch column, and needs enable and disable among its rowActions for it.');
         }
 
         if (array_key_exists('search', $block) && ! is_bool($block['search'])) {
@@ -743,7 +757,7 @@ final class AreaValidator
 
         foreach ($sections as $section) {
             $section = is_array($section) ? $section : [];
-            array_push($errors, ...$this->unknownKeys($section, ['id', 'label', 'description', 'fields']));
+            array_push($errors, ...$this->unknownKeys($section, ['id', 'label', 'description', 'fields', 'side', 'preview']));
             $sectionId = is_string($section['id'] ?? null) ? $section['id'] : null;
 
             if (preg_match(self::ID, $sectionId ?? '') !== 1 || ! $this->text($section['label'] ?? null, 60)) {
@@ -855,7 +869,7 @@ final class AreaValidator
     {
         $type = $field['type'] ?? null;
         $key = is_string($field['key'] ?? null) ? $field['key'] : '';
-        $errors = $this->unknownKeys($field, ['key', 'type', 'label', 'description', 'required', 'maxLength', 'min', 'max', 'options', 'default', 'visibleWhen', 'scripts', 'taxonomy', 'storeAs', 'fields', 'minItems', 'maxItems', 'itemLabel', 'itemTitle', 'choices', 'multiple', 'generate']);
+        $errors = $this->unknownKeys($field, ['key', 'type', 'label', 'description', 'required', 'maxLength', 'min', 'max', 'options', 'default', 'visibleWhen', 'scripts', 'taxonomy', 'storeAs', 'fields', 'minItems', 'maxItems', 'itemLabel', 'itemTitle', 'choices', 'multiple', 'generate', 'layout']);
 
         if (preg_match(ContributionsValidator::KEY, $key) !== 1) {
             $errors[] = __('A field’s key must be 2 to 41 lower-case letters, digits and underscores, starting with a letter.');
@@ -1020,7 +1034,7 @@ final class AreaValidator
         foreach ($sections as $section) {
             $section = is_array($section) ? $section : [];
             $id = is_string($section['id'] ?? null) ? $section['id'] : '';
-            array_push($errors, ...$this->unknownKeys($section, ['id', 'label', 'description']));
+            array_push($errors, ...$this->unknownKeys($section, ['id', 'label', 'description', 'preview']));
 
             if (preg_match(self::ID, $id) !== 1) {
                 $errors[] = __('A settings section’s id must be 2 to 40 lower-case letters, digits and hyphens, starting with a letter.');

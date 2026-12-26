@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Pages;
 
+use App\Domain\Extensions\PackagePictures;
+use App\Domain\Plugins\Layout\FormLayout;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Styles\PluginStylesheet;
@@ -41,7 +43,17 @@ final class PluginPageFiles
     {
         $name = $this->nameOf($code);
 
-        if ($name === null || ! $this->declares($name, $file)) {
+        if ($name === null) {
+            return null;
+        }
+
+        $picture = $this->picture($name, $file);
+
+        if ($picture !== null) {
+            return $picture;
+        }
+
+        if (! $this->declares($name, $file)) {
             return null;
         }
 
@@ -67,6 +79,30 @@ final class PluginPageFiles
         }
 
         return ['body' => $raw, 'contentType' => 'text/javascript; charset=UTF-8', 'hash' => $hash];
+    }
+
+    /**
+     * A picture one of the plugin's forms shows, by the path its manifest gives; null for any other file.
+     *
+     * @return array{body: string, contentType: string, hash: string}|null
+     */
+    private function picture(string $name, string $file): ?array
+    {
+        $plugin = $this->registry->all()[$name] ?? null;
+
+        if ($plugin?->manifest === null || ! in_array($file, FormLayout::pictures($plugin->manifest->contributes()), true)) {
+            return null;
+        }
+
+        $found = PackagePictures::find($plugin->path, $file);
+
+        if ($found === null) {
+            return null;
+        }
+
+        $body = (string) file_get_contents($found['path']);
+
+        return ['body' => $body, 'contentType' => $found['type'], 'hash' => substr(hash('sha256', $body), 0, 12)];
     }
 
     /**

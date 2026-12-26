@@ -8,9 +8,15 @@ import {
     usePage,
 } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
+import {
+    FieldCell,
+    FieldRows,
+    PluginFormContext,
+    WithPreview,
+} from '@/components/fields/field-layout';
 import { FormPanel } from '@/components/patterns/form-page';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { SaveBar } from '@/components/patterns/save-bar';
@@ -51,6 +57,11 @@ import type {
     AreaFiguresData,
     PluginRecordPageProps,
 } from '@/types/plugin-area';
+
+/** The form, and the narrower sections beside it. */
+const SIDE_COLUMNS = {
+    '--side-cols': 'minmax(0, 1fr) 20rem',
+} as CSSProperties;
 
 /**
  * A record's Statistics tab (issue 892): the period menu and its status
@@ -299,6 +310,87 @@ export default function PluginRecord(props: PluginRecordPageProps) {
         );
     };
 
+    // What a button beside a field, or a preview, is told: a secret only when a new one is typed.
+    const told = (secrets: boolean): Record<string, unknown> =>
+        Object.fromEntries(
+            fields.flatMap((field): [string, unknown][] => {
+                if (field.type !== 'secret') {
+                    return [[field.key, values[field.key] ?? null]];
+                }
+
+                const typed = values[field.key] as {
+                    action?: string;
+                    value?: string;
+                } | null;
+
+                return secrets &&
+                    typed?.action === 'set' &&
+                    (typed.value ?? '') !== ''
+                    ? [[field.key, typed.value]]
+                    : [];
+            }),
+        );
+    const form = {
+        code: plugin.code,
+        form: record.id,
+        read: () => told(true),
+    };
+    const beside = visibleSections.filter((section) => section.side);
+
+    const drawSection = (section: (typeof sections)[number]) => (
+        <div
+            key={section.id}
+            id={`record-section-${section.id}`}
+            tabIndex={-1}
+            className="scroll-mt-16 [&+&]:mt-4"
+        >
+            <FormPanel
+                title={
+                    sections.length > 1 || section.label !== ''
+                        ? section.label
+                        : undefined
+                }
+                description={
+                    section.description !== '' ? section.description : undefined
+                }
+            >
+                <WithPreview
+                    preview={section.preview}
+                    values={section.preview === null ? {} : told(false)}
+                >
+                    <FieldRows fields={section.fields}>
+                        {section.fields
+                            .filter((field) => shown.has(field.key))
+                            .map((field) => (
+                                <FieldCell
+                                    key={field.key}
+                                    layout={field.layout}
+                                >
+                                    <AreaFieldInput
+                                        field={field}
+                                        value={values[field.key]}
+                                        onChange={(next) =>
+                                            setValues((now) => ({
+                                                ...now,
+                                                [field.key]: next,
+                                            }))
+                                        }
+                                        errors={errors}
+                                        path={`values.${field.key}`}
+                                    />
+                                    <HostNotice
+                                        plugin={plugin}
+                                        waiting={props.hosts.waiting[field.key]}
+                                        manager={props.hosts.manager}
+                                    />
+                                </FieldCell>
+                            ))}
+                    </FieldRows>
+                </WithPreview>
+            </FormPanel>
+        </div>
+    );
+
     const remove = () =>
         router.post(
             PluginAreaController.act.url({
@@ -443,62 +535,26 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                                 {errors.record ?? failed}
                             </Notice>
                         )}
-                        {visibleSections.map((section) => {
-                            const visible = section.fields.filter((field) =>
-                                shown.has(field.key),
-                            );
-
-                            return (
+                        <PluginFormContext value={form}>
+                            {beside.length === 0 ? (
+                                visibleSections.map(drawSection)
+                            ) : (
                                 <div
-                                    key={section.id}
-                                    id={`record-section-${section.id}`}
-                                    tabIndex={-1}
-                                    className="scroll-mt-16 [&+&]:mt-4"
+                                    className="grid items-start gap-4 lg:grid-cols-(--side-cols)"
+                                    style={SIDE_COLUMNS}
+                                    data-test="record-columns"
                                 >
-                                    <FormPanel
-                                        title={
-                                            sections.length > 1 ||
-                                            section.label !== ''
-                                                ? section.label
-                                                : undefined
-                                        }
-                                        description={
-                                            section.description !== ''
-                                                ? section.description
-                                                : undefined
-                                        }
-                                    >
-                                        {visible.map((field) => (
-                                            <Fragment key={field.key}>
-                                                <AreaFieldInput
-                                                    field={field}
-                                                    value={values[field.key]}
-                                                    onChange={(next) =>
-                                                        setValues((now) => ({
-                                                            ...now,
-                                                            [field.key]: next,
-                                                        }))
-                                                    }
-                                                    errors={errors}
-                                                    path={`values.${field.key}`}
-                                                />
-                                                <HostNotice
-                                                    plugin={plugin}
-                                                    waiting={
-                                                        props.hosts.waiting[
-                                                            field.key
-                                                        ]
-                                                    }
-                                                    manager={
-                                                        props.hosts.manager
-                                                    }
-                                                />
-                                            </Fragment>
-                                        ))}
-                                    </FormPanel>
+                                    <div className="min-w-0">
+                                        {visibleSections
+                                            .filter((section) => !section.side)
+                                            .map(drawSection)}
+                                    </div>
+                                    <div className="min-w-0">
+                                        {beside.map(drawSection)}
+                                    </div>
                                 </div>
-                            );
-                        })}
+                            )}
+                        </PluginFormContext>
                         <SaveBar
                             dirty={dirty}
                             processing={processing}

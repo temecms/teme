@@ -35,6 +35,7 @@ use App\Domain\Plugins\Headers\DeclaredPageHeaders;
 use App\Domain\Plugins\Hooks\DeclaredHooks;
 use App\Domain\Plugins\Images\ImageServiceDeclaration;
 use App\Domain\Plugins\ImportedBlocks\DeclaredImportedBlocks;
+use App\Domain\Plugins\Layout\FormLayout;
 use App\Domain\Plugins\Notices\DeclaredNotices;
 use App\Domain\Plugins\Readers\ImportReaderDeclaration;
 use App\Domain\Plugins\Scripts\DeclaredScripts;
@@ -424,6 +425,9 @@ final class ContributionsValidator implements ContributionsCheck
         if (array_key_exists('homePanels', $contributes)) {
             $errors = [...$errors, ...$area->homePanelErrors($contributes['homePanels'], $contributes['area'] ?? null)];
         }
+
+        // How its fields and sections look on the forms (docs/guides/developers/plugins/form-layout.md).
+        $errors = [...$errors, ...FormLayout::errors($contributes)];
 
         if (array_key_exists('aiTasks', $contributes)) {
             $errors = [...$errors, ...PluginAiTasks::errors($contributes['aiTasks'])];

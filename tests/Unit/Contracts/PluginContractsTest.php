@@ -6,9 +6,11 @@ use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
 use App\Domain\Plugins\HostPattern;
 use App\Domain\Themes\ManifestValidator;
+use Teme\Contracts\Admin\AnswersFieldButtons;
 use Teme\Contracts\Admin\AreaContext;
 use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\Chart;
+use Teme\Contracts\Admin\FieldAnswer;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
 use Teme\Contracts\Admin\HasAreaEarliest;
@@ -257,8 +259,10 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ListColumn::class, '1.0.0'],
     [ListRows::class, '1.0.0'],
     [ListRow::class, '1.0.0'],
-    [Cell::class, '1.0.0', ['link' => '1.9.0', 'type' => '1.26.0', 'group' => '1.28.0']],
+    [Cell::class, '1.0.0', ['link' => '1.9.0', 'type' => '1.26.0', 'group' => '1.28.0', 'onOff' => '1.37.0']],
     [CellPart::class, '1.28.0'],
+    [AnswersFieldButtons::class, '1.37.0'],
+    [FieldAnswer::class, '1.37.0'],
     [SiteInfo::class, '1.0.0', ['timeZone' => '1.9.0', 'languages' => '1.27.0', 'editAddress' => '1.30.0']],
     [PluginSettingsWriter::class, '1.0.0'],
     [QueueOptions::class, '1.0.0'],

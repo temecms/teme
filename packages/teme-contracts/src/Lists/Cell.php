@@ -49,6 +49,14 @@ final readonly class Cell
     public const string GROUP = 'group';
 
     /**
+     * An on/off switch, drawn only in a plugin area's table, which runs the
+     * row's enable or disable.
+     *
+     * @since 1.37.0
+     */
+    public const string SWITCH = 'switch';
+
+    /**
      * The most parts a group holds.
      *
      * @since 1.28.0
@@ -136,6 +144,17 @@ final readonly class Cell
         }
 
         return new self(self::BADGE, $label, $tone);
+    }
+
+    /**
+     * Whether the row is on, for an area table's column of kind `switch`. A
+     * person who flips it runs the row's own enable or disable.
+     *
+     * @since 1.37.0
+     */
+    public static function onOff(bool $on): self
+    {
+        return new self(self::SWITCH, $on ? 1 : 0, null);
     }
 
     /**

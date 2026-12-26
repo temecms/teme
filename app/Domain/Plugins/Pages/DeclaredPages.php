@@ -30,9 +30,10 @@ final class DeclaredPages
      * The spots of Teme's screens a page may fill (issue 1362): a pane beside the article, one of its own
      * fields' control and a tab in the picture picker; a panel on Home, a part above a list, in a file's
      * details, and under one of Settings' own pages; a whole screen in Teme's place, where an
-     * administrator chose it; and a part on any screen of the admin.
+     * administrator chose it; a part on any screen of the admin; and in the plugin's own forms, one
+     * field's control and a section's preview.
      */
-    public const array SPOTS = ['editor', 'editor-field', 'picker', 'home', 'list', 'media', 'settings-page', 'screen', 'any-screen'];
+    public const array SPOTS = ['editor', 'editor-field', 'picker', 'home', 'list', 'media', 'settings-page', 'screen', 'any-screen', 'form-field', 'form-preview'];
 
     /** Where on its screen a part may stand, by its place; the first is where it stands when it doesn't say. */
     public const array POSITIONS = ['list' => ['top', 'bottom'], 'media' => ['bottom', 'top'], 'settings-page' => ['bottom', 'top'], 'any-screen' => ['top', 'bottom', 'side']];

@@ -111,6 +111,7 @@ export type {
     PluginEditor,
     EditorPartProps,
     FieldPartProps,
+    FormPreviewProps,
     PickerPartProps,
 } from '@/components/plugins/spot-props';
 export { openMediaPicker } from '@/components/media/media-picker';

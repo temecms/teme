@@ -52,9 +52,16 @@ export type FieldPartProps = {
     /** The id of the words that describe it, when it has some. */
     describedBy: string | undefined;
     value: unknown;
-    /** Changes the value; null clears it. Saved with the article, and checked as the field's type. */
+    /** Changes the value; null clears it. Saved with the article or the form, and checked as the field's type. */
     onChange: (value: unknown) => void;
+    /** The article open in the editor; null in a settings or record form. */
     editor: PluginEditor | null;
+};
+
+/** What a preview beside a section of a plugin's form is given. */
+export type FormPreviewProps = {
+    /** What the form holds now, by key, given again at each change. Never a secret. */
+    values: Record<string, unknown>;
 };
 
 /** A whole screen a plugin draws in Teme's place, as an administrator chose (issue 1362). */
