@@ -419,7 +419,9 @@ export default function ImportShow({
                 )}
 
                 {!site.forgotten && step === 'report' && (
+                    // Afresh from what is saved, after each save (issue 1684).
                     <OtherHostsForm
+                        key={site.otherHosts.join(' ')}
                         siteId={site.id}
                         listed={site.otherHosts}
                         suggested={site.suggestedHosts}

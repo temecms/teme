@@ -219,7 +219,8 @@ final readonly class UploadsCopy
     {
         if ($this->kind === self::FOLDER) {
             $root = rtrim($this->path, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$this->prefix;
-            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+            // A folder that can't be read, such as another program's logs, is passed over (issue 1568).
+            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD);
 
             foreach ($files as $file) {
                 if ($file->isFile() && ! $file->isLink()) {
@@ -301,11 +302,9 @@ final readonly class UploadsCopy
                 continue;
             }
 
-            $position = strpos($name, 'uploads/');
-            $candidate = substr($name, 0, $position + strlen('uploads/'));
-
-            if (($position === 0 || str_ends_with(substr($name, 0, $position), '/')) && ($shortest === null || strlen($candidate) < strlen($shortest))) {
-                $shortest = $candidate;
+            // The first folder called uploads itself, not one whose name ends so, such as old-uploads (issue 1567).
+            if (preg_match('#^(?:.*?/)?uploads/#', $name, $found) === 1 && ($shortest === null || strlen($found[0]) < strlen($shortest))) {
+                $shortest = $found[0];
             }
         }
 

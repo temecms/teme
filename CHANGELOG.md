@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.5] — 2026-12-26
+
+Bug fixes: bringing a site in from WordPress or another system.
+
+### Fixed
+
+- **Export files:** an upload that loses its connection at the start or the end tries again, and says so when it can't go on (#1682). A refusal at the end is shown, never taken for success (#1718). A file Teme stopped reading says so instead of loading for ever (#1472, #1534). The size limit is shown as it is, so 1.5 GB no longer reads as 1 GB (#1562). A post whose text shows a DOCTYPE no longer gets the whole file refused (#1556).
+- **Starting an import:** the choices made on the form stay when Teme asks for the password (#1462).
+- **While an import runs:** its export file can't be deleted (#1474). An import that stopped is marked as stopped on its timeline (#1685). The other addresses of the old site stay with the right import (#1684).
+- **Pictures:** Teme says so when the export file it needs is gone, rather than starting a run that brings nothing (#1475). The report counts only the pictures that import brought (#1563).
+- **A copy of the uploads folder** is found inside a folder with a name such as old-uploads (#1567), and a folder Teme can't read is passed over (#1568).
+- Buttons that call, email or go to a place on the page keep their link (#1471). A paragraph that was never closed no longer swallows those after it (#1557).
+- Menu items that lead to a category do so when a plugin reads the old site's file (#1481).
+- Rank Math's first sitemap address is redirected too (#1564).
+
 ## [4.9.4] — 2026-12-26
 
 Bug fixes: menus, addresses, comments and the editor.

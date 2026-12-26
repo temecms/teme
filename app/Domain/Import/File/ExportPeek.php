@@ -25,11 +25,8 @@ final class ExportPeek
      */
     public static function refuse(string $head): ?string
     {
-        if (preg_match('/<!DOCTYPE/i', $head) === 1) {
-            return self::REFUSED;
-        }
-
         // Strip the XML declaration and comments so the root element is next.
+        // A DOCTYPE before it is refused as anything else there is; one in a post's text is only text (issue 1556).
         $body = preg_replace('/^\\xEF\\xBB\\xBF/', '', $head) ?? $head;
         $body = preg_replace('/<\\?xml\\b[^?]*\\?>/i', '', $body, 1) ?? $body;
         $body = preg_replace('/<!--.*?-->/s', '', $body) ?? $body;

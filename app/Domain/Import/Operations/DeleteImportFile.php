@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Operations;
 
+use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportFile;
+use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
 use App\Domain\Import\Operations\Input\DeleteImportFileInput;
 use App\Domain\Support\Operations\BaseOperation;
@@ -50,6 +52,13 @@ final class DeleteImportFile extends BaseOperation
         if ($file->deleted_at !== null) {
             throw ValidationException::withMessages([
                 'file' => 'That export file is already gone.',
+            ]);
+        }
+
+        // A run reads the file to its end, the pictures after the articles too: an empty list would look like the end (issue 1474).
+        if (ImportRun::query()->where('file_id', $file->id)->where('state', ImportRunState::Running->value)->exists()) {
+            throw ValidationException::withMessages([
+                'file' => 'An import from this file is running, so the file stays until that import ends.',
             ]);
         }
 

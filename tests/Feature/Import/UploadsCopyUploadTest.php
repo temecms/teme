@@ -388,3 +388,33 @@ it('records on the copy what a zip leaves out, and the run’s report says how m
 
     expect(app(ImportScreen::class)->report($run->id)['leftOut'])->toBe(['files' => 2, 'folders' => ['woocommerce_uploads' => 2]]);
 });
+
+it('finds the uploads folder under one whose name ends in uploads (issue 1567)', function (): void {
+    $path = tempnam(sys_get_temp_dir(), 'teme-zip');
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::OVERWRITE);
+    $zip->addFromString('old-uploads/wp-content/uploads/2024/a.jpg', 'a');
+    $zip->close();
+    $zip->open($path);
+    expect(UploadsCopy::prefixOfZip($zip))->toBe('old-uploads/wp-content/uploads/');
+    $zip->close();
+    unlink($path);
+});
+
+it('passes over a folder of the copy that it can’t read (issue 1568)', function (): void {
+    $folder = sys_get_temp_dir().DIRECTORY_SEPARATOR.'teme-closed-'.uniqid();
+    mkdir($folder.'/woocommerce_uploads', recursive: true);
+    mkdir($folder.'/logs');
+    file_put_contents($folder.'/woocommerce_uploads/receipt.jpg', 'a');
+    chmod($folder.'/logs', 0000);
+
+    try {
+        expect((new UploadsCopy(UploadsCopy::FOLDER, $folder))->leftOut())->toBe(['files' => 1, 'folders' => ['woocommerce_uploads' => 1]]);
+    } finally {
+        chmod($folder.'/logs', 0755);
+        unlink($folder.'/woocommerce_uploads/receipt.jpg');
+        rmdir($folder.'/woocommerce_uploads');
+        rmdir($folder.'/logs');
+        rmdir($folder);
+    }
+})->skip(fn (): bool => function_exists('posix_geteuid') && posix_geteuid() === 0, 'root reads every folder');

@@ -238,3 +238,16 @@ it('keeps counting a post edited elsewhere that still shows an outside picture, 
     expect($post->facts['waiting_media'])->not->toBe([])
         ->and(ImportMessageRecord::query()->where('map_id', $post->id)->where('run_id', $again['runId'])->pluck('code')->all())->toBe(['second-pass.pictures-changed-here']);
 });
+
+it('refuses to bring the pictures again once the export file is gone, and doesn’t offer it (issue 1475)', function (): void {
+    $this->oldFilesGone = true;
+    $run = FileImports::run(FileImports::ready('companion-site.xml', $this->admin, $this->bytes), ['media' => 'later']);
+    $offered = fn (): ?bool => app(ImportScreen::class)->report((string) $run->id)['picturePass']['again'] ?? null;
+    $before = ImportRun::query()->count();
+    DB::table('import_files')->where('id', $run->file_id)->update(['deleted_at' => now()]);
+
+    expect(fn () => app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id)))
+        ->toThrow(ValidationException::class, 'Teme no longer has that export file.')
+        ->and(ImportRun::query()->count())->toBe($before)
+        ->and($offered())->not->toBeTrue();
+});

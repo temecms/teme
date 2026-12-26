@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Operations;
 
+use App\Domain\Import\File\FileLimit;
 use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
 use App\Domain\Import\Operations\Input\StartImportUploadInput;
@@ -73,10 +74,10 @@ final class StartImportUpload extends BaseOperation
         $limitBytes = $limitMb * 1024 * 1024;
 
         if ($input->sizeBytes > $limitBytes) {
-            $gigabytes = max(1, intdiv($limitMb, 1024));
+            $limit = FileLimit::words($limitMb);
 
             throw ValidationException::withMessages([
-                'size' => "This file is larger than {$gigabytes} GB. Export a part of the site at a time: WordPress’s Tools › Export can export one type, or a range of dates.",
+                'size' => "This file is larger than {$limit}. Export a part of the site at a time: WordPress’s Tools › Export can export one type, or a range of dates.",
             ]);
         }
     }

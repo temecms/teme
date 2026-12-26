@@ -125,20 +125,52 @@ export async function uploadInPieces(
         ...options.headers,
     };
 
-    const startResponse = await fetchImpl(options.urls.start, {
-        method: 'POST',
-        headers: {
-            ...baseHeaders,
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+    const dropped = (fileId?: string): PieceUploadResult => ({
+        ok: false,
+        ...(fileId === undefined ? {} : { fileId }),
+        refused: false,
+        message: options.signal?.aborted
+            ? __('Upload cancelled. Nothing was kept.')
+            : __('The connection dropped. Try again.'),
+    });
+
+    /** A request beside the pieces, tried again when the connection drops; null when it never got through. */
+    const ask = async (url: string, body: string) => {
+        for (let attempt = 1; ; attempt += 1) {
+            try {
+                return await readAnswer(
+                    await fetchImpl(url, {
+                        method: 'POST',
+                        headers: {
+                            ...baseHeaders,
+                            'Content-Type': 'application/json',
+                        },
+                        body,
+                        signal: options.signal,
+                    }),
+                );
+            } catch {
+                if (options.signal?.aborted || attempt >= 3) {
+                    return null;
+                }
+
+                await sleep(waitMs(attempt));
+            }
+        }
+    };
+
+    const startAnswer = await ask(
+        options.urls.start,
+        JSON.stringify({
             name: options.file.name,
             size: total,
             reader: options.reader ?? null,
         }),
-        signal: options.signal,
-    });
-    const startAnswer = await readAnswer(startResponse);
+    );
+
+    if (startAnswer === null) {
+        return dropped();
+    }
 
     if (
         startAnswer.json === null ||
@@ -313,19 +345,11 @@ export async function uploadInPieces(
         }
     }
 
-    const finishResponse = await fetchImpl(
-        options.urls.finish(started.fileId),
-        {
-            method: 'POST',
-            headers: {
-                ...baseHeaders,
-                'Content-Type': 'application/json',
-            },
-            body: '{}',
-            signal: options.signal,
-        },
-    );
-    const finishAnswer = await readAnswer(finishResponse);
+    const finishAnswer = await ask(options.urls.finish(started.fileId), '{}');
+
+    if (finishAnswer === null) {
+        return dropped(started.fileId);
+    }
 
     if (finishAnswer.json === null || finishAnswer.status >= 500) {
         return {
@@ -350,5 +374,25 @@ export async function uploadInPieces(
         };
     }
 
+    // Any other refusal, such as one of an upload cancelled elsewhere, is no success (issue 1718).
+    if (finishAnswer.status >= 400) {
+        return {
+            ok: false,
+            fileId: started.fileId,
+            refused: false,
+            message:
+                typeof finishAnswer.json.message === 'string'
+                    ? finishAnswer.json.message
+                    : __('Teme couldn’t finish the upload. Try again.'),
+        };
+    }
+
     return { ok: true, fileId: started.fileId, refused: false };
+}
+
+/** An upload limit in words, as the server says it: "500 MB", "1 GB", "1.5 GB". */
+export function limitWords(megabytes: number): string {
+    return megabytes < 1024
+        ? `${megabytes} MB`
+        : `${Math.floor(megabytes / 102.4) / 10} GB`;
 }

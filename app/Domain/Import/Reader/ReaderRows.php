@@ -274,8 +274,9 @@ final class ReaderRows
                 if ($taxonomy === 'nav_menu') {
                     $sourceId = array_search($engineId, $bySource[ImportKind::MENU] ?? [], true);
 
-                    if (is_string($sourceId)) {
-                        $menus[$sourceId] = $engineId;
+                    // PHP makes a key such as "12" a number (issue 1481).
+                    if ($sourceId !== false) {
+                        $menus[(string) $sourceId] = $engineId;
                     }
 
                     continue;
@@ -283,8 +284,8 @@ final class ReaderRows
 
                 $sourceId = array_search($engineId, $bySource[ImportKind::TERM] ?? [], true);
 
-                if (is_string($sourceId)) {
-                    $terms[$sourceId] = ['id' => $engineId, 'taxonomy' => $taxonomy];
+                if ($sourceId !== false) {
+                    $terms[(string) $sourceId] = ['id' => $engineId, 'taxonomy' => $taxonomy];
                 }
             }
         }

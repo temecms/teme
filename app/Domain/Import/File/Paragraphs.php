@@ -88,13 +88,15 @@ final class Paragraphs
     /**
      * Where the element's contents end and where its closing tag ends: the
      * matching closing tag, counting nested elements of the same name, or
-     * the end of the HTML when it has none.
+     * the end of the HTML when it has none; an unclosed paragraph's, the next
+     * blank line or block.
      *
      * @return array{int, int}
      */
     private static function closing(string $html, string $name, int $from): array
     {
         $raw = in_array($name, self::RAW, true);
+        $start = $from;
         $depth = 0;
         $pattern = $raw ? '~</'.$name.'\s*>~i' : '~<(/?)'.$name.'\b[^>]*+>~i';
 
@@ -111,6 +113,11 @@ final class Paragraphs
             } elseif (! str_ends_with($tag, '/>')) {
                 $depth++;
             }
+        }
+
+        // A paragraph never closed ends where a browser and WordPress end it: at the next blank line or block (issue 1557).
+        if ($name === 'p' && preg_match('~\n[ \t]*\n|</?(?:'.self::BLOCKS.')\b[^>]*+>~i', $html, $match, PREG_OFFSET_CAPTURE, $start) === 1) {
+            return [$match[0][1], $match[0][1]];
         }
 
         return [strlen($html), strlen($html)];

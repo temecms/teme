@@ -42,6 +42,11 @@ final class SitemapAddresses
             $name = (string) $name;
             $pages = max(1, (int) ceil($count / ($size ?? self::CORE)));
 
+            // Rank Math numbers its first page too once there are more (issue 1564).
+            if ($plugin === 'rank_math' && $pages > 1) {
+                $paths[] = '/'.$name.'-sitemap1.xml';
+            }
+
             for ($n = 1; $n <= $pages; $n++) {
                 if ($size !== null) {
                     $paths[] = '/'.$name.'-sitemap'.($n === 1 ? '' : (string) $n).'.xml';

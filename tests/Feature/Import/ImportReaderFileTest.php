@@ -1465,3 +1465,22 @@ it('writes nothing from ResolveImportReaderRows when the person may not import',
     )))->toThrow(AuthorizationException::class)
         ->and(DB::table('import_file_rows')->count())->toBe($before);
 });
+
+it('leads a menu item to its category when both have numbers for IDs and the category came in an earlier part (issue 1481)', function (): void {
+    readersEnabled();
+    config(['teme.import.reader_page_size' => 1]);
+
+    $export = fakeSiteExport();
+    $export['items'][] = ['kind' => 'menu', 'id' => '12', 'title' => 'Main', 'slug' => 'main'];
+    $export['items'][] = ['kind' => 'term', 'id' => '7', 'taxonomy' => 'category', 'name' => 'Boats', 'slug' => 'boats'];
+    $export['items'][] = ['kind' => 'menu-item', 'id' => 'mi1', 'menuId' => '12', 'itemType' => 'term', 'objectId' => '7', 'order' => 1, 'title' => 'All boats'];
+
+    $file = readerUploaded('site.json', json_encode($export, JSON_THROW_ON_ERROR), fixtureReaderKey());
+    readerReadToEnd($file);
+    FileImports::run($file->refresh());
+
+    $item = DB::table('navigation_items')->join('navigations', 'navigations.id', '=', 'navigation_items.navigation_id')
+        ->where('navigations.name', 'Main')->where('navigation_items.label', 'All boats')->first(['navigation_items.target_id']);
+
+    expect($item?->target_id)->toBe(DB::table('terms')->where('name', 'Boats')->value('id'));
+});

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
@@ -8,10 +8,16 @@ import { SelectField } from '@/components/ui/select-field';
 import { Spinner } from '@/components/ui/spinner';
 import { __ } from '@/lib/i18n';
 import type { ImportReaderChoice } from '@/types/import';
-import { uploadInPieces } from '@/lib/upload-in-pieces';
+import { limitWords, uploadInPieces } from '@/lib/upload-in-pieces';
 import { router } from '@inertiajs/react';
 
 type Phase = 'choose' | 'uploading' | 'retrying' | 'reading' | 'refused';
+
+/** How often a file being read is asked after, in milliseconds. */
+const ASK_MS = 2000;
+
+/** How long reading takes before the page says it may be left, in milliseconds. */
+const SLOW_MS = 60_000;
 
 /**
  * Uploading a WordPress export file in pieces on Tools › Import.
@@ -34,11 +40,14 @@ export function UploadForm({
     const [pieceLabel, setPieceLabel] = useState('');
     const [refused, setRefused] = useState('');
     const [dragging, setDragging] = useState(false);
+    /** The uploaded file being read, asked after until it is ready or refused. */
+    const [readingId, setReadingId] = useState<string | null>(null);
+    const [slow, setSlow] = useState(false);
     /** The reader the file is read with; empty for WordPress's export. */
     const [reader, setReader] = useState('');
     const chosenReader = readers.find((offer) => offer.key === reader);
 
-    const maxGb = Math.max(1, Math.floor(maxFileMb / 1024));
+    const limit = limitWords(maxFileMb);
 
     async function begin(file: File): Promise<void> {
         abortRef.current?.abort();
@@ -103,45 +112,72 @@ export function UploadForm({
 
         setPhase('reading');
         setDoneBytes(file.size);
-        void watchReading(result.fileId);
+        setSlow(false);
+        setReadingId(result.fileId);
     }
 
-    async function watchReading(fileId: string): Promise<void> {
-        for (let n = 0; n < 60; n += 1) {
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-            const response = await fetch(
-                `/admin/tools/import/files/${fileId}`,
-                {
-                    headers: {
-                        Accept: 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                },
-            );
-            if (!response.ok) {
-                continue;
-            }
-            const status = (await response.json()) as {
-                state: string;
-                refused: string | null;
-                sourceId: string | null;
-            };
-            if (status.state === 'refused') {
-                setPhase('refused');
-                setRefused(
-                    status.refused ??
-                        __(
-                            'That isn’t a WordPress export file. Teme reads the .xml file from WordPress’s Tools › Export. Choose that file and try again.',
-                        ),
-                );
-                return;
-            }
-            if (status.state === 'ready' && status.sourceId) {
-                router.visit(`/admin/tools/import/${status.sourceId}`);
-                return;
-            }
+    // Until the file is ready or refused, however long it takes, and never
+    // after the person has left this screen (issues 1472 and 1534).
+    useEffect(() => {
+        if (readingId === null) {
+            return;
         }
-    }
+
+        const controller = new AbortController();
+        const started = Date.now();
+        let timer = 0;
+
+        const ask = async () => {
+            try {
+                const response = await fetch(
+                    `/admin/tools/import/files/${readingId}`,
+                    {
+                        headers: {
+                            Accept: 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        signal: controller.signal,
+                    },
+                );
+
+                if (response.ok) {
+                    const status = (await response.json()) as {
+                        state: string;
+                        refused: string | null;
+                        sourceId: string | null;
+                    };
+
+                    if (status.state === 'refused') {
+                        setReadingId(null);
+                        setPhase('refused');
+                        setRefused(status.refused ?? '');
+
+                        return;
+                    }
+
+                    if (status.state === 'ready' && status.sourceId) {
+                        router.visit(`/admin/tools/import/${status.sourceId}`);
+
+                        return;
+                    }
+                }
+            } catch {
+                // The connection dropped, or the screen was left: the next turn asks again, if there is one.
+            }
+
+            if (!controller.signal.aborted) {
+                setSlow(Date.now() - started > SLOW_MS);
+                timer = window.setTimeout(() => void ask(), ASK_MS);
+            }
+        };
+
+        timer = window.setTimeout(() => void ask(), ASK_MS);
+
+        return () => {
+            controller.abort();
+            window.clearTimeout(timer);
+        };
+    }, [readingId]);
 
     async function cancel(): Promise<void> {
         const controller = abortRef.current;
@@ -259,18 +295,18 @@ export function UploadForm({
                             <p className="text-small text-ink-3">
                                 {chosenReader
                                     ? __(
-                                          'The file :type that :label reads, up to :n GB.',
+                                          'The file :type that :label reads, up to :size.',
                                           {
                                               type: chosenReader.fileTypes
                                                   .map((type) => `.${type}`)
                                                   .join(', '),
                                               label: chosenReader.label,
-                                              n: String(maxGb),
+                                              size: limit,
                                           },
                                       )
                                     : __(
-                                          'The .xml file from Tools › Export in WordPress, up to :n GB.',
-                                          { n: String(maxGb) },
+                                          'The .xml file from Tools › Export in WordPress, up to :size.',
+                                          { size: limit },
                                       )}
                             </p>
                             <div>
@@ -376,6 +412,16 @@ export function UploadForm({
                                     'Reading the file: counting its posts, pages, media and authors…',
                                 )}
                             </p>
+                            {slow && (
+                                <p
+                                    className="text-body text-ink-2"
+                                    data-test="import-upload-slow"
+                                >
+                                    {__(
+                                        'A large file takes a while. You can leave this page: the site is listed under Tools › Import once its file is read.',
+                                    )}
+                                </p>
+                            )}
                         </div>
                     )}
                 </div>

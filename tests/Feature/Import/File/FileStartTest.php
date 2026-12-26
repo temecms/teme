@@ -51,3 +51,15 @@ it('sends nothing again while the password isn’t confirmed', function (): void
 
     $this->get($this->show)->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload->where('plan.resumeStart', false)));
 });
+
+it('keeps every choice through the password’s confirmation (issue 1462)', function (): void {
+    $this->actingAs($this->admin)->from($this->show)->post($this->show.'/start', [...$this->choices, 'authors' => [...$this->choices['authors'], 'ada' => 'new:editor'], 'media' => 'later', 'category_base' => 'topics', 'drafts' => '0']);
+
+    $this->withSession(scConfirmed())->get($this->show)->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
+        ->where('plan.resumeStart', true)
+        ->where('plan.fileForm.media', 'later')
+        ->where('plan.fileForm.categoryBase', 'topics')
+        ->where('plan.fileForm.drafts', false)
+        ->where('plan.fileForm.pause', 1000)
+        ->where('plan.fileForm.authors', fn ($authors): bool => collect($authors)->firstWhere('login', 'ada')['value'] === 'new:editor')));
+});

@@ -221,9 +221,9 @@ final readonly class ImportChoices
             : (((bool) $kept('comments', true)) ? [] : ['comments']);
 
         return [
-            'owner' => $companion['owner'],
+            'owner' => array_key_exists((string) $kept('owner', ''), $companion['people']) ? $kept('owner', '') : $companion['owner'],
             'people' => $companion['people'],
-            'pause' => $companion['pause'],
+            'pause' => $kept('pause', $companion['pause']),
             'authors' => $authors,
             'fileRoles' => self::FILE_ROLES,
             'types' => array_map(fn (array $type): array => [...$type, 'value' => array_key_exists($type['key'], $types) ? (string) $types[$type['key']] : (string) $type['type']], $this->customTypes($analysis)),

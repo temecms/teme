@@ -28,6 +28,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 final class ImportFileController extends Controller
@@ -78,7 +79,17 @@ final class ImportFileController extends Controller
 
     public function destroy(Request $request, string $file, DeleteImportFile $delete): JsonResponse|RedirectResponse
     {
-        $delete->execute(new DeleteImportFileInput($file, self::actor($request)));
+        try {
+            $delete->execute(new DeleteImportFileInput($file, self::actor($request)));
+        } catch (ValidationException $refused) {
+            if ($request->header('X-Inertia') === null) {
+                throw $refused;
+            }
+
+            Inertia::flash('toast', ['type' => 'error', 'message' => (string) $refused->validator->errors()->first()]);
+
+            return redirect()->back(fallback: route('tools.importer.index'));
+        }
 
         // The report's Delete the file… goes back to it, saying so.
         if ($request->header('X-Inertia') !== null) {

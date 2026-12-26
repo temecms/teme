@@ -129,3 +129,10 @@ it('reads a FAQ block with no questions as any HTML', function (): void {
 
     expect($content)->toBe([($this->p)('Just text')]);
 });
+
+it('keeps the link of a button that calls, emails or goes to a place on the page (issue 1471)', function (string $href): void {
+    [$content] = ($this->convert)([wpBlock('core/button', '<div class="wp-block-button"><a class="wp-block-button__link" href="'.$href.'">Get in touch</a></div>')]);
+
+    expect($content[0]['type'])->toBe('paragraph')
+        ->and($content[0]['content'][0]['marks'][0]['attrs']['href'] ?? null)->toBe($href);
+})->with(['tel:+441632960000', 'mailto:hello@example.org', '#contact']);

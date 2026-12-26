@@ -6,7 +6,7 @@ import { Notice } from '@/components/ui/notice';
 import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
 import { Progress } from '@/components/ui/progress';
 import { __ } from '@/lib/i18n';
-import { uploadInPieces } from '@/lib/upload-in-pieces';
+import { limitWords, uploadInPieces } from '@/lib/upload-in-pieces';
 import type { ImportUploadCopy } from '@/types/import';
 
 type Phase = 'choose' | 'uploading' | 'refused';
@@ -44,7 +44,7 @@ export function UploadsCopyPanel({
     const [totalBytes, setTotalBytes] = useState(0);
     const [refused, setRefused] = useState('');
 
-    const maxGb = Math.max(1, Math.floor(maxUploadsMb / 1024));
+    const limit = limitWords(maxUploadsMb);
 
     async function begin(file: File): Promise<void> {
         abortRef.current?.abort();
@@ -260,8 +260,8 @@ export function UploadsCopyPanel({
                         <div className="border-edge grid gap-2 rounded-md border border-dashed p-6 text-center">
                             <p className="text-small text-ink-3">
                                 {__(
-                                    'A .zip of the uploads folder, up to :n GB.',
-                                    { n: String(maxGb) },
+                                    'A .zip of the uploads folder, up to :size.',
+                                    { size: limit },
                                 )}
                             </p>
                             <div>
