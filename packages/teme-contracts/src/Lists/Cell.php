@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace Teme\Contracts\Lists;
 
-use DateTimeInterface;
+use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
@@ -61,7 +61,7 @@ final readonly class Cell
      * A moment, drawn only in a plugin area's table: how long ago it was, with
      * the date and time behind it.
      *
-     * @since next
+     * @since 1.39.0
      */
     public const string TIME = 'time';
 
@@ -69,7 +69,7 @@ final readonly class Cell
      * Text a machine reads, such as a path or an address, drawn only in a
      * plugin area's table.
      *
-     * @since next
+     * @since 1.39.0
      */
     public const string CODE = 'code';
 
@@ -178,9 +178,9 @@ final readonly class Cell
      * A moment, for an area table's column of kind `time`: "3 hours ago", in
      * the reader's own language, and its date on the site's clock behind it.
      *
-     * @since next
+     * @since 1.39.0
      */
-    public static function time(DateTimeInterface $at): self
+    public static function time(DateTimeImmutable $at): self
     {
         return new self(self::TIME, $at->getTimestamp(), null);
     }
@@ -189,7 +189,7 @@ final readonly class Cell
      * Text a machine reads, such as `/feed.xml`, for an area table's column of
      * kind `code`.
      *
-     * @since next
+     * @since 1.39.0
      */
     public static function code(string $text): self
     {

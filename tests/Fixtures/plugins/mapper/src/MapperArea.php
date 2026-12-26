@@ -117,7 +117,7 @@ final class MapperArea implements DrawsPageParts, PluginArea
 
     public function rows(string $record, TableQuery $query, AreaContext $context): RowPage
     {
-        return new RowPage([new Row('1', ['from' => Cell::text('A week in Enugu'), 'seen' => Cell::time(now()->subHours(3)), 'to' => Cell::code('/old-market/')], [], self::$choices)], 1);
+        return new RowPage([new Row('1', ['from' => Cell::text('A week in Enugu'), 'seen' => Cell::time(now()->subHours(3)->toDateTimeImmutable()), 'to' => Cell::code('/old-market/')], [], self::$choices)], 1);
     }
 
     public function values(string $record, string $id, AreaContext $context): ?array

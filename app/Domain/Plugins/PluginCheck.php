@@ -7,7 +7,7 @@
  * was never enabled, or isn't on this site, can be checked too.
  *
  * @package Teme
- * @since   next
+ * @since   4.4.0
  * @license MIT
  */
 

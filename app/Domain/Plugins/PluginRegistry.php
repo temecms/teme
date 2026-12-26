@@ -106,7 +106,7 @@ final class PluginRegistry
      *
      * @return array{0: FoundPlugin, 1: WorkerScan}
      *
-     * @since next
+     * @since 4.4.0
      */
     public function in(string $folder): array
     {

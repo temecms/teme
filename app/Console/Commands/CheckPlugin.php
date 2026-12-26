@@ -8,7 +8,7 @@
  * runs none of the plugin's code, and fails when there are errors.
  *
  * @package Teme
- * @since   next
+ * @since   4.4.0
  * @license MIT
  */
 

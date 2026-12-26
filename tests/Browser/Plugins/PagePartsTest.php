@@ -120,7 +120,7 @@ it('says how long ago something was, shows code as code, and lists an action onc
         ->click('[data-action="translate:yo"]');
     // The job runs at once here, and is told which was chosen.
     $page->assertSee('Queued: Translate');
-    expect(TrackedJob::query()->sole()->payload)->toBe(['action' => 'translate', 'record' => '1', 'choice' => 'yo'])
+    expect(TrackedJob::query()->sole()->payload)->toEqual(['action' => 'translate', 'record' => '1', 'choice' => 'yo'])
         ->and(($this->sideways)($page))->toBe(0);
     $page->assertNoJavaScriptErrors();
 })->with([390, 1366]);

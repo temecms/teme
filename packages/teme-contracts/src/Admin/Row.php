@@ -29,7 +29,7 @@ final readonly class Row
     /**
      * The most choices one action has on a row.
      *
-     * @since next
+     * @since 1.39.0
      */
     public const int MOST_CHOICES = 10;
 
@@ -46,7 +46,7 @@ final readonly class Row
         public string $id,
         public array $cells,
         public array $unavailable = [],
-        /** @since next */
+        /** @since 1.39.0 */
         public array $choices = [],
     ) {
         if ($id === '' || strlen($id) > 64) {

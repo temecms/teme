@@ -66,7 +66,7 @@ final class RunPluginAction extends BaseOperation
     /** The longest record id a row action may name. */
     private const int MOST_RECORD = 120;
 
-    /** The longest value a choice may have. @since next */
+    /** The longest value a choice may have. @since 4.4.0 */
     public const int MOST_CHOICE = 64;
 
     protected function validate(OperationInput $input): void

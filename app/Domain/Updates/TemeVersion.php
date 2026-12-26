@@ -299,7 +299,7 @@ final class TemeVersion
      * Teme's next first number (issue 1780). Null when it names the kit, when it isn't
      * met at all, or when it isn't a constraint, which the manifest check says.
      *
-     * @since next
+     * @since 4.4.0
      */
     public static function namesTeme(string $constraint): ?string
     {

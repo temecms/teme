@@ -69,7 +69,7 @@ final class PluginUnderTest
      *
      * @return list<string>
      *
-     * @since next
+     * @since 4.4.0
      */
     public function check(): array
     {
