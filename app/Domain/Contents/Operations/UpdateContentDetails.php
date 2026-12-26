@@ -308,7 +308,8 @@ final class UpdateContentDetails extends BaseOperation
         }
 
         if ($input->publishedAt !== null) {
-            $content->published_at = $input->publishedAt;
+            // The moment it names, whatever offset it is written with; the column keeps no offset (issue 1465).
+            $content->published_at = CarbonImmutable::parse($input->publishedAt)->utc()->toIso8601String();
         }
 
         if ($input->place !== null) {

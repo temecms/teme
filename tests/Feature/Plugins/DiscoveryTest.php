@@ -6,6 +6,8 @@ use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\PluginRegistry;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
 beforeEach(function (): void {
@@ -140,3 +142,23 @@ it('finds a relative plugin_paths entry when the working directory is public/', 
         chdir($cwd ?: base_path());
     }
 });
+
+it('marks only the plugin whose manifest holds the wrong kind of value as unusable (issue 1589)', function (array $wrong): void {
+    $folder = sys_get_temp_dir().'/teme-malformed-'.Str::random(8);
+    File::copyDirectory(PluginFixtures::path('hello'), $folder);
+    file_put_contents($folder.'/teme-plugin.json', json_encode([...PluginFixtures::manifest('hello'), 'name' => 'tests/malformed', 'code' => 'malformed', ...$wrong]));
+    PluginFixtures::use('listener', $folder);
+
+    try {
+        $registry = app(PluginRegistry::class);
+
+        expect($registry->find('tests/listener')?->usable())->toBeTrue()
+            ->and($registry->find('tests/malformed')?->usable())->toBeFalse();
+    } finally {
+        File::deleteDirectory($folder);
+    }
+})->with([
+    'list filters' => [['contributes' => ['listFilters' => 'x']]],
+    'jobs' => [['jobs' => 'sync', 'schedules' => []]],
+    'settings beside root files' => [['contributes' => ['settings' => 'x'], 'rootFiles' => []]],
+]);

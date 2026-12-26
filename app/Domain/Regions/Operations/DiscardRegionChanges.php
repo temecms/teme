@@ -23,6 +23,7 @@ use App\Domain\Contents\LinkProjection;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentAutosave;
 use App\Domain\Contents\Models\ContentRevision;
+use App\Domain\Contents\Models\ScheduledPublication;
 use App\Domain\Contents\SearchText;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Media\MediaProjection;
@@ -92,7 +93,13 @@ final class DiscardRegionChanges extends BaseOperation
         $termsAfter = (array) (ContentRevision::query()->whereKey($target)->value('terms') ?? []);
 
         $dropped = (string) $content->working_revision_id;
-        $content->update(['working_revision_id' => $target]);
+        // A scheduled change is one of the changes discarded: left, it would go live at its time (issue 1460).
+        ScheduledPublication::cancelPendingFor((string) $content->id, 'cancelled');
+        $content->update([
+            'working_revision_id' => $target,
+            'scheduled_for' => null,
+            'status' => $content->status === 'scheduled' ? 'draft' : $content->status,
+        ]);
         ItemTerms::announce($content, $termsBefore, $termsAfter, $input->actorId());
         ContentCounts::apply($before, ContentState::of($content));
         RegionCodeLog::saved(RegionCode::changes($from, $to), $input->actorId(), (string) $content->id, (string) $content->slug, (string) $target);

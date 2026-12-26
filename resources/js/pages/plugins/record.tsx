@@ -305,6 +305,12 @@ export default function PluginRecord(props: PluginRecordPageProps) {
             {
                 preserveScroll: true,
                 onStart: () => setProcessing(true),
+                // The form is what was saved now: left as it was sent, a key just made would be made again (issue 1461).
+                onSuccess: (saved) =>
+                    setValues(
+                        (saved.props as unknown as PluginRecordPageProps)
+                            .values ?? {},
+                    ),
                 onFinish: () => setProcessing(false),
             },
         );

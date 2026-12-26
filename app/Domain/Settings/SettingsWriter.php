@@ -134,9 +134,8 @@ final readonly class SettingsWriter
 
         if ($changed === []) {
             // The row above may be one this call just created; a save that
-            // changes nothing must not leave an empty group behind. A row
-            // holding a Settings › Design draft isn't empty, and stays.
-            if ($record->version === 0 && $record->draft_values === null) {
+            // changes nothing must not leave an empty group behind.
+            if (self::isEmpty($record)) {
                 $record->delete();
             }
 
@@ -198,6 +197,20 @@ final readonly class SettingsWriter
     }
 
     /**
+     * Whether a group's row holds nothing. A Settings › Design draft, and a
+     * secret a plugin keeps without changing a setting, are something at
+     * version 0 too (issue 1458).
+     */
+    private static function isEmpty(SettingsGroupRecord $record): bool
+    {
+        return $record->version === 0
+            && $record->draft_values === null
+            && $record->overrides === []
+            && ($record->secrets ?? []) === []
+            && ($record->translations ?? []) === [];
+    }
+
+    /**
      * Writes one other language's words for a group (I-3360) and returns
      * the group's version after it. A value that is empty, or the same as
      * the default language's, removes that language's word, so the
@@ -256,7 +269,7 @@ final readonly class SettingsWriter
         }
 
         if ($changed === []) {
-            if ($record->version === 0 && $record->draft_values === null && $record->overrides === [] && $record->translations === null) {
+            if (self::isEmpty($record)) {
                 $record->delete();
             }
 

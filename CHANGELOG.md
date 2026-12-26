@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.2] — 2026-12-26
+
+Bug fixes: words, settings and keys that could be lost.
+
+### Fixed
+
+- Typing in an old tab no longer deletes the newer unsaved words from another tab (#1464).
+- **Quick edit** shows and saves the publish date in the site's time zone. It used UTC, so a post could vanish until the hour came round (#1465).
+- Emptying a number in Settings returns it to its default. It was saved as 0, which could sign everyone out or break pages with comments (#1459).
+- Discarding a region's changes also cancels them if they were scheduled. They went live anyway (#1460).
+- Changing the language of a scheduled post, or one in review, publishes it under the new language's categories (#1463).
+- A key made for a plugin's record is made once. Saving the form again replaced the one just copied (#1461).
+- A plugin's stored keys are no longer deleted by a save that changes nothing (#1458).
+- Importing a plugin's records keeps the fields the file leaves out (#1457).
+- One plugin with a mistake in its manifest no longer stops every other plugin (#1589), and one with a broken address pattern is refused, naming the address, before it can take pages down (#1709).
+
 ## [4.9.1] — 2026-12-26
 
 For plugin developers. Nothing changes on your screens.

@@ -25,10 +25,9 @@ use App\Domain\Contents\ContentState;
 use App\Domain\Contents\ImportedContents;
 use App\Domain\Contents\LinkProjection;
 use App\Domain\Contents\Models\Content;
-use App\Domain\Contents\Models\ContentReview;
 use App\Domain\Contents\Models\ContentRevision;
-use App\Domain\Contents\Models\ScheduledPublication;
 use App\Domain\Contents\Operations\Input\CompleteImportedContentInput;
+use App\Domain\Contents\PendingRevision;
 use App\Domain\Contents\SearchText;
 use App\Domain\Fields\FieldValidator;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
@@ -115,7 +114,7 @@ final class CompleteImportedContent extends BaseOperation
         ])->save();
         $content->timestamps = true;
 
-        $this->follow($content, $working, (string) $revision->id, $input->actorId());
+        PendingRevision::follow($content, $working, (string) $revision->id, $input->actorId());
 
         ContentCounts::apply($before, ContentState::of($content));
         TermProjection::sync($content);
@@ -128,41 +127,5 @@ final class CompleteImportedContent extends BaseOperation
         $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::CONTENT, (string) $content->id, [...$shown, ...Footprints::content($content)]));
 
         return ['changedHere' => false, 'wrote' => true, 'written' => ImportedContents::fingerprint($content), 'revisionId' => (string) $revision->id];
-    }
-
-    /**
-     * A pending schedule or an open review of the revision it finished
-     * moves to the finished one, or the schedule would publish, and an
-     * approval publish, the words without their blocks.
-     */
-    private function follow(Content $content, string $from, string $to, ?string $actorId): void
-    {
-        $pending = ScheduledPublication::query()->where('content_id', $content->id)->where('revision_id', $from)
-            ->whereNull('completed_at')->whereNull('failed_at')->whereNull('cancelled_at')->first();
-
-        if ($pending !== null) {
-            ScheduledPublication::cancelPendingFor((string) $content->id, 'replaced');
-            ScheduledPublication::query()->create([
-                'content_id' => $content->id,
-                'revision_id' => $to,
-                'action' => $pending->action,
-                'run_at' => $pending->run_at,
-                'created_by' => $pending->created_by,
-                // A held schedule stays held, or the scheduler would claim it again.
-                'held_reason' => $pending->held_reason,
-            ]);
-        }
-
-        $open = ContentReview::query()->where('content_id', $content->id)->where('revision_id', $from)->whereNull('decided_at')->first();
-
-        if ($open !== null) {
-            ContentReview::closePendingFor((string) $content->id, 'withdrawn', $actorId);
-            ContentReview::query()->create([
-                'content_id' => $content->id,
-                'revision_id' => $to,
-                'submitted_by' => $open->submitted_by,
-                'submitted_at' => $open->submitted_at,
-            ]);
-        }
     }
 }

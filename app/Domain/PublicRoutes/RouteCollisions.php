@@ -77,7 +77,7 @@ final class RouteCollisions
                 array_push($errors, ...$this->verifyErrors($manifest, $route));
             }
 
-            array_push($errors, ...$this->cacheErrors($route));
+            array_push($errors, ...$this->cacheErrors($route), ...self::patternErrors($id, $route));
 
             $resolved = str_replace('{code}', $manifest->code(), $path);
             $key = $method.' '.$resolved.' '.$this->conditionKey($route);
@@ -86,6 +86,31 @@ final class RouteCollisions
                 $errors[] = "This route collides with {$manifest->code()}’s {$seen[$key]}.";
             } elseif ($id !== '') {
                 $seen[$key] = $id;
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Its patterns that don't compile. One would stop every public page that
+     * is compared with the route (issue 1709).
+     *
+     * @param  array<string, mixed>  $route
+     *
+     * @return list<string>
+     */
+    private static function patternErrors(string $id, array $route): array
+    {
+        $errors = [];
+        $when = is_array($route['when'] ?? null) ? $route['when'] : [];
+
+        foreach (['where' => $route['where'] ?? null, 'when.query' => $when['query'] ?? null] as $place => $patterns) {
+            foreach (is_array($patterns) ? $patterns : [] as $name => $pattern) {
+                // As DeclaredRoute::pathPattern() and PublicRouteRegistry write it.
+                if (is_string($pattern) && @preg_match('#^(?P<value>'.str_replace('#', '\#', $pattern).')$#', '') === false) {
+                    $errors[] = "The route {$id} has a pattern Teme can’t read, in {$place}: {$name}.";
+                }
             }
         }
 

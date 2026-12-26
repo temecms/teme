@@ -100,7 +100,9 @@ final class SaveAutosave extends BaseOperation
         }
 
         if ($input->basedOnRevisionId !== $content->working_revision_id) {
-            ContentAutosave::query()->where('content_id', $content->id)->where('user_id', (int) $actorId)->delete();
+            // Only what was typed on an older revision goes: words kept on this one came from another tab (issue 1464).
+            ContentAutosave::query()->where('content_id', $content->id)->where('user_id', (int) $actorId)
+                ->where('based_on_revision_id', '!=', $content->working_revision_id)->delete();
 
             return new SaveAutosaveResult(null, true, $content->working_revision_id, EditorPresence::othersIn($content->id, $actorId));
         }

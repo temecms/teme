@@ -269,3 +269,16 @@ it('reports an item it cannot match under its row, leaves it out, and still save
 
     expect(TallyArea::$links['1']['target'])->toBe('https://example.org/spring-2');
 });
+
+it('keeps a field the file leaves out as the record has it (issue 1457)', function (): void {
+    $post = pageArticle($this->admin, 'Ferries');
+    TallyArea::$on['values'] = fn (): array => ['name' => 'Spring launch', 'target' => 'https://example.org/spring', 'related' => [$post->id]];
+    $json = ($this->file)([['key' => 'Spring launch', 'values' => ['name' => 'Spring launch', 'target' => 'https://example.org/new']]]);
+
+    $preview = ($this->preview)($json);
+    $this->actingAs($this->admin)->postJson('/admin/settings/plugin/tally/import/apply', ['json' => $json, 'expected_version' => $preview['version'], 'records_stamp' => $preview['records']['stamp']])->assertOk();
+
+    $saved = array_values(array_filter(TallyArea::$calls, fn (array $call): bool => $call[0] === 'save'))[0][1][2];
+    expect(array_column($preview['records']['rows']['link']['changed'][0]['changes'], 'field'))->toBe(['target'])
+        ->and($saved)->toMatchArray(['target' => 'https://example.org/new', 'related' => [$post->id]]);
+});

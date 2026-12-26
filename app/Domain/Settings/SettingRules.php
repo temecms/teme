@@ -176,7 +176,8 @@ final class SettingRules
     public static function normalise(Setting $setting, mixed $raw): mixed
     {
         return match ($setting->type) {
-            SettingType::Number => (int) $raw,
+            // An emptied number is the setting's default again, never 0, which its own bounds may refuse (issue 1459).
+            SettingType::Number => $raw === null || $raw === '' ? $setting->default : (int) $raw,
             SettingType::Boolean => filter_var($raw, FILTER_VALIDATE_BOOLEAN),
             SettingType::Select, SettingType::Timezone => (string) $raw,
             SettingType::Color => strtolower(trim((string) $raw)),

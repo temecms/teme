@@ -146,3 +146,15 @@ it('leaves the group’s version alone when a free secret is written, so an open
     expect(SettingsGroupRecord::query()->whereKey('plugin.vault')->value('version'))->toBe($opened)
         ->and(app(SettingsWriter::class)->write(new SettingsWrite(group: 'plugin.vault', values: [], expectedVersion: $opened, actorId: (string) $this->admin->id)))->toBe($opened);
 });
+
+it('keeps a plugin’s other secrets when it forgets one it doesn’t hold, or saves settings that change nothing (issue 1458)', function (): void {
+    ($this->enable)();
+    $id = (string) $this->admin->id;
+    $door = ($this->door)($id);
+    $door->put('oauth_token', 'token', $id);
+
+    $door->forget('never_held', $id);
+    app(SettingsWriter::class)->write(new SettingsWrite(group: 'plugin.vault', values: [], expectedVersion: 0, actorId: $id));
+
+    expect($door->get('oauth_token'))->toBe('token');
+});
