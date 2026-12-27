@@ -81,7 +81,8 @@ it('passes axe in the light and dark schemes, every target 24 pixels or more, in
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
     ($this->seen)($page, match ($state) {
-        'requested', 'running' => 'Updating to Teme 0.1.0-rc.15',
+        'requested' => 'Teme 0.1.0-rc.15 starts within a minute',
+        'running' => 'Updating to Teme 0.1.0-rc.15',
         'done' => 'You’re on Teme 0.1.0-rc.15',
         'switched back' => 'The site went back to Teme 0.1.0-rc.14',
         'failed' => 'The update to Teme 0.1.0-rc.15 didn’t work',
@@ -133,7 +134,7 @@ it('says what will happen, asks for the password in place, then shows one waitin
     app(Heartbeats::class)->beat(Heartbeats::UPDATER);
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
     updAsk($page, 'update-now');
-    ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
+    ($this->seen)($page, 'Teme 0.1.0-rc.15 starts within a minute');
     $page->assertScript('location.pathname', '/admin/tools/updates')
         ->assertScript('document.getElementById("app").inert', true)
         ->assertScript('document.activeElement.tagName', 'H1');
@@ -144,9 +145,14 @@ it('says what will happen, asks for the password in place, then shows one waitin
     $page->click('[data-test="update-cancel"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="update-waiting"]\') === null && ! document.getElementById("app").inert');
     updAsk($page, 'update-now', password: false);
-    ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
+    ($this->seen)($page, 'Teme 0.1.0-rc.15 starts within a minute');
 
     expect(DB::table('teme_updates')->where('status', 'requested')->count())->toBe(1);
+
+    // The updater begins it: the screen says so by itself, with nothing left to cancel (issue 1846).
+    DB::table('teme_updates')->where('status', 'requested')->update(['status' => 'running', 'started_at' => now()]);
+    updWaitLong($page, 'document.body.innerText.includes("Updating to Teme 0.1.0-rc.15")');
+    $page->assertScript('document.querySelector(\'[data-test="update-cancel"]\') === null', true);
 });
 
 it('asks for nothing when the person changes their mind', function (): void {
