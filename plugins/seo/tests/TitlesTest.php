@@ -141,4 +141,19 @@ final class TitlesTest extends SeoTestCase
 
         expect(DB::table('content_revisions')->where('content_id', $item->id)->where('title', 'Mine now')->exists())->toBeFalse();
     }
+
+    #[TestDox('keeps a new title when the cornerstone mark changes in the same save')]
+    public function test_it_keeps_a_new_title_when_the_cornerstone_mark_changes_in_the_same_save(): void
+    {
+        $item = seoWrite($this->editor, 'Feeding roses');
+
+        $this->signIn($this->editor);
+        $this->post(route('plugins.area.save', ['code' => 'seo', 'record' => 'entry', 'id' => $item->id]), ['values' => ['title' => 'Feeding roses in spring', 'cornerstone' => true]])
+            ->assertSessionHasNoErrors();
+
+        $row = DB::table('seo_items')->where('id', $item->id)->first(['title', 'cornerstone']);
+
+        expect($row->title)->toBe('Feeding roses in spring')
+            ->and($row->cornerstone)->toBeTrue();
+    }
 }

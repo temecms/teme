@@ -2,6 +2,15 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
+## 1.3.1
+
+### Fixed
+
+- An item in the trash keeps its cornerstone mark when every item's links are read again (#1735).
+- Words are counted right beside links and bold, so a short article no longer passes for a longer one (#1736).
+- When Google can't answer, the Search Console fetch says it will try again. It told you to check credentials that were right (#1738).
+- The package says its own version, which had stayed at 1.1.1 (#1714).
+
 ## 1.3.0
 
 ### Added

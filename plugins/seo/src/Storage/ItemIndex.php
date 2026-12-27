@@ -177,13 +177,14 @@ final class ItemIndex
     }
 
     /**
-     * Returns the IDs of every item the index holds as published.
+     * Returns the IDs of every item the index holds as published, but for
+     * those in the trash, which can't be read and may be restored (issue 1735).
      *
      * @return list<string>
      */
     public function publishedIds(): array
     {
-        return array_map(strval(...), DB::table('seo_items')->where('status', 'published')->orderBy('id')->pluck('id')->all());
+        return array_map(strval(...), DB::table('seo_items')->where('status', 'published')->where('trashed', false)->orderBy('id')->pluck('id')->all());
     }
 
     /**
