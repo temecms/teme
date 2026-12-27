@@ -113,7 +113,13 @@ export function PackageSheet({
                                 </p>
                             )}
                             {offer.screenshots.length > 0 && (
-                                <ScrollArea axis="x" label={__('Screenshots')}>
+                                <ScrollArea
+                                    axis="x"
+                                    label={__('Screenshots')}
+                                    // The panel's grid would shrink a scrolling row to a sliver (issue 1849).
+                                    className="min-h-fit"
+                                    data-test="package-screenshots"
+                                >
                                     <ul className="flex min-w-0 gap-3 pb-1">
                                         {offer.screenshots.map((shot) => (
                                             <li
