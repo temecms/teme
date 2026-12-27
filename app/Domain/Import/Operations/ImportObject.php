@@ -30,6 +30,7 @@ use App\Domain\Import\Phases\ListPhase;
 use App\Domain\Import\Phases\Terms\TermsPhase;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Support\Operations\BaseOperation;
+use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Operations\OperationInput;
 
 final class ImportObject extends BaseOperation
@@ -89,6 +90,7 @@ final class ImportObject extends BaseOperation
         }
 
         $entry->save();
+        self::notePictureHosts($run->source_id, $result->facts['picture_hosts'] ?? null);
 
         ImportMessageRecord::query()->where('map_id', $entry->id)->delete();
 
@@ -100,5 +102,20 @@ final class ImportObject extends BaseOperation
         }
 
         return $result->outcome;
+    }
+
+    /**
+     * Keeps the other sites an item shows pictures from on the source, each
+     * once: the admin's policy lets the editor show them (issue 1839). A
+     * host already kept writes nothing, so items don't wait for each other.
+     */
+    private static function notePictureHosts(string $sourceId, mixed $hosts): void
+    {
+        foreach (is_array($hosts) ? $hosts : [] as $host) {
+            if (is_string($host)) {
+                $one = json_encode([$host], JSON_THROW_ON_ERROR);
+                DB::update('UPDATE import_sources SET picture_hosts = picture_hosts || ?::jsonb WHERE id = ? AND NOT (picture_hosts @> ?::jsonb)', [$one, $sourceId, $one]);
+            }
+        }
     }
 }

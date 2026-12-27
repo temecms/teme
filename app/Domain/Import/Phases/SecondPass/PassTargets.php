@@ -95,6 +95,11 @@ final readonly class PassTargets implements SourceTargets
         return false;
     }
 
+    public function attachmentImage(int $id): ?array
+    {
+        return null;
+    }
+
     /**
      * Returns the WordPress IDs of this kind of file attached to this post.
      */

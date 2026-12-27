@@ -138,7 +138,7 @@ final readonly class SecondPassStep implements RunsInMediaPass, StepPhase
     /**
      * The links and the reusable blocks a pass reads, the blocks each read once.
      *
-     * @return array{0: SiteLinks, 1: Closure(string): (array{content: list<array<string, mixed>>, references: list<array<string, mixed>>, pendingLinks: list<string>}|null)}
+     * @return array{0: SiteLinks, 1: Closure(string): (array{content: list<array<string, mixed>>, references: list<array<string, mixed>>, pendingLinks: list<string>, waiting: list<string>, galleries: list<array{images: list<string>, caption: string|null}>}|null)}
      */
     private function tools(ImportContext $context): array
     {
@@ -285,7 +285,17 @@ final readonly class SecondPassStep implements RunsInMediaPass, StepPhase
             // The outside pictures whose files are here become the library's, from the words as converted each time (#716).
             if ($context->bringsMediaLater()) {
                 $site = $this->sites->for($context->sourceId);
-                $document['content'] = PictureSwap::document($document['content'], $site, $media);
+                $galleries = self::galleries($facts);
+
+                // What a block it now holds waits for, it waits for (issue 1455).
+                foreach ($inlined['inlined'] as $id) {
+                    $block = $find($id);
+                    array_push($waiting, ...$block['waiting'] ?? []);
+                    array_push($galleries, ...$block['galleries'] ?? []);
+                }
+
+                $waiting = array_values(array_unique($waiting));
+                $document['content'] = PictureSwap::galleries(PictureSwap::document($document['content'], $site, $media), $galleries);
                 $fields = PictureSwap::featured($fields, is_int($facts['waiting_featured'] ?? null) ? $facts['waiting_featured'] : null, $site, $media);
             }
 
@@ -316,9 +326,10 @@ final readonly class SecondPassStep implements RunsInMediaPass, StepPhase
 
     /**
      * A reusable block's converted content, its own references and the links
-     * it left; null unless the map holds it as one.
+     * it left, and what its outside pictures and galleries wait for; null
+     * unless the map holds it as one.
      *
-     * @return array{content: list<array<string, mixed>>, references: list<array<string, mixed>>, pendingLinks: list<string>}|null
+     * @return array{content: list<array<string, mixed>>, references: list<array<string, mixed>>, pendingLinks: list<string>, waiting: list<string>, galleries: list<array{images: list<string>, caption: string|null}>}|null
      */
     private static function block(string $sourceId, string $id): ?array
     {
@@ -334,7 +345,36 @@ final readonly class SecondPassStep implements RunsInMediaPass, StepPhase
             return null;
         }
 
-        return ['content' => $facts['document'], 'references' => self::references($facts), 'pendingLinks' => self::strings($facts['pending_links'] ?? null)];
+        return [
+            'content' => $facts['document'],
+            'references' => self::references($facts),
+            'pendingLinks' => self::strings($facts['pending_links'] ?? null),
+            'waiting' => self::strings($facts['waiting_block_media'] ?? null),
+            'galleries' => self::galleries($facts),
+        ];
+    }
+
+    /**
+     * The galleries a row's words hold as image cards until their files are
+     * here, by BlockContext::waitingGallery().
+     *
+     * @param  array<string, mixed>  $facts
+     *
+     * @return list<array{images: list<string>, caption: string|null}>
+     */
+    private static function galleries(array $facts): array
+    {
+        $found = [];
+
+        foreach (is_array($facts['waiting_galleries'] ?? null) ? $facts['waiting_galleries'] : [] as $gallery) {
+            $images = is_array($gallery) ? self::strings($gallery['images'] ?? null) : [];
+
+            if ($images !== []) {
+                $found[] = ['images' => $images, 'caption' => is_string($gallery['caption'] ?? null) ? $gallery['caption'] : null];
+            }
+        }
+
+        return $found;
     }
 
     /**

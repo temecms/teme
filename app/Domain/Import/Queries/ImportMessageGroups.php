@@ -111,6 +111,7 @@ final class ImportMessageGroups
         'image.link' => ['group' => 'Links on images left out', 'sentence' => null],
         'image.missing' => ['group' => 'Images not in the media library', 'sentence' => null],
         'image.outside' => ['group' => 'Images linked on other sites', 'sentence' => null],
+        'image.shown-outside' => ['group' => 'Images shown from other sites', 'sentence' => 'Readers see them as before. One disappears if the site that has it removes it.'],
         'images.other-host' => ['group' => 'Images from another address of the site', 'sentence' => null],
         'imported-block.address-missing' => ['group' => 'Addresses removed from imported plugin blocks', 'sentence' => null],
         'imported-block.converted' => ['group' => 'Plugin blocks and shortcodes a plugin took over', 'sentence' => 'A plugin you run made its own card of each, so they show to readers.'],

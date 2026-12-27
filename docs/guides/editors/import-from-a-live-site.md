@@ -96,7 +96,7 @@ Under **Your choices**, the plan asks what the site can't say. Teme uses these f
 - **What comes across**: tick each kind to bring, or leave it behind (see [To leave something behind](#to-leave-something-behind)).
 - **Include drafts and scheduled items**: whether those statuses come with the posts and pages.
 - **Items whose author is gone**: posts and pages whose WordPress author was deleted belong to the person you choose. When people are left behind, every item belongs to this person.
-- **Images from other sites**: posts that show images kept on other sites. Tick a site to bring its images into the media library. The rest become links, with each image's description as the words. Shown only when posts have such images.
+- **Images from other sites**: posts that show images kept on other sites. Your posts go on showing them from there, as they do now; an image disappears if its site removes it, and the editor names the site under each one. Tick a site to copy its images into the media library instead. Shown only when posts have such images.
 - **Media files**: how the files come across, when media is ticked. With only some categories chosen, there is nothing to choose: the pictures they use follow the articles.
   - **Download them with the articles** copies each file as the import reaches it.
   - **Bring the articles first, then the pictures** gets the posts and pages up sooner. Until each picture is copied here, posts show it from the old site, so keep that site up. When the import finishes, a picture pass starts by itself: it copies the pictures posts use first, then the rest, and puts each one in place as it arrives.
@@ -125,7 +125,7 @@ An import also stops by itself when the old site refuses in a way trying again w
 
 When you chose **Bring the articles first, then the pictures**, the report has a **Pictures** section: how the picture pass stands, how many files it has brought, and how many posts still show pictures from the old site. **Show the picture pass** opens its own page.
 
-A post you change before its pictures arrive keeps showing them from the old site: replace them in the editor, where they're marked *From the old site, being copied*. If some couldn't be copied, **Bring the pictures again** tries them once more.
+A post you change before its pictures arrive keeps showing them from the old site: replace them in the editor, where each one is marked *Shown from* and the old site's address. If some couldn't be copied, **Bring the pictures again** tries them once more.
 
 ## To read the report
 

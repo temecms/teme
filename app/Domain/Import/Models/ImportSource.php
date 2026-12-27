@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $plugin_version
  * @property int|null $api_version
  * @property list<string> $other_hosts
+ * @property list<string> $picture_hosts
  * @property CarbonImmutable|null $probed_at
  * @property CarbonImmutable|null $forgotten_at
  * @property int|null $created_by
@@ -49,6 +50,7 @@ final class ImportSource extends Model
             'api_version' => 'integer',
             'created_by' => 'integer',
             'other_hosts' => 'array',
+            'picture_hosts' => 'array',
             'probed_at' => 'immutable_datetime',
             'forgotten_at' => 'immutable_datetime',
         ];

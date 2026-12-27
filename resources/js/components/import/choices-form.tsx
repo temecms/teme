@@ -196,7 +196,7 @@ export function ChoicesForm({
                             </legend>
                             <p className="text-small text-ink-2">
                                 {__(
-                                    'Posts show images kept on these sites. Tick a site to bring its images into the media library. The rest become links, with each image’s description as the words.',
+                                    'Posts show images kept on these sites, and go on showing them from there. An image disappears if its site removes it. Tick a site to copy its images into the media library.',
                                 )}
                             </p>
                             {form.outsideHosts.map((row, index) => (

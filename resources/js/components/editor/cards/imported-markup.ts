@@ -247,7 +247,10 @@ export function toParagraphs(parts: MarkupPart[]): JSONContent[] {
                         type: 'image',
                         attrs: {
                             id: ulid(),
-                            mediaId: String(attrs.mediaId ?? ''),
+                            // From the library, or shown from another site.
+                            ...(typeof attrs.source === 'string'
+                                ? { mediaId: null, source: attrs.source }
+                                : { mediaId: String(attrs.mediaId ?? '') }),
                             alt:
                                 typeof attrs.alt === 'string' &&
                                 attrs.alt !== ''

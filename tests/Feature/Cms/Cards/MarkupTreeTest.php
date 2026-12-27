@@ -36,6 +36,8 @@ it('refuses a tree off the list, saying where and why (I-329)', function (string
         'a link in a link' => [[icEl('a', [icEl('a', [icText('x')], ['href' => 'https://example.org/b'])], ['href' => 'https://example.org/a'])], '0.children.0: a link can’t hold another link.'],
         'a cell spanning no columns' => [$cell(['colspan' => 0]), '0.children.0.children.0.children.0: [td]’s [colspan] isn’t a value it accepts.'],
         'a picture without its file' => [[icEl('img', [], ['alt' => 'The quay'])], '0: [img] needs its [mediaId].'],
+        'a picture from two places' => [[icEl('img', [], ['mediaId' => '01K6A0D1000000000000000MD1', 'source' => 'https://photos.example/quay.jpg'])], '0: [img] can carry only one of [mediaId] and [source].'],
+        'a picture that is no web address' => [[icEl('img', [], ['source' => 'data:image/png;base64,AAAA'])], '0: [img]’s [source] isn’t a value it accepts.'],
         'a line break holding words' => [[icEl('br', [icText('x')])], '0: [br] holds nothing.'],
         'a part that is both' => [[['text' => 'x', 'element' => 'p']], '0: a part is an element or a run of text.'],
         default => [[['text' => 12]], '0: a part is an element or a run of text.'],
@@ -44,7 +46,7 @@ it('refuses a tree off the list, saying where and why (I-329)', function (string
     expect(MarkupTree::problem($tree))->toBe($words);
 })->with([
     'an element off the list', 'an element out of its place', 'text where only rows go', 'a row at the top', 'an attribute off the list',
-    'a script for an address', 'a link in a link', 'a cell spanning no columns', 'a picture without its file', 'a line break holding words',
+    'a script for an address', 'a link in a link', 'a cell spanning no columns', 'a picture without its file', 'a picture from two places', 'a picture that is no web address', 'a line break holding words',
     'a part that is both', 'text that isn\'t a string',
 ]);
 

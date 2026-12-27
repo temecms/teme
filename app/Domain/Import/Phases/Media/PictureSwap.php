@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Phases\Media;
 
+use App\Domain\Cards\CardCaption;
+use App\Domain\Cards\Imported\MarkupTree;
 use App\Domain\Cards\Types\ImageCard;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Import\Convert\ConversionSite;
@@ -34,6 +36,72 @@ final class PictureSwap
     public static function document(array $content, ConversionSite $site, MediaTargets $media): array
     {
         return array_map(fn (array $node): array => self::node($node, $site, $media), $content);
+    }
+
+    /**
+     * The content with each gallery left as image cards made a gallery, now
+     * that the library has every one of its pictures; one still short of a
+     * file, or whose cards no longer stand together, stays as it is.
+     *
+     * @param  list<array<string, mixed>>  $content
+     * @param  list<array{images: list<string>, caption: string|null}>  $galleries
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @since 4.10.0
+     */
+    public static function galleries(array $content, array $galleries): array
+    {
+        $made = [];
+
+        for ($i = 0, $count = count($content); $i < $count; $i++) {
+            $node = $content[$i];
+            $gallery = array_find($galleries, fn (array $one): bool => $one['images'] !== [] && self::libraryCards(array_slice($content, $i, count($one['images']))) === $one['images']);
+
+            if ($gallery === null) {
+                if (is_array($node['content'] ?? null)) {
+                    $node['content'] = self::galleries(array_values($node['content']), $galleries);
+                }
+
+                $made[] = $node;
+
+                continue;
+            }
+
+            $cards = array_slice($content, $i, count($gallery['images']));
+            $i += count($cards) - 1;
+            $under = $content[$i + 1] ?? null;
+            $caption = null;
+
+            if ($gallery['caption'] !== null && ($under['attrs']['id'] ?? null) === $gallery['caption']) {
+                $words = array_values((array) ($under['content'] ?? []));
+                $caption = count($words) === 1 && ! isset($words[0]['marks']) ? (string) ($words[0]['text'] ?? '') : CardCaption::of($words);
+                $i++;
+            }
+
+            $made[] = ['type' => 'gallery', 'attrs' => [
+                // The first picture's ID, so the gallery keeps one however often the pass runs.
+                'id' => $gallery['images'][0],
+                'mediaIds' => array_column(array_column($cards, 'attrs'), 'mediaId'),
+                'caption' => $caption,
+                'layout' => 'grid',
+            ]];
+        }
+
+        return $made;
+    }
+
+    /**
+     * The node IDs of these cards, null for a node that isn't an image card
+     * showing a library item.
+     *
+     * @param  list<array<string, mixed>>  $nodes
+     *
+     * @return list<string|null>
+     */
+    private static function libraryCards(array $nodes): array
+    {
+        return array_map(fn (array $node): ?string => ($node['type'] ?? null) === 'image' && is_string($node['attrs']['mediaId'] ?? null) ? ($node['attrs']['id'] ?? null) : null, $nodes);
     }
 
     /**
@@ -140,6 +208,10 @@ final class PictureSwap
                 $found[] = $source;
             }
 
+            if (($node['type'] ?? null) === 'imported') {
+                array_push($found, ...MarkupTree::sources($node['attrs']['markup'] ?? null));
+            }
+
             if (is_array($node['content'] ?? null)) {
                 array_push($found, ...self::addresses(array_values(array_filter($node['content'], is_array(...)))));
             }
@@ -163,6 +235,17 @@ final class PictureSwap
             if ($found !== null) {
                 $node['attrs'] = [...$node['attrs'], 'mediaId' => $found, 'source' => null, 'sourceWidth' => null, 'sourceHeight' => null];
             }
+
+            return $node;
+        }
+
+        // The pictures inside an Imported content card (issue 1469).
+        if (($node['type'] ?? null) === 'imported' && is_array($node['attrs']['markup'] ?? null)) {
+            $node['attrs']['markup'] = MarkupTree::swap($node['attrs']['markup'], function (string $source) use ($site, $media): ?string {
+                $key = $site->uploadsKey($source);
+
+                return $key === null ? null : ImageTrace::lookup($key, $media);
+            });
 
             return $node;
         }

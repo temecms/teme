@@ -90,7 +90,7 @@ it('converts imported content too large for a card into Teme’s own blocks, and
         ]);
 });
 
-it('keeps an Imported content card’s links by ID and as paths for the second pass, and links an image from another site', function (): void {
+it('keeps an Imported content card’s links by ID and as paths for the second pass, and an image from another site showing from there (issue 1839)', function (): void {
     $conversion = WordPressContent::convert([wpBlock('core/html', '<dl><dt><a href="https://old.example/ferries/">Ferries</a></dt><dd><a href="/later-story/">Later</a> <img src="https://photos.friend.example/cat.jpg" alt="A cat"></dd></dl>')], $this->targets);
     wpAccepted($conversion->document);
 
@@ -99,10 +99,11 @@ it('keeps an Imported content card’s links by ID and as paths for the second p
         icEl('dd', [
             icEl('a', [icText('Later')], ['href' => '/later-story/']),
             icText(' '),
-            icEl('a', [icText('A cat')], ['href' => 'https://photos.friend.example/cat.jpg']),
+            icEl('img', [], ['source' => 'https://photos.friend.example/cat.jpg', 'alt' => 'A cat']),
         ]),
     ])], 'html-block')])->and($conversion->pendingLinks)->toBe(['/later-story/'])
-        ->and(array_column(WordPressContent::said($conversion), 0))->toBe(['image.outside', 'block.imported']);
+        ->and($conversion->pictureHosts)->toBe(['photos.friend.example'])
+        ->and(array_column(WordPressContent::said($conversion), 0))->toBe(['image.shown-outside', 'block.imported']);
 });
 
 it('converts a File block to a paragraph linking to the file by ID, its name as the words', function (): void {

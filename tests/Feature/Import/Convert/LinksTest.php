@@ -189,7 +189,7 @@ it('turns a button to an article on the old site into a button to the article, a
     ])->and($conversion->pendingLinks)->toBe(['/later-story/']);
 });
 
-it('links an image from another site that the choices step did not bring in, its alt text as the words, and shows one it did', function (): void {
+it('keeps showing an image from another site that the choices step did not bring in, and shows one it did from the library (issue 1839)', function (): void {
     $this->targets = new KnownTargets(outside: ['https://cdn.partner.example/dog.jpg' => $this->harbour]);
     $image = fn (string $src, string $alt): array => wpBlock('core/image', "<figure class=\"wp-block-image\"><img src=\"{$src}\" alt=\"{$alt}\"/></figure>");
 
@@ -201,12 +201,14 @@ it('links an image from another site that the choices step did not bring in, its
     wpAccepted($conversion->document);
 
     expect(wpWithoutIds($conversion->document)['content'])->toBe([
-        WordPressContent::linked('A cat asleep', 'https://photos.friend.example/cat.jpg'),
-        WordPressContent::linked('fox.jpg', 'https://photos.friend.example/fox.jpg'),
+        WordPressContent::outside('https://photos.friend.example/cat.jpg', 'A cat asleep'),
+        WordPressContent::outside('https://photos.friend.example/fox.jpg', null),
         WordPressContent::image($this->harbour, 'A dog'),
     ])->and(WordPressContent::said($conversion))->toBe([
-        ['image.outside', 'Linked to 2 images on other sites instead of showing them: photos.friend.example.', ['count' => 2, 'hosts' => ['photos.friend.example']]],
-    ]);
+        ['image.shown-outside', 'Kept 2 images showing from other sites: photos.friend.example. They disappear if those sites remove them.', ['count' => 2, 'hosts' => ['photos.friend.example']]],
+    ])->and($conversion->pictureHosts)->toBe(['photos.friend.example'])
+        // Nothing comes for them later.
+        ->and($conversion->waitingMedia)->toBe([]);
 });
 
 it('shows an own image the outside step brought, and still leaves one out when it was not brought', function (): void {
@@ -248,7 +250,7 @@ it('keeps an own image as a link when media stays on the old site', function ():
     ]);
 });
 
-it('keeps the link to an image from another site after the gallery it was in', function (): void {
+it('keeps an image from another site after the gallery it was in', function (): void {
     $media = [1 => '01K5Z9P2QH7N3X4C8V6B0M1M01', 2 => '01K5Z9P2QH7N3X4C8V6B0M1M02'];
     $own = fn (int $id): array => wpBlock('core/image', "<figure class=\"wp-block-image\"><img src=\"https://old.example/wp-content/uploads/i{$id}.jpg\" class=\"wp-image-{$id}\"/></figure>", ['id' => $id]);
 
@@ -261,8 +263,8 @@ it('keeps the link to an image from another site after the gallery it was in', f
 
     expect(wpWithoutIds($conversion->document)['content'])->toBe([
         ['type' => 'gallery', 'attrs' => ['mediaIds' => [$media[1], $media[2]], 'caption' => null, 'layout' => 'grid']],
-        WordPressContent::linked('A cat', 'https://photos.friend.example/cat.jpg'),
-    ])->and(array_column(WordPressContent::said($conversion), 0))->toBe(['image.outside']);
+        WordPressContent::outside('https://photos.friend.example/cat.jpg', 'A cat'),
+    ])->and(array_column(WordPressContent::said($conversion), 0))->toBe(['image.shown-outside']);
 });
 
 it('reads the old site’s own pages on any scheme, with or without www, and nothing else', function (string $href, ?array $parts): void {

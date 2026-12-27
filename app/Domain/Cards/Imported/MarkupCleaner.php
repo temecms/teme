@@ -46,7 +46,7 @@ final readonly class MarkupCleaner
      * The tree for this HTML, and what was removed, by name.
      *
      * @param  (Closure(string): ?string)|null  $href  what Teme stores for a link's address, or null when it can't keep it; the address itself when not given
-     * @param  (Closure(string, string): ?string)|null  $picture  the media ID for an image's `src` and `class`, or null when the library hasn't it; no image is kept when not given
+     * @param  (Closure(string, string): ?string)|null  $picture  the media ID for an image's `src` and `class`, or the web address to show it from, or null when it has neither; no image is kept when not given
      */
     public function clean(string $html, ?Closure $href = null, ?Closure $picture = null): CleanedMarkup
     {
@@ -206,9 +206,11 @@ final readonly class MarkupCleaner
      */
     private function picture(Element $node, ?Closure $picture, array &$removed): array
     {
-        $id = $picture === null ? null : $picture(trim((string) $node->getAttribute('src')), (string) $node->getAttribute('class'));
+        $from = $picture === null ? null : $picture(trim((string) $node->getAttribute('src')), (string) $node->getAttribute('class'));
+        // An address first: a short one can be as long as a media ID.
+        $kind = MarkupTree::accepts('source', $from) ? 'source' : 'mediaId';
 
-        if (! MarkupTree::accepts('mediaId', $id)) {
+        if (! MarkupTree::accepts($kind, $from)) {
             $removed['image'] = ($removed['image'] ?? 0) + 1;
 
             return [];
@@ -216,7 +218,7 @@ final readonly class MarkupCleaner
 
         $alt = mb_substr(trim((string) preg_replace('/\s+/u', ' ', (string) $node->getAttribute('alt'))), 0, 1000);
 
-        return [['element' => 'img', 'attrs' => $alt === '' ? ['mediaId' => $id] : ['mediaId' => $id, 'alt' => $alt]]];
+        return [['element' => 'img', 'attrs' => $alt === '' ? [$kind => $from] : [$kind => $from, 'alt' => $alt]]];
     }
 
     /**

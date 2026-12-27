@@ -24,6 +24,16 @@ final readonly class Conversion
      * @param  list<PendingReference>  $references
      * @param  list<string>  $pendingLinks  the paths links were left at for the second pass (I-333)
      * @param  list<string>  $waitingMedia  what each outside picture waits for, by ImageTrace::waitingKeys() (#716)
+     * @param  list<array{images: list<string>, caption: string|null}>  $waitingGalleries  the galleries left as image cards until their files are here, by BlockContext::waitingGallery() (issue 1455)
+     * @param  list<string>  $pictureHosts  the other sites' hosts its outside pictures show from (issue 1839)
      */
-    public function __construct(public array $document, public array $messages, public array $references, public array $pendingLinks = [], public array $waitingMedia = []) {}
+    public function __construct(
+        public array $document,
+        public array $messages,
+        public array $references,
+        public array $pendingLinks = [],
+        public array $waitingMedia = [],
+        public array $waitingGalleries = [],
+        public array $pictureHosts = [],
+    ) {}
 }
