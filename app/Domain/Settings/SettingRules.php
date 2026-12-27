@@ -438,8 +438,10 @@ final class SettingRules
     private static function contentTypes(string $attribute, mixed $value, Closure $fail): void
     {
         $types = app(ContentTypeRegistry::class);
+        // The form sends a blank with the ticked boxes, so that clearing them all saves too.
+        $keys = array_filter(is_array($value) ? $value : [$value], fn (mixed $key): bool => $key !== null && $key !== '');
 
-        foreach (is_array($value) ? $value : [$value] as $key) {
+        foreach ($keys as $key) {
             if (! is_string($key) || ! $types->has($key) || ! $types->get($key)->public) {
                 $fail(__('Choose a content type this site shows to readers here.'));
 
