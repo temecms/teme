@@ -195,4 +195,16 @@ final class SearchConsoleTest extends SeoTestCase
             'refresh_token' => 'refresh-me',
         ]);
     }
+
+    #[TestDox('says it will try again when Google can’t answer, never that the credentials are wrong')]
+    public function test_it_says_it_will_try_again_when_google_cant_answer(): void
+    {
+        $this->connect();
+        $this->outbound()->answer('oauth2.googleapis.com', 503, ['error' => 'backend_error']);
+
+        $run = $this->seo->runJob('search-console');
+
+        expect($run->state)->toBe('failed')
+            ->and($run->message)->toBe('Search Console answered 503. Teme SEO will try again later.');
+    }
 }

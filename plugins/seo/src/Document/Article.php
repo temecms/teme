@@ -57,7 +57,7 @@ final readonly class Article
             }
         }
 
-        $text = trim((string) preg_replace('/\s+/u', ' ', implode(' ', $state['prose'])));
+        $text = trim((string) preg_replace('/\s+/u', ' ', implode('', $state['prose'])));
 
         return new self(
             $text,
@@ -86,6 +86,8 @@ final readonly class Article
         }
 
         if ($type === 'hardBreak') {
+            $state['prose'][] = ' ';
+
             return ' ';
         }
 
@@ -111,9 +113,8 @@ final readonly class Article
             $state['headings'][] = trim($text);
         }
 
-        if (in_array($type, ['paragraph', 'heading', 'listItem', 'tableCell', 'tableHeader', 'blockquote'], true)) {
-            $state['prose'][] = ' ';
-        }
+        // Words end where a node does, never where only a link or bold begins (issue 1736).
+        $state['prose'][] = ' ';
 
         return $text;
     }

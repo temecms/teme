@@ -30,7 +30,7 @@ final readonly class SearchConsoleClient
     /**
      * Returns an access token for the OAuth client and refresh token.
      *
-     * @throws RuntimeException when Google refuses them
+     * @throws RuntimeException when Google refuses them, or can't answer now
      */
     public function accessToken(string $clientId, string $clientSecret, string $refreshToken): string
     {
@@ -40,6 +40,12 @@ final readonly class SearchConsoleClient
             'refresh_token' => $refreshToken,
             'grant_type' => 'refresh_token',
         ]);
+
+        // Google is down or asked too often: the credentials may be right (issue 1738).
+        if ($answer->status === 429 || $answer->status >= 500) {
+            throw new RuntimeException(__('Search Console answered :status. Teme SEO will try again later.', ['status' => $answer->status]));
+        }
+
         $token = $answer->status === 200 ? (json_decode($answer->body, true)['access_token'] ?? null) : null;
 
         if (! is_string($token) || $token === '') {
