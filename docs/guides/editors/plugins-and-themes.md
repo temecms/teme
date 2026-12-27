@@ -57,7 +57,7 @@ On its row, choose **Turn on**. The first time, and whenever it wants more than 
 
 ## To update a plugin
 
-Teme looks for new versions every day. The number beside **Plugins** in the menu says how many are ready, and each shows on its own row, with **What's new** when its maker says.
+Teme looks for new versions every hour. The number beside **Plugins** in the menu says how many are ready, and each shows on its own row, with **What's new** when its maker says.
 
 - Choose the button on its row, or **Update all**. They are updated one after another, and you can leave the page.
 - When a new version asks for more access, the row says it needs your yes. Choose **Read what it asks**. The version you have stays until you agree.

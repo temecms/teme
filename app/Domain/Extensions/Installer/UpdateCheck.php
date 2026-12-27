@@ -1,8 +1,9 @@
 <?php
 
 /**
- * Looks once a day, and when asked, for newer versions of the plugins and
- * themes installed from the admin (issue 1373). Composer answers for every
+ * Looks every hour, and when asked, for newer versions of the plugins and
+ * themes installed from the admin (issues 1373, 1858), as Teme looks for its
+ * own, so an urgent fix reaches a site within the hour. Composer answers for every
  * source at once, with the keys the installer holds. A newer version is tried
  * without installing it, so one that doesn't fit this Teme is never offered as
  * if it did.
@@ -29,7 +30,7 @@ use Throwable;
 final readonly class UpdateCheck
 {
     /** How long one look stands, in hours. */
-    public const int EVERY = 24;
+    public const int EVERY = 1;
 
     /**
      * @param  array{replace: array<string, string>, provide: array<string, string>, hash: string}  $pins
@@ -40,22 +41,34 @@ final readonly class UpdateCheck
         private array $pins,
     ) {}
 
-    /** Whether a look is due: asked for since the last, or the last was a day ago. */
+    /** Whether a look is due: asked for since the last, or the last was an hour ago. */
     public function due(): bool
     {
         if ($this->store->current() === null) {
             return false;
         }
 
+        [$checked, $asked] = self::last();
+
+        return $checked === null || $asked || $checked->addHours(self::EVERY)->isPast();
+    }
+
+    /**
+     * When the last look was, or null for none, and whether someone has asked since.
+     *
+     * @return array{0: CarbonImmutable|null, 1: bool}
+     */
+    private static function last(): array
+    {
         $row = DB::table('extension_update_checks')->where('id', 1)->first();
 
         if ($row === null || $row->checked_at === null) {
-            return true;
+            return [null, false];
         }
 
         $checked = CarbonImmutable::parse((string) $row->checked_at);
 
-        return $checked->addHours(self::EVERY)->isPast() || ($row->asked_at !== null && CarbonImmutable::parse((string) $row->asked_at)->greaterThan($checked));
+        return [$checked, $row->asked_at !== null && CarbonImmutable::parse((string) $row->asked_at)->greaterThan($checked)];
     }
 
     /**
@@ -92,8 +105,12 @@ final readonly class UpdateCheck
         $result = $this->composer->newer($release, $auth);
 
         if ($result === null) {
-            throw new InstallerFailed(__('Teme couldn’t reach the places your plugins come from. It tries again tomorrow.'));
+            throw new InstallerFailed(__('Teme couldn’t reach the places your plugins come from. It tries again in an hour.'));
         }
+
+        // Trying a version costs a whole solve, so one that was refused is tried again once a day, or when asked, not every hour.
+        [$checked, $asked] = self::last();
+        $refusedAgain = $checked === null || $asked || ! $checked->isSameDay(CarbonImmutable::now());
 
         $kinds = [];
 
@@ -129,7 +146,7 @@ final readonly class UpdateCheck
                 'released_at' => $found['released'],
                 'notes' => $tried ? $before->notes : $this->notes($name, $kinds[$name], $found['latest']),
                 // A refusal is tried again: it may have waited for another package, or for the network (issue 1487).
-                'blocked' => $tried && $before->blocked === null ? null : $this->blocked($release, $name, $found['latest'], $auth),
+                'blocked' => $tried && ($before->blocked === null || ! $refusedAgain) ? $before->blocked : $this->blocked($release, $name, $found['latest'], $auth),
                 'core' => $this->pins['hash'],
             ];
         }

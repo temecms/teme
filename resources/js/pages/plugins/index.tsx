@@ -593,7 +593,7 @@ export default function Plugins({
                                                             : extensions
                                                                     ?.checked.at
                                                               ? __(
-                                                                    'Teme looks for new versions every day. Last looked :when.',
+                                                                    'Teme looks for new versions every hour. Last looked :when.',
                                                                     {
                                                                         when: formatDateTime(
                                                                             extensions
@@ -603,7 +603,7 @@ export default function Plugins({
                                                                     },
                                                                 )
                                                               : __(
-                                                                    'Teme looks for new versions of the plugins added here every day.',
+                                                                    'Teme looks for new versions of the plugins added here every hour.',
                                                                 )
                                                     }
                                                 />
