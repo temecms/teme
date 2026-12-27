@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 uses(RefreshDatabase::class);
 
 it('reads a large category’s page newest first through an index, sorting none of it (issue 127)', function (): void {
+    // A table of its own, undone with the test: rows that land in room left by earlier tests are out of date order, and PostgreSQL then takes another index (issue 1883).
+    DB::statement('TRUNCATE contents CASCADE');
     $this->seed(RoleSeeder::class);
     planFillerPosts(User::factory()->create()->assignRole('editor'), 6000);
     $term = Term::query()->create(['taxonomy' => 'category', 'name' => 'Big', 'slug' => 'big'])->refresh();
