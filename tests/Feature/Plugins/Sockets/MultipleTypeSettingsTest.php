@@ -71,6 +71,16 @@ it('stores several chosen types as keys, which the reader gives as a list', func
         ->and($reader->string('plugin.courier', 'kind'))->toBe('page');
 });
 
+it('takes the blank the form sends with the ticked boxes', function (array $sent, array $kept): void {
+    ($this->save)(['kinds' => $sent]);
+
+    expect(app(SettingsReader::class)->stringList('plugin.courier', 'kinds'))->toBe($kept);
+})->with([
+    'as sent' => [['', 'post'], ['post']],
+    'as Laravel gives it' => [[null, 'post'], ['post']],
+    'with nothing ticked' => [[null], []],
+]);
+
 it('refuses a type the site doesn’t have among several, writing nothing', function (array $values): void {
     expect(fn () => ($this->save)($values))->toThrow(ValidationException::class);
     expect(DB::table('settings')->where('group_key', 'plugin.courier')->exists())->toBeFalse();
