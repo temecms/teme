@@ -38,7 +38,7 @@ To find one, type part of its address or note in the search box; the list change
 
 ## To switch the old attachment pages on or off
 
-WordPress gave every picture and file a page of its own. After an import, one line above the list, **Old attachment pages of** the old site, answers for all of them. It says how many there are and where they lead: to the file, or to the post it was uploaded for. The import asked which.
+WordPress gave every picture and file a page of its own. After an import, one line above the list, which names the old site, answers for all of them. It says how many there are and where they lead: to the file, or to the post it was uploaded for. The import asked which.
 
 Choose **Switch off** to stop them all: each then answers "not found". **Switch on** brings them back. To send one of them somewhere else, add a redirect for its address: a redirect of your own comes first.
 

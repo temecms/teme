@@ -79,10 +79,8 @@ it('leaves a sibling host outside when only another address is listed', function
     ], $site, new KnownMedia, new KnownTargets);
 
     $href = $conversion->document['content'][0]['content'][0]['marks'][0]['attrs']['href'] ?? null;
-    $src = $conversion->document['content'][1]['attrs']['src']
-        ?? $conversion->document['content'][1]['content'][0]['marks'][0]['attrs']['href']
-        ?? $conversion->document['content'][1]['attrs']['mediaId']
-        ?? null;
+    // Another site's picture shows from there (issue 1839).
+    $src = $conversion->document['content'][1]['attrs']['source'] ?? null;
     $said = array_column(WordPressContent::said($conversion), 0);
 
     expect($href)->toBe('https://dev.example.com/draft/')
