@@ -20,6 +20,7 @@ use App\Domain\Import\File\FileAddresses;
 use App\Domain\Import\Operations\StartImportRun;
 use App\Domain\Import\Phases\Users\WordPressRoles;
 use App\Domain\Import\Queries\ImportFiles;
+use App\Domain\Redirects\Queries\OldAttachmentPages;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Users\Queries\AuthorOptions;
 use App\Domain\Users\Queries\RoleOptions;
@@ -57,11 +58,12 @@ final readonly class ImportChoices
     /**
      * Where an old attachment page sends readers, for the whole import: to
      * the media file itself, or to the post or page it was uploaded for
-     * (the file when it has none) (issue 650).
+     * (the file when it has none) (issue 650); or that none is kept, and each
+     * answers "not found" (issue 1860).
      *
      * @since 1.12.0
      */
-    public const array ATTACHMENT_PAGES = ['file', 'post'];
+    public const array ATTACHMENT_PAGES = [OldAttachmentPages::FILE, OldAttachmentPages::POST, OldAttachmentPages::NONE];
 
     /** An address's base: words of letters, digits, hyphens and underscores, between slashes. */
     private const string BASE = '/^[a-z0-9][a-z0-9_-]*(\/[a-z0-9][a-z0-9_-]*)*$/';

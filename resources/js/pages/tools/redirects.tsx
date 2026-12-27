@@ -41,7 +41,7 @@ import { edit } from '@/routes/content';
 import { show as addresses } from '@/routes/settings/addresses';
 import { index as toolsIndex } from '@/routes/tools';
 import { download, index } from '@/routes/tools/redirects';
-import type { RedirectRow, RedirectsPage } from '@/types';
+import type { AttachmentPagesRow, RedirectRow, RedirectsPage } from '@/types';
 
 /** The question before deleting: one redirect named by its address, or how many. */
 function deleteTitle(rows: RedirectRow[]): string {
@@ -159,6 +159,63 @@ function RedirectState({ row }: { row: RedirectRow }) {
     );
 }
 
+/** One line for an imported site's old attachment pages: how many, where they lead, and their switch (issue 1860). */
+function AttachmentPages({ row }: { row: AttachmentPagesRow }) {
+    return (
+        <section
+            data-test="attachment-pages"
+            aria-label={__('Old attachment pages of :host', { host: row.host })}
+            className="border-line bg-surface flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border px-4 py-3"
+        >
+            <div className="grid min-w-0 flex-1 basis-72 gap-0.5">
+                <p className="font-semibold">
+                    {__('Old attachment pages of :host', { host: row.host })}
+                </p>
+                <p className="text-ink-2 text-small">
+                    {__n(
+                        ':count address WordPress made for a picture or file.|:count addresses WordPress made for pictures and files.',
+                        row.count,
+                        { count: row.count.toLocaleString() },
+                    )}{' '}
+                    {!row.on
+                        ? __('Each answers “not found”.')
+                        : row.to === 'file'
+                          ? __('Each leads to its file.')
+                          : __(
+                                'Each leads to the post its file was uploaded for, or to the file.',
+                            )}{' '}
+                    {__('A redirect of your own for one comes first.')}
+                </p>
+            </div>
+            <StatusPill tone={row.on ? 'ok' : 'neutral'}>
+                {row.on ? __('On') : __('Off')}
+            </StatusPill>
+            <Form
+                {...RedirectController.attachmentPages.form(row.source)}
+                options={{ preserveScroll: true }}
+            >
+                {({ processing }) => (
+                    <>
+                        <input
+                            type="hidden"
+                            name="on"
+                            value={row.on ? '0' : '1'}
+                        />
+                        <Button
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            disabled={processing}
+                        >
+                            {row.on ? __('Switch off') : __('Switch on')}
+                        </Button>
+                    </>
+                )}
+            </Form>
+        </section>
+    );
+}
+
 /**
  * Tools › Redirects (I-871, I-872): every redirect, a page at a time, newest
  * first, found by address or note, with where it sends readers and what it
@@ -167,6 +224,7 @@ function RedirectState({ row }: { row: RedirectRow }) {
 export default function Redirects(page: RedirectsPage) {
     const {
         rows,
+        attachmentPages,
         paging,
         search,
         filters,
@@ -753,6 +811,10 @@ export default function Redirects(page: RedirectsPage) {
                         </Form>
                     </BulkBar>
                 )}
+
+                {attachmentPages.map((row) => (
+                    <AttachmentPages key={row.source} row={row} />
+                ))}
 
                 {rows.length > 0 && (
                     <p className="text-small text-ink-3">

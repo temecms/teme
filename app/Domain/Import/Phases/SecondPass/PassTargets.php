@@ -18,6 +18,8 @@ namespace App\Domain\Import\Phases\SecondPass;
 use App\Domain\Addresses\PublicRequestPath;
 use App\Domain\Import\Convert\SourceTargets;
 use App\Domain\Import\Phases\Content\MapTargets;
+use App\Domain\Redirects\Queries\OldAttachmentPages;
+use App\Domain\Redirects\RedirectLookup;
 use Illuminate\Support\Facades\DB;
 
 final readonly class PassTargets implements SourceTargets
@@ -45,8 +47,19 @@ final readonly class PassTargets implements SourceTargets
         $row = DB::table('redirects')->where('source', PublicRequestPath::normalise($key))->where('kind', 'exact')->where('enabled', true)
             ->whereIn('target_kind', ['content', 'media'])->first(['target_kind', 'target']);
 
+        // An old attachment page, which one rule answers for: its file, or the post it was uploaded for (issue 1860).
         if ($row === null) {
-            return null;
+            $attachment = app(RedirectLookup::class)->oldAttachmentPageItem($key);
+
+            if ($attachment === null) {
+                return null;
+            }
+
+            [$media, $source, $parent] = $attachment;
+            $toPost = $parent !== null && OldAttachmentPages::rule($source)['to'] === OldAttachmentPages::POST
+                && DB::table('contents')->where('id', $parent)->whereNull('deleted_at')->exists();
+
+            return $toPost ? ['kind' => 'content', 'id' => $parent] : ['kind' => 'media', 'id' => $media];
         }
 
         $id = (string) $row->target;

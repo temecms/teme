@@ -21,7 +21,9 @@ use App\Domain\Redirects\Operations\EditRedirect;
 use App\Domain\Redirects\Operations\Input\CreateRedirectInput;
 use App\Domain\Redirects\Operations\Input\DeleteRedirectsInput;
 use App\Domain\Redirects\Operations\Input\EditRedirectInput;
+use App\Domain\Redirects\Operations\Input\SwitchAttachmentPagesInput;
 use App\Domain\Redirects\Operations\Input\SwitchRedirectsInput;
+use App\Domain\Redirects\Operations\SwitchAttachmentPages;
 use App\Domain\Redirects\Operations\SwitchRedirects;
 use App\Domain\Redirects\Queries\RedirectList;
 use App\Domain\Redirects\RedirectState;
@@ -80,6 +82,28 @@ final class RedirectController extends Controller
             $on => __(':count redirects switched on.', ['count' => $changed]),
             default => __(':count redirects switched off. They send nobody on until they’re on again.', ['count' => $changed]),
         }, $undo);
+    }
+
+    /**
+     * Switches an imported site's old attachment pages, all as one (issue 1860).
+     */
+    public function attachmentPages(Request $request, SwitchAttachmentPages $switch, string $source): RedirectResponse
+    {
+        $on = $request->boolean('on');
+        $changed = $switch->execute(new SwitchAttachmentPagesInput($source, $on, self::actor($request)));
+
+        if ($request->boolean('undo')) {
+            return self::told(__('Undone.'));
+        }
+
+        if (! $changed) {
+            return self::told($on ? __('Nothing changed: they were already on.') : __('Nothing changed: they were already off.'));
+        }
+
+        return self::told(
+            $on ? __('Old attachment pages switched on. They send readers on again.') : __('Old attachment pages switched off. Each answers “not found” until they’re on again.'),
+            ['href' => route('tools.redirects.attachment-pages', ['source' => $source], false), 'data' => ['on' => ! $on, 'undo' => true]],
+        );
     }
 
     public function destroy(Request $request, DeleteRedirects $delete, RedirectList $list): RedirectResponse

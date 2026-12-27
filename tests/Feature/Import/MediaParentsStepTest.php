@@ -9,6 +9,7 @@ use App\Domain\Import\Phases\Media\MediaParentsStep;
 use App\Domain\Import\Phases\Media\MediaPhase;
 use App\Domain\Import\Source\SourcePage;
 use App\Domain\Import\Source\SourceReader;
+use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
 use App\Domain\Redirects\Models\Redirect;
 use App\Domain\Support\Security\JobActor;
@@ -121,34 +122,28 @@ it('sets each item’s Uploaded for from its WordPress parent, never overwriting
         ->and($theirs->fresh()?->uploaded_for)->toBeNull();
 });
 
-it('turns each attachment page into a 301 to its post, or to its file when it has none (I-244, I-860)', function (): void {
+it('answers each attachment page with a 301 to its post, or to its file when it has none, and writes no redirect (I-244, I-860, issue 1860)', function (): void {
     mpsPost($this->source, $this->run, 7, $this->post);
     mpsAttachment($this->source, $this->run, $this->importer, 12, ['parent' => 7, 'page_path' => '2024/05/06/harbour/photo-12']);
     $alone = mpsAttachment($this->source, $this->run, $this->importer, 14, ['parent' => 0, 'page_path' => 'photo-14']);
 
     mpsRun($this->source, $this->run);
-    $redirects = Redirect::query()->orderBy('source')->get()
-        ->map(fn (Redirect $redirect): array => [$redirect->source, $redirect->origin, $redirect->status, $redirect->target_kind, $redirect->target])
-        ->all();
 
-    expect($redirects)->toBe([
-        ['2024/05/06/harbour/photo-12', 'import', 301, 'content', $this->post->id],
-        ['photo-14', 'import', 301, 'media', $alone->id],
-    ])
-        ->and(addrLocation(addrGet('/2024/05/06/harbour/photo-12/')))->toBe('/harbour-news/');
+    expect(Redirect::query()->count())->toBe(0)
+        ->and(addrLocation(addrGet('/2024/05/06/harbour/photo-12/')))->toBe('/harbour-news/')
+        ->and(addrGet('/photo-14/')->headers->get('Location'))->toBe(MediaUrls::largest($alone->fresh()?->variants ?? [], (string) $alone->id));
 });
 
-it('moves its redirect to the file on to the post once a later run brought the post (I-860)', function (): void {
+it('leads to the file, then to the post once a later run brought the post (I-860)', function (): void {
     $media = mpsAttachment($this->source, $this->run, $this->importer, 12, ['parent' => 7, 'page_path' => 'photo-12']);
     mpsRun($this->source, $this->run);
-    $redirect = Redirect::query()->sole();
 
-    expect([$redirect->target_kind, $redirect->target])->toBe(['media', $media->id]);
+    expect(addrGet('/photo-12/')->headers->get('Location'))->toBe(MediaUrls::largest($media->fresh()?->variants ?? [], (string) $media->id));
 
     mpsPost($this->source, $this->run, 7, $this->post);
     mpsRun($this->source, $this->run);
 
-    expect(Redirect::query()->sole()->only(['id', 'target_kind', 'target', 'origin']))->toBe(['id' => $redirect->id, 'target_kind' => 'content', 'target' => $this->post->id, 'origin' => 'import'])
+    expect(addrLocation(addrGet('/photo-12/')))->toBe('/harbour-news/')
         ->and($media->fresh()?->uploaded_for)->toBe($this->post->id);
 });
 
@@ -172,24 +167,15 @@ it('leaves alone a page a query names, a post holds, or another redirect holds',
         ->and(Redirect::query()->where('source', 'photo-12')->value('target'))->toBe($case === 'a person’s redirect' ? '/news/' : null);
 })->with(['a query', 'a post’s own address', 'a person’s redirect']);
 
-it('reports an attachment page Teme can’t make a redirect, and goes on', function (): void {
-    rdSaved('/a/', '/photo-12/');
-    mpsAttachment($this->source, $this->run, $this->importer, 12, ['parent' => 0, 'page_path' => 'photo-12']);
-    mpsAttachment($this->source, $this->run, $this->importer, 13, ['parent' => 0, 'page_path' => 'photo-13']);
-
-    expect(mpsRun($this->source, $this->run))->toBe(['The attachment page /photo-12/ couldn’t become a redirect: /a already sends readers to /photo-12/, so they’d take two steps. Change that redirect first, or choose another address.'])
-        ->and(Redirect::query()->where('origin', 'import')->pluck('source')->all())->toBe(['photo-13']);
-});
-
 it('finds nothing to do when it runs again', function (): void {
     mpsPost($this->source, $this->run, 7, $this->post);
     $media = mpsAttachment($this->source, $this->run, $this->importer, 12, ['parent' => 7, 'page_path' => 'photo-12']);
     mpsRun($this->source, $this->run);
-    $before = [Redirect::query()->sole()->updated_at?->toIso8601String(), $media->fresh()?->updated_at?->toIso8601String()];
+    $before = $media->fresh()?->updated_at?->toIso8601String();
     $this->travel(1)->minutes();
 
     expect(mpsRun($this->source, $this->run))->toBe([])
-        ->and([Redirect::query()->sole()->updated_at?->toIso8601String(), $media->fresh()?->updated_at?->toIso8601String()])->toBe($before);
+        ->and($media->fresh()?->updated_at?->toIso8601String())->toBe($before);
 });
 
 it('reads two hundred a job, carrying on after the last it read', function (): void {
@@ -215,7 +201,7 @@ it('reads two hundred a job, carrying on after the last it read', function (): v
     expect($cursors)->toBe(['98', null]);
 });
 
-it('sets Uploaded for and the attachment page’s redirect in a whole run, after posts and pages', function (): void {
+it('sets Uploaded for in a whole run, after posts and pages, and its old attachment page leads to the post', function (): void {
     Sleep::fake();
     $bytes = dlJpeg(640, 480);
     Http::fake(fn (ApiRequest $request) => rawurldecode((string) parse_url($request->url(), PHP_URL_PATH)) === '/wp-content/uploads/2024/05/Harbour.jpg' ? Http::response($bytes, 200) : null);
@@ -228,5 +214,6 @@ it('sets Uploaded for and the attachment page’s redirect in a whole run, after
     $media = Media::query()->where('source_url', 'https://old.example/wp-content/uploads/2024/05/Harbour.jpg')->sole();
 
     expect($media->uploaded_for)->toBe($this->post->id)
-        ->and(Redirect::query()->where('origin', 'import')->sole()->only(['source', 'target_kind', 'target']))->toBe(['source' => '2024/05/06/harbour/harbour', 'target_kind' => 'content', 'target' => $this->post->id]);
+        ->and(Redirect::query()->count())->toBe(0)
+        ->and(addrLocation(addrGet('/2024/05/06/harbour/harbour/')))->toBe('/harbour-news/');
 });

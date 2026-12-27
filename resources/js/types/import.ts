@@ -169,7 +169,7 @@ export type ChoicesForm = {
     pause: number;
     /** download, later, or links when media is left behind. */
     media: string;
-    /** file, or post: where an old attachment page leads. */
+    /** file, post or none: where an old attachment page leads. */
     attachmentPages: string;
     pauses: { value: number; label: string }[];
     kinds: ImportKindRow[];
@@ -203,7 +203,7 @@ export type FileChoicesForm = {
         value: string;
     }[];
     media: string;
-    /** file, or post: where an old attachment page leads. */
+    /** file, post or none: where an old attachment page leads. */
     attachmentPages: string;
     categoryBase: string;
     tagBase: string;

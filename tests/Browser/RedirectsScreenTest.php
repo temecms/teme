@@ -8,6 +8,8 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Tests\Fixtures\Import\ImportRecords;
 
 uses(RefreshDatabase::class);
 
@@ -119,6 +121,33 @@ it('switches a selection off from the bulk bar, Undo switches it back, and delet
         ->assertSee('Redirect deleted. /a-old no longer sends readers on.');
 
     expect(DB::table('redirects')->pluck('enabled', 'source')->all())->toBe(['b-old' => true]);
+});
+
+it('shows an imported site’s old attachment pages as one line, and switches them all off and on again (issue 1860)', function (): void {
+    Storage::fake('media');
+    Storage::fake('media-originals');
+    $source = ImportRecords::source();
+    $run = ImportRecords::run($source);
+
+    foreach ([12, 13] as $id) {
+        $media = mediaUpload($this->editor, mediaJpeg(100 + $id, 100), "photo-{$id}.jpg");
+        ImportRecords::entry($source, $run, 'attachment', (string) $id, 'created', ['teme_type' => 'media', 'teme_id' => $media->id, 'facts' => json_encode(['parent' => 0, 'page_path' => "photo-{$id}"])]);
+    }
+
+    rdSaved('/old-fares', '/fares/');
+    $page = cmSignIn($this->editor)->navigate('/admin/tools/redirects')
+        ->assertSee('Old attachment pages of old.example')
+        ->assertSee('2 addresses WordPress made for pictures and files.');
+    cmNoAccessibilityIssues($page, 3);
+    expect(cmSmallTargets($page)['small'])->toBe([]);
+
+    $page->click('[data-test="attachment-pages"] button')
+        ->assertSee('Old attachment pages switched off.')
+        ->assertSeeIn('[data-test="attachment-pages"]', 'Each answers “not found”.')
+        ->click('Undo')
+        ->assertSeeIn('[data-test="attachment-pages"]', 'Each leads to the post its file was uploaded for, or to the file.');
+
+    $page->resize(375, 812)->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
 });
 
 it('makes a redirect from a logged address, and marks another as gone in one click (I-871)', function (): void {

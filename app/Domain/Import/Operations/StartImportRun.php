@@ -133,6 +133,15 @@ final class StartImportRun extends BaseOperation implements RequiresElevation
             throw ValidationException::withMessages(['kind' => 'A catch-up needs a finished import of this site first.']);
         }
 
+        // A new answer for the old attachment pages stands above a switch made since the last one (issue 1860).
+        $pages = $input->choices['attachment_pages'] ?? null;
+        $before = $pages === null ? null : ImportRun::query()->where('source_id', $source->id)->whereRaw("choices->>'attachment_pages' IS NOT NULL")
+            ->orderByDesc('created_at')->first()?->choices['attachment_pages'] ?? null;
+
+        if ($pages !== $before && $source->attachment_pages_on !== null) {
+            $source->forceFill(['attachment_pages_on' => null])->save();
+        }
+
         $token = strtolower((string) Str::ulid());
         $run = ImportRun::query()->create([
             'source_id' => $source->id,

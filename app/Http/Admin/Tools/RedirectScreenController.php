@@ -18,6 +18,7 @@ namespace App\Http\Admin\Tools;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Domain\Redirects\NotFoundLogSection;
 use App\Domain\Redirects\Queries\NotFoundEntries;
+use App\Domain\Redirects\Queries\OldAttachmentPages;
 use App\Domain\Redirects\Queries\RedirectList;
 use App\Domain\Redirects\RedirectSource;
 use App\Domain\Redirects\RedirectStatus;
@@ -33,7 +34,7 @@ final class RedirectScreenController extends Controller
     /** Where an import's report waits in the session, for one visit. */
     public const string IMPORTED = 'redirects.imported';
 
-    public function index(Request $request, RedirectList $list, NotFoundEntries $log, SettingsReader $settings): Response
+    public function index(Request $request, RedirectList $list, OldAttachmentPages $attachmentPages, NotFoundEntries $log, SettingsReader $settings): Response
     {
         if ($request->query('tab') === 'not-found') {
             return $this->notFoundTab($request, $list, $log, $settings);
@@ -57,6 +58,8 @@ final class RedirectScreenController extends Controller
             'search' => $search,
             'filters' => $chosen,
             'statuses' => array_map(fn (RedirectStatus $status): array => ['value' => $status->value, 'label' => $status->label()], RedirectStatus::cases()),
+            // One line for each imported site's old attachment pages, above the whole list only (issue 1860).
+            'attachmentPages' => $search === '' && array_filter($filters, fn (mixed $filter): bool => $filter !== null) === [] ? $attachmentPages->lines() : [],
             'counts' => $list->counts(),
             'siteTimezone' => $settings->string('general', 'timezone'),
             'canManageAddresses' => $request->user()?->can('settings.addresses.manage') === true,

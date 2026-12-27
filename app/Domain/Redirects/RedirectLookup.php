@@ -27,6 +27,7 @@ use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
+use App\Domain\Redirects\Queries\OldAttachmentPages;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -142,24 +143,24 @@ final class RedirectLookup
      * page of a media item an import brought: the item's file, or the post
      * or page it was uploaded for, as that import's one choice says (the
      * post, when none is made). One rule for every such page, whatever its
-     * address begins with, a language's prefix or a post's own address too,
-     * which no redirect of its own can be made from. Asked after every
-     * redirect, so a person's own wins. Null for any other path, or when its
-     * file or post isn't here.
+     * address begins with, and no redirect of its own (issue 1860). Asked
+     * after every redirect, so a person's own wins. Null for any other path,
+     * when its file or post isn't here, or while the rule is off.
      *
      * @since 1.12.0
      */
     public function oldAttachmentPage(string $rawPath): ?string
     {
         $found = $this->oldAttachmentPageItem($rawPath);
+        $rule = $found === null ? null : OldAttachmentPages::rule($found[1]);
 
-        if ($found === null) {
+        if ($found === null || ! $rule['on']) {
             return null;
         }
 
-        [$media, $source, $parent] = $found;
+        [$media, , $parent] = $found;
 
-        if ($parent !== null && self::attachmentPagesGoTo($source) !== 'file') {
+        if ($parent !== null && $rule['to'] === OldAttachmentPages::POST) {
             $address = self::itemAddress($parent);
 
             if ($address !== null) {
@@ -206,21 +207,6 @@ final class RedirectLookup
             ->first(['map.teme_id', 'map.source_id', 'parent.teme_id as parent_id']);
 
         return $row === null ? null : [(string) $row->teme_id, (string) $row->source_id, $row->parent_id === null ? null : (string) $row->parent_id];
-    }
-
-    /**
-     * What the source's latest import that made the choice says: `file`, or
-     * `post`, which is also what an import before the choice existed did.
-     */
-    private static function attachmentPagesGoTo(string $source): string
-    {
-        $chosen = DB::table('import_runs')->where('source_id', $source)
-            ->whereRaw("choices->>'attachment_pages' IS NOT NULL")
-            ->orderByDesc('created_at')
-            ->selectRaw("choices->>'attachment_pages' AS pages")
-            ->first();
-
-        return ($chosen->pages ?? null) === 'file' ? 'file' : 'post';
     }
 
     /**

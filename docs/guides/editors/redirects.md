@@ -36,6 +36,12 @@ The list shows each redirect with its **Hits**, and under them when it was last 
 
 To find one, type part of its address or note in the search box; the list changes as you type. Narrow it with **All states**, **Any status** and **Any origin**, and choose **Clear filters** to see them all again.
 
+## To switch the old attachment pages on or off
+
+WordPress gave every picture and file a page of its own. After an import, one line above the list, **Old attachment pages of** the old site, answers for all of them. It says how many there are and where they lead: to the file, or to the post it was uploaded for. The import asked which.
+
+Choose **Switch off** to stop them all: each then answers "not found". **Switch on** brings them back. To send one of them somewhere else, add a redirect for its address: a redirect of your own comes first.
+
 ## To find addresses readers could not reach
 
 Open the **Not found** tab on **Tools › Redirects**. It lists the addresses readers asked for that don't exist, each with **Times**, **First seen**, **Last seen** and **Came from**. Only the site a reader came from is kept; no IP address and no browser.

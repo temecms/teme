@@ -92,6 +92,13 @@ it('places each picture as an Image card where it stood (I-329)', function (): v
         ->and(array_map($this->words, [$converted[0], $converted[2]]))->toBe(['Before', 'after']);
 });
 
+it('places a picture shown from another site as an Image card shown from there (issue 1839)', function (): void {
+    $converted = ($this->editor)(['picture' => [icEl('p', [icEl('img', [], ['source' => 'https://photos.example.org/cat.jpg', 'alt' => 'A cat'])])]])['converted']['picture'];
+
+    expect(array_column($converted, 'type'))->toBe(['image'])
+        ->and($converted[0]['attrs'])->toMatchArray(['mediaId' => null, 'source' => 'https://photos.example.org/cat.jpg', 'alt' => 'A cat']);
+});
+
 it('converts to paragraphs the server accepts, and the guard holds the box\'s own values (I-452)', function (): void {
     $converted = ($this->editor)(['fixture' => $this->fixture])['converted']['fixture'];
     $documents = guardEditor()['documents'];

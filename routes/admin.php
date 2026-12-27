@@ -804,6 +804,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 ->name('update');
             // Not 'switch' or 'delete': reserved words in JavaScript, and Wayfinder names functions after them.
             Route::post('switch', [RedirectController::class, 'toggle'])->name('toggle');
+            Route::post('attachment-pages/{source}', [RedirectController::class, 'attachmentPages'])
+                ->where('source', '[0-9a-hjkmnp-tv-z]{26}')
+                ->name('attachment-pages');
             Route::post('delete', [RedirectController::class, 'destroy'])->name('destroy');
             Route::post('gone', [RedirectController::class, 'gone'])->name('gone');
             // Not 'import' or 'export' either.

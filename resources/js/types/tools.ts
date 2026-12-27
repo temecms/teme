@@ -87,8 +87,19 @@ export type ImportReport = {
     refused: { line: number; reason: string }[];
 };
 
+/** An imported site's old attachment pages, which one rule answers (issue 1860). */
+export type AttachmentPagesRow = {
+    source: string;
+    host: string;
+    count: number;
+    /** To the file itself, or to the post or page it was uploaded for. */
+    to: 'file' | 'post';
+    on: boolean;
+};
+
 export type RedirectsPage = {
     rows: RedirectRow[];
+    attachmentPages: AttachmentPagesRow[];
     paging: ListPages;
     search: string;
     /** The filters in force, each null when none is chosen. */

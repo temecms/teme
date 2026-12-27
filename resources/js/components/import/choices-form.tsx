@@ -335,6 +335,14 @@ export function ChoicesForm({
                                         'What Rank Math does by default. A file with no post goes to the file',
                                     )}
                                 />
+                                <RadioGroupChoice
+                                    id="import-attachment-pages-none"
+                                    value="none"
+                                    label={__('Don’t keep them')}
+                                    description={__(
+                                        'Each old one answers “not found”',
+                                    )}
+                                />
                             </RadioGroup>
                             <InputError
                                 id="import-attachment-pages-error"

@@ -64,6 +64,21 @@ it('refuses an outside picture a person adds, saving nothing (#716)', function (
         ->and(ContentRevision::query()->count())->toBe($revisions);
 });
 
+it('keeps a picture of an Imported content card as an Image card once it is converted, and refuses one added to the card (issue 1839)', function (): void {
+    $source = 'https://photos.example.org/cat.jpg';
+    $card = fn (string ...$sources): array => ['type' => 'imported', 'attrs' => ['id' => str_repeat('B', 26), 'sourceKind' => 'html-block', 'sourceName' => null, 'kept' => false, 'markup' => [
+        icEl('p', array_values(array_map(fn (string $one): array => icEl('img', [], ['source' => $one]), $sources))),
+    ]]];
+    $content = opImported($this->author, $source);
+    ContentRevision::query()->whereKey($content->working_revision_id)->update(['document' => json_encode(docWith($card($source)))]);
+
+    expect(fn () => docSave($content, $this->author, docWith($card($source, 'https://elsewhere.example/dog.jpg'))))->toThrow(ValidationException::class);
+
+    $saved = docSave($content, $this->author, docWith(opCard($source)));
+
+    expect(ContentRevision::query()->findOrFail($saved->working_revision_id)->document['content'][0]['attrs']['source'])->toBe($source);
+});
+
 it('refuses a new item holding an outside picture, creating nothing (#716)', function (): void {
     expect(fn () => app(CreateDraft::class)->execute(new CreateDraftInput('post', 'Cat', docWith(opCard('https://elsewhere.example/cat.jpg')), [], (string) $this->author->id)))
         ->toThrow(ValidationException::class, 'An image from the old site stays only as the import left it: choose another from the library.')

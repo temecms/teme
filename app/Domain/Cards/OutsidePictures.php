@@ -1,10 +1,10 @@
 <?php
 
 /**
- * The outside pictures a document holds: Image cards at the old site's
- * address, and featured images held the same way, which only an import
- * writes while it brings their files. A person's save may keep one but
- * never add one.
+ * The outside pictures a document holds: Image cards, and pictures in an
+ * Imported content card, at the old site's address or another site's, and
+ * featured images held the same way, which only an import writes. A person's
+ * save may keep one but never add one.
  *
  * @package Teme
  * @since   1.5.0
@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Cards;
 
+use App\Domain\Cards\Imported\MarkupTree;
 use App\Domain\Cards\Types\ImageCard;
 use Illuminate\Validation\ValidationException;
 
@@ -44,6 +45,11 @@ final class OutsidePictures
                 if ($source !== null) {
                     $found[$source] = true;
                 }
+            }
+
+            // Those in an Imported content card, which Convert to paragraphs makes Image cards (issue 1839).
+            if (($node['type'] ?? null) === 'imported') {
+                $found += array_fill_keys(MarkupTree::sources($node['attrs']['markup'] ?? null), true);
             }
 
             foreach (is_array($node['content'] ?? null) ? $node['content'] : [] as $child) {
