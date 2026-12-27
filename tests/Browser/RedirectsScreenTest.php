@@ -85,6 +85,21 @@ it('adds a redirect to a post found by its title, and lists it with the post\'s 
     expect(DB::table('redirects')->where('source', 'old-fares')->value('target'))->toBe($item->id);
 });
 
+it('keeps Hits and State in view beside long addresses, at 1280 and 1920', function (int $width): void {
+    rdSaved('/bedtime-drinks-you-can-use-to-burn-belly-fats/strawberry-and-herb-drink', 'https://homestead.example.net/storage/media/01MAV1TM6WVQQ0WTVN3ZWPEYPY/v1/strawberry-and-herb-drink-before-bed-w1600.webp');
+
+    $page = cmSignIn($this->editor)->resize($width, 900)->navigate('/admin/tools/redirects')
+        ->assertSee('/bedtime-drinks-you-can-use-to-burn-belly-fats/strawberry-and-herb-drink');
+
+    $page->assertScript(<<<'JS'
+        (() => {
+            const scroller = document.querySelector('#list-table-frame [data-slot="scroll-area"]');
+            const state = document.querySelector('#list-table-frame th[data-column="state"]').getBoundingClientRect();
+            return scroller.scrollWidth <= scroller.clientWidth && state.right <= window.innerWidth;
+        })()
+        JS, true);
+})->with([1280, 1920]);
+
 it('switches a selection off from the bulk bar, Undo switches it back, and deletes a redirect after asking', function (): void {
     rdSaved('/a-old', '/news/');
     rdSaved('/b-old', '/news/');

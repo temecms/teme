@@ -72,7 +72,10 @@ function deleteLabel(count: number): string {
 function RedirectTarget({ row }: { row: RedirectRow }) {
     const beneath = (address: string | null) =>
         address !== null && (
-            <span className="text-ink-2 text-caption block font-mono">
+            <span
+                title={address}
+                className="text-ink-2 text-caption line-clamp-2 font-mono wrap-anywhere whitespace-normal"
+            >
                 {address}
             </span>
         );
@@ -91,7 +94,7 @@ function RedirectTarget({ row }: { row: RedirectRow }) {
                 <>
                     <Link
                         href={edit(row.to.contentId)}
-                        className="hover:underline"
+                        className="wrap-anywhere whitespace-normal hover:underline"
                     >
                         {shownTitle(row.to.title)}
                     </Link>
@@ -103,21 +106,29 @@ function RedirectTarget({ row }: { row: RedirectRow }) {
                 <span className="text-ink-2">{__('A deleted file')}</span>
             ) : (
                 <>
-                    {__('The file :name', { name: row.to.title })}
+                    <span className="wrap-anywhere whitespace-normal">
+                        {__('The file :name', { name: row.to.title })}
+                    </span>
                     {beneath(row.to.address)}
                 </>
             );
         case 'outside':
             return (
                 <>
-                    <span className="font-mono">{row.to.address}</span>
+                    <span className="font-mono wrap-anywhere whitespace-normal">
+                        {row.to.address}
+                    </span>
                     <span className="text-ink-2 text-caption block">
                         {__('Another site')}
                     </span>
                 </>
             );
         default:
-            return <span className="font-mono">{row.to.address}</span>;
+            return (
+                <span className="font-mono wrap-anywhere whitespace-normal">
+                    {row.to.address}
+                </span>
+            );
     }
 }
 
@@ -304,9 +315,13 @@ export default function Redirects(page: RedirectsPage) {
             id: 'from',
             owner: 'core',
             header: __('From'),
+            // An address has no spaces: it wraps anywhere, so Hits and State stay in view (issue 1861).
+            minWidth: 220,
             cell: (row) => (
                 <>
-                    <span className="font-mono font-semibold">{row.from}</span>
+                    <span className="font-mono font-semibold wrap-anywhere whitespace-normal">
+                        {row.from}
+                    </span>
                     {row.pattern && (
                         <StatusPill tone="neutral" className="ms-2">
                             {__('Pattern')}
@@ -356,6 +371,7 @@ export default function Redirects(page: RedirectsPage) {
             id: 'to',
             owner: 'core',
             header: __('To'),
+            minWidth: 200,
             cell: (row) => <RedirectTarget row={row} />,
         },
         {
