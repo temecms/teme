@@ -71,6 +71,13 @@ final class PluginAreaController extends Controller
 
         $home = $homes->find($code, $user);
 
+        // Its new version runs once somebody agrees to what it asks: Plugins says so, with the button (issue 1859).
+        if (app(PluginAreas::class)->awaitsConsent($code) && ($home !== null || $screen->plugin($code, $user) !== null)) {
+            Inertia::flash('toast', ['type' => 'info', 'message' => __(':plugin’s new version asks for more access. It opens again once someone who manages plugins agrees.', ['plugin' => app(PluginAreas::class)->find($code)->label ?? $code])]);
+
+            return redirect()->route('plugins.index');
+        }
+
         if ($page === null && $home !== null && ! $home['tabs'][0]['area']) {
             return redirect($home['tabs'][0]['href']);
         }

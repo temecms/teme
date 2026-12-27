@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Area;
 
+use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\PluginRecords;
@@ -75,6 +76,21 @@ final readonly class PluginAreas
     public function hasSettingsTab(string $code): bool
     {
         return array_any($this->records->enabled(), fn ($record): bool => $record->code === $code) && $this->settings->find("plugin.{$code}") !== null;
+    }
+
+    /**
+     * Whether this enabled plugin's installed version asks for more than was
+     * agreed to: it doesn't run until somebody agrees, so its pages have
+     * nothing to draw from (issue 1859).
+     *
+     * @since 4.10.0
+     */
+    public function awaitsConsent(string $code): bool
+    {
+        $record = array_find($this->records->enabled(), fn ($record): bool => $record->code === $code);
+        $manifest = $record === null ? null : $this->registry->find($record->name)?->manifest;
+
+        return $record !== null && $manifest !== null && ! Consent::covers($record->consent, $manifest);
     }
 
     private function read(string $name, string $code): ?AreaPlugin
