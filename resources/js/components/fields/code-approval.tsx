@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import { SelectField } from '@/components/ui/select-field';
 import { __, __n } from '@/lib/i18n';
 import { ChevronRightIcon } from 'lucide-react';
@@ -264,19 +265,15 @@ export function CodeApproval({
     return (
         <div className="mt-3 grid gap-3" data-test="code-approval">
             {waits.scripts.length + waits.websites.length > 0 && (
-                <section
-                    aria-labelledby={`${id}-waits`}
-                    className="bg-warn-soft grid gap-1 rounded-md px-4 py-3"
+                <Notice
+                    tone="warn"
+                    title={
+                        decide === undefined
+                            ? __('Waiting for approval')
+                            : __('Waiting for you')
+                    }
                     data-test="code-waits"
                 >
-                    <p
-                        id={`${id}-waits`}
-                        className="text-body text-ink font-semibold"
-                    >
-                        {decide === undefined
-                            ? __('Waiting for approval')
-                            : __('Waiting for you')}
-                    </p>
                     <Held {...waits} />
                     {decide !== undefined && (
                         <div className="flex flex-wrap gap-2 pt-1">
@@ -299,7 +296,7 @@ export function CodeApproval({
                             </Button>
                         </div>
                     )}
-                </section>
+                </Notice>
             )}
             {refused.scripts.length + refused.websites.length > 0 && (
                 <section
@@ -332,7 +329,7 @@ export function CodeApproval({
             <UnusableWebsites addresses={unusable} />
             <Collapsible open={open} onOpenChange={setOpen}>
                 <CollapsibleTrigger
-                    className="text-small text-ink-2 hover:text-ink focus-visible:outline-ring group flex min-h-(--ctl-h-sm) items-center gap-1.5 rounded-md font-medium focus-visible:outline-2"
+                    className="text-small text-ink-2 hover:text-ink focus-visible:outline-ring group flex min-h-(--ctl-h-sm) items-center gap-2 rounded-md font-medium focus-visible:outline-2"
                     data-test="code-websites"
                 >
                     <ChevronRightIcon

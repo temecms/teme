@@ -17,10 +17,7 @@ namespace App\Domain\Plugins\Area;
 
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\PluginRegistry;
-use App\Domain\Site\Insertions\Operations\AllowPluginWebsite;
-use App\Domain\Site\Insertions\Operations\ApprovePluginScript;
-use App\Domain\Site\Insertions\Operations\Input\AllowPluginWebsiteInput;
-use App\Domain\Site\Insertions\Operations\Input\ApprovePluginScriptInput;
+use App\Domain\Site\Insertions\Operations\Concerns\OwnCode;
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
 use App\Domain\Site\Insertions\Scripts\PluginScript;
 use App\Domain\Site\Insertions\Scripts\ScriptRequests;
@@ -77,10 +74,7 @@ final class CodeScripts
             return $approved;
         }
 
-        foreach ($own['websites'] ?? [] as $website) {
-            app(AllowPluginWebsite::class)->execute(new AllowPluginWebsiteInput($pluginCode, $website['kind'], $website['host'], $actorId, $website['place']));
-            $approved['websites']++;
-        }
+        $approved['websites'] = OwnCode::allow($pluginCode, $own['websites'] ?? [], $actorId);
 
         // The first field that asked for a script not waiting before: the notice names it.
         $asked = null;
@@ -89,7 +83,7 @@ final class CodeScripts
             $name = mb_substr($field['name'], 0, 80);
             $before = ScriptRequests::waiting($pluginCode);
             ScriptRequests::fromMarkup($pluginCode, $name, $field['markup'], $actorId);
-            $approved['scripts'] += self::approveOwn($pluginCode, $field['markup'], $own['scripts'] ?? [], $actorId);
+            $approved['scripts'] += OwnCode::approve($pluginCode, $field['markup'], $own['scripts'] ?? [], $actorId);
             // The websites it names wait under the field too, until a person allows them (issue 872).
             app(MarkupWebsites::class)->suggestFrom($pluginCode, $field['markup'], $actorId, $name);
             $asked ??= ScriptRequests::waiting($pluginCode) > $before ? $name : null;
@@ -134,23 +128,6 @@ final class CodeScripts
         }
 
         return ['scripts' => array_values(array_diff($scripts, $decided)), 'websites' => array_values($websites)];
-    }
-
-    /**
-     * Approves this markup's waiting scripts that are among these, and says how many.
-     *
-     * @param  list<string>  $own  their hashes
-     */
-    private static function approveOwn(string $pluginCode, string $markup, array $own, string $actorId): int
-    {
-        $hashes = $own === [] ? [] : array_intersect(array_map(ApprovedScripts::hash(...), ScriptRequests::inlineScripts($markup)), $own);
-        $ids = $hashes === [] ? [] : PluginScript::query()->where('plugin_code', $pluginCode)->where('state', PluginScript::WAITING)->whereIn('hash', $hashes)->pluck('id')->all();
-
-        foreach ($ids as $id) {
-            app(ApprovePluginScript::class)->execute(new ApprovePluginScriptInput((string) $id, $actorId));
-        }
-
-        return count($ids);
     }
 
     /**

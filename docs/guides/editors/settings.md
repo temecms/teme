@@ -16,6 +16,7 @@ sources:
   - resources/js/pages/settings
   - resources/js/lib/nav-sections.ts
   - resources/js/components/fields
+  - resources/js/components/plugins
   - resources/js/layouts/settings
   - resources/js/pages/themes
   - resources/js/components/themes
@@ -99,7 +100,7 @@ If the code loads from websites it doesn't name itself, list them under **This c
 
 This page is for the site's own code. An ad or another piece of code in a plugin's form is approved where it is written: when someone who may change site code saves it, their save approves its scripts and the websites it names. When someone else saves it, it waits, and is blocked, until a person who may change site code chooses **Approve** under the code; **Refuse** keeps it blocked. A line under the code says which websites it loads from. If the code turns out to need one it doesn't name, open that line and add it. An ad network whose websites keep changing, such as AdSense, isn't kept working by a list of websites.
 
-To see everything a plugin may run and load, open **Plugins**, then **What it may do** in the menu on its row. It lists each script and website, who allowed it and when, and lets you take one back or allow one that was refused. A website allowed there applies to everything the plugin shows. One marked **Kept on the update** was already in code saved before Teme asked about websites.
+To see everything a plugin may run and load, open **Plugins**, then **What it may do** in the menu on its row. It lists each script and website, who allowed it and when, and lets you take one back or allow one that was refused. A website allowed there applies to everything the plugin shows. One marked as kept on the update was already in code saved before Teme asked about websites.
 
 Code for one spot, such as an ad in a sidebar, goes in a theme region instead: open the region under **Structure › Regions**, add a **Custom HTML** card and paste the code into its **Code** box. If the code loads from hosts it doesn't name itself, add them under **More: hosts this code loads from** in the card's settings. Only administrators see or change that code, and saving or publishing a change asks for your password again. The card has no switch: to take the code off the site, remove the card and publish, and the region's history brings it back.
 

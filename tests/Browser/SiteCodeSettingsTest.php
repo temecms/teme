@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
+use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\SiteCode\Models\SiteCodeEntry;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -167,6 +169,9 @@ it('shows the host\'s notice and no way to change anything while the host disall
 });
 
 it('asks for a lapsed password in place before a switch, and then switches (issue 1523)', function (): void {
+    // This site chose a quarter of an hour, not the eight hours a password lasts by default (issue 1813).
+    scElevated(fn (): mixed => app(UpdateSettings::class)->execute(new UpdateSettingsInput('security', ['elevation_minutes' => 15], [], [], 0, (string) $this->admin->id)));
+
     $page = cmSignIn($this->admin)
         ->navigate('/admin/settings/site-code')
         ->click('[data-test="site-code-add"]')

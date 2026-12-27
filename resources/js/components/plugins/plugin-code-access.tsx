@@ -8,6 +8,7 @@ import {
 } from '@/components/fields/ad-websites';
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __ } from '@/lib/i18n';
 import { formatInZone } from '@/lib/zoned-time';
@@ -204,9 +205,16 @@ export function PluginCodeAccess({
                                         )
                                     }
                                 >
-                                    <pre className="text-caption text-ink max-h-32 overflow-y-auto font-mono wrap-anywhere whitespace-pre-wrap">
-                                        {row.script.trim()}
-                                    </pre>
+                                    <ScrollArea
+                                        className="max-h-32"
+                                        label={__('The script in :field', {
+                                            field: row.name,
+                                        })}
+                                    >
+                                        <pre className="text-caption text-ink font-mono wrap-anywhere whitespace-pre-wrap">
+                                            {row.script.trim()}
+                                        </pre>
+                                    </ScrollArea>
                                 </Line>
                             );
                         })}
