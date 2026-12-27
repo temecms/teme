@@ -274,12 +274,12 @@ it('shows under a code field which scripts wait, and lets a person who may chang
     DB::table('placard_ads')->where('name', 'Ad 01')->update(['data' => json_encode(['location' => 'between_items', 'versions' => [['label' => 'Wide', 'code' => $unit, 'weight' => 1]], 'types' => [], 'terms' => []])]);
     ScriptRequests::fromMarkup('placard', 'Ad: Ad code', $unit, (string) $this->editor->id);
     $form = '/admin/plugin/placard/records/ad/'.($this->id)('Ad 01');
-    $waiting = 'document.querySelector(\'[data-test="waiting-script"]\') !== null';
+    $waiting = 'document.querySelector(\'[data-test="code-waits"] [data-test="held-script"]\') !== null';
 
     $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), $form);
     cmWaitUntil($page, $waiting);
     $page->assertSee('Waiting for approval')
-        ->assertScript('document.querySelector(\'[data-test="approve-script"]\') === null', true);
+        ->assertScript('document.querySelector(\'[data-test="code-approve"], [data-test="record-approve"]\') === null', true);
 
     $page = cmNavigate(cmSignIn($admin)->resize(375, 812), $form);
     cmWaitUntil($page, $waiting);
@@ -288,11 +288,11 @@ it('shows under a code field which scripts wait, and lets a person who may chang
         ->and(($this->sideways)($page))->toBe(0);
     $page->screenshot(true, 'plugin-area-waiting-script-375');
 
-    $page->click('[data-test="approve-script"]');
+    $page->click('[data-test="code-approve"]');
     shellSettled($page, '[data-test="fresh-password-input"]');
     $page->type('[data-test="fresh-password-input"]', 'password');
     $page->click('[data-test="fresh-password-confirm"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="waiting-script"]\') === null');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="code-waits"]\') === null');
 
     expect(PluginScript::query()->sole()->state)->toBe(PluginScript::APPROVED);
     cmNoJavaScriptErrors($page);

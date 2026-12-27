@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.11.0] — 2026-12-27
+
+Teme asks for your password less, your own ad code works as soon as you save it, and a plugin's page can have its own buttons.
+
+### Added
+
+- **Add**, such as **Add ad**, stands on a saved item's own page in a plugin, beside **All ads**, so the next one needs no way back to the list (#1884).
+- **For plugin developers:** a kind of record names up to two of the plugin's actions as `actions`, and its page shows them as buttons, with the same dialog and checks as in the table. An `any-screen` part can stand on one item's page, with `*` in its address, such as `media/*`.
+
+### Changed
+
+- **Your password is asked for less.** Signing in with it counts, and it lasts eight hours, not 15 minutes. Refusing or taking back what a plugin may run, and calling off an install, no longer ask. People and their roles, API tokens, backup places and recovery keys, a copy of the whole site and your email address still ask after 15 minutes. **Settings › People** says how long it lasts; a site that chose its own time keeps it (#1813).
+- **Saving your own ad code approves it.** When a person who may change the site's code saves an ad, its scripts and the websites it names work at once. What someone else saved still waits for you (#1877).
+- **One Approve and one Refuse** decide on everything an ad's code waits for. The box of websites under each ad is now one line, which opens when you need it (#1875).
+- **What a plugin may run and load** is listed in its own **What it may do**, on **Plugins**. **Settings › Site code** holds only the site's own code again (#1879).
+
 ## [4.10.1] — 2026-12-27
 
 ### Fixed

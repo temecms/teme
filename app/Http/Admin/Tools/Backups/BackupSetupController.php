@@ -64,7 +64,7 @@ final class BackupSetupController extends Controller
 
         if ($kind === BackupDestinationKind::Sftp) {
             // The password before ssh-keyscan runs or a key pair is made, as the Operation will ask it (I-2403).
-            app(Elevation::class)->ensure(new SetUpBackupsInput(null, actorId: $actorId));
+            app(Elevation::class)->ensure(new SetUpBackupsInput(null, actorId: $actorId), recent: true);
 
             return $sftp->begin($request, SftpSteps::SET_UP, null, PlaceForm::sftpFields($request), $label);
         }
