@@ -268,6 +268,7 @@ final class ImportMessageGroups
         'term.deleted-here' => ['group' => 'Categories and tags deleted here', 'sentence' => null],
         'term.language-missing' => ['group' => 'Categories and tags in a language this site lacks', 'sentence' => null],
         'term.language-unknown' => ['group' => 'Categories and tags in a language Teme doesn’t offer', 'sentence' => null],
+        'term.moved-here' => ['group' => 'Categories moved here since', 'sentence' => 'They stay where you put them.'],
         'term.other-taxonomy' => ['group' => 'Terms of taxonomies Teme doesn’t have', 'sentence' => null],
         'term.parent-missing' => ['group' => 'Categories whose parent wasn’t imported', 'sentence' => null],
         'term.parent-refused' => ['group' => 'Categories Teme couldn’t put under their parent', 'sentence' => null],

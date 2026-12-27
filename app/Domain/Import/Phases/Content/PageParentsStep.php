@@ -25,7 +25,6 @@ use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
 use App\Domain\Import\PlacedPage;
 use App\Domain\Import\Queries\ImportedPageTree;
-use App\Domain\Import\Queries\ImportRuns;
 use App\Domain\Import\Queries\ImportSources;
 use App\Domain\Import\Source\SourceReader;
 
@@ -33,7 +32,7 @@ final readonly class PageParentsStep implements StepPhase
 {
     public const int PAGE = 200;
 
-    public function __construct(private ImportedPageTree $tree, private ImportRuns $runs, private ImportSources $sources) {}
+    public function __construct(private ImportedPageTree $tree, private ImportSources $sources) {}
 
     public function key(): string
     {
@@ -57,8 +56,8 @@ final readonly class PageParentsStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
-        // Decided at the first call: a site's first import, or one whose tree was placed before.
-        if ($cursor === null && $this->runs->lastFinished($context->sourceId) !== null && ! $this->tree->placedBefore($context->sourceId)) {
+        // Decided at the first call: the first import that brings the site's pages, or one whose tree was placed before.
+        if ($cursor === null && $this->tree->broughtBefore($context->sourceId, $context->runId) && ! $this->tree->placedBefore($context->sourceId)) {
             $site = (string) $this->sources->find($context->sourceId)?->address;
 
             return StepResult::done([new ImportMessage('page.parents-later', "Page parents weren't brought back for this site yet, so pages stay where they are. Run php artisan teme:import:page-parents {$site} when you're ready.", ['site' => $site])]);

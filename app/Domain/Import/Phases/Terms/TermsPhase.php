@@ -176,6 +176,16 @@ final readonly class TermsPhase implements ListPhase, PassesOverLeftKinds
             $parentId = $current === null ? null : (string) $current;
         }
 
+        $placed = $parentId;
+        $entry = $termId === null ? null : $this->map->entry($context->sourceId, $ref);
+        $here = $termId === null ? null : Term::query()->find($termId);
+
+        // A person moved it in Teme since: it stays there, and its row keeps where the import last put it (issue 1480).
+        if ($entry !== null && $here !== null && $this->terms->movedHere($entry, $here)) {
+            $parentId = $here->parent_id;
+            $placed = $this->terms->lastPlaced($entry);
+        }
+
         $saved = app(ImportTerm::class)->execute(new ImportTermInput(
             taxonomy: $taxonomy->key,
             name: $name,
@@ -202,7 +212,7 @@ final readonly class TermsPhase implements ListPhase, PassesOverLeftKinds
             $result = $result->withWarning($note);
         }
 
-        return $result->withFacts($this->facts($item, $wordpressTaxonomy, $parent));
+        return $result->withFacts([...$this->facts($item, $wordpressTaxonomy, $parent), 'placed' => $placed]);
     }
 
     /**

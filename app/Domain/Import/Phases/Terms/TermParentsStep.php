@@ -16,16 +16,12 @@ declare(strict_types=1);
 namespace App\Domain\Import\Phases\Terms;
 
 use App\Domain\Import\ImportRunKind;
+use App\Domain\Import\Operations\Input\PlaceImportedTermInput;
+use App\Domain\Import\Operations\PlaceImportedTerm;
 use App\Domain\Import\Phases\ImportContext;
-use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
 use App\Domain\Import\Source\SourceReader;
-use App\Domain\Taxonomy\Models\Term;
-use App\Domain\Taxonomy\Operations\ImportTerm;
-use App\Domain\Taxonomy\Operations\Input\ImportTermInput;
-use Illuminate\Support\Arr;
-use Illuminate\Validation\ValidationException;
 
 final readonly class TermParentsStep implements StepPhase
 {
@@ -59,36 +55,15 @@ final readonly class TermParentsStep implements StepPhase
         $messages = [];
 
         foreach ($rows as $row) {
-            $term = Term::query()->find($row['termId']);
+            $said = app(PlaceImportedTerm::class)->execute(new PlaceImportedTermInput($context->sourceId, (string) $row, $context->actorId()));
 
-            if ($term === null) {
-                continue;
-            }
-
-            $parentId = $this->terms->byWordPressTerm($context->sourceId, $row['taxonomy'], $row['parent']);
-
-            if ($parentId === null) {
-                if ($term->parent_id === null) {
-                    $messages[] = new ImportMessage('term.parent-missing', "“{$term->name}” sits under a category that wasn’t imported, so it’s at the top level here.", ['term' => $row['objectId']]);
-                }
-
-                continue;
-            }
-
-            if ($term->parent_id === $parentId) {
-                continue;
-            }
-
-            try {
-                app(ImportTerm::class)->execute(new ImportTermInput($term->taxonomy, $term->name, $term->slug, $term->description, $parentId, (string) $term->id, $context->actorId()));
-            } catch (ValidationException $refused) {
-                $reason = (string) (Arr::first(Arr::flatten($refused->errors())) ?? '');
-                $messages[] = new ImportMessage('term.parent-refused', "“{$term->name}” couldn’t be placed under its WordPress parent: {$reason}", ['term' => $row['objectId']]);
+            if ($said !== null) {
+                $messages[] = $said;
             }
         }
 
         return count($rows) < self::PAGE
             ? StepResult::done($messages)
-            : StepResult::continueAt((string) $rows[count($rows) - 1]['objectId'], $messages);
+            : StepResult::continueAt((string) $rows[count($rows) - 1], $messages);
     }
 }
