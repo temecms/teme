@@ -99,7 +99,7 @@ final class SuggestPluginWebsite extends BaseOperation
         }
 
         if (PluginWebsite::query()->where('plugin_code', $input->pluginCode)->where('state', PluginWebsite::WAITING)->count() >= PluginWebsite::MOST_WAITING) {
-            throw ValidationException::withMessages(['host' => __('Too many websites wait for a decision. Ask an administrator to open Plugins and look at What it may do for this plugin.')]);
+            throw ValidationException::withMessages(['host' => __('Too many websites wait for a decision. Ask an administrator to decide on them under Plugins.')]);
         }
 
         $now = CarbonImmutable::now();

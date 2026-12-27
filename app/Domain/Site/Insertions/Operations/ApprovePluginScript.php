@@ -44,7 +44,7 @@ final class ApprovePluginScript extends BaseOperation implements RequiresElevati
 
         // A refused one may be approved after all, as a refused website may be allowed.
         if ($script->state === PluginScript::APPROVED) {
-            throw ValidationException::withMessages(['script' => __('This script is approved already.')]);
+            throw ValidationException::withMessages(['script' => __('This script was decided on or revoked while you had it open.')]);
         }
 
         $before = $script->snapshot();

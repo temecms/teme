@@ -43,6 +43,8 @@ it('asks for the password before recording a request', function (): void {
 });
 
 it('asks for the password once a window: a second request inside it goes through without asking, and one after it asks again', function (): void {
+    // This site chose a quarter of an hour, not the eight hours a password lasts by default (issue 1813).
+    DB::table('settings')->insert(['group_key' => 'security', 'overrides' => json_encode(['elevation_minutes' => 15])]);
     $session = $this->actingAs($this->admin)->withSession($this->confirmed)->from('/admin/plugins');
 
     $session->post('/admin/extensions/requests', ['action' => 'install', 'kind' => 'plugin', 'package' => 'acme/hello'])->assertRedirect('/admin/plugins');

@@ -22,27 +22,20 @@ use App\Domain\Site\Insertions\Operations\Input\RefusePluginScriptInput;
 use App\Domain\Site\Insertions\Operations\Input\RefusePluginWebsiteInput;
 use App\Domain\Site\Insertions\Scripts\PluginScript;
 use App\Domain\Site\Insertions\Websites\PluginWebsite;
-use App\Domain\SiteCode\SiteCode;
+use App\Domain\SiteCode\Operations\Concerns\ChangesSiteCode;
 use App\Domain\Support\Operations\BaseOperation;
-use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
 
 final class DecidePluginCode extends BaseOperation implements RequiresElevation
 {
+    use ChangesSiteCode;
+
     public function requiresElevation(OperationInput $input): bool
     {
         /** @var DecidePluginCodeInput $input */
         return $input->approve;
-    }
-
-    protected function authorize(OperationInput $input): void
-    {
-        if (User::query()->find($input->actorId())?->can(SiteCode::ABILITY) !== true || SiteCode::disallowed()) {
-            throw new AuthorizationException('Not permitted to decide on a plugin’s code.');
-        }
     }
 
     protected function validate(OperationInput $input): void
@@ -51,11 +44,7 @@ final class DecidePluginCode extends BaseOperation implements RequiresElevation
         $scripts = PluginScript::query()->where('plugin_code', $input->pluginCode)->whereIn('id', $input->scripts)->count();
         $websites = PluginWebsite::query()->where('plugin_code', $input->pluginCode)->whereIn('id', $input->websites)->count();
 
-        if ($input->scripts === [] && $input->websites === []) {
-            throw ValidationException::withMessages(['code' => __('Nothing waits here any more.')]);
-        }
-
-        if ($scripts !== count($input->scripts) || $websites !== count($input->websites)) {
+        if (($input->scripts === [] && $input->websites === []) || $scripts !== count($input->scripts) || $websites !== count($input->websites)) {
             throw ValidationException::withMessages(['code' => __('Some of this was decided on while you had it open. Look again.')]);
         }
     }

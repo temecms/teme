@@ -164,7 +164,7 @@ A row's cells are list `Cell` values by column id: `Cell::text()`, `Cell::type()
 
 ### Reading one row by id
 
-Implement `HasRowById` beside `PluginArea` to answer `row($record, $id, $context)`: the `Row` for that record id, or null when there is none. Core asks for it only to check a row action that the table's first 1,000 rows did not reach, so the action is refused when the row lists it as unavailable. A plugin without it keeps the paged check.
+Implement `HasRowById` beside `PluginArea` to answer `row($record, $id, $context)`: the `Row` for that record id, or null when there is none. Core asks for it before it queues a row action, so the action is refused when the row lists it as unavailable. A plugin without it has its first 1,000 rows read instead.
 
 A record's page asks for its row too when the page has [buttons of your own](#your-own-buttons-on-a-records-page).
 
