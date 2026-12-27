@@ -777,7 +777,19 @@ export function AddExtension({
                     </TabsTrigger>
                 </TabsList>
                 {extensions.directory && (
-                    <TabsContent value="browse">
+                    <TabsContent value="browse" className="grid gap-4">
+                        <p
+                            className="text-small text-ink-2"
+                            data-test="directory-checked"
+                        >
+                            {kind === 'plugin'
+                                ? __(
+                                      'Every plugin here was checked by Teme’s directory.',
+                                  )
+                                : __(
+                                      'Every theme here was checked by Teme’s directory.',
+                                  )}
+                        </p>
                         <Directory
                             kind={kind}
                             installed={installed.map((one) => one.package)}

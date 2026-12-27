@@ -45,6 +45,25 @@ it('takes the newest stable version, and what its files say', function (): void 
         ->and($read['package']['permissions'])->toHaveCount(1);
 });
 
+it('says what a plugin uses AI for and reads from an import, and ends no sentence early', function (array $manifest, array $said): void {
+    Http::fake([
+        'api.github.com/*' => Http::response([['name' => 'v1.0.0']]),
+        '*/composer.json' => Http::response(['name' => 'acme/tips', 'type' => 'teme-plugin']),
+        '*/teme-plugin.json' => Http::response(['label' => 'Tip Jar', 'capabilities' => ['ai', 'import.wordpress'], ...$manifest]),
+    ]);
+
+    expect(app(GitHubPackage::class)->read('https://github.com/acme/tips', ExtensionKind::Plugin)['package']['permissions'])->toBe($said);
+})->with([
+    'both named' => [
+        ['contributes' => ['aiTasks' => [['id' => 'ideas', 'label' => 'Link ideas', 'description' => 'Picks phrases.', 'needs' => ['text'], 'sends' => 'draft', 'maxOutputTokens' => 500]]], 'imports' => ['importer' => 'Acme\\Import', 'postTypes' => ['post' => ['_tips']]]],
+        ['Use your site’s AI connection (Settings › AI) for: Link ideas. What it sends goes to the AI service chosen there, and it spends your site’s AI budget.', 'Read from the WordPress site you import: the post type post with its meta _tips'],
+    ],
+    'neither named, or not as they should be' => [
+        ['contributes' => ['aiTasks' => 'all', 'notices' => 5, 'tools' => 'x'], 'imports' => ['postTypes' => 'post'], 'hosts' => 'all'],
+        ['Use your site’s AI connection (Settings › AI). What it sends goes to the AI service chosen there, and it spends your site’s AI budget.', 'Read from the WordPress site you import'],
+    ],
+]);
+
 it('says why an address gives nothing to install', function (array $answers, string $why): void {
     Http::fake([...$answers, '*' => Http::response([], 404)]);
 

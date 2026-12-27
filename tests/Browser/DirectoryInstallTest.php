@@ -113,7 +113,10 @@ it('reads a plugin from its address on GitHub, and says why when it can’t', fu
     ]);
 
     $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
-    $page->click('[data-test="add-github-tab"]')->type('[data-test="add-github-address"]', 'https://github.com/acme/nothing')->click('[data-test="add-github-look"]');
+    // The directory checked what it lists, not what an address brings.
+    $page->assertSee('Every plugin here was checked by Teme’s directory.')
+        ->click('[data-test="add-github-tab"]')->assertDontSee('Every plugin here was checked by Teme’s directory.')
+        ->type('[data-test="add-github-address"]', 'https://github.com/acme/nothing')->click('[data-test="add-github-look"]');
     cmWaitUntil($page, 'document.body.innerText.includes("Teme can’t read that address.")');
 
     $page->clear('[data-test="add-github-address"]')->type('[data-test="add-github-address"]', 'https://github.com/acme/tips')->click('[data-test="add-github-look"]');

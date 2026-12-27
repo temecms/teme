@@ -34,7 +34,7 @@ export default function AddTheme({
             title={title}
             description={
                 extensions.directory
-                    ? __('Every theme here was checked by Teme’s directory.')
+                    ? __('Add a theme from Teme’s directory, a file or GitHub.')
                     : __('Add a theme from a file or from GitHub.')
             }
             actions={

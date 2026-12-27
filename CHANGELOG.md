@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.12] — 2026-12-27
+
+Bug fixes: posts sent by a program, and what Add plugin says.
+
+### Fixed
+
+- A post sent with an API token keeps the spaces beside bold words and links. They ran together (#1844).
+- Reading a plugin **From GitHub**, or from a ZIP, names what it uses AI for and what it reads from a WordPress import. Both sentences ended early (#1842).
+- **Add plugin** and **Add theme** say that everything was checked by Teme's directory only where the directory is shown, not beside **Upload a ZIP** and **From GitHub** (#1843).
+
 ## [4.9.11] — 2026-12-26
 
 Bug fixes: quicker installs, and pages that say what happened.
