@@ -85,6 +85,16 @@ final class WordPressContent
     }
 
     /**
+     * An Image card showing a picture from another site, without its ID.
+     *
+     * @return array<string, mixed>
+     */
+    public static function outside(string $source, ?string $alt): array
+    {
+        return ['type' => 'image', 'attrs' => ['mediaId' => null, 'source' => $source, 'sourceWidth' => null, 'sourceHeight' => null, 'alt' => $alt, 'decorative' => false, 'caption' => null, 'credit' => null, 'width' => 'column']];
+    }
+
+    /**
      * An Embed card without its ID.
      *
      * @return array<string, mixed>

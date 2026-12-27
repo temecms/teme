@@ -71,15 +71,16 @@ final readonly class Images implements BlockMapping
     private function gallery(ParsedBlock $block, BlockContext $context): array
     {
         $cards = $block->innerBlocks === [] ? $this->olderImages($block, $context) : $context->children($block);
-        $outside = array_values(array_filter($cards, self::isOutsideLink(...)));
-        $cards = array_values(array_filter($cards, fn (array $node): bool => ! self::isOutsideLink($node)));
+        $isOutside = fn (array $node): bool => self::isOutsideLink($node) || $context->showsAnotherSite($node);
+        $outside = array_values(array_filter($cards, $isOutside));
+        $cards = array_values(array_filter($cards, fn (array $node): bool => ! $isOutside($node)));
 
         return [...$this->galleryOf($block, $context, $cards), ...$outside];
     }
 
     /**
-     * Whether a node is the paragraph linking to an image from another site,
-     * which follows the gallery's cards (I-1703).
+     * Whether a node is the paragraph linking to an image Teme has no file
+     * for, which follows the gallery's cards (I-1703).
      *
      * @param  array<string, mixed>  $node
      */
@@ -132,7 +133,9 @@ final readonly class Images implements BlockMapping
 
     /**
      * Image cards as Gallery cards of 2 to 24, the caption on the first; a
-     * chunk of one as that image's own card, its alt included.
+     * chunk of one as that image's own card, its alt included. A chunk with
+     * a picture whose file comes after the articles stays its images, the
+     * caption under them, until the picture pass makes it a gallery.
      *
      * @param  list<array<string, mixed>>  $images
      * @param  string|array<string, mixed>|null  $caption
@@ -148,6 +151,12 @@ final readonly class Images implements BlockMapping
 
             if (count($chunk) === 1) {
                 $nodes[] = ['type' => 'image', 'attrs' => [...$chunk[0]['attrs'], 'caption' => $shown]];
+
+                continue;
+            }
+
+            if (in_array(null, array_column(array_column($chunk, 'attrs'), 'mediaId'), true)) {
+                array_push($nodes, ...$context->waitingGallery($chunk, $shown));
 
                 continue;
             }

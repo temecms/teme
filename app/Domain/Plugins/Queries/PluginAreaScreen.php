@@ -107,6 +107,7 @@ final readonly class PluginAreaScreen
 
     /**
      * Whether a notice's `visibleWhen` holds for the plugin's settings now; one with none always shows.
+     * While the plugin isn't running, as when an update waits for a yes, its settings can't be read and it doesn't show (issue 1859).
      *
      * @param  array<string, mixed>  $block
      *
@@ -116,7 +117,7 @@ final readonly class PluginAreaScreen
     {
         $when = is_array($block['visibleWhen'] ?? null) ? $block['visibleWhen'] : [];
 
-        return $when === [] || VisibleWhen::shows($when, $this->settings->group('plugin.'.$plugin->code));
+        return $when === [] || ($this->areas->hasSettingsTab($plugin->code) && VisibleWhen::shows($when, $this->settings->group('plugin.'.$plugin->code)));
     }
 
     /**

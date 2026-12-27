@@ -2,7 +2,7 @@
 
 /**
  * Asks the installer to look for newer versions of the installed plugins and
- * themes at its next pass, not at its daily look (issue 1373). Someone who may
+ * themes at its next pass, not at its hourly look (issue 1373). Someone who may
  * install, or the operator. Changes no plugin.
  *
  * @package Teme

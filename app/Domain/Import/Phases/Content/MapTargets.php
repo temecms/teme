@@ -20,6 +20,7 @@ namespace App\Domain\Import\Phases\Content;
 use App\Domain\Addresses\PublicRequestPath;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Import\Convert\SourceTargets;
+use App\Domain\Import\File\ItemRows;
 use App\Domain\Import\Models\ImportMapEntry;
 use App\Domain\Import\Phases\Media\ImportedMedia;
 use App\Domain\Import\Phases\SourceRef;
@@ -27,6 +28,7 @@ use App\Domain\Import\Phases\Terms\ImportedTerms;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Types\TaxonomyRegistry;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +38,17 @@ final readonly class MapTargets implements SourceTargets
     /** The path table's targets an old page can lead to: the kinds of Paths::KINDS but a type's archive page. */
     private const array KINDS = ['content', 'term', 'user'];
 
-    public function __construct(private string $sourceId, private bool $oldSiteMedia = false, private bool $drawsOldSiteImages = false) {}
+    /**
+     * @param  (Closure(int): ?array<string, mixed>)|null  $attachment  an attachment as the old site lists it, by its ID, for the pictures still to come (issue 1470)
+     * @param  string|null  $fileId  the export file the run reads, whose list says what is attached to a post before the media import does
+     */
+    public function __construct(
+        private string $sourceId,
+        private bool $oldSiteMedia = false,
+        private bool $drawsOldSiteImages = false,
+        private ?Closure $attachment = null,
+        private ?string $fileId = null,
+    ) {}
 
     /**
      * Returns what the old page at this key became: an item out of the
@@ -167,11 +179,47 @@ final readonly class MapTargets implements SourceTargets
     }
 
     /**
+     * Returns where the old site shows the image with this attachment ID, as
+     * its own list says, or null.
+     */
+    public function attachmentImage(int $id): ?array
+    {
+        $row = $this->attachment === null ? null : ($this->attachment)($id);
+
+        if (! is_string($row['url'] ?? null) || $row['url'] === '') {
+            return null;
+        }
+
+        [$width, $height] = [$row['metadata']['width'] ?? null, $row['metadata']['height'] ?? null];
+
+        return [
+            'src' => $row['url'],
+            'alt' => is_string($row['alt'] ?? null) ? $row['alt'] : '',
+            ...(is_int($width) && is_int($height) ? ['width' => $width, 'height' => $height] : []),
+        ];
+    }
+
+    /**
      * Returns the WordPress IDs of this kind of file attached to this post,
-     * in WordPress's ID order (the media import's map, I-338).
+     * in WordPress's ID order (the media import's map, I-338); the images
+     * still to come from an export file among them, as the file lists them.
      */
     public function attached(int $postId, string $type): array
     {
-        return (new ImportedMedia($this->sourceId))->attachedTo($postId, $type);
+        $here = (new ImportedMedia($this->sourceId))->attachedTo($postId, $type);
+
+        if ($type !== 'image' || ! $this->drawsOldSiteImages || $this->fileId === null) {
+            return $here;
+        }
+
+        $listed = DB::table('import_file_rows')->where('file_id', $this->fileId)->where('list', ItemRows::MEDIA)
+            ->whereRaw("payload->'parent' = ?::jsonb", [(string) $postId])
+            ->selectRaw("object_id, payload->>'url' as url")->get()
+            ->filter(fn (object $row): bool => in_array(strtolower(pathinfo((string) parse_url((string) $row->url, PHP_URL_PATH), PATHINFO_EXTENSION)), ImportedMedia::IMAGE_EXTENSIONS, true))
+            ->map(fn (object $row): int => (int) $row->object_id)->values()->all();
+        $ids = array_values(array_unique([...$here, ...$listed]));
+        sort($ids);
+
+        return $ids;
     }
 }

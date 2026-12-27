@@ -99,6 +99,14 @@ function Fields({
         redirect?.to.kind === 'address' || redirect?.to.kind === 'outside'
             ? (redirect.to.address ?? '')
             : '';
+    const [to, setTo] = useState(typed);
+    // An address that belongs to something here: the redirect may follow it instead (issue 1862).
+    const asked = kind === 'address' && /^(\/|https?:)/i.test(to.trim());
+    const at = useLinkSearch(to, asked);
+    const owner =
+        asked && !at.pending
+            ? at.targets.find((target) => target.address)
+            : undefined;
     const form =
         redirect === null
             ? RedirectController.store.form()
@@ -200,7 +208,9 @@ function Fields({
                                     <Input
                                         id="redirect-item-search"
                                         aria-label={__('Find the post or page')}
-                                        placeholder={__('Search by title')}
+                                        placeholder={__(
+                                            'Search by title, or paste its address',
+                                        )}
                                         value={query}
                                         onChange={(event) =>
                                             setQuery(event.target.value)
@@ -348,12 +358,49 @@ function Fields({
                                         name="to"
                                         aria-label={__('The address')}
                                         placeholder={__('/news/new-address')}
-                                        defaultValue={typed}
+                                        value={to}
+                                        onChange={(event) =>
+                                            setTo(event.target.value)
+                                        }
                                         spellCheck={false}
                                         autoComplete="off"
                                         className="font-mono"
                                         aria-describedby="redirect-to-hint redirect-to-error"
                                     />
+                                    {owner !== undefined && (
+                                        <div
+                                            role="status"
+                                            className="text-small flex flex-wrap items-center gap-2"
+                                        >
+                                            <span>
+                                                {__(
+                                                    'That’s the address of “:title”.',
+                                                    {
+                                                        title: shownTitle(
+                                                            owner.title,
+                                                        ),
+                                                    },
+                                                )}
+                                            </span>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                data-test="redirect-use-item"
+                                                onClick={() => {
+                                                    setItem({
+                                                        id: owner.id,
+                                                        title: owner.title,
+                                                    });
+                                                    setKind('item');
+                                                }}
+                                            >
+                                                {__(
+                                                    'Lead to it, wherever it moves',
+                                                )}
+                                            </Button>
+                                        </div>
+                                    )}
                                     <p
                                         id="redirect-to-hint"
                                         className={hintClass}

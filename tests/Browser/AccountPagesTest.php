@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use PragmaRX\Google2FA\Google2FA;
 
 uses(RefreshDatabase::class);
 
@@ -237,6 +238,27 @@ it('opens Two-factor sign-in from the account list after the password, at its fi
 
     $page->assertSee('Scan the code')
         ->assertSee('Next: type a code');
+});
+
+it('shows the recovery codes once the six-digit code is right, and says On only after they are kept', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/account/two-factor');
+    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="two-factor-qr"]\') !== null');
+
+    $code = app(Google2FA::class)->getCurrentOtp((string) decrypt((string) $this->admin->refresh()->two_factor_secret));
+    $page->click('[data-test="two-factor-next"]')->type('#code', $code)->click('[data-test="two-factor-check"]');
+
+    // It is on by now, and the last step still shows.
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="finish-two-factor"]\') !== null');
+    expect($this->admin->refresh()->two_factor_confirmed_at)->not->toBeNull();
+    $page->assertSee('3. Keep your recovery codes');
+    cmWaitUntil($page, 'document.body.innerText.includes('.json_encode($this->admin->recoveryCodes()[0]).')');
+
+    $page->assertScript('document.querySelector(\'[data-test="finish-two-factor"]\').disabled', true)
+        ->click('[data-test="codes-saved"]')
+        ->click('[data-test="finish-two-factor"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="finish-two-factor"]\') === null');
+    $page->assertDontSee('Keep your recovery codes')->assertSee('Show recovery codes');
 });
 
 it('passes axe on Preferences and Two-factor sign-in, every target 24 pixels or more, in both schemes', function (string $path, string $scheme): void {

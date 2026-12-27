@@ -32,6 +32,7 @@ final readonly class PlainImported implements FeedCardRenderer
             $attrs['markup'] ?? [],
             $context,
             fn (string $mediaId, string $alt): string => isset($context->media[$mediaId]) ? $this->images->img($context->media[$mediaId], $alt) : '',
+            fn (string $source, string $alt): string => sprintf('<img src="%s" alt="%s">', e($source), e($alt)),
         );
     }
 }

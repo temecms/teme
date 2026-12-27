@@ -15,13 +15,14 @@ const TOO_LONG = 10 * 60_000;
 
 /**
  * What one question brings back: the update still under way, with what it
- * waits for; over, by its own word or because the page now belongs to another
- * release; or null, when the site didn't answer.
+ * waits for and whether the updater has yet to begin it; over, by its own word
+ * or because the page now belongs to another release; or null, when the site
+ * didn't answer.
  */
 async function look(
     id: string,
     version: string | null,
-): Promise<{ over: boolean; waits: string | null } | null> {
+): Promise<{ over: boolean; waits: string | null; asked: boolean } | null> {
     try {
         // Asked by itself, not with the page's own poll: a question left hanging must end (issue 1337).
         const answer = await fetch(window.location.pathname, {
@@ -40,7 +41,7 @@ async function look(
 
         // Another release's page, as its files changed: open it afresh.
         if (answer.status === 409 && answer.headers.has('x-inertia-location')) {
-            return { over: true, waits: null };
+            return { over: true, waits: null, asked: false };
         }
 
         // Anything without Teme's own mark is the server in front, not the site.
@@ -59,12 +60,13 @@ async function look(
             update === null ||
             update.id !== id
         ) {
-            return { over: true, waits: null };
+            return { over: true, waits: null, asked: false };
         }
 
         return {
             over: !['requested', 'running'].includes(update.status),
             waits: waitsFor(update),
+            asked: update.canCancel,
         };
     } catch {
         return null;
@@ -87,6 +89,8 @@ function waitsFor(update: TemeUpdate): string | null {
 export function UpdateWaiting({ update }: { update: TemeUpdate }) {
     const version = usePage().version;
     const [waits, setWaits] = useState(waitsFor(update));
+    // Until the updater begins, the request can still be cancelled (issue 1846).
+    const [asked, setAsked] = useState(update.canCancel);
     const [lost, setLost] = useState(false);
     const [round, setRound] = useState(0);
     const heading = useRef<HTMLHeadingElement>(null);
@@ -134,6 +138,7 @@ export function UpdateWaiting({ update }: { update: TemeUpdate }) {
                 away = Date.now();
                 good = answer.over ? good + 1 : 0;
                 setWaits(answer.waits);
+                setAsked(answer.asked);
 
                 // Twice in a row, so the page is never opened on a site that is still coming and going.
                 if (good === 2) {
@@ -182,13 +187,22 @@ export function UpdateWaiting({ update }: { update: TemeUpdate }) {
                     >
                         {lost
                             ? __('This is taking longer than usual')
-                            : back
-                              ? __('Going back to Teme :version', {
-                                    version: update.to,
-                                })
-                              : __('Updating to Teme :version', {
-                                    version: update.to,
-                                })}
+                            : asked
+                              ? back
+                                  ? __(
+                                        'Going back to Teme :version starts within a minute',
+                                        { version: update.to },
+                                    )
+                                  : __('Teme :version starts within a minute', {
+                                        version: update.to,
+                                    })
+                              : back
+                                ? __('Going back to Teme :version', {
+                                      version: update.to,
+                                  })
+                                : __('Updating to Teme :version', {
+                                      version: update.to,
+                                  })}
                     </h1>
                     <p role="status" className="text-ink-2">
                         {lost
@@ -213,7 +227,7 @@ export function UpdateWaiting({ update }: { update: TemeUpdate }) {
                             {__('Try the site again')}
                         </Button>
                     )}
-                    {!lost && update.canCancel && (
+                    {!lost && asked && (
                         <Form
                             {...CancelUpdateController.form({
                                 update: update.id,
@@ -226,7 +240,7 @@ export function UpdateWaiting({ update }: { update: TemeUpdate }) {
                                     data-test="update-cancel"
                                     disabled={processing}
                                 >
-                                    {__('Cancel the update')}
+                                    {__('Cancel')}
                                 </Button>
                             )}
                         </Form>

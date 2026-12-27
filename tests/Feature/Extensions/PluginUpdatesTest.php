@@ -25,7 +25,7 @@ use Tests\Fixtures\Plugins\PluginFixtures;
 uses(RefreshDatabase::class);
 
 /*
- * Newer versions (issue 1373): the installer finds them once a day, offers
+ * Newer versions (issue 1373): the installer finds them every hour, offers
  * only what fits, and asks before a version that wants more access runs.
  */
 beforeEach(function (): void {
@@ -61,20 +61,26 @@ afterEach(function (): void {
     $this->folder->delete();
 });
 
-it('finds a newer version once a day, or at once when asked', function (): void {
+it('finds a newer version within the hour, or at once when asked (issue 1858)', function (): void {
+    $this->travelTo(now()->startOfDay()->addHours(9));
     $this->folder->install('fixtures/hello-extension', '1.0.0');
     ($this->once)();
 
     $found = DB::table('extension_updates')->sole();
     expect($found)->toMatchObject(['package' => 'fixtures/hello-extension', 'kind' => 'plugin', 'installed' => '1.0.0', 'latest' => '1.1.0', 'blocked' => null]);
 
-    // Not again the same day, whatever changed.
+    // Not again within the hour, whatever changed.
     DB::table('extension_updates')->delete();
+    $this->travel(50)->minutes();
     ($this->once)();
     expect(DB::table('extension_updates')->count())->toBe(0);
 
-    $this->travel(1)->minutes();
     app(AskForUpdateCheck::class)->execute(new AskForUpdateCheckInput((string) $this->admin->id));
+    ($this->once)();
+    expect(DB::table('extension_updates')->count())->toBe(1);
+
+    DB::table('extension_updates')->delete();
+    $this->travel(61)->minutes();
     ($this->once)();
     expect(DB::table('extension_updates')->count())->toBe(1);
 })->group('composer');
@@ -163,14 +169,23 @@ it('looks and updates only for someone who may install', function (): void {
     $this->actingAs($editor)->post(route('plugins.update'), ['versions' => ['a/b' => '1.0.0']])->assertForbidden();
 });
 
-it('tries a refused version again at the next look (issue 1487)', function (): void {
+it('tries a refused version again the next day, or when asked, not every hour (issues 1487, 1858)', function (string $when): void {
+    $this->travelTo(now()->startOfDay()->addHours(9));
     $this->folder->install('fixtures/hello-extension', '1.0.0');
     ($this->once)();
     DB::table('extension_updates')->update(['blocked' => 'The network was down.']);
 
-    $this->travel(1)->minutes();
-    app(AskForUpdateCheck::class)->execute(new AskForUpdateCheckInput((string) $this->admin->id));
+    $this->travel(61)->minutes();
     ($this->once)();
+    expect(DB::table('extension_updates')->sole()->blocked)->toBe('The network was down.');
 
+    if ($when === 'asked') {
+        $this->travel(1)->minutes();
+        app(AskForUpdateCheck::class)->execute(new AskForUpdateCheckInput((string) $this->admin->id));
+    } else {
+        $this->travel(1)->days();
+    }
+
+    ($this->once)();
     expect(DB::table('extension_updates')->sole()->blocked)->toBeNull();
-})->group('composer');
+})->with(['asked', 'the next day'])->group('composer');

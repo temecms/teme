@@ -469,8 +469,8 @@ export function AddItemPanel({
                                 onChange={(event) =>
                                     setContentQuery(event.target.value)
                                 }
-                                placeholder={__('Find by title')}
-                                aria-label={__('Find by title')}
+                                placeholder={__('Find by title or address')}
+                                aria-label={__('Find by title or address')}
                             />
                             {contentGroups.length === 0 ? (
                                 contentPending ? null : (

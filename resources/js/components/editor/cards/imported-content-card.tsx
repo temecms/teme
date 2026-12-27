@@ -70,6 +70,18 @@ function Preview({ parts }: { parts: MarkupPart[] }) {
                 return <br key={index} />;
             }
 
+            if (part.element === 'img' && typeof attrs.source === 'string') {
+                return (
+                    <img
+                        key={index}
+                        src={attrs.source}
+                        alt={typeof attrs.alt === 'string' ? attrs.alt : ''}
+                        referrerPolicy="no-referrer"
+                        className="inline-block h-auto max-w-full"
+                    />
+                );
+            }
+
             if (part.element === 'img') {
                 const item =
                     typeof attrs.mediaId === 'string'

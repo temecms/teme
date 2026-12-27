@@ -8,10 +8,12 @@ export type LinkTarget = {
     title: string;
     type: string;
     status: string;
+    /** Whether the query is an address of this article (issue 1862). */
+    address?: true;
 };
 
 /**
- * The articles whose titles match the query, fetched a moment after typing
+ * The articles whose titles or address match the query, fetched a moment after typing
  * stops, while `enabled` is true. The link popover and the button card
  * search the same way. With `types`, only articles of those types.
  */

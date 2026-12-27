@@ -20,6 +20,7 @@ use App\Domain\Cards\DocumentSchema;
 use App\Domain\Cards\References;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Cards\Tiptap\LinkMark;
+use App\Domain\Media\OutsideImage;
 use Closure;
 
 final class MarkupTree
@@ -62,18 +63,20 @@ final class MarkupTree
      */
     public const array ATTRIBUTES = [
         'a' => ['href'],
-        'img' => ['mediaId', 'alt'],
+        // From the library, or shown from another site, as an Image card is (issue 1839).
+        'img' => ['mediaId', 'source', 'alt'],
         'ol' => ['start', 'type'],
         'td' => ['colspan', 'rowspan'],
         'th' => ['colspan', 'rowspan', 'scope'],
     ];
 
     /**
-     * The attributes an element can't be without.
+     * The attributes an element can't be without: exactly one of those named
+     * for it, the first being the one a message asks for.
      *
      * @var array<string, list<string>>
      */
-    public const array NEEDED = ['a' => ['href'], 'img' => ['mediaId']];
+    public const array NEEDED = ['a' => ['href'], 'img' => ['mediaId', 'source']];
 
     /** A header cell's scopes, as HTML has them. */
     public const array SCOPES = ['row', 'col', 'rowgroup', 'colgroup'];
@@ -101,6 +104,7 @@ final class MarkupTree
         return match ($attribute) {
             'href' => is_string($value) && strlen($value) <= 2048 && DocumentSchema::allowsHref($value),
             'mediaId' => is_string($value) && strlen($value) === 26,
+            'source' => is_string($value) && OutsideImage::isWebAddress($value),
             'alt' => is_string($value) && mb_strlen($value) <= 1000,
             'start' => is_int($value) && $value >= 1,
             'type' => is_string($value) && in_array($value, DocumentSchema::LIST_TYPES, true),
@@ -113,15 +117,84 @@ final class MarkupTree
     /**
      * The tree as HTML: each listed element with its listed attributes and
      * every value escaped, a link drawn by the link mark's own rules, and a
-     * picture by $picture, given its media ID and alt text. A part off the
-     * list is left out with all it holds, so what's drawn never rests on the
-     * tree having been checked.
+     * picture by $picture, given its media ID and alt text, or by $outside,
+     * given its address on another site and alt text. A part off the list is
+     * left out with all it holds, so what's drawn never rests on the tree
+     * having been checked.
      *
      * @param  Closure(string, string): string  $picture
+     * @param  Closure(string, string): string  $outside
      */
-    public static function html(mixed $parts, RenderContext $context, Closure $picture): string
+    public static function html(mixed $parts, RenderContext $context, Closure $picture, Closure $outside): string
     {
-        return is_array($parts) ? self::draw($parts, new LinkMark($context), $picture, 1) : '';
+        return is_array($parts) ? self::draw($parts, new LinkMark($context), $picture, $outside, 1) : '';
+    }
+
+    /**
+     * The tree with each picture shown from another site given its library
+     * item, where $library finds one for its address.
+     *
+     * @param  array<mixed>  $parts
+     * @param  Closure(string): ?string  $library
+     *
+     * @return array<mixed>
+     *
+     * @since 4.10.0
+     */
+    public static function swap(array $parts, Closure $library): array
+    {
+        foreach ($parts as $index => $part) {
+            if (! is_array($part)) {
+                continue;
+            }
+
+            $source = self::sourceOf($part);
+            $mediaId = $source === null ? null : $library($source);
+
+            if ($mediaId !== null) {
+                unset($part['attrs']['source']);
+                $part['attrs'] = ['mediaId' => $mediaId, ...$part['attrs']];
+            }
+
+            if (is_array($part['children'] ?? null)) {
+                $part['children'] = self::swap($part['children'], $library);
+            }
+
+            $parts[$index] = $part;
+        }
+
+        return $parts;
+    }
+
+    /**
+     * The address of each picture the tree shows from another site, in order.
+     *
+     * @return list<string>
+     *
+     * @since 4.10.0
+     */
+    public static function sources(mixed $parts): array
+    {
+        $found = [];
+
+        foreach (is_array($parts) ? $parts : [] as $part) {
+            if (is_array($part)) {
+                $source = self::sourceOf($part);
+                array_push($found, ...($source === null ? [] : [$source]), ...self::sources($part['children'] ?? null));
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param  array<mixed>  $part
+     */
+    private static function sourceOf(array $part): ?string
+    {
+        $source = ($part['element'] ?? null) === 'img' && is_array($part['attrs'] ?? null) ? ($part['attrs']['source'] ?? null) : null;
+
+        return is_string($source) ? $source : null;
     }
 
     /**
@@ -274,20 +347,23 @@ final class MarkupTree
             }
         }
 
-        foreach (self::NEEDED[$element] ?? [] as $name) {
-            if (! array_key_exists($name, $attrs)) {
-                return "{$place}: [{$element}] needs its [{$name}].";
-            }
-        }
+        $needed = self::NEEDED[$element] ?? [];
 
-        return null;
+        $carried = count(array_filter($needed, fn (string $name): bool => array_key_exists($name, $attrs)));
+
+        return match (true) {
+            $needed === [] || $carried === 1 => null,
+            $carried === 0 => "{$place}: [{$element}] needs its [{$needed[0]}].",
+            default => "{$place}: [{$element}] can carry only one of [".implode('] and [', $needed).'].',
+        };
     }
 
     /**
      * @param  array<mixed>  $parts
      * @param  Closure(string, string): string  $picture
+     * @param  Closure(string, string): string  $outside
      */
-    private static function draw(array $parts, LinkMark $links, Closure $picture, int $depth): string
+    private static function draw(array $parts, LinkMark $links, Closure $picture, Closure $outside, int $depth): string
     {
         if ($depth > self::MAX_DEPTH) {
             return '';
@@ -313,11 +389,16 @@ final class MarkupTree
             }
 
             $attrs = is_array($part['attrs'] ?? null) ? $part['attrs'] : [];
-            $inner = is_array($part['children'] ?? null) ? self::draw($part['children'], $links, $picture, $depth + 1) : '';
+            $inner = is_array($part['children'] ?? null) ? self::draw($part['children'], $links, $picture, $outside, $depth + 1) : '';
+            $alt = is_string($attrs['alt'] ?? null) ? $attrs['alt'] : '';
 
             $html .= match ($element) {
                 'br' => '<br>',
-                'img' => is_string($attrs['mediaId'] ?? null) ? $picture($attrs['mediaId'], is_string($attrs['alt'] ?? null) ? $attrs['alt'] : '') : '',
+                'img' => match (true) {
+                    is_string($attrs['mediaId'] ?? null) => $picture($attrs['mediaId'], $alt),
+                    self::accepts('source', $attrs['source'] ?? null) => $outside((string) $attrs['source'], $alt),
+                    default => '',
+                },
                 'a' => self::link($attrs, $inner, $links),
                 default => "<{$element}".self::attributeHtml($element, $attrs).">{$inner}</{$element}>",
             };

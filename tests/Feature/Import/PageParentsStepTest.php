@@ -105,10 +105,10 @@ it('reports the pages it couldn\'t place as the run\'s messages', function (): v
 });
 
 it('does nothing on an old site\'s catch-up and says so once', function (): void {
-    ImportRun::query()->create([
-        'source_id' => $this->source->id, 'kind' => ImportRunKind::Full, 'state' => ImportRunState::Finished,
-        'high_water_at' => now()->subDay(), 'started_at' => now()->subDay(), 'ended_at' => now()->subDay(),
-    ]);
+    // An older release brought the pages, and had no step for their parents.
+    $this->companion->items('content', [ppsPage(13, 'about', 'About', 0, 'about'), ppsPage(14, 'team', 'Team', 13, 'about/team')]);
+    importPhaseAlone(app(ContentPhase::class));
+    importRun($this->source);
 
     $changed = ['modified_gmt' => now()->utc()->format('Y-m-d H:i:s')];
     $run = ppsRun($this->companion, $this->source, [ppsPage(13, 'about', 'About', 0, 'about', $changed), ppsPage(14, 'team', 'Team', 13, 'about/team', $changed)], ImportRunKind::CatchUp);
@@ -116,6 +116,15 @@ it('does nothing on an old site\'s catch-up and says so once', function (): void
     expect(ppsItem($this->source->id, 14)->parent_id)->toBeNull()
         ->and(ImportMessageRecord::query()->where('run_id', $run->id)->where('code', 'page.parents-later')->pluck('message')->all())
         ->toBe(["Page parents weren't brought back for this site yet, so pages stay where they are. Run php artisan teme:import:page-parents {$this->source->address} when you're ready."]);
+});
+
+it('places the pages a second import brings when the first brought none (issue 1479)', function (): void {
+    ppsRun($this->companion, $this->source, [ContentImports::wpItem(5, ['slug' => 'story'])]);
+
+    $run = ppsRun($this->companion, $this->source, [ContentImports::wpItem(5, ['slug' => 'story']), ppsPage(13, 'about', 'About', 0, 'about'), ppsPage(14, 'team', 'Team', 13, 'about/team')]);
+
+    expect(ppsSaid($run))->toBe([])
+        ->and(addrCurrent('content', ppsItem($this->source->id, 14)->id))->toBe('about/team');
 });
 
 it('keeps the tree up to date on a catch-up once it is placed', function (): void {

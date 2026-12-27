@@ -18,6 +18,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { __ } from '@/lib/i18n';
 import { largest, variant } from '@/lib/media-urls';
+import { hostOf } from '@/lib/social-networks';
 import { shownTitle } from '@/lib/titles';
 import { cn } from '@/lib/utils';
 import type { LinkedContent } from '@/types';
@@ -44,7 +45,7 @@ import type { CardSettingsProps } from './card-environment';
 
 type ImageAttrs = {
     mediaId: string | null;
-    /** The old site's address while an import brings the file: an outside picture. */
+    /** An outside picture's address: another site's, or the old site's while an import brings the file. */
     source: string | null;
     sourceWidth: number | null;
     sourceHeight: number | null;
@@ -71,8 +72,9 @@ const WIDTHS: Record<string, string> = {
  * selected or the alt text is missing. When selected, the header offers
  * Replace and the widths. A new card opens the library at once, and closing
  * it without choosing removes the card, so no card is left naming no image.
- * An outside picture, which an import left at the old site's address while
- * it copies the file, says so, and Replace swaps it for a library image.
+ * An outside picture, which an import left at another site's address, or at
+ * the old site's while it copies the file, names that site, and Replace
+ * swaps it for a library image.
  */
 export function ImageCard({
     node,
@@ -257,7 +259,9 @@ export function ImageCard({
                         )}
                         <figcaption className="text-small text-ink-2 mt-1">
                             <span data-test="image-card-outside">
-                                {__('From the old site, being copied')}
+                                {__('Shown from :host', {
+                                    host: hostOf(attrs.source),
+                                })}
                             </span>
                             {captionText(attrs.caption) !== ''
                                 ? ` · ${captionText(attrs.caption)}`

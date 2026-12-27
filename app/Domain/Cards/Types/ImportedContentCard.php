@@ -24,6 +24,7 @@ use App\Domain\Cards\Imported\MarkupRule;
 use App\Domain\Cards\Imported\MarkupTree;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Media\ImageMarkup;
+use App\Domain\Media\OutsideImage;
 use Illuminate\Support\Str;
 
 final class ImportedContentCard implements CardType
@@ -80,6 +81,7 @@ final class ImportedContentCard implements CardType
             fn (string $mediaId, string $alt): string => isset($context->media[$mediaId])
                 ? app(ImageMarkup::class)->item($context->media[$mediaId], 'content', false, $alt)
                 : '',
+            fn (string $source, string $alt): string => OutsideImage::markup($source, $alt, null, null),
         );
 
         return $html === '' ? '' : '<div class="card-imported">'.$html.'</div>';

@@ -277,7 +277,7 @@ function accSteps(): array
             return null;
         }],
         'outside-images' => ['outside-images', function (ImportRun $run): null {
-            expect(accCodes($run->id, 'post', '22'))->toContain('image.outside');
+            expect(accCodes($run->id, 'post', '22'))->toContain('image.shown-outside');
 
             return null;
         }],

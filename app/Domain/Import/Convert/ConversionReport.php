@@ -107,6 +107,9 @@ final class ConversionReport
             'image.outside' => $one
                 ? "Linked to 1 image on another site instead of showing it{$named}."
                 : "Linked to {$count} images on other sites instead of showing them{$named}.",
+            'image.shown-outside' => $one
+                ? "Kept 1 image showing from another site{$named}. It disappears if that site removes it."
+                : "Kept {$count} images showing from other sites{$named}. They disappear if those sites remove them.",
             'file.missing' => $one
                 ? "Kept the words of 1 link to a file that isn’t in Teme’s library, without the link{$named}."
                 : "Kept the words of {$count} links to files that aren’t in Teme’s library, without the links{$named}.",
@@ -180,7 +183,7 @@ final class ConversionReport
             'block.dynamic', 'block.contents-list', 'block.flattened', 'block.imported', 'imported.too-large', 'block.background', 'shortcode.unwrapped', 'shortcode.removed', 'shortcode.imported', 'shortcode.inline', 'shortcode.unrendered', 'links.other-host', 'images.other-host', 'imported-block.kept', 'imported-block.converted', 'imported-block.not-converted', 'imported-block.address-missing' => ['name' => $name, 'count' => $count],
             'html.removed', 'imported.removed' => ['element' => $name, 'count' => $count],
             'image.missing', 'file.missing', 'media.missing' => ['count' => $count, 'files' => array_slice($items, 0, self::NAMED)],
-            'image.outside', 'media.outside' => ['count' => $count, 'hosts' => array_slice($items, 0, self::NAMED)],
+            'image.outside', 'image.shown-outside', 'media.outside' => ['count' => $count, 'hosts' => array_slice($items, 0, self::NAMED)],
             default => ['count' => $count],
         };
 

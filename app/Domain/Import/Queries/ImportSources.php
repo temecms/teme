@@ -45,9 +45,9 @@ final class ImportSources
     }
 
     /**
-     * The hosts an import may leave pictures at while it copies them: each
-     * source's own host and the other hosts it names, lower-cased, without
-     * repeats. The admin's img-src allows them (an outside picture in the editor).
+     * The hosts an import may leave pictures at: each source's own host and
+     * the other hosts it names, while it copies them, and the other sites
+     * its posts show pictures from, lower-cased, without repeats. The admin's img-src allows them (an outside picture in the editor).
      *
      * @return list<string>
      */
@@ -55,9 +55,9 @@ final class ImportSources
     {
         $hosts = [];
 
-        foreach (ImportSource::query()->get(['address', 'other_hosts']) as $source) {
+        foreach (ImportSource::query()->get(['address', 'other_hosts', 'picture_hosts']) as $source) {
             $own = parse_url((string) $source->address, PHP_URL_HOST);
-            $names = [...(is_string($own) ? [$own] : []), ...array_filter((array) ($source->other_hosts ?? []), is_string(...))];
+            $names = [...(is_string($own) ? [$own] : []), ...array_filter([...(array) ($source->other_hosts ?? []), ...(array) ($source->picture_hosts ?? [])], is_string(...))];
 
             foreach ($names as $name) {
                 $name = strtolower(trim($name));

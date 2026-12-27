@@ -96,11 +96,11 @@ Under **Your choices**, the plan asks what the site can't say. Teme uses these f
 - **What comes across**: tick each kind to bring, or leave it behind (see [To leave something behind](#to-leave-something-behind)).
 - **Include drafts and scheduled items**: whether those statuses come with the posts and pages.
 - **Items whose author is gone**: posts and pages whose WordPress author was deleted belong to the person you choose. When people are left behind, every item belongs to this person.
-- **Images from other sites**: posts that show images kept on other sites. Tick a site to bring its images into the media library. The rest become links, with each image's description as the words. Shown only when posts have such images.
+- **Images from other sites**: posts that show images kept on other sites. Your posts go on showing them from there, as they do now; an image disappears if its site removes it, and the editor names the site under each one. Tick a site to copy its images into the media library instead. Shown only when posts have such images.
 - **Media files**: how the files come across, when media is ticked. With only some categories chosen, there is nothing to choose: the pictures they use follow the articles.
   - **Download them with the articles** copies each file as the import reaches it.
   - **Bring the articles first, then the pictures** gets the posts and pages up sooner. Until each picture is copied here, posts show it from the old site, so keep that site up. When the import finishes, a picture pass starts by itself: it copies the pictures posts use first, then the rest, and puts each one in place as it arrives.
-- **Old attachment pages**: WordPress gave every uploaded file a page of its own, which Teme doesn't have. Teme sends anyone who follows an old one on, as one choice for the whole import: **Send them to the file**, or **Send them to the post or page the file was uploaded for** (to the file when it has none). The plan starts with what the site's SEO plugin did: the file for Yoast SEO or no plugin, the post for Rank Math. The report counts these in one line, and they don't hold up "Ready to switch".
+- **Old attachment pages**: WordPress gave every uploaded file a page of its own, which Teme doesn't have. Teme sends anyone who follows an old one on, as one choice for the whole import: **Send them to the file**, or **Send them to the post or page the file was uploaded for** (to the file when it has none). With **Don't keep them**, each old one answers "not found". One line on **Tools › Redirects** answers for all of them, with a button to switch them off and on. The plan starts with what the site's SEO plugin did: the file for Yoast SEO or no plugin, the post for Rank Math. The report counts these in one line, and they don't hold up "Ready to switch".
 - **Pause between requests**: how long Teme waits between its requests to the old site, from none to five seconds. The old site stays live while Teme reads it, and a pause keeps it quick for its readers.
 
 People come across with their WordPress roles and their passwords.
@@ -125,7 +125,7 @@ An import also stops by itself when the old site refuses in a way trying again w
 
 When you chose **Bring the articles first, then the pictures**, the report has a **Pictures** section: how the picture pass stands, how many files it has brought, and how many posts still show pictures from the old site. **Show the picture pass** opens its own page.
 
-A post you change before its pictures arrive keeps showing them from the old site: replace them in the editor, where they're marked *From the old site, being copied*. If some couldn't be copied, **Bring the pictures again** tries them once more.
+A post you change before its pictures arrive keeps showing them from the old site: replace them in the editor, where each one is marked *Shown from* and the old site's address. If some couldn't be copied, **Bring the pictures again** tries them once more.
 
 ## To read the report
 
@@ -140,6 +140,10 @@ The **Report** says what came across, by kind, with each warning and error. It e
 Import early, check the site on Teme, and bring what changed on WordPress just before you switch. On the latest report, choose **Catch up**. Teme brings the posts and pages that are new or edited since the last import, new comments and new redirects, with the choices you made then; Teme asks for your password first.
 
 Anything deleted on WordPress since is listed on the report, never deleted here. A catch-up reads only what changed, so an item that failed before and hasn't changed isn't tried again: the report says how many. Run a full import to retry them.
+
+## To change your choices, or run a full import again
+
+On the latest report, choose **Change what comes across**. The plan opens again with the choices of the last import. Tick something you left behind, or leave the choices as they are, then choose **Start the import**. What came before isn't brought twice, what you've changed here stays, and what failed is tried again.
 
 ## To forget the site
 

@@ -16,6 +16,7 @@ use App\Domain\Import\Operations\StartMediaPass;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Queries\ImportScreen;
+use App\Domain\Import\Queries\ImportSources;
 use App\Domain\Media\Models\Media;
 use App\Domain\Support\Security\DeniedElevation;
 use App\Domain\Support\Security\Elevation;
@@ -67,7 +68,8 @@ beforeEach(function (): void {
 
             return str_ends_with($path, '.pdf')
                 ? Http::response("%PDF-1.4\n% {$path}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n", 200, ['Content-Type' => 'application/pdf'])
-                : Http::response(dlJpeg(), 200, ['Content-Type' => 'image/jpeg']);
+                // Each file its own picture, told apart by the length of its name.
+                : Http::response(dlJpeg(600 + strlen($path)), 200, ['Content-Type' => 'image/jpeg']);
         }
 
         return $path === '/wp-json/teme/v1/redirects' ? Http::response(['api' => 1, 'limit' => 500, 'next' => null, 'items' => []]) : null;
@@ -102,6 +104,115 @@ function ppPost(): ContentRevision
 
     return ContentRevision::query()->findOrFail(DB::table('contents')->where('id', $post->teme_id)->value('working_revision_id'));
 }
+
+/**
+ * The export with this as post 12's words, this as reusable block 88's, and
+ * two more pictures attached to the post: 15, Quay.jpg, and 16, Boatyard.jpg.
+ */
+function ppExport(string $bytes, string $words, string $block = ''): string
+{
+    $harbour = '';
+
+    $bytes = (string) preg_replace_callback('~<item>.*?</item>~s', function (array $item) use ($words, $block, &$harbour): string {
+        $isFile = str_contains($item[0], '<![CDATA[attachment]]>');
+
+        if ($isFile && str_contains($item[0], '<wp:post_id>12</wp:post_id>')) {
+            $harbour = $item[0];
+        }
+
+        $new = match (true) {
+            $isFile => null,
+            str_contains($item[0], '<wp:post_id>12</wp:post_id>') => $words,
+            str_contains($item[0], '<wp:post_id>88</wp:post_id>') && $block !== '' => $block,
+            default => null,
+        };
+
+        return $new === null ? $item[0] : (string) preg_replace_callback('~<content:encoded>.*?</content:encoded>~s', fn (): string => "<content:encoded><![CDATA[{$new}]]></content:encoded>", $item[0], 1);
+    }, $bytes);
+
+    $more = '';
+
+    foreach ([15 => 'Quay', 16 => 'Boatyard'] as $id => $name) {
+        $copy = str_replace(['<wp:post_id>12<', '<wp:post_parent>7<', 'Harbour-scaled.jpg]]', 'harbour-at-dawn', '/harbour/harbour/'], ["<wp:post_id>{$id}<", '<wp:post_parent>12<', "{$name}.jpg]]", strtolower($name), '/harbour/'.strtolower($name).'/'], $harbour);
+        // Its own metadata: WordPress kept no other sizes.
+        $more .= preg_replace('~<!\[CDATA\[a:7:.*?\]\]>~s', '<![CDATA[a:3:{s:5:"width";i:800;s:6:"height";i:600;s:4:"file";s:'.strlen("2024/05/{$name}.jpg").':"2024/05/'.$name.'.jpg";}]]>', $copy);
+    }
+
+    return str_replace('</channel>', $more.'</channel>', $bytes);
+}
+
+/** A gallery block of these pictures, by file name, with this caption. */
+function ppGallery(array $files, string $caption = ''): string
+{
+    $images = implode('', array_map(fn (string $name, int $id): string => '<!-- wp:image {"id":'.$id.'} --><figure class="wp-block-image"><img src="https://old.example/wp-content/uploads/2024/05/'.$name.'.jpg" alt="'.$name.'" class="wp-image-'.$id.'"/></figure><!-- /wp:image -->', $files, array_keys($files)));
+
+    return '<!-- wp:gallery --><figure class="wp-block-gallery has-nested-images">'.$images.($caption === '' ? '' : '<figcaption class="blocks-gallery-caption">'.$caption.'</figcaption>').'</figure><!-- /wp:gallery -->';
+}
+
+it('keeps every gallery’s pictures while their files come later, and makes it a gallery once they are here (issues 1455, 1470)', function (): void {
+    $this->bytes = ppExport(
+        $this->bytes,
+        ppGallery([15 => 'Quay', 16 => 'Boatyard'], 'The <strong>yard</strong>')
+            .'<!-- wp:shortcode -->[gallery ids="16,15"]<!-- /wp:shortcode -->'
+            .'<!-- wp:shortcode -->[gallery]<!-- /wp:shortcode -->'
+            .'<!-- wp:block {"ref":88} /-->',
+        ppGallery([12 => 'Harbour', 15 => 'Quay'], 'From the block'),
+    );
+    $this->oldFilesGone = true;
+    $run = FileImports::run(FileImports::ready('companion-site.xml', $this->admin, $this->bytes), ['media' => 'later']);
+    $shown = fn (): array => array_map(fn (array $node): string => match ($node['type']) {
+        'image' => 'image '.basename((string) ($node['attrs']['source'] ?? 'here')),
+        'gallery' => 'gallery',
+        default => $node['type'].' '.implode('', array_column($node['content'] ?? [], 'text')),
+    }, ppPost()->document['content']);
+
+    // The files don't come yet: the pictures show from the old site, one after the other.
+    expect($shown())->toBe([
+        'image Quay.jpg', 'image Boatyard.jpg', 'paragraph The yard',
+        'image Boatyard.jpg', 'image Quay.jpg',
+        'image Quay.jpg', 'image Boatyard.jpg',
+        'image Harbour.jpg', 'image Quay.jpg', 'paragraph From the block',
+    ]);
+
+    $this->oldFilesGone = false;
+    app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id));
+    $file = fn (int $id): ?string => app(ImportMap::class)->entry((string) $run->source_id, SourceRef::of('attachment', $id))?->teme_id;
+    $content = ppPost()->document['content'];
+
+    expect($shown())->toBe(['gallery', 'gallery', 'gallery', 'gallery'])
+        ->and(array_column(array_column($content, 'attrs'), 'mediaIds'))->toBe([
+            [$file(15), $file(16)], [$file(16), $file(15)], [$file(15), $file(16)], [$file(12), $file(15)],
+        ])
+        ->and($content[0]['attrs']['caption']['content'][0]['content'][1])->toEqual(['type' => 'text', 'text' => 'yard', 'marks' => [['type' => 'bold']]])
+        ->and($content[3]['attrs']['caption'])->toBe('From the block')
+        ->and(ImportMapEntry::query()->where('object_type', 'post')->where('object_id', '12')->sole()->facts['waiting_media'])->toBe([]);
+});
+
+it('keeps the pictures in a block Teme can’t convert, from the old site until they come and from another site for good (issues 1469, 1839)', function (): void {
+    $html = '<!-- wp:builder/box --><div class="box"><p>Our quay <img src="/wp-content/uploads/2024/05/Quay-300x200.jpg" alt="Quay" class="wp-image-15"></p><p>Theirs <img src="https://photos.friend.example/cat.jpg" alt="A cat"></p></div><!-- /wp:builder/box -->';
+    $this->bytes = ppExport($this->bytes, $html);
+    $this->oldFilesGone = true;
+    $run = FileImports::run(FileImports::ready('companion-site.xml', $this->admin, $this->bytes), ['media' => 'later']);
+    $pictures = function (): array {
+        $card = collect(ppPost()->document['content'])->firstWhere('type', 'imported');
+
+        return [$card['attrs']['markup'][0]['children'][1]['attrs'], $card['attrs']['markup'][1]['children'][1]['attrs']];
+    };
+    $theirs = ['source' => 'https://photos.friend.example/cat.jpg', 'alt' => 'A cat'];
+
+    expect($pictures())->toEqual([['source' => 'https://old.example/wp-content/uploads/2024/05/Quay-300x200.jpg', 'alt' => 'Quay'], $theirs])
+        // The admin's policy lets the editor show both.
+        ->and(app(ImportSources::class)->pictureHosts())->toBe(['old.example', 'photos.friend.example']);
+
+    $page = addrGet('/'.trim((string) DB::table('paths')->where('target_id', ppPost()->content_id)->where('is_current', true)->value('path'), '/').'/')->assertOk();
+    expect($page->getContent())->toContain('<img src="https://photos.friend.example/cat.jpg" alt="A cat"');
+
+    $this->oldFilesGone = false;
+    app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id));
+
+    expect($pictures())->toEqual([['mediaId' => app(ImportMap::class)->entry((string) $run->source_id, SourceRef::of('attachment', 15))?->teme_id, 'alt' => 'Quay'], $theirs])
+        ->and(ImportMapEntry::query()->where('object_type', 'post')->where('object_id', '12')->sole()->facts['waiting_media'])->toBe([]);
+});
 
 it('brings the pictures after the articles by itself, and swaps each post\'s outside pictures for the library\'s (#716)', function (): void {
     $jobs = [];

@@ -8,6 +8,8 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Tests\Fixtures\Import\ImportRecords;
 
 uses(RefreshDatabase::class);
 
@@ -85,6 +87,41 @@ it('adds a redirect to a post found by its title, and lists it with the post\'s 
     expect(DB::table('redirects')->where('source', 'old-fares')->value('target'))->toBe($item->id);
 });
 
+it('finds the post by its address, and offers it for an address typed as one (issue 1862)', function (): void {
+    $item = addrPublished($this->editor, 'Culinary herbs');
+
+    cmSignIn($this->editor)
+        ->navigate('/admin/tools/redirects')
+        ->click('[data-test="redirect-add"]')
+        ->type('#redirect-from', '/herbs')
+        ->type('#redirect-item-search', '/culinary-herbs/')
+        ->assertSeeIn('[data-test="redirect-item-option"]', 'Culinary herbs')
+        ->click('#redirect-kind-address')
+        ->type('#redirect-to', '/culinary-herbs/')
+        ->assertSee('That’s the address of “Culinary herbs”.')
+        ->click('[data-test="redirect-use-item"]')
+        ->assertSee('Chosen: Culinary herbs')
+        ->click('[data-test="redirect-save"]')
+        ->assertSee('Redirect added. /herbs now sends readers to “Culinary herbs”.');
+
+    expect(DB::table('redirects')->where('source', 'herbs')->first(['target_kind', 'target']))->toEqual((object) ['target_kind' => 'content', 'target' => $item->id]);
+});
+
+it('keeps Hits and State in view beside long addresses, at 1280 and 1920', function (int $width): void {
+    rdSaved('/bedtime-drinks-you-can-use-to-burn-belly-fats/strawberry-and-herb-drink', 'https://homestead.example.net/storage/media/01MAV1TM6WVQQ0WTVN3ZWPEYPY/v1/strawberry-and-herb-drink-before-bed-w1600.webp');
+
+    $page = cmSignIn($this->editor)->resize($width, 900)->navigate('/admin/tools/redirects')
+        ->assertSee('/bedtime-drinks-you-can-use-to-burn-belly-fats/strawberry-and-herb-drink');
+
+    $page->assertScript(<<<'JS'
+        (() => {
+            const scroller = document.querySelector('#list-table-frame [data-slot="scroll-area"]');
+            const state = document.querySelector('#list-table-frame th[data-column="state"]').getBoundingClientRect();
+            return scroller.scrollWidth <= scroller.clientWidth && state.right <= window.innerWidth;
+        })()
+        JS, true);
+})->with([1280, 1920]);
+
 it('switches a selection off from the bulk bar, Undo switches it back, and deletes a redirect after asking', function (): void {
     rdSaved('/a-old', '/news/');
     rdSaved('/b-old', '/news/');
@@ -104,6 +141,33 @@ it('switches a selection off from the bulk bar, Undo switches it back, and delet
         ->assertSee('Redirect deleted. /a-old no longer sends readers on.');
 
     expect(DB::table('redirects')->pluck('enabled', 'source')->all())->toBe(['b-old' => true]);
+});
+
+it('shows an imported site’s old attachment pages as one line, and switches them all off and on again (issue 1860)', function (): void {
+    Storage::fake('media');
+    Storage::fake('media-originals');
+    $source = ImportRecords::source();
+    $run = ImportRecords::run($source);
+
+    foreach ([12, 13] as $id) {
+        $media = mediaUpload($this->editor, mediaJpeg(100 + $id, 100), "photo-{$id}.jpg");
+        ImportRecords::entry($source, $run, 'attachment', (string) $id, 'created', ['teme_type' => 'media', 'teme_id' => $media->id, 'facts' => json_encode(['parent' => 0, 'page_path' => "photo-{$id}"])]);
+    }
+
+    rdSaved('/old-fares', '/fares/');
+    $page = cmSignIn($this->editor)->navigate('/admin/tools/redirects')
+        ->assertSee('Old attachment pages of old.example')
+        ->assertSee('2 addresses WordPress made for pictures and files.');
+    cmNoAccessibilityIssues($page, 3);
+    expect(cmSmallTargets($page)['small'])->toBe([]);
+
+    $page->click('[data-test="attachment-pages"] button')
+        ->assertSee('Old attachment pages switched off.')
+        ->assertSeeIn('[data-test="attachment-pages"]', 'Each answers “not found”.')
+        ->click('Undo')
+        ->assertSeeIn('[data-test="attachment-pages"]', 'Each leads to the post its file was uploaded for, or to the file.');
+
+    $page->resize(375, 812)->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
 });
 
 it('makes a redirect from a logged address, and marks another as gone in one click (I-871)', function (): void {

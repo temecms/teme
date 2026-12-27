@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 final readonly class ImportedMedia implements MediaTargets
 {
     /** An image file's extensions: an address ending in one names its file, and a query only resizes it. */
-    private const array IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'jpe', 'png', 'gif', 'webp', 'avif', 'heic', 'heif', 'svg', 'bmp', 'tif', 'tiff', 'ico'];
+    public const array IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'jpe', 'png', 'gif', 'webp', 'avif', 'heic', 'heif', 'svg', 'bmp', 'tif', 'tiff', 'ico'];
 
     public function __construct(private string $sourceId) {}
 

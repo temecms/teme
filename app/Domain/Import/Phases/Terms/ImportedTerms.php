@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Import\Phases\Terms;
 
 use App\Domain\Import\Models\ImportMapEntry;
+use App\Domain\Taxonomy\Models\Term;
 
 final readonly class ImportedTerms
 {
@@ -69,11 +70,46 @@ final readonly class ImportedTerms
     }
 
     /**
-     * This source's terms that have a parent on WordPress, after the
-     * term_taxonomy_id $afterId, in WordPress's order: each one's ID there,
-     * its Teme ID, its WordPress taxonomy and its parent's term ID.
+     * The parent the import last gave this term, null for the top level: the
+     * one its map row keeps, or, for a row from a release that kept none,
+     * the one WordPress had when the import last wrote it.
      *
-     * @return list<array{objectId: int, termId: string, taxonomy: string, parent: int}>
+     * @since 4.10.0
+     */
+    public function lastPlaced(ImportMapEntry $entry): ?string
+    {
+        $facts = $entry->facts;
+
+        if (array_key_exists('placed', $facts)) {
+            return is_string($facts['placed']) ? $facts['placed'] : null;
+        }
+
+        $parent = (int) ($facts['parent'] ?? 0);
+
+        return $parent > 0 ? $this->byWordPressTerm((string) $entry->source_id, (string) ($facts['taxonomy'] ?? ''), $parent) : null;
+    }
+
+    /**
+     * Whether a person moved this term in Teme since the import last placed
+     * it (issue 1480). One at the top level that a release without the note
+     * left there may be waiting for its parent, so it doesn't count.
+     *
+     * @since 4.10.0
+     */
+    public function movedHere(ImportMapEntry $entry, Term $term): bool
+    {
+        if ($term->parent_id === null && ! array_key_exists('placed', $entry->facts)) {
+            return false;
+        }
+
+        return $term->parent_id !== $this->lastPlaced($entry);
+    }
+
+    /**
+     * This source's terms that have a parent on WordPress, after the
+     * term_taxonomy_id $afterId, in WordPress's order, by their ID there.
+     *
+     * @return list<int>
      */
     public function withParents(string $sourceId, int $afterId, int $limit): array
     {
@@ -88,13 +124,8 @@ final readonly class ImportedTerms
             ->whereRaw('(char_length(object_id), object_id) > (char_length(?::text), ?::text)', [$after, $after])
             ->orderByRaw('char_length(object_id), object_id')
             ->limit($limit)
-            ->get(['object_id', 'teme_id', 'facts'])
-            ->map(fn (ImportMapEntry $row): array => [
-                'objectId' => (int) $row->object_id,
-                'termId' => (string) $row->teme_id,
-                'taxonomy' => (string) ($row->facts['taxonomy'] ?? ''),
-                'parent' => (int) ($row->facts['parent'] ?? 0),
-            ])
+            ->pluck('object_id')
+            ->map(fn (mixed $id): int => (int) $id)
             ->values()
             ->all();
     }

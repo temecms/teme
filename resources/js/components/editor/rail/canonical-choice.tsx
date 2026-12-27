@@ -177,7 +177,7 @@ export function CanonicalChoice({
                     </Label>
                     <Input
                         id="editor-canonical-search"
-                        placeholder={__('Search by title')}
+                        placeholder={__('Search by title or address')}
                         autoComplete="off"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}

@@ -78,6 +78,16 @@ interface SourceTargets
     public function drawsOldSiteImages(): bool;
 
     /**
+     * Where the old site shows the image with this attachment ID, as an
+     * `img` has it, or null when it isn't known.
+     *
+     * @return array{src: string, alt: string, width?: int, height?: int}|null
+     *
+     * @since 4.10.0
+     */
+    public function attachmentImage(int $id): ?array;
+
+    /**
      * The WordPress IDs of the files of this type (image, audio, video)
      * attached to this post, in WordPress's order.
      *

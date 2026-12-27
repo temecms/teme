@@ -65,6 +65,12 @@ final class BlockContext
     /** @var array<string, true> what this conversion's outside pictures wait for (#716) */
     private array $waiting = [];
 
+    /** @var list<array{images: list<string>, caption: string|null}> the galleries whose pictures come later (issue 1455) */
+    private array $galleries = [];
+
+    /** @var array<string, true> the other sites' hosts this conversion shows pictures from (issue 1839) */
+    private array $pictureHosts = [];
+
     public function __construct(
         private readonly BlockMappings $mappings,
         private readonly HtmlBlocks $html,
@@ -358,9 +364,22 @@ final class BlockContext
 
         // The pictures come after the articles: shown from the old site until the picture pass brings the file (#716).
         if ($found['mediaId'] === null && $found['own'] && $this->targets->drawsOldSiteImages()) {
-            $outside = $this->outsideCard($img, $attachmentId, $caption, $width, $decorative, $captionId, $link, $linkDestination);
+            $outside = $this->outsideCard($img, $caption, $width, $decorative, $link, $linkDestination);
 
             if ($outside !== null) {
+                $this->waitFor($img, $attachmentId, $captionId);
+
+                return $outside;
+            }
+        }
+
+        // Another site's picture stays a picture, shown from there as WordPress showed it (issue 1839).
+        if ($found['mediaId'] === null && ! $found['own']) {
+            $outside = $this->outsideCard($img, $caption, $width, $decorative, $link, $linkDestination);
+
+            if ($outside !== null) {
+                $this->shownFrom(ImageTrace::source($img));
+
                 return $outside;
             }
         }
@@ -475,14 +494,106 @@ final class BlockContext
     }
 
     /**
-     * An Image card at the old site's address, an outside picture, while the
-     * picture pass brings the file; null for an address no page could draw.
+     * A gallery whose pictures come after the articles, as its image cards
+     * and its caption under them; noted by their IDs, so the picture pass
+     * makes it a gallery once every file is here (issue 1455).
+     *
+     * @param  list<array<string, mixed>>  $images
+     * @param  string|array<string, mixed>|null  $caption
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @since 4.10.0
+     */
+    public function waitingGallery(array $images, string|array|null $caption): array
+    {
+        $under = [];
+
+        if ($caption !== null) {
+            $id = $this->newId();
+            $under = [[...self::captionParagraph($caption), 'attrs' => ['id' => $id]]];
+        }
+
+        $this->galleries[] = ['images' => array_column(array_column($images, 'attrs'), 'id'), 'caption' => $id ?? null];
+
+        return [...$images, ...$under];
+    }
+
+    /**
+     * The galleries this conversion left as image cards, for the picture
+     * pass: the cards' IDs in order, and the caption's paragraph.
+     *
+     * @return list<array{images: list<string>, caption: string|null}>
+     *
+     * @since 4.10.0
+     */
+    public function waitingGalleries(): array
+    {
+        return $this->galleries;
+    }
+
+    /**
+     * The hosts of the other sites this conversion shows pictures from, once
+     * each, so the editor may show them too (issue 1839).
+     *
+     * @return list<string>
+     *
+     * @since 4.10.0
+     */
+    public function pictureHosts(): array
+    {
+        return array_keys($this->pictureHosts);
+    }
+
+    /**
+     * Whether a node is an Image card showing another site's picture, which
+     * a gallery, made of library pictures, can't hold.
+     *
+     * @param  array<string, mixed>  $node
+     *
+     * @since 4.10.0
+     */
+    public function showsAnotherSite(array $node): bool
+    {
+        $source = ($node['type'] ?? null) === 'image' ? ImageCard::source((array) ($node['attrs'] ?? [])) : null;
+
+        return $source !== null && ! $this->site->isOwn($source);
+    }
+
+    /**
+     * Notes what an outside picture waits for.
+     */
+    private function waitFor(Element $img, ?int $attachmentId = null, ?int $captionId = null): void
+    {
+        foreach (ImageTrace::waitingKeys($img, $this->site, $attachmentId, $captionId) as $key) {
+            $this->waiting[$key] = true;
+        }
+    }
+
+    /**
+     * Says a picture shows from another site, and notes its host.
+     */
+    private function shownFrom(string $src): void
+    {
+        $this->report->count('image.shown-outside', '', $this->site->hostOf($src));
+        $host = parse_url((string) $this->site->absolute($src), PHP_URL_HOST);
+        $port = parse_url((string) $this->site->absolute($src), PHP_URL_PORT);
+
+        if (is_string($host)) {
+            $this->pictureHosts[strtolower($host).(is_int($port) ? ":{$port}" : '')] = true;
+        }
+    }
+
+    /**
+     * An Image card at the picture's own address, an outside picture: the
+     * old site's while the picture pass brings the file, or another site's;
+     * null for an address no page could draw.
      *
      * @param  string|array<string, mixed>|null  $caption
      *
      * @return list<array<string, mixed>>|null
      */
-    private function outsideCard(Element $img, ?int $attachmentId, string|array|null $caption, string $width, bool $decorative, ?int $captionId, ?string $link, ?string $linkDestination): ?array
+    private function outsideCard(Element $img, string|array|null $caption, string $width, bool $decorative, ?string $link, ?string $linkDestination): ?array
     {
         $source = $this->site->absolute(ImageTrace::source($img));
 
@@ -491,10 +602,6 @@ final class BlockContext
         }
 
         $linked = $this->imageLink($img, $link, $linkDestination);
-
-        foreach (ImageTrace::waitingKeys($img, $this->site, $attachmentId, $captionId) as $key) {
-            $this->waiting[$key] = true;
-        }
 
         $size = fn (string $name): ?int => ctype_digit(trim((string) $img->getAttribute($name))) && (int) $img->getAttribute($name) > 0 && (int) $img->getAttribute($name) <= 100000 ? (int) $img->getAttribute($name) : null;
         $alt = $decorative ? '' : mb_substr(HtmlFragment::words((string) $img->getAttribute('alt')), 0, self::ALT);
@@ -640,7 +747,18 @@ final class BlockContext
         $document = HtmlFragment::body('<img class="wp-image-'.$id.'">');
         $img = $document->querySelector('img');
 
-        return $img === null ? [] : $this->imageCard($img, attachmentId: $id);
+        if ($img === null) {
+            return [];
+        }
+
+        // Named by its ID alone: while its file is on the way, the old site's list says where it is (issue 1470).
+        if ($this->targets->drawsOldSiteImages() && $this->media->attachment($id) === null) {
+            foreach ($this->targets->attachmentImage($id) ?? [] as $name => $value) {
+                $img->setAttribute($name, (string) $value);
+            }
+        }
+
+        return $this->imageCard($img, attachmentId: $id);
     }
 
     /**
@@ -655,9 +773,9 @@ final class BlockContext
     }
 
     /**
-     * Every image in the piece given its real address; one from another site
-     * that the choices step didn't bring in becomes a link to it, and a link
-     * holding only images Teme lacks is unwrapped, so its address isn't
+     * Every image in the piece given its real address, a whole one when it
+     * shows from there; one of the old site's, when its media stay there as
+     * links, becomes a link to it, and a link holding only images Teme lacks is unwrapped, so its address isn't
      * resolved and said beside the image's own message (I-1703).
      */
     private function settleImages(Element $body): void
@@ -679,6 +797,19 @@ final class BlockContext
             }
 
             if ($found['own'] && ! $this->targets->keepsOldSiteMedia()) {
+                continue;
+            }
+
+            // Shown from where it is: another site's, or the old site's until its file is here (issues 1469, 1839).
+            $source = $found['own'] && ! $this->targets->drawsOldSiteImages() ? null : $this->site->absolute($src);
+
+            if ($source !== null && OutsideImage::isWebAddress($source)) {
+                $img->setAttribute('src', $source);
+
+                if ($found['own']) {
+                    $this->waitFor($img);
+                }
+
                 continue;
             }
 
@@ -722,8 +853,9 @@ final class BlockContext
 
     /**
      * The media ID for a picture in an Imported content card: its file in
-     * the library, or an outside image the choices step brought in; an own
-     * image Teme lacks is said, and null.
+     * the library, or an outside image the choices step brought in; else the
+     * address to show it from, another site's or, while its file is on the
+     * way, the old site's; an own image Teme lacks is said, and null.
      */
     private function picture(string $src, string $class): ?string
     {
@@ -740,8 +872,18 @@ final class BlockContext
             return $outside;
         }
 
+        if (! $traced['own'] && OutsideImage::isWebAddress($src)) {
+            $this->shownFrom($src);
+
+            return $src;
+        }
+
         if (! $traced['own']) {
             return null;
+        }
+
+        if ($this->targets->drawsOldSiteImages() && OutsideImage::isWebAddress($src)) {
+            return $src;
         }
 
         if ($this->targets->keepsOldSiteMedia()) {

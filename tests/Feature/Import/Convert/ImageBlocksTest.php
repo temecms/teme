@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Import\Phases\ImportMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Tests\Fixtures\Convert\WordPressContent;
 
 uses(RefreshDatabase::class);
 
@@ -80,17 +81,17 @@ it('keeps a caption too long for the card as a paragraph after it', function ():
     expect($content)->toBe([($this->card)(3), ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $words]]]]);
 });
 
-it('leaves out an image Teme doesn\'t have, naming its file, and links images from other sites, naming their host', function (): void {
+it('leaves out an image Teme doesn\'t have, naming its file, and keeps images from other sites showing from there, naming their host (issue 1839)', function (): void {
     [$content, $said] = ($this->convert)([
         wpBlock('core/image', '<figure class="wp-block-image"><img src="https://old.example/wp-content/uploads/2024/05/gone-300x200.jpg" class="wp-image-99"/></figure>', ['id' => 99]),
         wpBlock('core/image', '<figure class="wp-block-image"><img src="https://cdn.other.example/pic.jpg"/></figure>'),
         wpBlock('core/image', '<figure class="wp-block-image"><img src="https://cdn.other.example/pic2.jpg"/></figure>'),
     ]);
 
-    expect($content)->toBe([['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'pic.jpg', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://cdn.other.example/pic.jpg']]]]]], ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'pic2.jpg', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://cdn.other.example/pic2.jpg']]]]]]])
+    expect($content)->toBe([WordPressContent::outside('https://cdn.other.example/pic.jpg', null), WordPressContent::outside('https://cdn.other.example/pic2.jpg', null)])
         ->and($said)->toBe([
             ['image.missing', 'Left out 1 image that isn’t in Teme’s library: gone-300x200.jpg.', ['count' => 1, 'files' => ['gone-300x200.jpg']]],
-            ['image.outside', 'Linked to 2 images on other sites instead of showing them: cdn.other.example.', ['count' => 2, 'hosts' => ['cdn.other.example']]],
+            ['image.shown-outside', 'Kept 2 images showing from other sites: cdn.other.example. They disappear if those sites remove them.', ['count' => 2, 'hosts' => ['cdn.other.example']]],
         ]);
 });
 

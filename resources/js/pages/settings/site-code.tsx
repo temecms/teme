@@ -1197,6 +1197,8 @@ export default function SiteCodeSettings({
                         />
                     ) : (
                         <>
+                            {/* Above the list, so it stays at hand however many there are (issue 1854). */}
+                            {!locked && <div>{addButton}</div>}
                             <div className="grid gap-4">
                                 {entries.map(({ entry, chip }) => (
                                     <EntryCard
@@ -1214,7 +1216,6 @@ export default function SiteCodeSettings({
                                     />
                                 ))}
                             </div>
-                            {!locked && <div>{addButton}</div>}
                         </>
                     )}
                 </SettingsPanel>

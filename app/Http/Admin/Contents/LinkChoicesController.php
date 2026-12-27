@@ -23,6 +23,6 @@ final class LinkChoicesController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        return response()->json(LinkChoices::search($request->string('q')->limit(200, '')->toString()));
+        return response()->json(LinkChoices::search($request->string('q')->limit(2000, '')->toString(), $request->user()));
     }
 }

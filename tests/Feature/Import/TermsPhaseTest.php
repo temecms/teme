@@ -14,8 +14,12 @@ use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\Terms\TermParentsStep;
 use App\Domain\Import\Phases\Terms\TermsPhase;
 use App\Domain\Taxonomy\Models\Term;
+use App\Domain\Taxonomy\Operations\Input\SaveTermInput;
+use App\Domain\Taxonomy\Operations\UpdateTerm;
+use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\Import\FakeCompanion;
 
 uses(RefreshDatabase::class);
@@ -146,7 +150,7 @@ it('keeps WordPress\'s term ID, taxonomy, parent and address in the map, and a t
     $translations = (array) $hiboux['translations'];
     ksort($translations);
 
-    expect($owls)->toBe(['parent' => 102, 'path' => '/category/animals/owls/', 'taxonomy' => 'category', 'term_id' => 103])
+    expect($owls)->toBe(['parent' => 102, 'path' => '/category/animals/owls/', 'placed' => tpsTerm($this->source, 2)->id, 'taxonomy' => 'category', 'term_id' => 103])
         ->and($hiboux['language'])->toBe('fr')
         ->and($translations)->toBe(['en' => 103, 'fr' => 104]);
 });
@@ -216,6 +220,34 @@ it('follows a term WordPress renamed on a later run, keeping its old address and
         ->and(tpsHistory($wildlife->id))->toBe(['category/animals'])
         ->and(tpsPath(tpsTerm($this->source, 3)->id))->toBe('category/wildlife/owls');
 });
+
+it('leaves a category a person moved in Teme where they put it, run after run, and says so (issue 1480)', function (bool $changed, bool $older): void {
+    $terms = fn (string $words): array => [
+        tpsItem(2, ['name' => 'Animals', 'slug' => 'animals']),
+        tpsItem(3, ['name' => 'Owls', 'slug' => 'owls', 'parent' => 102, 'description' => $words]),
+        tpsItem(4, ['name' => 'Birds', 'slug' => 'birds']),
+        tpsItem(5, ['name' => 'Hawks', 'slug' => 'hawks', 'parent' => 102, 'description' => $words]),
+    ];
+    tpsRun($this->companion, $this->source, $terms('Before.'));
+    [$owls, $birds] = [tpsTerm($this->source, 3), tpsTerm($this->source, 4)];
+
+    // A release before this one kept no note of where it put them.
+    $older && DB::statement("update import_map set facts = facts - 'placed'");
+    $editor = User::factory()->create()->assignRole('editor');
+    app(UpdateTerm::class)->execute(new SaveTermInput('category', 'Owls', 'owls', $birds->id, 'Before.', (string) $editor->id, $owls->id));
+
+    foreach ([1, 2] as $time) {
+        $run = tpsRun($this->companion, $this->source, $terms($changed ? "After {$time}." : 'Before.'));
+        $said = ImportMessageRecord::query()->where('run_id', $run->id)->whereNull('map_id')->pluck('message', 'code')->all();
+
+        expect($owls->refresh()->parent_id)->toBe($birds->id)
+            ->and(tpsPath($owls->id))->toBe('category/birds/owls')
+            ->and($owls->description)->toBe($changed ? "After {$time}." : 'Before.')
+            ->and($said)->toBe(['term.moved-here' => '“Owls” was moved in Teme, so it stays where you put it.'])
+            // One nobody moved follows WordPress still.
+            ->and(tpsTerm($this->source, 5)->parent_id)->toBe(tpsTerm($this->source, 2)->id);
+    }
+})->with(['unchanged on WordPress' => [false], 'changed on WordPress' => [true]])->with(['placed by this release' => [false], 'placed by an older one' => [true]]);
 
 it('reports a category whose parent was never imported, leaving it at the top', function (): void {
     $run = tpsRun($this->companion, $this->source, [tpsItem(3, ['name' => 'Owls', 'slug' => 'owls', 'parent' => 199])]);

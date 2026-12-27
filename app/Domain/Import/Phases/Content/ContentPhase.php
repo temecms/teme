@@ -219,7 +219,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             $blocks,
             $this->site,
             new ImportedMedia($context->sourceId),
-            new MapTargets($context->sourceId, $context->keepsOldSiteMedia(), $context->bringsMediaLater()),
+            new MapTargets($context->sourceId, $context->keepsOldSiteMedia(), $context->bringsMediaLater(), fn (int $id): ?array => $this->listedAttachment($id, $context), $context->fileId),
             new ConversionItem((int) $ref->id, self::shortcodes($item)),
         ), $this->site, $this->liveFeatured($item, $context));
     }
@@ -244,6 +244,25 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             return null;
         }
 
+        return $this->listedAttachment($featured, $context);
+    }
+
+    /**
+     * An attachment as the old site lists it, by its ID: the export file's
+     * row, or the companion's answer; null when it has none, or doesn't
+     * answer.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function listedAttachment(int $id, ImportContext $context): ?array
+    {
+        if ($context->fileId !== null) {
+            $payload = DB::table('import_file_rows')->where('file_id', $context->fileId)->where('list', ItemRows::MEDIA)->where('object_id', $id)->value('payload');
+            $row = is_string($payload) ? json_decode($payload, true) : null;
+
+            return is_array($row) ? $row : null;
+        }
+
         $source = $this->sources->find($context->sourceId);
 
         if ($source === null) {
@@ -252,14 +271,14 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
 
         try {
             // The media list pages by ID: the one page after the ID before it starts with this attachment, when WordPress has it.
-            $page = $this->readers->forSource($source)->page('media', [], $featured - 1, 1);
+            $page = $this->readers->forSource($source)->page('media', [], $id - 1, 1);
         } catch (SourceRefused|AddressRefused) {
             return null;
         }
 
         $row = $page->items[0] ?? null;
 
-        return is_array($row) && self::number($row['id'] ?? null) === $featured ? $row : null;
+        return is_array($row) && self::number($row['id'] ?? null) === $id ? $row : null;
     }
 
     public function import(SourceRef $ref, array $item, ImportContext $context, ?PreparedObject $prepared): ImportResult
@@ -413,6 +432,9 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             'written' => null,
             'references' => array_map(fn (PendingReference $reference): array => $reference->toArray(), $conversion->references),
             'pending_links' => $conversion->pendingLinks,
+            'waiting_block_media' => $conversion->waitingMedia,
+            'waiting_galleries' => $conversion->waitingGalleries,
+            'picture_hosts' => $conversion->pictureHosts,
             'pending_canonical' => null,
             'missing' => self::lacksMedia($conversion),
             'visibility' => null,
@@ -602,6 +624,10 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             // What the post's outside pictures wait for: the picture pass swaps them as each file arrives (#716).
             'waiting_media' => array_values(array_unique([...$conversion->waitingMedia, ...$extra['waiting']])),
             'waiting_featured' => $extra['featured'],
+            // The galleries it holds as single pictures until then (issue 1455).
+            'waiting_galleries' => $conversion->waitingGalleries,
+            // The other sites it shows pictures from, which the editor may show too (issue 1839).
+            'picture_hosts' => $conversion->pictureHosts,
             'visibility' => $state['visibility'],
             'language' => is_string($item['language'] ?? null) ? $item['language'] : null,
             'translations' => is_array($item['translations'] ?? null) ? $item['translations'] : null,

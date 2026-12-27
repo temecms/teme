@@ -16,6 +16,7 @@ use App\Domain\Taxonomy\Models\Term;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -178,6 +179,35 @@ it('keeps the ticked categories and brings the pictures after the articles', fun
         ->and($choices->validated([...$input, 'left' => ['posts']], $analysis, ['news'])['choices'])->not->toHaveKey('categories')
         ->and(fn () => $choices->validated([...$input, 'categories' => []], $analysis, ['news']))->toThrow(ValidationException::class, 'Choose at least one category')
         ->and(fn () => $choices->validated([...$input, 'categories' => ['gone']], $analysis, ['news']))->toThrow(ValidationException::class, 'Choose from the categories listed');
+});
+
+it('opens the plan again from any finished import, brings a kind left behind before and tries a failed item again (issue 1853)', function (): void {
+    $this->site->import($this->source, choices: ['owner' => (string) $this->admin->id, 'media' => 'download', 'roles' => [], 'left' => ['tags'], 'outside_images' => []]);
+    // One post failed that time: nothing of it is here.
+    $failed = DB::table('import_map')->where('source_id', $this->source->id)->where('object_type', 'post')->where('object_id', '22')->first();
+    Content::query()->findOrFail($failed->teme_id)->forceDelete();
+    DB::table('import_map')->where('id', $failed->id)->update(['status' => 'failed', 'outcome' => 'failed', 'teme_id' => null, 'teme_type' => null]);
+    $posts = Content::query()->count();
+    $this->actingAs($this->admin)->withSession(scConfirmed());
+
+    expect(Term::query()->where('taxonomy', 'tag')->count())->toBe(0);
+    $this->get("/admin/tools/import/{$this->source->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('step', 'report')->where('report.moreCategories', false)->where('report.plansAgain', true));
+    $this->get("/admin/tools/import/{$this->source->id}?plan=1")->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('step', 'plan')
+        ->loadDeferredProps(fn (AssertableInertia $plan) => $plan->where('plan.remembered.left', ['tags'])->etc()));
+
+    $this->post("/admin/tools/import/{$this->source->id}/start", [
+        'roles' => ['wpseo_manager' => 'editor', 'wpseo_editor' => 'contributor'], 'owner' => (string) $this->admin->id, 'outside_images' => [], 'media' => 'download', 'pause' => '0', 'drafts' => '1',
+    ])->assertSessionHasNoErrors()->assertRedirect("/admin/tools/import/{$this->source->id}");
+
+    for ($jobs = 0; $jobs < 2000 && DB::table('jobs')->exists(); $jobs++) {
+        Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'long,default', '--once' => true, '--sleep' => 0]);
+    }
+
+    expect(Term::query()->where('taxonomy', 'tag')->pluck('slug')->sort()->values()->all())->toBe(['ferries', 'tides'])
+        // The one that failed, and nothing twice.
+        ->and(Content::query()->count())->toBe($posts + 1)
+        ->and(DB::table('import_map')->where('id', $failed->id)->value('status'))->toBe('imported');
 });
 
 it('opens the plan again from the report with the categories brought before, and starts with more', function (): void {

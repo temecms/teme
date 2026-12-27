@@ -8,6 +8,7 @@ use App\Domain\Import\Phases\Check\CheckStep;
 use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\Media\MediaParentsStep;
+use App\Domain\Import\Phases\SecondPass\PassTargets;
 use App\Domain\Import\Planning\ImportChoices;
 use App\Domain\Import\Planning\SiteAnalysis;
 use App\Domain\Import\Queries\ImportScreen;
@@ -149,14 +150,75 @@ it('leaves an address that is no old attachment page, and a live page, alone', f
         ->and(addrGet('/harbour-news/')->status())->toBe(200);
 });
 
-it('makes the redirect of a page that can start one to the file when the import chose the file, though a post holds the file', function (): void {
+it('writes no redirect for any page, and follows the latest import’s choice, a person’s own redirect first (issue 1860)', function (): void {
     apPost($this->source, $this->run, 7, $this->post);
     $media = apAttachment($this->source, $this->run, $this->importer, 12, 'photo-12');
+    $file = MediaUrls::largest($media->fresh()?->variants ?? [], (string) $media->id);
+    $chosen = function (string $choice): array {
+        DB::table('import_runs')->where('id', $this->run)->update(['choices' => json_encode(['attachment_pages' => $choice])]);
+        $said = apRun($this->source, $this->run, ['attachment_pages' => $choice]);
+        $answer = addrGet('/photo-12/');
 
-    expect(apRun($this->source, $this->run, ['attachment_pages' => 'file']))->toBe([])
-        ->and(Redirect::query()->sole()->only(['target_kind', 'target']))->toBe(['target_kind' => 'media', 'target' => $media->id])
+        return [$said, Redirect::query()->where('origin', 'import')->count(), $answer->status(), $answer->headers->get('Location')];
+    };
+
+    expect($chosen('file'))->toBe([[], 0, 301, $file])
         // The file is still recorded as uploaded for the post: only where the page leads is chosen.
-        ->and($media->fresh()?->uploaded_for)->toBe($this->post->id);
+        ->and($media->fresh()?->uploaded_for)->toBe($this->post->id)
+        ->and($chosen('post'))->toBe([[], 0, 301, 'http://localhost/harbour-news/'])
+        ->and($chosen('none'))->toBe([[], 0, 404, null]);
+
+    rdSaved('/photo-12/', '/harbour-news/');
+
+    expect($chosen('file'))->toBe([[], 0, 301, 'http://localhost/harbour-news/']);
+});
+
+it('shows one line for each site’s old attachment pages on Tools › Redirects, and switches them all as one (issue 1860)', function (): void {
+    apAttachment($this->source, $this->run, $this->importer, 12, 'photo-12');
+    apAttachment($this->source, $this->run, $this->importer, 13, 'photo-13');
+    DB::table('import_runs')->where('id', $this->run)->update(['choices' => json_encode(['attachment_pages' => 'file'])]);
+    $lines = fn (string $query = ''): array => $this->actingAs($this->importer)->get("/admin/tools/redirects{$query}")->assertOk()->viewData('page')['props']['attachmentPages'];
+    $line = ['source' => $this->source, 'host' => 'old.example', 'count' => 2, 'to' => 'file', 'on' => true];
+
+    expect($lines())->toBe([$line])
+        // A search looks through the redirects themselves.
+        ->and($lines('?search=photo'))->toBe([]);
+
+    $this->actingAs(User::factory()->create()->assignRole('author'))->post("/admin/tools/redirects/attachment-pages/{$this->source}", ['on' => false])->assertForbidden();
+    $this->actingAs($this->importer)->post("/admin/tools/redirects/attachment-pages/{$this->source}", ['on' => false])->assertRedirect();
+
+    expect($lines())->toBe([[...$line, 'on' => false]])
+        ->and(addrGet('/photo-12/')->status())->toBe(404);
+
+    $this->actingAs($this->importer)->post("/admin/tools/redirects/attachment-pages/{$this->source}", ['on' => true]);
+
+    expect(addrGet('/photo-12/')->status())->toBe(301);
+});
+
+it('takes in the redirects an earlier release wrote, but none a person changed (issue 1860)', function (): void {
+    apPost($this->source, $this->run, 7, $this->post);
+    $migration = require database_path('migrations/2027_12_31_101800_answer_old_attachment_pages_by_one_rule.php');
+    $migration->down();
+    $row = function (int $id, array $changed = [], string $kind = 'content'): void {
+        $media = apAttachment($this->source, $this->run, $this->importer, $id, "photo-{$id}");
+        Redirect::query()->create(['source' => "photo-{$id}", 'kind' => 'exact', 'status' => 301, 'target_kind' => $kind, 'target' => $kind === 'media' ? $media->id : $this->post->id, 'note' => '', 'origin' => 'import', 'enabled' => true, ...$changed]);
+    };
+
+    $row(12);
+    $row(13, kind: 'media');
+    $row(14, ['enabled' => false]);
+    $row(15, ['target_kind' => 'address', 'target' => '/elsewhere/', 'target_path' => 'elsewhere']);
+    $row(16, ['note' => 'Keep this one.']);
+    $row(17, ['status' => 302]);
+    $row(18, ['origin' => 'manual']);
+    // Brought by the old site's own redirect plugin, for no attachment page.
+    Redirect::query()->create(['source' => 'old-news', 'kind' => 'exact', 'status' => 301, 'target_kind' => 'content', 'target' => $this->post->id, 'note' => '', 'origin' => 'import', 'enabled' => true]);
+
+    $migration->up();
+
+    expect(Redirect::query()->orderBy('source')->pluck('source')->all())->toBe(['old-news', 'photo-14', 'photo-15', 'photo-16', 'photo-17', 'photo-18'])
+        ->and(addrGet('/photo-12/')->headers->get('Location'))->toBe('http://localhost/harbour-news/')
+        ->and(addrGet('/photo-14/')->status())->toBe(301);
 });
 
 it('offers the default of the SEO plugin the old site used: Yoast SEO the file, Rank Math the post, any other or none the file', function (string $plugin, string $expected): void {
@@ -167,13 +229,14 @@ it('offers the default of the SEO plugin the old site used: Yoast SEO the file, 
         ->and(app(ImportChoices::class)->form(SiteAnalysis::noReport(), (string) $this->importer->id)['attachmentPages'])->toBe('file');
 })->with([['yoast', 'file'], ['rank_math', 'post'], ['aioseo', 'file'], ['seopress', 'file']]);
 
-it('checks the choice against the two it offers, and keeps it with the run’s other choices', function (): void {
+it('checks the choice against the three it offers, and keeps it with the run’s other choices', function (): void {
     $analysis = SiteAnalysis::noReport();
     $input = ['owner' => (string) $this->importer->id, 'roles' => [], 'outside_images' => []];
     $choices = app(ImportChoices::class);
 
     expect($choices->validated([...$input, 'attachment_pages' => 'file'], $analysis)['choices']['attachment_pages'])->toBe('file')
         ->and($choices->validated([...$input, 'attachment_pages' => 'post'], $analysis)['choices']['attachment_pages'])->toBe('post')
+        ->and($choices->validated([...$input, 'attachment_pages' => 'none'], $analysis)['choices']['attachment_pages'])->toBe('none')
         ->and($choices->validated($input, $analysis)['choices']['attachment_pages'])->toBe('file');
 
     expect(fn () => $choices->validated([...$input, 'attachment_pages' => 'home'], $analysis))->toThrow(ValidationException::class);
@@ -234,23 +297,24 @@ it('sends a page under a language’s prefix to the post of its own language, no
         ->and($fr)->not->toBe($en);
 });
 
-it('moves the earlier import’s attachment-page redirects on when a later import chooses the other way', function (): void {
+it('asks nothing of the old attachment pages the person chose not to keep (issue 1860)', function (): void {
+    [$source, $run, $token] = [$this->source, $this->run, $this->token];
+    apAttachment($source, $run, $this->importer, 12, 'photo-12');
+    DB::table('import_runs')->where('id', $run)->update(['choices' => json_encode(['attachment_pages' => 'none'])]);
+
+    expect(apCheck($source, $run, $token, (new OldSite)->urls('attachment_page', [['id' => 12, 'url' => OldSite::HOME.'/photo-12/']]), ['attachment_pages' => 'none']))->toBe([]);
+});
+
+it('links to a media item or its post by ID where an article linked to an old attachment page (issue 1860)', function (): void {
     apPost($this->source, $this->run, 7, $this->post);
     $media = apAttachment($this->source, $this->run, $this->importer, 12, 'photo-12');
-    $leads = fn (): array => Redirect::query()->sole()->only(['target_kind', 'target', 'origin']);
+    $leads = function (string $choice): ?array {
+        DB::table('import_runs')->where('id', $this->run)->update(['choices' => json_encode(['attachment_pages' => $choice])]);
 
-    apRun($this->source, $this->run, ['attachment_pages' => 'post']);
-    expect($leads())->toBe(['target_kind' => 'content', 'target' => $this->post->id, 'origin' => 'import']);
+        return (new PassTargets($this->source))->page('/photo-12');
+    };
 
-    apRun($this->source, $this->run, ['attachment_pages' => 'file']);
-    expect($leads())->toBe(['target_kind' => 'media', 'target' => $media->id, 'origin' => 'import']);
-
-    apRun($this->source, $this->run, ['attachment_pages' => 'post']);
-    expect($leads())->toBe(['target_kind' => 'content', 'target' => $this->post->id, 'origin' => 'import']);
-
-    // A person's own redirect there stays, whatever is chosen.
-    Redirect::query()->update(['origin' => 'manual']);
-    apRun($this->source, $this->run, ['attachment_pages' => 'file']);
-
-    expect(Redirect::query()->sole()->target_kind)->toBe('content');
+    expect($leads('post'))->toBe(['kind' => 'content', 'id' => $this->post->id])
+        ->and($leads('file'))->toBe(['kind' => 'media', 'id' => $media->id])
+        ->and((new PassTargets($this->source))->page('/photo-99'))->toBeNull();
 });

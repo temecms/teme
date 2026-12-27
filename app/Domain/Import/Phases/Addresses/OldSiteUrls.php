@@ -19,6 +19,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Import\Source\SourceRefused;
+use App\Domain\Redirects\Queries\OldAttachmentPages;
 use Illuminate\Support\Facades\DB;
 
 final readonly class OldSiteUrls
@@ -47,7 +48,10 @@ final readonly class OldSiteUrls
      */
     public static function kindsFor(ImportContext $context): array
     {
-        return self::kindsLeaving(LeftBehind::of($context->choices), $context->keepsOldSiteMedia());
+        $kinds = self::kindsLeaving(LeftBehind::of($context->choices), $context->keepsOldSiteMedia());
+
+        // Old attachment pages the person chose not to keep answer "not found" on purpose (issue 1860).
+        return $context->choice('attachment_pages') === OldAttachmentPages::NONE ? array_values(array_diff($kinds, ['attachment_page'])) : $kinds;
     }
 
     /**

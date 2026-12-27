@@ -14,8 +14,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Queries;
 
+use App\Domain\Import\ImportOutcome;
+use App\Domain\Import\ImportRunKind;
+use App\Domain\Import\ImportRunState;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ImportedPageTree
@@ -129,6 +133,29 @@ final readonly class ImportedPageTree
     public function placedBefore(string $sourceId): bool
     {
         return DB::table('import_map')->where('source_id', $sourceId)->where('object_type', 'post')->whereRaw("facts->'placed' IS NOT NULL")->exists();
+    }
+
+    /**
+     * Whether a finished import before this run brought any of the site's
+     * pages: a row of another finished run's, or one this run found here
+     * already, once some import had finished (issue 1479).
+     *
+     * @since 4.10.0
+     */
+    public function broughtBefore(string $sourceId, string $runId): bool
+    {
+        $types = $this->types();
+        $finished = DB::table('import_runs')->where('source_id', $sourceId)->where('id', '<>', $runId)
+            ->where('state', ImportRunState::Finished->value)->where('kind', '<>', ImportRunKind::MediaPass->value)->select('id');
+
+        return $types !== [] && (clone $finished)->exists() && DB::table('import_map')
+            ->join('contents', 'contents.id', '=', 'import_map.teme_id')
+            ->where('import_map.source_id', $sourceId)->where('import_map.object_type', 'post')->where('import_map.teme_type', 'content')
+            ->whereIn('contents.type', $types)
+            ->where(fn (Builder $query): Builder => $query
+                ->whereIn('import_map.run_id', $finished)
+                ->orWhere(fn (Builder $query): Builder => $query->where('import_map.run_id', $runId)->where('import_map.outcome', '<>', ImportOutcome::Created->value)))
+            ->exists();
     }
 
     /**
