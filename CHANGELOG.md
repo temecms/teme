@@ -2,6 +2,38 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.10.0] — 2026-12-27
+
+A WordPress import that keeps every picture, one rule for old attachment pages, and posts found by their address.
+
+### Added
+
+- **An import can be changed and run again.** A finished import's report has **Change what comes across**: the plan opens with the last choices, to tick something left behind or to retry what failed. Nothing comes twice, and what you changed here stays (#1853, #214).
+- **A post or page is found by its address**, as well as its title, in **Add a redirect**, in links and in menus. Paste it with or without the site's name; an old address finds it too. An address typed for a redirect that belongs to a post here offers to lead to the post itself (#1862).
+- **Don't keep them**, a third answer for an import's old attachment pages: each one answers "not found" (#1860).
+
+### Changed
+
+- **Old attachment pages take one line, not a redirect for each picture.** An import of 10,000 pictures wrote 10,000 redirects, and the ones you made were lost among them. One rule now answers for all of them, with one line and one switch on **Tools › Redirects**. The update takes in the rows an earlier import wrote, and leaves any you changed; a redirect of your own comes first (#1860).
+- **Pictures from other sites stay pictures.** An import turned each into a link, unless its site was ticked to be copied. They now go on showing from where they are, as they did on WordPress. The editor names the site, and the report counts them (#1839).
+- **New versions of plugins and themes** are looked for every hour, not once a day (#1858).
+- **Update now** says that the new version starts within a minute, with **Cancel**, until the update begins. It said "Updating" at once, beside a button that could still stop it (#1846).
+- **Add code to every page** stands above the list on **Settings › Site code** (#1854).
+
+### Fixed
+
+- **An import that brings the pictures after the articles** keeps its galleries. A post with a gallery block failed as a whole (#1455), a `[gallery]` was left out (#1470), and pictures inside a page builder's blocks became text or links (#1469).
+- Child pages brought by a second import go under their parents when the first brought no pages (#1479).
+- A second import leaves a category where you moved it, and says so. It moved it back, and its address with it (#1480).
+- Opening a plugin whose new version waits for more access leads to **Plugins** and says why. It answered with an error page (#1859).
+- **Setting up two-factor sign-in** shows the recovery codes. The page closed before they could be read (#1715).
+- **Tools › Redirects** keeps **Hits** and **State** in view beside a long address (#1861).
+- **Plugins** and an import's report no longer read every article each time they open, nor every three seconds while blocks are converted (#1495).
+
+### Security
+
+- Carbon, the library that reads dates, is updated for two notices: a very long date could take a lot of the server's time (#1851).
+
 ## [4.9.13] — 2026-12-27
 
 Bug fixes: plugins' settings that wouldn't save, and their pictures in Add plugin.

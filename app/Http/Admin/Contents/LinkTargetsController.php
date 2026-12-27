@@ -1,8 +1,8 @@
 <?php
 
 /**
- * The editor's link popover asks here for articles to link to, by title. It
- * reads only; nothing is changed.
+ * The editor's link popover, a menu and a redirect ask here for articles to
+ * lead to, by title or address. It reads only; nothing is changed.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -24,6 +24,6 @@ final class LinkTargetsController extends Controller
     {
         $types = array_values(array_filter((array) $request->query('types', []), is_string(...)));
 
-        return response()->json(LinkTargets::search($request->string('q')->limit(200, '')->toString(), types: $types));
+        return response()->json(LinkTargets::search($request->string('q')->limit(2000, '')->toString(), types: $types, person: $request->user()));
     }
 }

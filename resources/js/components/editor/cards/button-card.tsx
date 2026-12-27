@@ -98,7 +98,7 @@ export function ButtonSettings({
                         <Input
                             {...props}
                             value={query}
-                            placeholder={__('Search by title')}
+                            placeholder={__('Search by title or address')}
                             onFocus={() => setSearching(true)}
                             onChange={(event) => setQuery(event.target.value)}
                             className="text-small h-8.5"

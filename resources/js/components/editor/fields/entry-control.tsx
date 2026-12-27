@@ -94,7 +94,7 @@ export function EntryControl({
                 id={id}
                 type="search"
                 autoComplete="off"
-                placeholder={__('Find an item by its title…')}
+                placeholder={__('Find an item by its title or address…')}
                 aria-describedby={describedBy}
                 aria-invalid={invalid || undefined}
                 value={query}

@@ -19,6 +19,7 @@ use App\Domain\Addresses\AddressSettings;
 use App\Domain\Cards\DocumentSchema;
 use App\Domain\Taxonomy\Queries\TermPicker;
 use App\Domain\Types\TaxonomyRegistry;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 final class LinkChoices
@@ -34,14 +35,14 @@ final class LinkChoices
      *
      * @return list<array{key: string, label: string, choices: list<array{href: string, title: string, note: string|null}>}>
      */
-    public static function search(string $query): array
+    public static function search(string $query, ?User $person = null): array
     {
         $needle = trim($query);
         $groups = [self::group('content', __('Items'), array_map(fn (array $article): array => [
             'href' => DocumentSchema::linkTo('content', $article['id']),
             'title' => $article['title'],
             'note' => $article['status'] === 'published' ? null : __('not published yet'),
-        ], LinkTargets::search($needle)))];
+        ], LinkTargets::search($needle, person: $person)))];
 
         if ($needle !== '') {
             $settings = AddressSettings::current();

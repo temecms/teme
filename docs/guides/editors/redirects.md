@@ -26,9 +26,9 @@ A redirect answers only where no page does, so it can never hide a live page.
 1. Choose **Add a redirect**.
 2. In **From**, type an address on this site that no page answers. Two marks help with many addresses at once: `[name]` stands for one part of an address and `[...rest]` for everything after it, as in `/2019/05/[name]`. **To** can use them again.
 3. Choose where it goes, under **To**:
-   - **A post or page on this site**: search with **Find the post or page**. The redirect follows the item if its address changes.
+   - **A post or page on this site**: search with **Find the post or page**, by its title or by pasting its address, with or without the site's name. The redirect follows the item if its address changes.
    - **A file in the media library**: choose it with **Choose a file**.
-   - **An address**: a path on this site, starting with `/`, or a full address on another site, starting with `https://`.
+   - **An address**: a path on this site, starting with `/`, or a full address on another site, starting with `https://`. When it is the address of a post or page here, the form says so and offers to lead to the item itself.
 4. Choose a **Status**. **Moved permanently** is right for most. **Found (temporary)**, **Temporary redirect** and **Permanent redirect** are the other ways to send readers on. Use a **Note** to say why it is there, for whoever looks next.
 5. Choose **Save redirect**.
 

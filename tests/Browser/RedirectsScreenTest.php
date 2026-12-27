@@ -87,6 +87,26 @@ it('adds a redirect to a post found by its title, and lists it with the post\'s 
     expect(DB::table('redirects')->where('source', 'old-fares')->value('target'))->toBe($item->id);
 });
 
+it('finds the post by its address, and offers it for an address typed as one (issue 1862)', function (): void {
+    $item = addrPublished($this->editor, 'Culinary herbs');
+
+    cmSignIn($this->editor)
+        ->navigate('/admin/tools/redirects')
+        ->click('[data-test="redirect-add"]')
+        ->type('#redirect-from', '/herbs')
+        ->type('#redirect-item-search', '/culinary-herbs/')
+        ->assertSeeIn('[data-test="redirect-item-option"]', 'Culinary herbs')
+        ->click('#redirect-kind-address')
+        ->type('#redirect-to', '/culinary-herbs/')
+        ->assertSee('That’s the address of “Culinary herbs”.')
+        ->click('[data-test="redirect-use-item"]')
+        ->assertSee('Chosen: Culinary herbs')
+        ->click('[data-test="redirect-save"]')
+        ->assertSee('Redirect added. /herbs now sends readers to “Culinary herbs”.');
+
+    expect(DB::table('redirects')->where('source', 'herbs')->first(['target_kind', 'target']))->toEqual((object) ['target_kind' => 'content', 'target' => $item->id]);
+});
+
 it('keeps Hits and State in view beside long addresses, at 1280 and 1920', function (int $width): void {
     rdSaved('/bedtime-drinks-you-can-use-to-burn-belly-fats/strawberry-and-herb-drink', 'https://homestead.example.net/storage/media/01MAV1TM6WVQQ0WTVN3ZWPEYPY/v1/strawberry-and-herb-drink-before-bed-w1600.webp');
 
