@@ -17,6 +17,7 @@ use App\Domain\Jobs\Operations\ReportJobProgress;
 use App\Domain\Plugins\ImportedBlocks\ImportedConverters;
 use App\Domain\Plugins\ImportedBlocks\Jobs\ConvertImportedBlocksBatch;
 use App\Domain\Plugins\ImportedBlocks\Models\ImportedBlockConversion;
+use App\Domain\Plugins\ImportedBlocks\Queries\ImportedBlockConversionCards;
 use App\Domain\Plugins\ImportedBlocks\Queries\ImportedBlockHolders;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\ConvertImportedBlocks;
@@ -294,4 +295,29 @@ it('counts blocks, and calls them blocks, when a run gives up (issue 1597)', fun
     (new ConvertImportedBlocksBatch($runId, JobActor::person((string) $this->admin->id)))->failed(new RuntimeException('No room.'));
 
     expect(DB::table('tracked_jobs')->where('id', ImportedBlockConversion::query()->findOrFail($runId)->tracked_job_id)->value('message'))->toBe('Stopped after 0 of 2 blocks: No room.');
+});
+
+it('reads the articles only for a row that needs its count (issue 1495)', function (): void {
+    ($this->article)('A', ['block' => '1'], ['block' => '2']);
+    $reads = function (): array {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $rows = app(ImportedBlockConversionCards::class)->for($this->admin);
+        DB::disableQueryLog();
+
+        return [array_column($rows, 'count'), count(array_filter(DB::getQueryLog(), fn (array $query): bool => str_contains($query['query'], 'jsonb_path_query')))];
+    };
+
+    // No plugin takes blocks over.
+    expect($reads())->toBe([[], 0]);
+
+    // One does, and nothing runs yet.
+    ($this->enable)();
+    expect($reads())->toBe([[2], 1]);
+
+    // Its run is going, and the screen asks every few seconds: the plugin's other block is counted once.
+    Queue::fake();
+    ($this->run)();
+    expect($reads())->toBe([[2], 1])
+        ->and($reads())->toBe([[2], 0]);
 });

@@ -14,10 +14,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\ImportedBlocks\Queries;
 
+use App\Domain\Plugins\ImportedBlocks\ImportedConverter;
 use App\Domain\Plugins\ImportedBlocks\ImportedConverters;
 use App\Domain\Plugins\ImportedBlocks\Models\ImportedBlockConversion;
 use App\Domain\Plugins\PluginAccess;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ImportedBlockConversionCards
@@ -32,14 +34,8 @@ final readonly class ImportedBlockConversionCards
      */
     public function for(User $viewer): array
     {
-        $held = [];
-
-        foreach (ImportedBlockHolders::counts() as $row) {
-            $held[$row['kind']."\n".$row['name']] = $row['count'];
-        }
-
         $canChange = $viewer->can(PluginAccess::MANAGE);
-        $rows = [];
+        $latest = [];
 
         foreach ($this->converters->all() as $converter) {
             $run = ImportedBlockConversion::query()
@@ -53,9 +49,20 @@ final readonly class ImportedBlockConversionCards
                 in_array($job, ['cancelled', 'failed'], true) || $run->state === 'stopped' => 'stopped',
                 default => 'running',
             };
-            $count = $held[$converter->kind."\n".$converter->name] ?? 0;
+            $latest[] = [$converter, $run, $state];
+        }
 
-            if ($count === 0 && ($state === null || $state === 'finished')) {
+        // Counting reads every article, so only once a row needs its count (issue 1495).
+        $held = null;
+        $rows = [];
+
+        foreach ($latest as [$converter, $run, $state]) {
+            // A run that is going or stopped says itself how far it is.
+            $counts = $state === null || $state === 'finished';
+            $held = $counts ? $held ?? self::held($latest) : $held;
+            $count = $counts ? $held[$converter->kind."\n".$converter->name] ?? 0 : max(0, (int) $run?->total - (int) $run?->done);
+
+            if ($counts && $count === 0) {
                 continue;
             }
 
@@ -71,6 +78,40 @@ final readonly class ImportedBlockConversionCards
         }
 
         return $rows;
+    }
+
+    /**
+     * How many blocks the articles hold, by kind and name. While a run is
+     * going the screen asks every few seconds, so the answer is kept for a
+     * minute, or until one of the runs finishes.
+     *
+     * @param  list<array{ImportedConverter, ?ImportedBlockConversion, ?string}>  $latest
+     *
+     * @return array<string, int>
+     */
+    private static function held(array $latest): array
+    {
+        if (! in_array('running', array_column($latest, 2), true)) {
+            return self::count();
+        }
+
+        $runs = array_map(fn (array $one): string => $one[1]?->id.':'.$one[2], $latest);
+
+        return Cache::remember('imported-blocks-held:'.hash('sha256', implode(',', $runs)), 60, fn (): array => self::count());
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function count(): array
+    {
+        $held = [];
+
+        foreach (ImportedBlockHolders::counts() as $row) {
+            $held[$row['kind']."\n".$row['name']] = $row['count'];
+        }
+
+        return $held;
     }
 
     /**
