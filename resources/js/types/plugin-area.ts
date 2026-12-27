@@ -49,6 +49,11 @@ export type AreaCustomRowAction = {
     icon: string | null;
 };
 
+/** One of the plugin's own buttons on a record's page; its choices open a menu. */
+export type AreaRecordAction = AreaCustomRowAction & {
+    choices: { value: string; label: string }[] | null;
+};
+
 export type AreaTableBlock = {
     id: string;
     type: 'table';
@@ -384,6 +389,8 @@ export type PluginRecordPageProps = {
     editor: string | null;
     /** Status and meta under the title; null means title only. */
     header?: AreaRecordHeader | null;
+    /** The plugin's own buttons on the page; none for a record not yet saved. */
+    actions: AreaRecordAction[];
     /**
      * The code fields' scripts that aren't approved, by the field's path,
      * and whether this person may approve them here (the decided Q2).

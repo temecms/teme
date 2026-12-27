@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\Pages\PluginPageEntries;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Support\Security\Elevation;
@@ -116,6 +117,24 @@ it('shows a part on every screen when it says so, and never on Plugins, where on
 
     $draft = lifecycleDraft($this->admin, 'Harbour news');
     expect($parts("/admin/content/{$draft->id}/edit"))->toBe([]);
+});
+
+it('shows a part on any one item’s page when its address says so with a star, and not on the list or on New', function (): void {
+    $manifest = PluginFixtures::manifest('decorator');
+    $manifest['contributes']['pages'] = [
+        ['id' => 'file', 'label' => 'About this file', 'icon' => 'plug', 'place' => 'any-screen', 'on' => ['media/*'], 'entry' => 'dist/part.js'],
+        ['id' => 'ad', 'label' => 'About this ad', 'icon' => 'plug', 'place' => 'any-screen', 'on' => ['plugin/placard/records/ad/*'], 'entry' => 'dist/part.js'],
+    ];
+    PluginFixtures::use(PluginFixtures::copy('decorator', $manifest));
+    $named = fn (string $screen): array => array_column(app(PluginPageEntries::class)->spots('any-screen', $this->admin, $screen), 'id');
+
+    expect(app(PluginRegistry::class)->find('tests/decorator')?->problems)->toBe([])
+        ->and($named('media/01J8'))->toBe(['file'])
+        ->and($named('media'))->toBe([])
+        ->and($named('media/01J8/edit'))->toBe([])
+        ->and($named('plugin/placard/records/ad/12'))->toBe(['ad'])
+        ->and($named('plugin/placard/records/ad/new'))->toBe([])
+        ->and($named('plugin/placard/records/slot/12'))->toBe([]);
 });
 
 it('refuses a position its place doesn’t have, and a page that names no screen', function (): void {

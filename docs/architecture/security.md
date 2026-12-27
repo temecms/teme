@@ -118,17 +118,27 @@ public function requiresElevation(OperationInput $input): bool;
 | Binding | Where it applies | Satisfied by |
 |---|---|---|
 | `DeniedElevation` | **Default** — queue jobs, API, AI and anything else | Never |
-| `SessionElevation` | Bound per request by the `admin` middleware group | A password confirmation within `security.elevation_minutes` (default 15), by the same user who is signed in |
+| `SessionElevation` | Bound per request by the `admin` middleware group | A password typed within `security.elevation_minutes` (default 480, eight hours), by the same user who is signed in; within 15 minutes for an Operation that is `RequiresRecentElevation` |
 | `OperatorElevation` | Bound explicitly by `teme:*` console commands (slice 1.2d) | Always: the operator has a shell |
 
 A token can never satisfy elevation, because nothing binds a token-aware elevation. Adding one would be a change to this document and to commitment 12.
 
-**Sensitive in 1.2:**
+**What counts as typed** (since 4.11, issue 1813). `ConfirmPasswordAtSignIn` notes the time on Laravel's `Login` event, so signing in with a password counts. A session that Remember me restored doesn't: nobody typed a password there. `PasswordConfirmation` holds that time, and is the only place that reads or writes it.
 
-- `UpdateProfile`, when the email address changes.
+**Two windows.** Most sensitive Operations follow `security.elevation_minutes`. The few that let someone else in, or take the site away, also implement `App\Domain\Support\Security\RequiresRecentElevation` and ask again after 15 minutes, whatever the setting says, unless it is shorter:
+
+- people and their roles: `InviteUser`, `ChangeUserRole`, `SuspendUser`, `DeleteUser`;
+- `UpdateProfile`, when the email address changes;
+- `CreateApiKey`;
+- `RequestSiteCopy`, a copy of the whole site;
+- backup places and recovery keys: `SetUpBackups`, the three on a place, and the five on a key.
+
+**Sensitive, in the longer window:**
+
 - `UpdateSettings` on any group declared `sensitive` (the `security` group).
-- The 1.2d user Operations: `InviteUser`, `ChangeUserRole`, `SuspendUser`, `DeleteUser`.
 - Site code's three Operations, `SaveSiteCode`, `SwitchSiteCode` and `DeleteSiteCode`, always (I-864, I-1086): the code runs in every reader's browser, and in every signed-in editor's.
+- `SavePluginRecord` and `UpdateSettings`, when the save approves a script or website it brings (issue 1877); `DecidePluginCode`, to approve.
+- Taking something back is never asked: refusing or revoking a plugin's script or website, and calling off an install.
 - Two-factor changes and the Security page are guarded by Fortify's own password-confirmation middleware. `auth.password_timeout` is set to 900 seconds so that window matches.
 
 `ChangePassword` is not marked. It demands the current password, which is itself the fresh proof.
@@ -203,7 +213,7 @@ Group `security`, which is `sensitive`, so every change needs elevation. Its abi
 | `session_idle_minutes` | number | 120 | 5–1440 |
 | `session_absolute_hours` | number | 24 | 1–24 |
 | `session_remember_days` | number | 14 | 0–30 |
-| `elevation_minutes` | number | 15 | 1–60 |
+| `elevation_minutes` | number | 480 | 1–1440 |
 | `two_factor_required_roles` | multiselect of roles | none | 1.2d |
 
 Study G's dotted names, such as `security.password.min_length`, are flattened because setting keys have no dots. The group's key supplies the `security.` prefix.

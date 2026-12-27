@@ -245,6 +245,10 @@ final class AreaValidator
             $id = is_string($record['id'] ?? null) ? $record['id'] : null;
             array_push($errors, ...$this->recordErrors($record));
 
+            if (array_key_exists('actions', $record) && (! is_array($record['actions']) || $record['actions'] === [] || count($record['actions']) > ContributionsValidator::MOST_ROW_ACTIONS || ! $this->subset($record['actions'], $rowMarked))) {
+                $errors[] = __('A record’s actions must name 1 or 2 declared actions marked for rows.');
+            }
+
             if ($id !== null && in_array($id, $recordIds, true)) {
                 $errors[] = __('Two records can’t share the id :id.', ['id' => $id]);
             }
@@ -734,7 +738,7 @@ final class AreaValidator
      */
     private function recordErrors(array $record): array
     {
-        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections', 'statistics', 'transfer', 'item', 'readOnly']);
+        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections', 'statistics', 'transfer', 'item', 'readOnly', 'actions']);
 
         if (array_key_exists('readOnly', $record) && ! is_bool($record['readOnly'])) {
             $errors[] = __('A record’s readOnly must be true or false.');

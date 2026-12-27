@@ -463,6 +463,8 @@ final class PluginAreaController extends Controller
             ...$found,
             'adds' => $plugin->area->adds($record),
             'header' => $header,
+            // The plugin's own buttons on a saved record's page.
+            'actions' => $id === null ? [] : $screen->recordActions($plugin, $record, $id, $personId),
             // The code fields' scripts that aren't approved, and whether this person may approve them here (the decided Q2).
             'scripts' => [
                 'waiting' => CodeScripts::waiting($plugin->code, $fields),

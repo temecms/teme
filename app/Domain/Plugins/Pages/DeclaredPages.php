@@ -207,7 +207,7 @@ final class DeclaredPages
         $place = $page['place'] ?? null;
         $on = $page['on'] ?? null;
 
-        if ($on !== null && (! is_array($on) || ! array_is_list($on) || $on === [] || array_any($on, fn (mixed $one): bool => ! is_string($one) || preg_match($place === 'any-screen' ? '#^(\*|[a-z][a-z0-9_-]*(/[a-z0-9_-]+){0,3})$#D' : '/^[a-z][a-z0-9_-]{0,39}$/D', $one) !== 1))) {
+        if ($on !== null && (! is_array($on) || ! array_is_list($on) || $on === [] || array_any($on, fn (mixed $one): bool => ! is_string($one) || preg_match($place === 'any-screen' ? '#^(\*|[a-z][a-z0-9_-]*(/(\*|[a-z0-9_-]+)){0,4})$#D' : '/^[a-z][a-z0-9_-]{0,39}$/D', $one) !== 1))) {
             $errors[] = __('The page :id’s on must be a list of names, such as "post" or "media".', ['id' => $page['id']]);
         } elseif ($on !== null && ! in_array($place, ['list', 'settings-page', 'screen', 'any-screen'], true)) {
             $errors[] = __('The page :id names where it shows with on, which only a list, a settings-page, a screen or an any-screen may.', ['id' => $page['id']]);

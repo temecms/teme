@@ -39,7 +39,7 @@ final readonly class PluginPageEntries
         $spots = [];
 
         foreach ($this->placed($spot) as $page) {
-            if ($where !== null && $page['on'] !== [] && ! in_array($where, $page['on'], true) && ! in_array('*', $page['on'], true)) {
+            if ($where !== null && $page['on'] !== [] && ! array_any($page['on'], fn (string $on): bool => self::names($on, $where))) {
                 continue;
             }
 
@@ -61,6 +61,25 @@ final readonly class PluginPageEntries
         }
 
         return $this->order->sort($spot, $spots);
+    }
+
+    /**
+     * Whether a part's `on` names this screen: its address, `*` for every
+     * one, or an address with `*` where one item's own word stands, such as
+     * `plugin/placard/records/ad/*`. The page that adds one is no item's.
+     */
+    private static function names(string $on, string $where): bool
+    {
+        if ($on === '*' || $on === $where) {
+            return true;
+        }
+
+        $asked = explode('/', $on);
+        $here = explode('/', $where);
+
+        return in_array('*', $asked, true)
+            && count($asked) === count($here)
+            && array_all($asked, fn (string $word, int $at): bool => $word === $here[$at] || ($word === '*' && $here[$at] !== 'new'));
     }
 
     /**

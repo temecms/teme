@@ -268,7 +268,7 @@ describe('the installer’s Operations', function (): void {
                 return false;
             }
 
-            public function ensure(OperationInput $input): void {}
+            public function ensure(OperationInput $input, bool $recent = false): void {}
         });
 
         expect(fn () => $call($id, null))->toThrow(AuthorizationException::class, 'Only the installer')

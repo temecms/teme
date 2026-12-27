@@ -2,8 +2,8 @@
 
 /**
  * Lists the outside websites plugins' markup may load from, and those that
- * wait or were refused, for Settings › Site code and the box under a
- * plugin's code fields (issue 872).
+ * wait or were refused, for a plugin's "What it may do" and the line under
+ * its code fields (issues 872 and 1879).
  *
  * @package Teme
  * @since   1.11.0

@@ -35,6 +35,7 @@ import {
     usePeriodChange,
 } from '@/components/plugins/area/period-menu';
 import { HostNotice } from '@/components/plugins/area/host-notice';
+import { RecordActions } from '@/components/plugins/area/record-actions';
 import { RecordView } from '@/components/plugins/area/record-view';
 import { Button } from '@/components/ui/button';
 import {
@@ -456,6 +457,15 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                                 })}
                             </Link>
                         </Button>
+                    )}
+                    {id !== null && (
+                        <RecordActions
+                            code={plugin.code}
+                            record={record.id}
+                            id={id}
+                            title={heading}
+                            actions={props.actions}
+                        />
                     )}
                     {props.editor !== null && (
                         <Button asChild variant="neutral">

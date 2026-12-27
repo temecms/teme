@@ -2,9 +2,9 @@
 
 /**
  * Allows, refuses and removes the outside websites a plugin's markup may
- * load from (issue 872), from the box under a plugin's code field or from
- * Settings › Site code; each through its Operation, which asks who may
- * change site code and for the password again.
+ * load from (issue 872), from the line under a plugin's code field or from
+ * its "What it may do" (issue 1879); each through its Operation, which asks
+ * who may change site code, and for the password to allow one.
  *
  * @package Teme
  * @since   1.11.0

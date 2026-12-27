@@ -3416,7 +3416,7 @@ function importRun(ImportSource $source, ?User $actor = null, ImportRunKind $kin
     $held = app(Elevation::class);
     app()->instance(Elevation::class, new class implements Elevation
     {
-        public function ensure(OperationInput $input): void
+        public function ensure(OperationInput $input, bool $recent = false): void
         {
             if (! $input instanceof StartImportRunInput && ! $input instanceof ContinueImportRunInput) {
                 throw new ElevationRequiredException;

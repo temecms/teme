@@ -83,7 +83,7 @@ final class RequestPluginScript extends BaseOperation
         }
 
         if (PluginScript::query()->where('plugin_code', $input->pluginCode)->where('state', PluginScript::WAITING)->count() >= PluginScript::MOST_WAITING) {
-            throw ValidationException::withMessages(['script' => __('Too many scripts wait for approval. Ask an administrator to look at Settings › Site code.')]);
+            throw ValidationException::withMessages(['script' => __('Too many scripts wait for approval. Ask an administrator to open Plugins and look at What it may do for this plugin.')]);
         }
 
         PluginScript::query()->create([

@@ -1,9 +1,9 @@
 <?php
 
 /**
- * What Settings › Site code lists under "Scripts from plugins"
- * (docs/plans/plugin-sockets-2.md, B4): every inline script a plugin asked
- * to keep, with what was decided about it and by whom. It reads only.
+ * What a plugin's "What it may do" lists under the scripts it may run
+ * (docs/plans/plugin-sockets-2.md, B4; issue 1879): every inline script a
+ * plugin asked to keep, with what was decided about it and by whom. It reads only.
  *
  * @package Teme
  * @since   1.2.0

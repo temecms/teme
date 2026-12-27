@@ -154,7 +154,8 @@ final class RunPluginAction extends BaseOperation
     /**
      * The table this row action came from: one of the posted kind's tables
      * that offers the action, else the first table of any declared record
-     * that does. A posted kind is a hint, never trusted on its own.
+     * that does. A record whose own page offers it counts too, by the first
+     * table that lists it. A posted kind is a hint, never trusted on its own.
      *
      * @return array<string, mixed>|null
      *
@@ -166,8 +167,10 @@ final class RunPluginAction extends BaseOperation
         $found = null;
 
         foreach ($plugin->area->records as $record) {
+            $onPage = in_array($input->action, $record['actions'], true);
+
             foreach ($plugin->area->tables($record['id']) as $table) {
-                $actions = is_array($table['rowActions'] ?? null) ? $table['rowActions'] : [];
+                $actions = $onPage ? $record['actions'] : (is_array($table['rowActions'] ?? null) ? $table['rowActions'] : []);
 
                 if (! in_array($input->action, $actions, true)) {
                     continue;

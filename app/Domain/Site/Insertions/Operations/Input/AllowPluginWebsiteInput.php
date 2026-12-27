@@ -21,7 +21,7 @@ final readonly class AllowPluginWebsiteInput implements OperationInput
         public string $kind,
         public string $host,
         public string $actorId,
-        /** The field it was entered under, such as "Ads: Code"; null on Settings › Site code. */
+        /** The field it was entered under, such as "Ads: Code"; null from the plugin's "What it may do". */
         public ?string $place = null,
     ) {}
 

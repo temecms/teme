@@ -110,7 +110,7 @@ Five more spots hold a part of the plugin's own. Teme draws the frame: the page'
 | `settings-page` | Under or above one of Settings' own pages, for a control that belongs beside Teme's | Nothing |
 | `any-screen` | On any screen of the admin: above it, below it, or beside it | `screen`: its address after `/admin/`, or `home` |
 
-For `any-screen`, name each screen by its address: `"on": ["comments", "tools/redirects"]`, `home` for Home, or `"*"` for every screen. With `"at": "side"` the part stands beside the content on a wide window, and below it on a narrower one. Two screens never show one: **Plugins**, where a plugin that misbehaves is turned off, and the editor, which has [places of its own](#in-the-editor).
+For `any-screen`, name each screen by its address: `"on": ["comments", "tools/redirects"]`, `home` for Home, or `"*"` for every screen. A `*` between slashes stands for any one item (since `teme/contracts` 1.41.0): `"media/*"` is each file's page, and `"plugin/placard/records/ad/*"` each saved ad's page in the plugin whose code is `placard`, but not the page that adds one. `screen` then holds the whole address, the item's id included. With `"at": "side"` the part stands beside the content on a wide window, and below it on a narrower one. Two screens never show one: **Plugins**, where a plugin that misbehaves is turned off, and the editor, which has [places of its own](#in-the-editor).
 
 In a file's details your PHP reads the open file's ID from `$request->query['media']`; Teme has already checked the file is in the library.
 

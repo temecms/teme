@@ -85,7 +85,7 @@ Changing these requires `settings.security.manage`. Since 0.1.0.
 | `security.session_idle_minutes` | number | `120` | Minutes without activity before a session ends. | 0.1.0 |
 | `security.session_absolute_hours` | number | `24` | Hours after signing in when a session ends, however active it is. | 0.1.0 |
 | `security.session_remember_days` | number | `14` | Days a browser stays signed in when “Remember me” is ticked. 0 removes the option. | 0.1.0 |
-| `security.elevation_minutes` | number | `15` | Minutes a password confirmation lasts before a sensitive change asks for it again. | 0.1.0 |
+| `security.elevation_minutes` | number | `480` | Minutes after signing in, or after typing your password again, before a sensitive change asks for it. People and roles, API tokens, backup and recovery keys, a copy of the site and your email address ask after 15 minutes at most. | 0.1.0 |
 | `security.two_factor_required_roles` | multiselect | `[]` | Members of these roles must set up two-factor authentication before they can use the admin. None are required on a new site. | 0.1.0 |
 
 ## People’s pictures
