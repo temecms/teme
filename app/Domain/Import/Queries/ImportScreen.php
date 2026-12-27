@@ -188,8 +188,9 @@ final readonly class ImportScreen
 
     /**
      * Returns whether a finished import's site can be planned again, to
-     * bring more of its categories (issue 1325): its latest import has
-     * finished, and Teme can still read it, live or from its file.
+     * change what comes across or bring more of its categories (issues 1325,
+     * 1853): its latest import has finished, and Teme can still read it,
+     * live or from its file.
      */
     public function plansAgain(string $sourceId): bool
     {
@@ -469,7 +470,7 @@ final readonly class ImportScreen
     /**
      * Returns an import's report: its objects by kind and outcome, its messages grouped by code (errors first) with a plain group name and sentence, whether more codes exist than are listed, how many errors need attention, and whether it is ready to switch (null until it has finished and the address check exists). Null when Teme has no such import.
      *
-     * @return array{types: list<array{type: string, label: string, created: int, updated: int, skipped: int, failed: int, warnings: int|null}>, leftBehind: list<array{key: string, label: string, count: int|null}>, moreCategories: bool, drafts: list<array{status: string, name: string, count: int}>, notImported: list<array{key: string, title: string, line: string}>, messages: list<array{code: string, level: string, levelLabel: string, words: string, count: int, group: string, sentence: string|null}>, more: bool, levels: array{error: int, warning: int}, problems: int, ready: bool|null}|null
+     * @return array{types: list<array{type: string, label: string, created: int, updated: int, skipped: int, failed: int, warnings: int|null}>, leftBehind: list<array{key: string, label: string, count: int|null}>, moreCategories: bool, plansAgain: bool, drafts: list<array{status: string, name: string, count: int}>, notImported: list<array{key: string, title: string, line: string}>, messages: list<array{code: string, level: string, levelLabel: string, words: string, count: int, group: string, sentence: string|null}>, more: bool, levels: array{error: int, warning: int}, problems: int, ready: bool|null}|null
      */
     public function report(string $runId): ?array
     {
@@ -584,13 +585,15 @@ final readonly class ImportScreen
 
         $problems = DB::table('import_messages')->where('run_id', $runId)->where('level', ImportMessageLevel::Error->value)->count();
         $check = $this->phases->find('check');
+        $again = $this->plansAgain((string) $run->source_id);
 
         return [
             'types' => $types,
             'pictures' => self::pictures($runId),
             'leftOut' => app(ImportUploadCopies::class)->forSource($run->source_id)['leftOut'] ?? null,
             'leftBehind' => [...LeftBehind::of($run->choices)->report(), ...$this->postsLeft($run)],
-            'moreCategories' => LeftBehind::of($run->choices)->categories() !== null && $this->plansAgain((string) $run->source_id),
+            'moreCategories' => LeftBehind::of($run->choices)->categories() !== null && $again,
+            'plansAgain' => $again,
             'drafts' => $drafts,
             'notImported' => LeftBehind::notImported($run->choices),
             'messages' => $messages,

@@ -328,6 +328,30 @@ export function RunReport({
                 </div>
             )}
 
+            {finished && latest && report.plansAgain && (
+                <section
+                    aria-labelledby="import-change"
+                    className="grid justify-items-start gap-2"
+                >
+                    <h3 id="import-change" className="text-body font-semibold">
+                        {__('Change what comes across')}
+                    </h3>
+                    <p>
+                        {__(
+                            'Opens the plan again with the choices you made for this import. Tick something you left behind, or start again to retry what failed. Nothing comes twice, and what you’ve changed here stays.',
+                        )}
+                    </p>
+                    <Button variant="outline" asChild>
+                        <Link
+                            href={show(site.id, { query: { plan: 1 } })}
+                            data-test="import-change"
+                        >
+                            {__('Change what comes across')}
+                        </Link>
+                    </Button>
+                </section>
+            )}
+
             {finished && latest && run.file !== null && (
                 <>
                     <section

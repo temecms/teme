@@ -286,6 +286,8 @@ export type RunReport = {
     leftBehind: ImportKindRow[];
     /** Whether the import was limited to chosen categories, and more can be brought now. */
     moreCategories: boolean;
+    /** Whether the plan can open again, to change what comes across. */
+    plansAgain: boolean;
     /** Posts and pages that came across as drafts, by their status on WordPress. */
     drafts: { status: string; name: string; count: number }[];
     /** Plugins' data the plan said stays on the old site. */

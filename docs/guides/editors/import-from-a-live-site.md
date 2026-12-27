@@ -141,6 +141,10 @@ Import early, check the site on Teme, and bring what changed on WordPress just b
 
 Anything deleted on WordPress since is listed on the report, never deleted here. A catch-up reads only what changed, so an item that failed before and hasn't changed isn't tried again: the report says how many. Run a full import to retry them.
 
+## To change your choices, or run a full import again
+
+On the latest report, choose **Change what comes across**. The plan opens again with the choices of the last import. Tick something you left behind, or leave the choices as they are, then choose **Start the import**. What came before isn't brought twice, what you've changed here stays, and what failed is tried again.
+
 ## To forget the site
 
 When you've switched to Teme, choose **Forget this site** on the report, then revoke the application password in WordPress, under Users › Profile. Teme deletes its copy of the password. What was imported stays, and so does the report. To import from the site again, choose **Connect again** and enter a new application password.

@@ -99,6 +99,10 @@ The report says what came across, with each warning and error. **Download the fu
 
 Under **Bring what changed**, choose **Upload a newer file**, after exporting the site again in WordPress. Teme brings what's new or edited since the last import, and leaves alone what you've changed here. Anything missing from the new file is listed on the report, never deleted.
 
+## To change your choices, or run a full import again
+
+While Teme still has the file, choose **Change what comes across** on the latest report. The plan opens again with the choices of the last import. Tick something you left behind, or leave the choices as they are, then choose **Start the import**. What came before isn't brought twice, what you've changed here stays, and what failed is tried again.
+
 ## To delete the uploaded file
 
 The export file holds drafts, private posts and people's email addresses. When the import is done, choose **Delete the file…** under **Delete the uploaded file** on the report. What was imported stays, and so does the report. Teme deletes the file by itself 30 days after the last import from it ended; the report gives the date.
