@@ -33,7 +33,7 @@ final class LinkTargets
      *
      * @param  list<string>  $types
      *
-     * @return list<array{id: string, title: string, type: string, status: string, address?: true}>
+     * @return list<array{id: string, title: string, type: string, status: string, address?: bool}>
      */
     public static function search(string $query, int $limit = 10, array $types = [], ?User $person = null): array
     {

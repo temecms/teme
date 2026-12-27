@@ -92,8 +92,8 @@ export type AttachmentPagesRow = {
     source: string;
     host: string;
     count: number;
-    /** To the file itself, or to the post or page it was uploaded for. */
-    to: 'file' | 'post';
+    /** `file`, to the file itself; else to the post or page it was uploaded for. */
+    to: string;
     on: boolean;
 };
 
