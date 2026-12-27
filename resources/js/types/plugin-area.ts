@@ -2,6 +2,7 @@ import type { PluginSpotEntry } from '@/components/plugins/spot-props';
 import type { FieldLayout, PluginActionConfirm } from '@/types/settings';
 import type { VisibleWhenRule } from '@/lib/visible-when';
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
+import type { UndecidedScript } from '@/components/fields/code-approval';
 import type { PluginCellValue } from '@/types/plugin-columns';
 
 /** The plugin an area belongs to: its code, its own name, and its picture when it has one (I-3468). */
@@ -377,16 +378,18 @@ export type PluginRecordPageProps = {
     values: Record<string, unknown>;
     failed: string | null;
     deletable: boolean;
+    /** Whether another of its kind can be added, so its page offers Add too (issue 1884). */
+    adds: boolean;
     /** Opens the item the record is in the editor; null when it isn't one this person may edit. */
     editor: string | null;
     /** Status and meta under the title; null means title only. */
     header?: AreaRecordHeader | null;
     /**
-     * The code fields' scripts that wait for approval, by the field's path,
+     * The code fields' scripts that aren't approved, by the field's path,
      * and whether this person may approve them here (the decided Q2).
      */
     scripts: {
-        waiting: Record<string, { id: string; script: string }[]>;
+        waiting: Record<string, UndecidedScript[]>;
         approver: boolean;
         /** The websites the plugin's markup may load from (issue 872). */
         websites: {
@@ -394,6 +397,8 @@ export type PluginRecordPageProps = {
             rows: PluginWebsiteRow[];
             /** By the code field's path, the addresses it loads from that can never be allowed (issue 883). */
             unusable: Record<string, string[]>;
+            /** By the code field's path, the websites its saved code names, each "kind host" (issue 1875). */
+            named: Record<string, string[]>;
         };
     };
     /** The hosts this record names that no one agreed to yet, by field, and whether this person may agree (issue 469). */

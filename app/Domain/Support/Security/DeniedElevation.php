@@ -17,7 +17,7 @@ use Teme\Contracts\Operations\OperationInput;
 
 final class DeniedElevation implements Elevation
 {
-    public function ensure(OperationInput $input): void
+    public function ensure(OperationInput $input, bool $recent = false): void
     {
         throw new ElevationRequiredException;
     }

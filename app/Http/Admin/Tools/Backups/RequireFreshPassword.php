@@ -14,25 +14,21 @@ declare(strict_types=1);
 
 namespace App\Http\Admin\Tools\Backups;
 
+use App\Domain\Support\Security\PasswordConfirmation;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Date;
 use Symfony\Component\HttpFoundation\Response;
-use Teme\Contracts\Settings\SettingsReader;
 
 final readonly class RequireFreshPassword
 {
-    public function __construct(private SettingsReader $settings) {}
+    public function __construct(private PasswordConfirmation $confirmation) {}
 
     /**
      * @param  Closure(Request): Response  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $confirmedAt = (int) $request->session()->get('auth.password_confirmed_at', 0);
-        $window = $this->settings->int('security', 'elevation_minutes') * 60;
-
-        if ($confirmedAt > 0 && Date::now()->getTimestamp() - $confirmedAt <= $window) {
+        if ($this->confirmation->counts($request->session(), recent: true)) {
             return $next($request);
         }
 

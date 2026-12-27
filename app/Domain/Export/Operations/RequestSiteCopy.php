@@ -24,14 +24,14 @@ use App\Domain\Jobs\Models\TrackedJob;
 use App\Domain\Jobs\Operations\Input\StartJobInput;
 use App\Domain\Jobs\Operations\StartJob;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use App\Domain\Users\Actors;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
-final class RequestSiteCopy extends BaseOperation implements RequiresElevation
+final class RequestSiteCopy extends BaseOperation implements RequiresRecentElevation
 {
     public function __construct(
         private readonly Actors $actors,

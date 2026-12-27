@@ -12,6 +12,8 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { HostsList } from '@/components/plugins/hosts-list';
+import { PluginCodeAccess } from '@/components/plugins/plugin-code-access';
+import type { PluginCodeLists } from '@/components/plugins/plugin-code-access';
 import { originLabel } from '@/components/extensions/words';
 import { PluginIcon } from '@/components/ui/plugin-icon';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -19,14 +21,18 @@ import { __ } from '@/lib/i18n';
 import type { PluginRowPage } from '@/types';
 
 /**
- * Details and access (I-3353): what the person agreed to, what the plugin adds
- * to the admin, and what it listens for, each in words and never as a code.
+ * Details and access (I-3353): what the person agreed to, the scripts it may
+ * run and the websites it may load from (issue 1879), what the plugin adds to
+ * the admin, and what it listens for, each in words and never as a code.
  */
 export function DetailsDialog({
     plugin,
+    codeLists,
     onClose,
 }: {
     plugin: PluginRowPage | null;
+    /** Null for a person who may not change site code. */
+    codeLists: PluginCodeLists | null;
     onClose: () => void;
 }) {
     return (
@@ -84,6 +90,13 @@ export function DetailsDialog({
 
                         {plugin.hosts !== null && (
                             <HostsList plugin={plugin} hosts={plugin.hosts} />
+                        )}
+
+                        {codeLists !== null && (
+                            <PluginCodeAccess
+                                code={plugin.code}
+                                lists={codeLists}
+                            />
                         )}
 
                         {plugin.adds.length > 0 && (

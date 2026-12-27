@@ -29,6 +29,7 @@ use App\Domain\People\Operations\Concerns\KeepsDepartedWriters;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use App\Domain\Users\AccountSessions;
 use App\Domain\Users\Operations\Concerns\ManagesUsers;
 use App\Domain\Users\Operations\Input\DeleteUserInput;
@@ -40,10 +41,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 use Teme\Contracts\People\PersonDeleted;
 
-final class DeleteUser extends BaseOperation implements RequiresElevation
+final class DeleteUser extends BaseOperation implements RequiresRecentElevation
 {
     use KeepsDepartedWriters;
     use ManagesUsers;

@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react';
 import { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import PluginActionController from '@/actions/App/Http/Admin/PluginActionController';
+import { CodeApproval } from '@/components/fields/code-approval';
 import { CodeField } from '@/components/fields/code-field';
 import {
     HelpMark,
@@ -15,10 +16,7 @@ import { SettingsPanel } from '@/components/fields/settings-panel';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { PluginCell } from '@/components/list/plugin-cell';
-import {
-    AreaFieldInput,
-    useAreaScripts,
-} from '@/components/plugins/area/area-form';
+import { AreaFieldInput } from '@/components/plugins/area/area-form';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
@@ -370,37 +368,36 @@ export function CodeSetting({
     error?: string;
 }) {
     const id = `field-${field.key}`;
-    const scripts = useAreaScripts();
 
     return (
-        <Field
-            htmlFor={id}
-            label={field.label}
-            help={field.description !== '' ? field.description : undefined}
-            labelMark={
-                field.layout?.help != null && (
-                    <HelpMark label={field.label} layout={field.layout} />
-                )
-            }
-            error={error}
-            required={field.required}
-        >
-            <WithButton layout={field.layout} path={field.key}>
-                <CodeField
-                    id={id}
-                    name={`values[${field.key}]`}
-                    defaultValue={typeof value === 'string' ? value : ''}
-                    invalid={error !== undefined}
-                    waiting={scripts.waiting[`values.${field.key}`] ?? []}
-                    approve={scripts.approve}
-                    busy={scripts.busy}
-                    unusable={
-                        scripts.websites?.unusable?.[`values.${field.key}`] ??
-                        []
-                    }
-                />
-            </WithButton>
-        </Field>
+        <div>
+            <Field
+                htmlFor={id}
+                label={field.label}
+                help={field.description !== '' ? field.description : undefined}
+                labelMark={
+                    field.layout?.help != null && (
+                        <HelpMark label={field.label} layout={field.layout} />
+                    )
+                }
+                error={error}
+                required={field.required}
+            >
+                <WithButton layout={field.layout} path={field.key}>
+                    <CodeField
+                        id={id}
+                        name={`values[${field.key}]`}
+                        defaultValue={typeof value === 'string' ? value : ''}
+                        invalid={error !== undefined}
+                    />
+                </WithButton>
+            </Field>
+            <CodeApproval
+                id={id}
+                path={`values.${field.key}`}
+                place={field.label}
+            />
+        </div>
     );
 }
 

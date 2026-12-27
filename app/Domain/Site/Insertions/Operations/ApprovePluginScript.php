@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Approves a waiting script a plugin asked to keep, by its exact text, so
+ * Approves a script a plugin asked to keep, by its exact text, so
  * the plugin's inserted markup keeps it and its hash joins the page's
  * policy (docs/plans/plugin-sockets-2.md, B4). Only a person who may change
  * site code, with the password asked again; never a plugin.
@@ -42,8 +42,9 @@ final class ApprovePluginScript extends BaseOperation implements RequiresElevati
         /** @var ApprovePluginScriptInput $input */
         $script = $this->lockedScript($input->scriptId);
 
-        if ($script->state !== PluginScript::WAITING) {
-            throw ValidationException::withMessages(['script' => __('Only a script that waits for approval can be approved.')]);
+        // A refused one may be approved after all, as a refused website may be allowed.
+        if ($script->state === PluginScript::APPROVED) {
+            throw ValidationException::withMessages(['script' => __('This script is approved already.')]);
         }
 
         $before = $script->snapshot();

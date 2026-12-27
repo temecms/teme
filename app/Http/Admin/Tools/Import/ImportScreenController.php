@@ -27,6 +27,7 @@ use App\Domain\Plugins\ImportedBlocks\Queries\ImportedBlockConversionCards;
 use App\Domain\Plugins\Readers\ImportReaderOffer;
 use App\Domain\Plugins\Readers\ImportReaders;
 use App\Domain\Support\Network\AddressRefused;
+use App\Domain\Support\Security\PasswordConfirmation;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -231,15 +232,15 @@ final class ImportScreenController extends Controller
 
     /**
      * Whether the password was confirmed after the marker was planted, and
-     * still inside security.elevation_minutes.
+     * still recent.
      *
      * @param  array{at?: int|mixed}  $marker
      */
     private static function markerReady(Request $request, array $marker, SettingsReader $settings): bool
     {
-        $confirmedAt = (int) $request->session()->get('auth.password_confirmed_at', 0);
+        $confirmedAt = PasswordConfirmation::at($request->session());
         $at = isset($marker['at']) ? (int) $marker['at'] : 0;
-        $window = $settings->int('security', 'elevation_minutes') * 60;
+        $window = new PasswordConfirmation($settings)->lasts(recent: true);
         $now = Date::now()->getTimestamp();
 
         // The press itself must be recent too: a confirmation for something else hours later never replays it.

@@ -23,13 +23,12 @@ use App\Domain\Support\Operations\BaseOperation;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
 /**
  * Removes one allowed website: pages that draw the plugin's markup no
  * longer let it load from there.
  */
-final class RemovePluginWebsite extends BaseOperation implements RequiresElevation
+final class RemovePluginWebsite extends BaseOperation
 {
     use DecidesPluginWebsites;
 

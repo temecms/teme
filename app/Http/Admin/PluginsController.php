@@ -60,6 +60,9 @@ use App\Domain\Plugins\Queries\PluginsScreen;
 use App\Domain\Plugins\Queries\UninstallPreview;
 use App\Domain\Plugins\Seo\PluginItemValues;
 use App\Domain\Plugins\SettingHosts;
+use App\Domain\SiteCode\Queries\PluginScriptsList;
+use App\Domain\SiteCode\Queries\PluginWebsitesList;
+use App\Domain\SiteCode\SiteCode;
 use App\Http\Admin\Dev\TryPartsController;
 use App\Http\Admin\Requests\EnablePluginRequest;
 use App\Http\Controllers\Controller;
@@ -107,6 +110,12 @@ final class PluginsController extends Controller
                 'budgetMicrounits' => UsageLimits::budgetMicrounits(),
                 'hourlyLimit' => UsageLimits::hourly(),
             ],
+            // The scripts each plugin may run and the websites it may load from, in "What it may do" (issue 1879), for whoever may change site code.
+            'codeLists' => fn (): ?array => $user->can(SiteCode::ABILITY) ? [
+                'scripts' => app(PluginScriptsList::class)->all(),
+                'websites' => app(PluginWebsitesList::class)->all(),
+                'locked' => SiteCode::disallowed(),
+            ] : null,
             // On a development site alone (issue 1789).
             'tryParts' => TryPartsController::offered() ? route('try-parts', [], false) : null,
             // Installing from the admin (I-211), for whoever may.

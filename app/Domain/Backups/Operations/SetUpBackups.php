@@ -34,12 +34,12 @@ use App\Domain\Backups\Tools\Restic;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
-final class SetUpBackups extends BaseOperation implements RequiresElevation
+final class SetUpBackups extends BaseOperation implements RequiresRecentElevation
 {
     use ManagesBackups;
 

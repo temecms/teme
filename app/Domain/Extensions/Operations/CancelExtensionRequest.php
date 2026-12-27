@@ -2,7 +2,7 @@
 
 /**
  * Cancels a plugin or theme request the installer hasn't begun, or one waiting for the administrator's
- * agreement (I-211): a person who holds extensions.install, after their password, or the operator. A
+ * agreement (I-211): a person who holds extensions.install, without their password, as it installs nothing (issue 1813), or the operator. A
  * running request can't be cancelled; it ends on its own. The request's upload goes with it.
  *
  * @package Teme
@@ -22,16 +22,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
-final class CancelExtensionRequest extends BaseOperation implements RequiresElevation
+final class CancelExtensionRequest extends BaseOperation
 {
     use AuthorizesExtensionChanges;
-
-    public function requiresElevation(OperationInput $input): bool
-    {
-        return true;
-    }
 
     protected function validate(OperationInput $input): void {}
 

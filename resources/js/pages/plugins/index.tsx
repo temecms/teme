@@ -94,6 +94,7 @@ export default function Plugins({
     extensions,
     importedBlocks = [],
     tryParts = null,
+    codeLists = null,
 }: PluginsPage) {
     const [tab, setTab] = useState<PluginTab>(() =>
         firstTab(extensions !== null),
@@ -115,7 +116,16 @@ export default function Plugins({
         password,
     } = useAsk(__('Changing what a plugin may do asks for your password.'));
     const [asking, setAsking] = useState<PluginRowPage | null>(null);
-    const [details, setDetails] = useState<PluginRowPage | null>(null);
+    // ?may=code opens that plugin's "What it may do", as Review scripts in its area does.
+    const [details, setDetails] = useState<PluginRowPage | null>(() =>
+        typeof window === 'undefined'
+            ? null
+            : (plugins.find(
+                  (plugin) =>
+                      plugin.code ===
+                      new URLSearchParams(window.location.search).get('may'),
+              ) ?? null),
+    );
     const [reading, setReading] = useState(false);
     const [uninstalling, setUninstalling] = useState<PluginRowPage | null>(
         null,
@@ -755,6 +765,7 @@ export default function Plugins({
                         plugins.find((row) => row.name === details?.name) ??
                         details
                     }
+                    codeLists={codeLists}
                     onClose={() => setDetails(null)}
                 />
                 <AccessDialog

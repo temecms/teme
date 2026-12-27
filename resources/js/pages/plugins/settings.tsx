@@ -1,4 +1,5 @@
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
+import type { UndecidedScript } from '@/components/fields/code-approval';
 import { Head, setLayoutProps, usePage } from '@inertiajs/react';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { SettingsTransfer } from '@/components/plugins/settings-transfer';
@@ -18,13 +19,14 @@ type PluginHosts = {
 
 type PluginScripts = {
     code: string;
-    waiting: Record<string, { id: string; script: string }[]>;
+    waiting: Record<string, UndecidedScript[]>;
     approver: boolean;
     /** The websites the plugin's markup may load from (issue 872). */
     websites?: {
         pluginName: string;
         rows: PluginWebsiteRow[];
         unusable: Record<string, string[]>;
+        named: Record<string, string[]>;
     };
 };
 

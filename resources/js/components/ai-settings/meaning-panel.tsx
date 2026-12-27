@@ -76,7 +76,7 @@ function useSend() {
             onOpenChange={setAsking}
             title={__('Confirm your password')}
             text={__(
-                'Changes like this ask for your password. Teme asks again after 15 minutes.',
+                'Changes like this ask for your password, once in a while.',
             )}
             confirmLabel={__('Confirm')}
             onConfirmed={() => {

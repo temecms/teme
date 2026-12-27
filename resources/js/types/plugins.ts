@@ -1,3 +1,4 @@
+import type { PluginCodeLists } from '@/components/plugins/plugin-code-access';
 import type { ExtensionOrigin, ExtensionsData } from './extensions';
 
 /** One line of what a plugin asks to do, in words, and whether an update adds it. */
@@ -163,4 +164,6 @@ export type PluginsPage = {
     extensions: ExtensionsData | null;
     /** Where a page is put together from the ready-made parts; null on a live site. */
     tryParts?: string | null;
+    /** What each plugin may run and load (issue 1879); null for a person who may not change site code. */
+    codeLists?: PluginCodeLists | null;
 };

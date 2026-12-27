@@ -6,7 +6,11 @@ import { Fragment, useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import SettingsController from '@/actions/App/Http/Admin/Settings/SettingsController';
 import { BrandColourSetting } from '@/components/fields/brand-colour-setting';
-import type { WaitingScript } from '@/components/fields/code-field';
+import {
+    CodeApprovalsProvider,
+    useCodeDecision,
+} from '@/components/fields/code-approval';
+import type { UndecidedScript } from '@/components/fields/code-approval';
 import {
     FieldCell,
     FieldRows,
@@ -36,10 +40,6 @@ import { Notice } from '@/components/ui/notice';
 import { RadioGroup, RadioGroupChoice } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import {
-    AreaScriptsProvider,
-    useScriptApproval,
-} from '@/components/plugins/area/area-form';
-import {
     CodeSetting,
     Greyed,
     Hidden,
@@ -59,7 +59,7 @@ import type { SettingsGroupPage, SettingsWordsSection } from '@/types';
 /** A plugin's code settings' scripts that wait for approval, by the field's path. */
 type PluginScripts = {
     code: string;
-    waiting: Record<string, WaitingScript[]>;
+    waiting: Record<string, UndecidedScript[]>;
     /** Whether this person may approve them here. */
     approver: boolean;
     /** The websites the plugin's markup may load from (issue 872). */
@@ -67,6 +67,7 @@ type PluginScripts = {
         pluginName: string;
         rows: PluginWebsiteRow[];
         unusable: Record<string, string[]>;
+        named: Record<string, string[]>;
     };
 };
 
@@ -536,20 +537,18 @@ export default function SettingsGroup({
     const pluginCode = group.key.startsWith('plugin.')
         ? group.key.slice('plugin.'.length)
         : null;
-    const approval = useScriptApproval(pluginScripts?.code ?? '');
-    const scripts = {
+    const approval = useCodeDecision(pluginScripts?.code ?? '');
+    const approvals = {
         waiting: pluginScripts?.waiting ?? {},
-        approve: pluginScripts?.approver ? approval.approve : undefined,
+        decide: pluginScripts?.approver ? approval.decide : undefined,
         busy: approval.busy,
         websites:
             pluginScripts?.websites === undefined
                 ? undefined
                 : {
                       plugin: pluginScripts.code,
-                      pluginName: pluginScripts.websites.pluginName,
-                      rows: pluginScripts.websites.rows,
                       approver: pluginScripts.approver,
-                      unusable: pluginScripts.websites.unusable,
+                      ...pluginScripts.websites,
                   },
     };
     const people = heading.key === 'people';
@@ -787,16 +786,20 @@ export default function SettingsGroup({
                             'Changing a sign-in rule asks you to confirm your password, unless you did so recently.',
                         )}
                     </strong>{' '}
-                    {__('Teme asks once, then not again for 15 minutes.')}
+                    {__('Signing in counts, so Teme seldom asks.')}
                 </Notice>
             )}
-            <AreaScriptsProvider value={scripts}>
+            <CodeApprovalsProvider value={approvals}>
                 <SettingsForm
                     action={SettingsController.update.form({
                         group: group.key,
                     })}
                     what={__(':page settings', { page: heading.label })}
-                    askInPlace={group.sensitive || pluginHosts !== null}
+                    askInPlace={
+                        group.sensitive ||
+                        pluginHosts !== null ||
+                        pluginScripts?.approver === true
+                    }
                     transform={transform}
                     readOnly={readOnly !== null}
                 >
@@ -975,7 +978,7 @@ export default function SettingsGroup({
                 {words != null && (
                     <WordsInOtherLanguages group={group.key} words={words} />
                 )}
-            </AreaScriptsProvider>
+            </CodeApprovalsProvider>
         </>
     );
 

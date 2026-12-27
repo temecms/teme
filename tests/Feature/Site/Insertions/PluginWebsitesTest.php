@@ -261,18 +261,18 @@ it('writes nothing when refusing or removing is refused for an editor', function
         ->and(pwLog())->toBe([]);
 });
 
-it('writes nothing when refusing or removing is asked without the password', function (): void {
+it('refuses and removes without the password, as neither puts anything on the site (issue 1813)', function (): void {
     addrGet('/');
     app(MarkupWebsites::class)->record();
     $waiting = (string) PluginWebsite::query()->where('kind', 'frame')->value('id');
     $allowed = pwAllow($this->admin, 'script', 'tag.adnet.example');
-    $before = DB::table('plugin_websites')->orderBy('id')->get()->all();
     $logged = count(pwLog());
 
-    expect(fn () => app(RefusePluginWebsite::class)->execute(new RefusePluginWebsiteInput($waiting, (string) $this->admin->id)))->toThrow(ElevationRequiredException::class)
-        ->and(fn () => app(RemovePluginWebsite::class)->execute(new RemovePluginWebsiteInput($allowed['id'], (string) $this->admin->id)))->toThrow(ElevationRequiredException::class)
-        ->and(DB::table('plugin_websites')->orderBy('id')->get()->all())->toEqual($before)
-        ->and(count(pwLog()))->toBe($logged);
+    app(RefusePluginWebsite::class)->execute(new RefusePluginWebsiteInput($waiting, (string) $this->admin->id));
+    app(RemovePluginWebsite::class)->execute(new RemovePluginWebsiteInput($allowed['id'], (string) $this->admin->id));
+
+    expect(PluginWebsite::query()->whereIn('id', [$waiting, $allowed['id']])->pluck('state')->unique()->all())->toBe(['refused'])
+        ->and(count(pwLog()))->toBe($logged + 2);
 });
 
 it('lets none of a plugin\'s websites into a page where it drew nothing', function (): void {
@@ -387,18 +387,18 @@ it('allows, refuses and removes from the admin, answering on the page it came fr
     ]);
 });
 
-it('lists every plugin\'s websites on Settings › Site code, the waiting first', function (): void {
+it('lists every plugin\'s websites for its "What it may do", the waiting first', function (): void {
     addrGet('/');
     app(MarkupWebsites::class)->record();
     pwAllow($this->admin, 'connect', 'bid.adnet.example');
 
-    $this->actingAs($this->admin)->get('/admin/settings/site-code')->assertOk()
+    $this->actingAs($this->admin)->get('/admin/plugins')->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->has('pluginWebsites', 4)
-            ->where('pluginWebsites.0.state', 'waiting')
-            ->where('pluginWebsites.3.host', 'bid.adnet.example')
-            ->where('pluginWebsites.3.state', 'allowed')
-            ->where('pluginWebsites.3.pluginName', 'Billboard')
-            ->where('pluginWebsites.3.decidedBy', $this->admin->name)
-            ->where('pluginWebsites.3.place', 'Ads: Code'));
+            ->has('codeLists.websites', 4)
+            ->where('codeLists.websites.0.state', 'waiting')
+            ->where('codeLists.websites.3.host', 'bid.adnet.example')
+            ->where('codeLists.websites.3.state', 'allowed')
+            ->where('codeLists.websites.3.pluginName', 'Billboard')
+            ->where('codeLists.websites.3.decidedBy', $this->admin->name)
+            ->where('codeLists.websites.3.place', 'Ads: Code'));
 });

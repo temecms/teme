@@ -41,9 +41,12 @@ use App\Domain\Plugins\Queries\PluginAreaScreen;
 use App\Domain\Plugins\Queries\PluginRecordForm;
 use App\Domain\Plugins\Queries\PluginSettingsScreen;
 use App\Domain\Plugins\RecordHosts;
-use App\Domain\Site\Insertions\Operations\ApprovePluginScript;
-use App\Domain\Site\Insertions\Operations\Input\ApprovePluginScriptInput;
+use App\Domain\Site\Insertions\Operations\DecidePluginCode;
+use App\Domain\Site\Insertions\Operations\Input\DecidePluginCodeInput;
+use App\Domain\Site\Insertions\Scripts\PluginScript;
 use App\Domain\Site\Insertions\Scripts\ScriptRequests;
+use App\Domain\Site\Insertions\Websites\PluginWebsite;
+use App\Domain\SiteCode\SiteCode;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
@@ -135,8 +138,8 @@ final class PluginAreaController extends Controller
             'waitingScripts' => $listPage ? ScriptRequests::waiting($plugin->code) : 0,
             'waitingNoun' => $noun['singular'],
             'waitingNouns' => $noun['plural'],
-            'reviewScripts' => $user->can('site-code.manage')
-                ? route('settings.site-code', absolute: false)
+            'reviewScripts' => $user->can(SiteCode::ABILITY) && $user->can(PluginAccess::MANAGE)
+                ? route('plugins.index', ['may' => $plugin->code], false)
                 : null,
             ...$data,
         ]);
@@ -242,12 +245,9 @@ final class PluginAreaController extends Controller
         /** @var array<array-key, mixed> $values */
         $values = (array) $request->input('values', []);
 
-        $saved = $save->execute(new SavePluginRecordInput($code, $record, $id, $values, (string) $request->user()?->getAuthIdentifier()));
+        $saved = $save->execute(new SavePluginRecordInput($code, $record, $id, $values, (string) $request->user()?->getAuthIdentifier(), approves: true));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $saved['waiting'] === [] ? __('Saved.') : __('Saved. :plugin can’t reach :hosts yet: it waits for someone who manages plugins to agree.', [
-            'plugin' => $areas->find($code)->label ?? $code,
-            'hosts' => implode(', ', $saved['waiting']),
-        ])]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => self::savedWords($saved, $areas->find($code)->label ?? $code)]);
 
         // A key the save generated is shown once, on the form it leads to.
         if ($saved['generated'] !== []) {
@@ -364,26 +364,55 @@ final class PluginAreaController extends Controller
     }
 
     /**
-     * Approves one of this plugin's waiting scripts where it was written
-     * (the decided Q2): the operation asks who may change site code, and for
-     * the password, which a form asking in place gets as a 423.
+     * Approves or refuses what one code field waits for, where it was
+     * written: its scripts and websites together (issue 1875). The operation
+     * asks who may change site code, and for the password to approve, which
+     * a form asking in place gets as a 423.
      */
-    public function approveScript(Request $request, string $code, string $script, ApprovePluginScript $approve): RedirectResponse
+    public function decideCode(Request $request, string $code, DecidePluginCode $decide): RedirectResponse
     {
-        abort_unless(CodeScripts::belongs($script, $code), 404);
+        $given = $request->validate([
+            'approve' => ['required', 'boolean'],
+            'scripts' => ['array', 'max:'.PluginScript::MOST_WAITING],
+            'scripts.*' => ['string', 'max:26'],
+            'websites' => ['array', 'max:'.PluginWebsite::MOST_WAITING],
+            'websites.*' => ['string', 'max:26'],
+        ]);
+        $approve = (bool) $given['approve'];
 
         try {
-            $approved = $approve->execute(new ApprovePluginScriptInput($script, (string) $request->user()?->getAuthIdentifier()));
+            $decide->execute(new DecidePluginCodeInput($code, $approve, array_values($given['scripts'] ?? []), array_values($given['websites'] ?? []), (string) $request->user()?->getAuthIdentifier()));
         } catch (AuthorizationException|ValidationException $refused) {
-            $message = $refused instanceof ValidationException ? (string) collect($refused->errors())->flatten()->first() : $refused->getMessage();
+            $message = $refused instanceof ValidationException ? (string) collect($refused->errors())->flatten()->first() : __('You can’t decide on this site’s code.');
             Inertia::flash('toast', ['type' => 'error', 'message' => $message]);
 
             return back();
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Script approved for :name.', ['name' => $approved['name']])]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $approve ? __('Approved. It shows in full now.') : __('Refused. It stays blocked.')]);
 
         return back();
+    }
+
+    /**
+     * What a save says it did: that it approved the scripts and websites it brought, and any host still to be agreed to.
+     *
+     * @param  array{waiting: list<string>, approved: array{scripts: int, websites: int}}  $saved
+     */
+    private static function savedWords(array $saved, string $plugin): string
+    {
+        ['scripts' => $scripts, 'websites' => $websites] = $saved['approved'];
+
+        if ($saved['waiting'] !== []) {
+            return __('Saved. :plugin can’t reach :hosts yet: it waits for someone who manages plugins to agree.', ['plugin' => $plugin, 'hosts' => implode(', ', $saved['waiting'])]);
+        }
+
+        return match (true) {
+            $scripts > 0 && $websites > 0 => __('Saved. Its scripts and the websites it names are allowed.'),
+            $scripts > 0 => __('Saved. Its scripts are allowed.'),
+            $websites > 0 => __('Saved. The websites it names are allowed.'),
+            default => __('Saved.'),
+        };
     }
 
     private function form(Request $request, string $code, string $record, ?string $id, PluginAreaScreen $screen, PluginRecordForm $form): Response
@@ -432,8 +461,9 @@ final class PluginAreaController extends Controller
                 ? Inertia::defer(fn (): ?array => $screen->counts($plugin, $personId), 'counts')
                 : null,
             ...$found,
+            'adds' => $plugin->area->adds($record),
             'header' => $header,
-            // The code fields' scripts that wait, and whether this person may approve them here (the decided Q2).
+            // The code fields' scripts that aren't approved, and whether this person may approve them here (the decided Q2).
             'scripts' => [
                 'waiting' => CodeScripts::waiting($plugin->code, $fields),
                 'approver' => CodeScripts::approver($user),

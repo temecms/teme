@@ -119,7 +119,7 @@ final readonly class PluginSettingsScreen
     /**
      * @param  array<string, mixed>  $values
      *
-     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool, websites: array{pluginName: string, rows: list<array<string, mixed>>, unusable: array<string, list<string>>}}|null
+     * @return array{code: string, waiting: array<string, list<array{id: string, script: string, state: string, requestedBy: string, decidedBy: string|null}>>, approver: bool, websites: array{pluginName: string, rows: list<array<string, mixed>>, unusable: array<string, list<string>>, named: array<string, list<string>>}}|null
      */
     private function scripts(string $group, array $values, Request $request): ?array
     {

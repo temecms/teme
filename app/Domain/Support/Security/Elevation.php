@@ -18,9 +18,12 @@ use Teme\Contracts\Operations\OperationInput;
 interface Elevation
 {
     /**
+     * With $recent, for the few Operations that ask again after a short time
+     * (RequiresRecentElevation).
+     *
      * @throws ElevationRequiredException
      */
-    public function ensure(OperationInput $input): void;
+    public function ensure(OperationInput $input, bool $recent = false): void;
 
     /**
      * Whether this is the trusted operator at the server's shell. Asked of the

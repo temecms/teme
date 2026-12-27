@@ -143,6 +143,61 @@ final class MarkupWebsites
     }
 
     /**
+     * The websites this markup names, each "kind host", whatever was decided about them.
+     *
+     * @return list<string>
+     */
+    public static function names(string $markup): array
+    {
+        $kinds = array_flip(PluginWebsite::KINDS);
+        $names = [];
+
+        foreach (InsertionCleaner::clean($markup)['origins'] as $directive => $origins) {
+            foreach ($origins as $origin) {
+                if (isset($kinds[$directive]) && str_starts_with($origin, 'https://')) {
+                    $names[] = $kinds[$directive].' '.substr($origin, strlen('https://'));
+                }
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The websites this markup names that a person could allow for this
+     * plugin and nobody has decided on: neither allowed, refused, nor
+     * declared by its manifest; each by "kind host".
+     *
+     * @return array<string, array{kind: string, host: string}>
+     */
+    public function undecided(string $code, string $markup): array
+    {
+        $kinds = array_flip(PluginWebsite::KINDS);
+        $declared = $this->origins->declared($code);
+        $refused = PluginWebsite::query()->where('plugin_code', $code)->where('state', PluginWebsite::REFUSED)->get(['kind', 'host'])
+            ->map(fn (PluginWebsite $website): string => "{$website->kind} {$website->host}")->all();
+        $found = [];
+
+        foreach (InsertionCleaner::clean($markup)['origins'] as $directive => $origins) {
+            $kind = $kinds[$directive] ?? null;
+            $declaredHosts = array_map(fn (string $source): string => substr($source, strlen('https://')), $declared[$directive] ?? []);
+
+            foreach ($origins as $origin) {
+                $host = str_starts_with($origin, 'https://') ? substr($origin, strlen('https://')) : '';
+
+                if ($kind === null || $host === '' || WebsiteRules::problem($host) !== null || in_array("{$kind} {$host}", $refused, true)
+                    || PluginWebsites::allows($code, $kind, $host) || HostPattern::anyCovers($declaredHosts, $host)) {
+                    continue;
+                }
+
+                $found["{$kind} {$host}"] = ['kind' => $kind, 'host' => $host];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * The addresses this markup loads from that can never be allowed
      * (issue 883): plain http://, or https:// with a port, each as its
      * origin, once, in the order written. A page drops them; the box under

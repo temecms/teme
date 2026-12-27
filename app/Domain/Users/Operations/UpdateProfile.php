@@ -18,6 +18,7 @@ use App\Domain\Cache\Footprints;
 use App\Domain\Contents\AuthorSort;
 use App\Domain\People\PublicProfile;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use App\Domain\Users\Operations\Input\UpdateProfileInput;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -28,10 +29,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 use Teme\Contracts\People\PersonChanged;
 
-final class UpdateProfile extends BaseOperation implements RequiresElevation
+final class UpdateProfile extends BaseOperation implements RequiresRecentElevation
 {
     public function requiresElevation(OperationInput $input): bool
     {

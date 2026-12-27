@@ -24,6 +24,7 @@ use App\Domain\ManageApi\Operations\Input\CreateApiKeyInput;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use App\Domain\Users\Actors;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -33,10 +34,9 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 use Teme\Contracts\Settings\SettingsReader;
 
-final class CreateApiKey extends BaseOperation implements RequiresElevation
+final class CreateApiKey extends BaseOperation implements RequiresRecentElevation
 {
     public function requiresElevation(OperationInput $input): bool
     {

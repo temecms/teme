@@ -1,10 +1,8 @@
 import { router } from '@inertiajs/react';
 import { RotateCw } from 'lucide-react';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
-import type { AdWebsitesBox } from '@/components/fields/ad-websites';
+import { CodeApproval } from '@/components/fields/code-approval';
 import { CodeField } from '@/components/fields/code-field';
 import {
     FieldCell,
@@ -15,8 +13,6 @@ import {
     WithButton,
 } from '@/components/fields/field-layout';
 import { RepeaterField } from '@/components/fields/repeater-field';
-import type { WaitingScript } from '@/components/fields/code-field';
-import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
 import { AreaSecretControl } from './area-secret-control';
 import { ItemsPicker, TermsPicker } from './record-pickers';
 import { Button } from '@/components/ui/button';
@@ -34,28 +30,6 @@ import { visibleKeys } from '@/lib/visible-when';
 import type { AreaField } from '@/types/plugin-area';
 
 type Values = Record<string, unknown>;
-
-/**
- * The form's waiting scripts by their field's path, and, for a person who
- * may change site code, how to approve one (the decided Q2).
- */
-type AreaScripts = {
-    waiting: Record<string, WaitingScript[]>;
-    approve?: (id: string) => void;
-    busy: boolean;
-    /** The websites the plugin's markup may load from (issue 872), shown under each code field that may hold scripts. */
-    websites?: AdWebsitesBox;
-};
-
-const ScriptsContext = createContext<AreaScripts>({ waiting: {}, busy: false });
-
-/** Hands the form's waiting scripts to every code field under it. */
-export const AreaScriptsProvider = ScriptsContext.Provider;
-
-/** The waiting scripts handed down by the nearest AreaScriptsProvider. */
-export function useAreaScripts(): AreaScripts {
-    return useContext(ScriptsContext);
-}
 
 /**
  * A select whose options the plugin lists as the form opens. When it couldn't
@@ -160,66 +134,6 @@ function PluginChoicesSelect({
     );
 }
 
-/**
- * Approves one of a plugin's waiting scripts from its form, asking for the
- * password in place when its window has closed (bootstrap/app.php answers
- * 423), then sending it again, so nothing typed in the form is lost.
- */
-export function useScriptApproval(code: string): {
-    approve: (id: string) => void;
-    busy: boolean;
-    password: ReactNode;
-} {
-    const [busy, setBusy] = useState(false);
-    const [asking, setAsking] = useState(false);
-    const again = useRef<string | null>(null);
-
-    const approve = (id: string) => {
-        setBusy(true);
-        router.post(
-            PluginAreaController.approveScript.url({ code, script: id }),
-            {},
-            {
-                preserveScroll: true,
-                preserveState: true,
-                headers: { 'X-Teme-Ask-In-Place': '1' },
-                onHttpException: (response) => {
-                    if (response.status === 423) {
-                        again.current = id;
-                        setAsking(true);
-
-                        return false;
-                    }
-                },
-                onFinish: () => setBusy(false),
-            },
-        );
-    };
-
-    return {
-        approve,
-        busy,
-        password: (
-            <FreshPasswordDialog
-                open={asking}
-                onOpenChange={setAsking}
-                title={__('Confirm your password')}
-                text={__(
-                    'Approving a script for the site’s pages asks for your password.',
-                )}
-                onConfirmed={() => {
-                    const id = again.current;
-                    again.current = null;
-
-                    if (id !== null) {
-                        approve(id);
-                    }
-                }}
-            />
-        ),
-    };
-}
-
 /** A value as a text box shows it. */
 function text(value: unknown): string {
     return typeof value === 'string' || typeof value === 'number'
@@ -312,7 +226,6 @@ export function AreaFieldInput({
     /** Inside a repeater, what the field's item holds. */
     item?: Values;
 }) {
-    const scripts = useContext(ScriptsContext);
     const id = `field-${path.replaceAll('.', '-')}`;
     const error = errors[path];
     const describedBy = field.description !== '' ? `${id}-help` : undefined;
@@ -472,14 +385,6 @@ export function AreaFieldInput({
                         onChange={onChange}
                         describedBy={describedBy}
                         invalid={error !== undefined}
-                        waiting={
-                            field.scripts ? (scripts.waiting[path] ?? []) : []
-                        }
-                        approve={scripts.approve}
-                        busy={scripts.busy}
-                        websites={field.scripts ? scripts.websites : undefined}
-                        unusable={scripts.websites?.unusable?.[path] ?? []}
-                        place={field.label}
                     />
                 );
             case 'select':
@@ -705,6 +610,9 @@ export function AreaFieldInput({
                     {control}
                 </WithButton>
             </Field>
+            {field.type === 'code' && field.scripts && (
+                <CodeApproval id={id} path={path} place={field.label} />
+            )}
         </div>
     );
 }

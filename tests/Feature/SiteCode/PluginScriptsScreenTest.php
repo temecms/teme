@@ -13,10 +13,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 uses(RefreshDatabase::class);
 
 /*
- * Settings › Site code's "Scripts from plugins" (docs/plans/plugin-sockets-2.md,
- * B4): every inline script a plugin asked to keep, waiting, approved or
- * refused, decided there by someone who may change site code, with the
- * password asked again, through the plugin script Operations.
+ * The scripts in a plugin's "What it may do" (docs/plans/plugin-sockets-2.md,
+ * B4; issue 1879): every inline script a plugin asked to keep, waiting,
+ * approved or refused, decided there by someone who may change site code,
+ * with the password to approve, through the plugin script Operations.
  */
 beforeEach(function (): void {
     $this->seed(RoleSeeder::class);
@@ -42,18 +42,23 @@ it('lists each plugin’s script with its state, the waiting ones first', functi
     ($this->script)(PluginScript::APPROVED, 'window.approved = 1;');
     $waiting = ($this->script)(PluginScript::WAITING, 'window.waiting = 1;');
 
-    $this->actingAs($this->admin)->get(route('settings.site-code'))
+    $this->actingAs($this->admin)->get(route('plugins.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('settings/site-code')
-            ->has('pluginScripts', 2)
-            ->where('pluginScripts.0.id', (string) $waiting->id)
-            ->where('pluginScripts.0.state', 'waiting')
-            ->where('pluginScripts.0.plugin', 'billboard')
-            ->where('pluginScripts.0.name', 'Sponsor banner: Code')
-            ->where('pluginScripts.0.script', 'window.waiting = 1;')
-            ->where('pluginScripts.0.requestedBy', 'Ada Admin')
-            ->where('pluginScripts.0.requestedAt', '2026-06-02T10:00:00+00:00')
-            ->where('pluginScripts.1.state', 'approved'));
+            ->component('plugins/index')
+            ->has('codeLists.scripts', 2)
+            ->where('codeLists.locked', false)
+            ->where('codeLists.scripts.0.id', (string) $waiting->id)
+            ->where('codeLists.scripts.0.state', 'waiting')
+            ->where('codeLists.scripts.0.plugin', 'billboard')
+            ->where('codeLists.scripts.0.name', 'Sponsor banner: Code')
+            ->where('codeLists.scripts.0.script', 'window.waiting = 1;')
+            ->where('codeLists.scripts.0.requestedBy', 'Ada Admin')
+            ->where('codeLists.scripts.0.requestedAt', '2026-06-02T10:00:00+00:00')
+            ->where('codeLists.scripts.1.state', 'approved'));
+
+    // Site code holds the site's own code alone (issue 1879).
+    $this->actingAs($this->admin)->get(route('settings.site-code'))
+        ->assertInertia(fn (Assert $page) => $page->component('settings/site-code')->missing('pluginScripts')->missing('pluginWebsites'));
 });
 
 it('approves, refuses and revokes a plugin’s script once the password is confirmed', function (): void {

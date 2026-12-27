@@ -22,13 +22,12 @@ use App\Domain\Support\Operations\BaseOperation;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
 /**
  * Refuses one waiting website: it stays out of the page's policy, and is
  * listed as refused, where it can still be allowed.
  */
-final class RefusePluginWebsite extends BaseOperation implements RequiresElevation
+final class RefusePluginWebsite extends BaseOperation
 {
     use DecidesPluginWebsites;
 
