@@ -92,10 +92,10 @@ final class DirectoryRefused extends RuntimeException
         return new self(self::EXPIRED, __('The directory’s list ran out on :date and no newer one has come, so Teme won’t install from it.', ['date' => $expires]));
     }
 
-    /** A file's bytes don't match the hash the signed index gives. */
+    /** A file's bytes don't match the hash the signed index gives, nor a newer one's: most often the directory is changing at that moment. */
     public static function tampered(string $file): self
     {
-        return new self(self::TAMPERED, __('The directory’s :file doesn’t match its signed list, so it was refused. It may have been changed on the way.', ['file' => $file]));
+        return new self(self::TAMPERED, __('The directory’s :file doesn’t match its signed list, so Teme didn’t use it. This can happen while the directory is being updated: try again in ten minutes.', ['file' => $file]));
     }
 
     /** No index was verified and kept yet. */

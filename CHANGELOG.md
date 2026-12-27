@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.10.1] — 2026-12-27
+
+### Fixed
+
+- **Updating or installing a plugin or theme** works when the directory has changed in the last hour. It failed at "Prepare a new copy" with "doesn't match its signed list", until Teme next read the list. Teme now asks for the new list and tries again, and **Check for updates now** reads it too (#1881).
+
 ## [4.10.0] — 2026-12-27
 
 A WordPress import that keeps every picture, one rule for old attachment pages, and posts found by their address.

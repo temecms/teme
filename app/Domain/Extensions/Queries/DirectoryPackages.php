@@ -19,6 +19,7 @@ use App\Domain\Extensions\Directory\DirectoryIndex;
 use App\Domain\Extensions\Directory\DirectoryReader;
 use App\Domain\Extensions\Directory\DirectoryRefused;
 use App\Domain\Extensions\Directory\DirectorySettings;
+use App\Domain\Extensions\Directory\RefreshDirectory;
 use App\Domain\Extensions\ExtensionKind;
 use App\Domain\Extensions\Installer\UpdateCheck;
 use App\Domain\Plugins\PluginWords;
@@ -187,9 +188,11 @@ final readonly class DirectoryPackages
     public function detail(string $name, ExtensionKind $kind): array
     {
         try {
-            $index = $this->usable();
-            $listed = $index->package($name, $kind) ?? throw DirectoryRefused::notListed($name);
-            $detail = $this->detailFile($listed);
+            [$listed, $detail] = $this->withNewestIndex(function (DirectoryIndex $index) use ($name, $kind): array {
+                $listed = $index->package($name, $kind) ?? throw DirectoryRefused::notListed($name);
+
+                return [$listed, $this->detailFile($listed)];
+            });
         } catch (DirectoryRefused $refused) {
             return ['package' => null, 'error' => $refused->getMessage()];
         }
@@ -244,9 +247,39 @@ final readonly class DirectoryPackages
      */
     public function composerRepository(): string
     {
-        $index = $this->usable();
+        return $this->withNewestIndex(fn (DirectoryIndex $index): string => $this->reader->file($index->composerPath, $index->composerSha256));
+    }
 
-        return $this->reader->file($index->composerPath, $index->composerSha256);
+    /**
+     * Reads with the kept index. The directory may have changed since it was
+     * kept, up to an hour ago: when a file it names doesn't match or is gone,
+     * the index is asked for again, with every check it always has, and the
+     * read is tried once more with a newer one (issue 1881).
+     *
+     * @template TRead
+     *
+     * @param  callable(DirectoryIndex): TRead  $read
+     *
+     * @return TRead
+     *
+     * @throws DirectoryRefused
+     */
+    private function withNewestIndex(callable $read): mixed
+    {
+        $kept = $this->usable();
+
+        try {
+            return $read($kept);
+        } catch (DirectoryRefused $refused) {
+            if (! in_array($refused->reason, [DirectoryRefused::TAMPERED, DirectoryRefused::UNREACHABLE], true)) {
+                throw $refused;
+            }
+
+            app(RefreshDirectory::class)->run();
+            $newest = $this->usable();
+
+            return $newest->sequence > $kept->sequence ? $read($newest) : throw $refused;
+        }
     }
 
     /**

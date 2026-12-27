@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Domain\Extensions\Directory\RefreshDirectory;
 use App\Domain\Extensions\Installer\InstallerRunner;
 use App\Domain\Extensions\Installer\UpdateCheck;
 use App\Domain\Extensions\Operations\AgreeToExtensionRequest;
 use App\Domain\Extensions\Operations\AskForUpdateCheck;
 use App\Domain\Extensions\Operations\Input\AgreeToExtensionRequestInput;
 use App\Domain\Extensions\Operations\Input\AskForUpdateCheckInput;
+use App\Domain\Extensions\Queries\DirectoryPackages;
+use App\Domain\Extensions\Sources\DirectorySource;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\PluginRegistry;
@@ -21,6 +24,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Fixtures\Extensions\ExtensionsFolder;
 use Tests\Fixtures\Plugins\PluginFixtures;
+
+require_once __DIR__.'/Sources/directory-support.php';
 
 uses(RefreshDatabase::class);
 
@@ -83,6 +88,24 @@ it('finds a newer version within the hour, or at once when asked (issue 1858)', 
     $this->travel(61)->minutes();
     ($this->once)();
     expect(DB::table('extension_updates')->count())->toBe(1);
+})->group('composer');
+
+it('looks with the directory’s newest list, not the one kept up to an hour ago (issue 1881)', function (): void {
+    $keys = dirKeys();
+    config(['teme.directory.public_keys' => [$keys['public']]]);
+    $this->folder->install('fixtures/hello-extension', '1.0.0');
+    $before = dirFiles($keys['secret'], [dirPackage('acme/links')]);
+    dirServe($before);
+    app(RefreshDirectory::class)->run();
+    app(DirectorySource::class)->write($this->folder->root);
+
+    $after = dirFiles($keys['secret'], [dirPackage('acme/links'), dirPackage('acme/new')], ['sequence' => 6]);
+    dirServe($after);
+    app(AskForUpdateCheck::class)->execute(new AskForUpdateCheckInput((string) $this->admin->id));
+    ($this->once)();
+
+    expect(file_get_contents($this->folder->root.'/directory/packages.json'))->toBe($after['composer/packages.json'])
+        ->and(app(DirectoryPackages::class)->state()['sequence'])->toBe(6);
 })->group('composer');
 
 it('says why a newer version doesn’t fit this Teme', function (): void {
