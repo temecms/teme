@@ -59,6 +59,13 @@ export default function TwoFactor({
         'A second step when you sign in: a code from an authenticator app.',
     );
 
+    // A right code turns it on before the recovery codes are shown: the steps stay until they are done (issue 1715).
+    const [settingUp, setSettingUp] = useState(!twoFactorEnabled);
+
+    if (!twoFactorEnabled && !settingUp) {
+        setSettingUp(true);
+    }
+
     setLayoutProps({
         title,
         description,
@@ -73,18 +80,18 @@ export default function TwoFactor({
                     <Notice tone="info">
                         {__('Two-factor sign-in is turned off for this site.')}
                     </Notice>
-                ) : twoFactorEnabled ? (
+                ) : twoFactorEnabled && !settingUp ? (
                     <TwoFactorStatus available enabled />
                 ) : (
-                    <SetUpSteps />
+                    <SetUpSteps onDone={() => setSettingUp(false)} />
                 )}
             </SettingsPage>
         </>
     );
 }
 
-/** The three steps that turn two-factor sign-in on. */
-function SetUpSteps() {
+/** The three steps that turn two-factor sign-in on; `onDone` once the recovery codes are kept. */
+function SetUpSteps({ onDone }: { onDone: () => void }) {
     const {
         qrCodeSvg,
         manualSetupKey,
@@ -176,13 +183,9 @@ function SetUpSteps() {
                             type="button"
                             disabled={!saved}
                             data-test="finish-two-factor"
-                            onClick={() =>
-                                router.reload({
-                                    only: ['twoFactorEnabled'],
-                                })
-                            }
+                            onClick={onDone}
                         >
-                            {__('Turn on two-factor sign-in')}
+                            {__('Done')}
                         </Button>
                     </div>
                 </FormPanel>

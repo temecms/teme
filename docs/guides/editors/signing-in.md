@@ -56,7 +56,7 @@ Two-factor sign-in means a stolen password is not enough to get in. An administr
 1. Open your account menu, then **Two-factor sign-in** in your account's list, and type your password if asked. The page sets it up in three steps.
 2. **Scan the code**: in your authenticator app, scan the square. If you can't scan it, type the key shown beside it instead (**Copy key** copies it). Choose **Next: type a code**.
 3. **Type a code**: type the six-digit code the app shows now, in **Six-digit code**, and choose **Check the code**. Two-factor sign-in is now on.
-4. **Keep your recovery codes**: save them now, in a password manager; **Copy** and **Download** help. Each signs you in once if you lose your phone. Tick **I’ve saved these codes**, then choose **Turn on two-factor sign-in** to finish.
+4. **Keep your recovery codes**: save them now, in a password manager; **Copy** and **Download** help. Each signs you in once if you lose your phone. Tick **I’ve saved these codes**, then choose **Done**.
 
 *Warning:* if you lose both your phone and your recovery codes, only an administrator can get you back in.
 
