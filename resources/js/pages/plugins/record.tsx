@@ -7,32 +7,35 @@ import {
     setLayoutProps,
     usePage,
 } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
+import {
+    CodeApprovalsProvider,
+    useCodeDecision,
+    waitingIn,
+} from '@/components/fields/code-approval';
 import {
     FieldCell,
     FieldRows,
     PluginFormContext,
     WithPreview,
 } from '@/components/fields/field-layout';
+import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
 import { FormPanel } from '@/components/patterns/form-page';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { SaveBar } from '@/components/patterns/save-bar';
 import { SectionTabs } from '@/components/patterns/section-tabs';
 import { AreaChart } from '@/components/plugins/area/area-chart';
 import { AreaFigures } from '@/components/plugins/area/area-figures';
-import {
-    AreaFieldInput,
-    AreaScriptsProvider,
-    useScriptApproval,
-} from '@/components/plugins/area/area-form';
+import { AreaFieldInput } from '@/components/plugins/area/area-form';
 import {
     PeriodMenu,
     usePeriodChange,
 } from '@/components/plugins/area/period-menu';
 import { HostNotice } from '@/components/plugins/area/host-notice';
+import { RecordActions } from '@/components/plugins/area/record-actions';
 import { RecordView } from '@/components/plugins/area/record-view';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,7 +52,7 @@ import { Panel } from '@/components/ui/panel';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { __, __n } from '@/lib/i18n';
+import { __ } from '@/lib/i18n';
 import { areaPages, useAreaTrail } from '@/lib/plugin-area';
 import { visibleKeys } from '@/lib/visible-when';
 import type {
@@ -212,6 +215,7 @@ export default function PluginRecord(props: PluginRecordPageProps) {
     const [values, setValues] = useState<Record<string, unknown>>(props.values);
     const [processing, setProcessing] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [asking, setAsking] = useState(false);
     // Details and Statistics (issue 892): only a saved record whose kind declares statistics has them.
     const hasStatistics =
         id !== null &&
@@ -243,24 +247,20 @@ export default function PluginRecord(props: PluginRecordPageProps) {
         section.fields.some((field) => shown.has(field.key)),
     );
 
-    const approval = useScriptApproval(plugin.code);
-    const scripts = {
+    const approval = useCodeDecision(plugin.code);
+    const approvals = {
         waiting: props.scripts.waiting,
-        approve: props.scripts.approver ? approval.approve : undefined,
+        decide: props.scripts.approver ? approval.decide : undefined,
         busy: approval.busy,
         websites: {
             plugin: plugin.code,
-            pluginName: props.scripts.websites.pluginName,
-            rows: props.scripts.websites.rows,
             approver: props.scripts.approver,
-            unusable: props.scripts.websites.unusable,
+            ...props.scripts.websites,
         },
     };
-
-    const waitingCount = Object.values(props.scripts.waiting).reduce(
-        (sum, list) => sum + list.length,
-        0,
-    );
+    const waits = waitingIn(approvals);
+    const me = page.props.auth.user?.name;
+    const others = waits.people.filter((name) => name !== me);
 
     const dataLine =
         header !== null &&
@@ -288,8 +288,7 @@ export default function PluginRecord(props: PluginRecordPageProps) {
         breadcrumbs: [...trail, { title: heading, href: page.url }],
     });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
+    const save = () => {
         // A hidden field's value is never sent (A2): it keeps what is stored.
         const sent = Object.fromEntries(
             Object.entries(values).filter(([key]) => shown.has(key)),
@@ -304,6 +303,15 @@ export default function PluginRecord(props: PluginRecordPageProps) {
             { values: sent } as RequestPayload,
             {
                 preserveScroll: true,
+                // Saving a new script asks for the password in place, and keeps what was typed (issue 1877).
+                headers: { 'X-Teme-Ask-In-Place': '1' },
+                onHttpException: (response) => {
+                    if (response.status === 423) {
+                        setAsking(true);
+
+                        return false;
+                    }
+                },
                 onStart: () => setProcessing(true),
                 // The form is what was saved now: left as it was sent, a key just made would be made again (issue 1461).
                 onSuccess: (saved) =>
@@ -314,6 +322,11 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                 onFinish: () => setProcessing(false),
             },
         );
+    };
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        save();
     };
 
     // What a button beside a field, or a preview, is told: a secret only when a new one is typed.
@@ -429,6 +442,31 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                             })}
                         </Link>
                     </Button>
+                    {id !== null && props.adds && (
+                        <Button asChild variant="neutral">
+                            <Link
+                                href={PluginAreaController.create.url({
+                                    code: plugin.code,
+                                    record: record.id,
+                                })}
+                                data-test="record-add"
+                            >
+                                <Plus aria-hidden="true" />
+                                {__('Add :item', {
+                                    item: record.label.toLowerCase(),
+                                })}
+                            </Link>
+                        </Button>
+                    )}
+                    {id !== null && (
+                        <RecordActions
+                            code={plugin.code}
+                            record={record.id}
+                            id={id}
+                            title={heading}
+                            actions={props.actions}
+                        />
+                    )}
                     {props.editor !== null && (
                         <Button asChild variant="neutral">
                             <Link
@@ -496,22 +534,56 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                 />
             )}
             {approval.password}
-            {waitingCount > 0 && (
+            <FreshPasswordDialog
+                open={asking}
+                onOpenChange={setAsking}
+                title={__('Confirm your password')}
+                text={__(
+                    'Putting a script on the site’s pages asks for your password. What you typed stays here.',
+                )}
+                confirmLabel={__('Save')}
+                onConfirmed={save}
+            />
+            {waits.scripts.length + waits.websites.length > 0 && (
                 <Notice
                     tone="warn"
                     className="mb-4"
                     data-test="record-scripts-waiting"
-                    title={__n(
-                        ':count script waits for approval|:count scripts wait for approval',
-                        waitingCount,
-                    )}
+                    title={
+                        !props.scripts.approver
+                            ? __('Saved, and waiting for approval')
+                            : others.length === 1
+                              ? __(':name’s code waits for you', {
+                                    name: others[0],
+                                })
+                              : __('Code here waits for you')
+                    }
+                    action={
+                        props.scripts.approver ? (
+                            <Button
+                                type="button"
+                                size="sm"
+                                disabled={approval.busy}
+                                data-test="record-approve"
+                                onClick={() =>
+                                    approval.decide(
+                                        true,
+                                        waits.scripts,
+                                        waits.websites,
+                                    )
+                                }
+                            >
+                                {__('Approve')}
+                            </Button>
+                        ) : undefined
+                    }
                 >
                     {props.scripts.approver
                         ? __(
-                              'It stays off the site’s pages until someone approves it. Approve it under the code field that holds it.',
+                              'It’s blocked until you approve it. What it holds stands under its code.',
                           )
                         : __(
-                              'It stays off the site’s pages until someone who can change the site’s code approves it.',
+                              'It’s blocked until someone who can change the site’s code approves it. They have been told.',
                           )}
                 </Notice>
             )}
@@ -524,7 +596,7 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                 />
             )}
             {!props.readOnly && (
-                <AreaScriptsProvider value={scripts}>
+                <CodeApprovalsProvider value={approvals}>
                     {/* Kept while Statistics shows, so what was typed stays and the Save bar still knows it. */}
                     <form
                         onSubmit={submit}
@@ -568,7 +640,7 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                             what={heading}
                         />
                     </form>
-                </AreaScriptsProvider>
+                </CodeApprovalsProvider>
             )}
             <Dialog open={deleting} onOpenChange={setDeleting}>
                 <DialogContent size="sm" data-test="record-delete-confirm">

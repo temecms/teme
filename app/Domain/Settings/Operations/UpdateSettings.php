@@ -56,7 +56,37 @@ final class UpdateSettings extends BaseOperation implements RequiresElevation
     public function requiresElevation(OperationInput $input): bool
     {
         /** @var UpdateSettingsInput $input */
-        return $this->registry->find($input->group)?->sensitive === true || $input->agreedHosts !== [];
+        if ($this->registry->find($input->group)?->sensitive === true || $input->agreedHosts !== []) {
+            return true;
+        }
+
+        $own = $this->own($input);
+
+        return $own !== null && ($own['scripts'] !== [] || $own['websites'] !== []);
+    }
+
+    /**
+     * What a plugin's code settings bring to the site's pages with this save
+     * that the person approves by saving (issue 1877); null when they may
+     * not change site code, or the save doesn't say it approves.
+     *
+     * @return array{scripts: list<string>, websites: list<array{kind: string, host: string, place: string}>}|null
+     */
+    private function own(UpdateSettingsInput $input): ?array
+    {
+        $definition = $this->registry->find($input->group);
+
+        if (! $input->approves || $definition === null || ! str_starts_with($input->group, 'plugin.') || ! CodeScripts::approver(User::query()->find($input->actorId()))) {
+            return null;
+        }
+
+        $new = $this->normalised($input, array_map(strval(...), array_keys($this->shown($definition, $input))));
+
+        return CodeScripts::brought(
+            substr($input->group, strlen('plugin.')),
+            CodeScripts::inSettings($definition->settings, $new),
+            CodeScripts::inSettings($definition->settings, app(SettingsReader::class)->group($input->group)),
+        );
     }
 
     protected function authorize(OperationInput $input): void
@@ -230,6 +260,8 @@ final class UpdateSettings extends BaseOperation implements RequiresElevation
         /** @var UpdateSettingsInput $input */
         $definition = $this->definition($input->group);
         $hidden = $this->hidden($definition, $input);
+        // Read before the write: what the code settings held until now.
+        $own = $this->own($input);
 
         $version = $this->writer->write(new SettingsWrite(
             group: $input->group,
@@ -241,10 +273,10 @@ final class UpdateSettings extends BaseOperation implements RequiresElevation
             origin: $input->origin,
         ));
 
-        // A plugin's code settings: their inline scripts wait for approval, asked in this transaction (docs/plans/plugin-sockets-2.md).
+        // A plugin's code settings: their inline scripts wait for approval, asked in this transaction (docs/plans/plugin-sockets-2.md); those the person may approve themselves are approved by this save.
         if (str_starts_with($input->group, 'plugin.')) {
             $stored = $this->normalised($input, array_map(strval(...), array_keys($this->shown($definition, $input))));
-            CodeScripts::request(substr($input->group, strlen('plugin.')), CodeScripts::inSettings($definition->settings, $stored), $input->actorId(), 'settings.show', ['group' => $input->group]);
+            CodeScripts::request(substr($input->group, strlen('plugin.')), CodeScripts::inSettings($definition->settings, $stored), $input->actorId(), 'settings.show', ['group' => $input->group], $own);
         }
 
         $agreed = $this->agreedNow($input);

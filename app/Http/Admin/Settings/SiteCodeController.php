@@ -4,7 +4,8 @@
  * Settings › Site code (I-863): the entries and their changes, each change
  * handed to its Operation, which asks for the password again; ads.txt through
  * UpdateAdsTxt; and plugins' scripts approved, refused or revoked through
- * their Operations. It changes nothing itself.
+ * their Operations, from the plugin's "What it may do" (issue 1879). It
+ * changes nothing itself.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -30,8 +31,6 @@ use App\Domain\SiteCode\Operations\Input\UpdateAdsTxtInput;
 use App\Domain\SiteCode\Operations\SaveSiteCode;
 use App\Domain\SiteCode\Operations\SwitchSiteCode;
 use App\Domain\SiteCode\Operations\UpdateAdsTxt;
-use App\Domain\SiteCode\Queries\PluginScriptsList;
-use App\Domain\SiteCode\Queries\PluginWebsitesList;
 use App\Domain\SiteCode\Queries\SiteCodeScreen;
 use App\Domain\SiteCode\SiteCode;
 use App\Http\Controllers\Controller;
@@ -44,9 +43,9 @@ use Inertia\Response;
 
 final class SiteCodeController extends Controller
 {
-    public function show(SiteCodeScreen $screen, PluginScriptsList $scripts, PluginWebsitesList $websites): Response
+    public function show(SiteCodeScreen $screen): Response
     {
-        return Inertia::render('settings/site-code', [...$screen->data(), 'pluginScripts' => $scripts->all(), 'pluginWebsites' => $websites->all()]);
+        return Inertia::render('settings/site-code', $screen->data());
     }
 
     public function store(Request $request, SaveSiteCode $save): RedirectResponse

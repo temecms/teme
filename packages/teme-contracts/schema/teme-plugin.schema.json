@@ -1909,9 +1909,9 @@
                                 "minItems": 1,
                                 "items": {
                                     "type": "string",
-                                    "pattern": "^(\\*|[a-z][a-z0-9_-]*(/[a-z0-9_-]+){0,3})$"
+                                    "pattern": "^(\\*|[a-z][a-z0-9_-]*(/(\\*|[a-z0-9_-]+)){0,4})$"
                                 },
-                                "description": "For list: the lists it shows above, by type key, or media; every list when absent. For settings-page: the Settings pages it shows on, by the last word of their address, such as media. For screen: the screens it can draw, home, media, comments or a type's key for its list. For any-screen: the screens it shows on, by their address after /admin/, such as comments or tools/redirects, home for Home, or * for every one but Plugins."
+                                "description": "For list: the lists it shows above, by type key, or media; every list when absent. For settings-page: the Settings pages it shows on, by the last word of their address, such as media. For screen: the screens it can draw, home, media, comments or a type's key for its list. For any-screen: the screens it shows on, by their address after /admin/, such as comments or tools/redirects, home for Home, or * for every one but Plugins. A * between slashes stands for any one item, such as media/* for any one file's page."
                             },
                             "at": {
                                 "enum": ["top", "bottom", "side"],
@@ -2719,6 +2719,16 @@
                                         "type": "boolean",
                                         "$comment": "@since 1.28.0",
                                         "description": "Whether the record is a report: its rows open to read, with no Save and no Add, and core never writes to it."
+                                    },
+                                    "actions": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 2,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "$comment": "@since 1.41.0",
+                                        "description": "The plugin's own actions, by id, that the record's page offers as buttons. Each is declared under contributes.actions and marked for rows."
                                     },
                                     "transfer": {
                                         "type": "object",

@@ -83,7 +83,7 @@ final class BackupPlacesController extends Controller
 
         if ($kind === BackupDestinationKind::Sftp) {
             // The password before ssh-keyscan runs or a key pair is made (I-2403).
-            app(Elevation::class)->ensure(new SetUpBackupsInput(null, actorId: (string) $request->user()?->getAuthIdentifier()));
+            app(Elevation::class)->ensure(new SetUpBackupsInput(null, actorId: (string) $request->user()?->getAuthIdentifier()), recent: true);
 
             return $sftp->begin($request, SftpSteps::ADD, null, PlaceForm::sftpFields($request), null);
         }
@@ -119,7 +119,7 @@ final class BackupPlacesController extends Controller
 
             // A new server needs its fingerprint confirmed first (I-2403).
             if ($fields['host'] !== $current['host'] || $fields['port'] !== $current['port']) {
-                app(Elevation::class)->ensure(new SetUpBackupsInput(null, actorId: (string) $request->user()?->getAuthIdentifier()));
+                app(Elevation::class)->ensure(new SetUpBackupsInput(null, actorId: (string) $request->user()?->getAuthIdentifier()), recent: true);
 
                 return $sftp->begin($request, SftpSteps::CHANGE, $place, $fields, null, (string) $current['publicKey']);
             }

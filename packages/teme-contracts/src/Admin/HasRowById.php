@@ -15,11 +15,13 @@ namespace Teme\Contracts\Admin;
 
 /**
  * A plugin area that reads one row by its id. Implemented on the same class
- * as PluginArea. Core asks for it only to check a row action that the table's
- * first pages did not reach; a plugin without it keeps the paged check.
- * Null means no such row.
+ * as PluginArea. Core asks for it to check a row action, and for the buttons
+ * a record's own page offers: which it can't do now, and the choices of one
+ * that has some. A plugin without it keeps the paged check, and its page
+ * shows every button. Null means no such row.
  *
  * @since 1.11.0
+ * @since 1.41.0 asked for a record's own page too
  */
 interface HasRowById
 {

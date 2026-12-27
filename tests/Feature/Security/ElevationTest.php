@@ -10,6 +10,9 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
 use Teme\Contracts\Settings\SettingsReader;
@@ -88,13 +91,50 @@ it('runs for the operator', function (): void {
     expect(ProbeSensitiveOperation::$performed)->toBe(1);
 });
 
-it('accepts a confirmation from 14 minutes ago and refuses one from 16', function (): void {
+it('accepts a confirmation for eight hours, and for the few things that ask sooner, fifteen minutes (issue 1813)', function (bool $recent, int $still, int $over): void {
     $user = User::factory()->create();
 
-    sessionElevationFor($user, 14 * 60)->ensure(new ProbeInput((string) $user->id));
+    sessionElevationFor($user, $still * 60)->ensure(new ProbeInput((string) $user->id), $recent);
 
-    expect(fn () => sessionElevationFor($user, 16 * 60)->ensure(new ProbeInput((string) $user->id)))
+    expect(fn () => sessionElevationFor($user, $over * 60)->ensure(new ProbeInput((string) $user->id), $recent))
         ->toThrow(ElevationRequiredException::class);
+})->with(['most' => [false, 479, 481], 'the few' => [true, 14, 16]]);
+
+it('never lets the few last longer than the site’s own setting', function (): void {
+    $this->seed(RoleSeeder::class);
+    $user = User::factory()->create();
+    DB::table('settings')->insert(['group_key' => 'security', 'overrides' => json_encode(['elevation_minutes' => 5])]);
+
+    expect(fn () => sessionElevationFor($user, 6 * 60)->ensure(new ProbeInput((string) $user->id), recent: true))
+        ->toThrow(ElevationRequiredException::class);
+});
+
+it('asks sooner for people, tokens, keys, a copy of the site and an email address, and for nothing else', function (): void {
+    $few = collect(File::allFiles(app_path('Domain')))
+        ->filter(fn (SplFileInfo $file): bool => str_contains((string) file_get_contents($file->getPathname()), 'implements RequiresRecentElevation'))
+        ->map(fn (SplFileInfo $file): string => $file->getBasename('.php'))->sort()->values()->all();
+
+    expect($few)->toBe([
+        'AddBackupDestination', 'AddRecoveryKey', 'ChangeBackupDestination', 'ChangeUserRole', 'CheckRecoveryKey', 'ConfirmRecoveryKey', 'CreateApiKey', 'DeleteUser',
+        'ExtendRecoveryKey', 'InviteUser', 'RemoveBackupDestination', 'ReplaceRecoveryKey', 'RequestSiteCopy', 'SetUpBackups', 'SuspendUser', 'UpdateProfile',
+    ]);
+});
+
+it('counts signing in with the password, and not a browser that Remember me signed in', function (): void {
+    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->create(['password' => 'a long enough password'])->assignRole('administrator');
+    $save = fn () => $this->put('/admin/settings/security', ['values' => ['password_min_length' => 20], 'expected_version' => 0]);
+
+    $this->post('/admin/login', ['email' => $admin->email, 'password' => 'a long enough password', 'remember' => 'on'])->assertRedirect();
+    $save()->assertSessionHasNoErrors();
+    expect(app(SettingsReader::class)->int('security', 'password_min_length'))->toBe(20);
+
+    // The session is gone; the cookie signs the browser in again.
+    $cookie = Auth::guard('web')->getRecallerName();
+    $value = $admin->id.'|'.$admin->fresh()?->getRememberToken().'|'.$admin->fresh()?->getAuthPassword();
+    $this->flushSession();
+    Auth::forgetGuards();
+    $this->withCookie($cookie, $value)->put('/admin/settings/security', ['values' => ['password_min_length' => 21], 'expected_version' => 1])->assertRedirect(route('password.confirm'));
 });
 
 it('refuses a session that never confirmed', function (): void {
@@ -116,7 +156,7 @@ it('sends an unconfirmed security-settings change to password confirmation and w
     $admin = User::factory()->create()->assignRole('administrator');
 
     $this->actingAs($admin)
-        ->withSession(['auth.password_confirmed_at' => now()->subMinutes(16)->getTimestamp()])
+        ->withSession(['auth.password_confirmed_at' => now()->subMinutes(481)->getTimestamp()])
         ->from('/admin/settings/security')
         ->put('/admin/settings/security', ['values' => ['password_min_length' => 20], 'expected_version' => 0])
         ->assertRedirect(route('password.confirm'));

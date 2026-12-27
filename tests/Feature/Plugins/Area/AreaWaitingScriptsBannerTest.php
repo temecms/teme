@@ -104,5 +104,5 @@ it('offers Review scripts only to someone who may manage site code', function ()
 
     $this->actingAs($admin)
         ->get(route('plugins.area.show', ['code' => 'placard', 'page' => 'ads']))
-        ->assertInertia(fn (Assert $page) => $page->where('reviewScripts', '/admin/settings/site-code'));
+        ->assertInertia(fn (Assert $page) => $page->where('reviewScripts', '/admin/plugins?may=placard'));
 });

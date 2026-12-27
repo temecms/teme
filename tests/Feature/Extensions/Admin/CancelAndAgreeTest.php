@@ -101,13 +101,15 @@ it('writes nothing when the person may not install plugins and themes', function
         ->agreed->toBe('{}');
 })->with(['editor', 'author', 'contributor']);
 
-it('asks for the password again, and writes nothing without it', function (): void {
+it('asks for the password again to agree, and writes nothing without it, but not to call an install off (issue 1813)', function (): void {
     $waiting = extRequestRow('waiting', ['needs' => json_encode($this->needs)]);
     app()->instance(Elevation::class, new DeniedElevation);
 
-    expect(($this->cancel)($waiting))->toThrow(ElevationRequiredException::class)
-        ->and(($this->agree)($waiting, $this->needs))->toThrow(ElevationRequiredException::class);
+    expect(($this->agree)($waiting, $this->needs))->toThrow(ElevationRequiredException::class);
     expect(DB::table('extension_requests')->where('id', $waiting)->first())
         ->status->toBe('waiting')
         ->agreed->toBe('{}');
+
+    (($this->cancel)($waiting))();
+    expect(DB::table('extension_requests')->where('id', $waiting)->value('status'))->toBe('cancelled');
 });

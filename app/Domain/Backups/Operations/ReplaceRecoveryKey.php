@@ -22,11 +22,11 @@ use App\Domain\Backups\RecoveryKeyPurpose;
 use App\Domain\Backups\RecoveryKeySource;
 use App\Domain\Backups\ShownRecoveryKey;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
-final class ReplaceRecoveryKey extends BaseOperation implements RequiresElevation
+final class ReplaceRecoveryKey extends BaseOperation implements RequiresRecentElevation
 {
     use ManagesBackups;
 

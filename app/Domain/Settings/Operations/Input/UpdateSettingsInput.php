@@ -33,6 +33,8 @@ final readonly class UpdateSettingsInput implements OperationInput
         public ?string $actorId,
         public string $origin = 'human',
         public array $agreedHosts = [],
+        /** Whether saving approves the scripts and websites a plugin's code settings bring, for a person who may change site code (issue 1877): only the settings form says so. */
+        public bool $approves = false,
     ) {}
 
     public function actorId(): ?string

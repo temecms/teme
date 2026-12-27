@@ -86,6 +86,8 @@ For your safety, the page says the same thing whether or not the address has an 
 
 Some changes are sensitive: they can lock people out or move data. Before one, the admin asks you to type your password again on a page headed **Confirm your password**, which names the page you are about to open. Type it and choose **Confirm password**, or choose **Cancel** to go back.
 
-Once you have, it does not ask again for a few minutes. How many is `security.elevation_minutes`, an administrator's setting; see the [settings reference](../../reference/settings.md).
+Signing in with your password counts, and so does each time you type it here: Teme doesn't ask again for eight hours. An administrator can change how long, under **Settings › People**, **A password confirmation lasts**.
+
+A few things ask again after 15 minutes, because they open the site to someone else: inviting people and changing their roles, API tokens, backup places and recovery keys, a copy of the whole site, and your own email address. A browser that **Remember me** signed in is asked once, as nobody typed the password there.
 
 To change your password itself, see [your account](your-account.md).

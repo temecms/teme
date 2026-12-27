@@ -22,9 +22,8 @@ use App\Domain\Support\Operations\BaseOperation;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
-final class RefusePluginScript extends BaseOperation implements RequiresElevation
+final class RefusePluginScript extends BaseOperation
 {
     use DecidesPluginScripts;
 

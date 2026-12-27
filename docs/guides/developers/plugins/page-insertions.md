@@ -100,9 +100,9 @@ People enabling the plugin see them ("Lets the content it inserts load from: …
 
 Ad code often loads more than it names: a script that adds a frame, an image or a request to another website at run time. The page's policy blocks each of those until the site owner allows that website. A plugin can only suggest one; it can never allow it.
 
-Under a code field or setting your manifest declares with `scripts: true`, core draws a box, "This ad also loads from". It lists the websites allowed for your plugin's markup, by kind (scripts, frames, images, connections), and those waiting with **Allow** and **Refuse**. Only a person who may change site code adds or decides one there, with their password asked again. A website allowed there applies to everything your plugin shows, not to one ad, because a page can't tell which ad drew what. **Settings › Site code** lists every plugin's websites, who allowed each and when, with **Remove**. Each decision is logged and purges the pages that draw your plugin's markup or its cards.
+Under a code field or setting your manifest declares with `scripts: true`, core draws a line saying which websites the code loads from, by kind (scripts, frames, images, connections). A person who may change site code opens it to add one the code doesn't name. A website allowed there applies to everything your plugin shows, not to one ad, because a page can't tell which ad drew what. The plugin's **What it may do**, on **Plugins**, lists its websites, who allowed each and when, with **Remove**. Each decision is logged and purges the pages that draw your plugin's markup or its cards.
 
-The addresses in your markup's `<script src>`, `<iframe>` and `<img>` become suggestions on their own: when someone saves a code field, and when a page draws markup that names a website nobody has decided on. Either way the website only waits; neither saving nor drawing ever allows one. To suggest a website your markup doesn't name, take the `WebsiteSuggestions` door in your plugin's constructor and call `suggest(kind, host, note)`:
+The addresses in your markup's `<script src>`, `<iframe>` and `<img>` count on their own. When a person who may change site code saves a code field, the websites it newly names are allowed with it, since Teme 4.11.0. When anyone else saves it, or a page draws markup that names a website nobody has decided on, the website only waits: drawing a page never allows one. To suggest a website your markup doesn't name, take the `WebsiteSuggestions` door in your plugin's constructor and call `suggest(kind, host, note)`:
 
 ```php
 use Teme\Contracts\Insertions\WebsiteSuggestions;
@@ -114,7 +114,7 @@ The kind is `WebsiteSuggestions::SCRIPT`, `WebsiteSuggestions::FRAME`, `WebsiteS
 
 A list of websites doesn't keep an ad network working when the websites it loads from keep changing, as AdSense's do. Such a network needs more than a site owner can allow here, and its ads stay blocked wherever they reach a website nobody allowed.
 
-When a site updates to the release that brought this, Teme takes one snapshot after the update: it reads the ad code already saved in each plugin's code fields, in its settings and its area's records, for every plugin that inserts markup, enabled or not, and keeps exactly the websites that code names as allowed, under the same rules as any other. Each shows as kept in the ad's box and on Settings › Site code. The snapshot runs once; code saved, or markup drawn, after it only suggests. What a person allowed stays allowed across a plugin's update.
+When a site updates to the release that brought this, Teme takes one snapshot after the update: it reads the ad code already saved in each plugin's code fields, in its settings and its area's records, for every plugin that inserts markup, enabled or not, and keeps exactly the websites that code names as allowed, under the same rules as any other. Each shows as kept in the plugin's What it may do. The snapshot runs once; code saved, or markup drawn, after it only suggests. What a person allowed stays allowed across a plugin's update.
 
 The hosts you declare in `contributes.csp` (above) are still allowed wherever your plugin drew something, because the person enabling the plugin agreed to them.
 
@@ -122,11 +122,9 @@ The hosts you declare in `contributes.csp` (above) are still allowed wherever yo
 
 An inline script in what a plugin inserts is removed, unless a person approved its exact text for that plugin. A plugin can never approve.
 
-Approval happens where the ad is written. When someone saves a code field or setting your manifest declares with `scripts: true`, core asks for each new inline script in it, and a control core draws beside the field lets a person who may change site code approve it there, with their password asked again. For a script your plugin builds itself, ask with the `InlineScripts` door: take it in your plugin's constructor and call `request(name, script)` while a person is using the plugin; the request waits until someone approves or refuses it. At most 20 wait per plugin.
+Approval happens where the ad is written. When a person who may change site code saves a code field or setting your manifest declares with `scripts: true`, their save approves the inline scripts it brings, since Teme 4.11.0. Only what is new in the code they saved counts: a script someone else left waiting still waits. When anyone else saves it, each new script waits, blocked, and one **Approve** or **Refuse** under the code decides on all the code waits for. For a script your plugin builds itself, ask with the `InlineScripts` door: take it in your plugin's constructor and call `request(name, script)` while a person is using the plugin; the request waits until someone approves or refuses it. At most 20 wait per plugin.
 
-**Settings › Site code** lists every plugin's approved and waiting scripts, and an approval can be revoked there.
-
-Teme doesn't draw the control on the form or the list on Settings › Site code yet: the Operations behind them exist, and a script that waits is removed from pages.
+The plugin's **What it may do**, on **Plugins**, lists its scripts, those that wait included, and an approval can be taken back there.
 
 Once approved, the script is kept byte for byte wherever your insertions carry it, and its hash joins the page's `script-src`. While the host has switched site code off, no plugin's inline script is kept.
 

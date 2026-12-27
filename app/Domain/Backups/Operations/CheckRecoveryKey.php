@@ -24,10 +24,10 @@ use App\Domain\Backups\Tools\PlaceRepositories;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
-final class CheckRecoveryKey extends BaseOperation implements RequiresElevation
+final class CheckRecoveryKey extends BaseOperation implements RequiresRecentElevation
 {
     use ManagesBackups;
 

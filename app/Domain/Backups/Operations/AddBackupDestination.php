@@ -30,11 +30,11 @@ use App\Domain\Backups\Tools\ResticRepository;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
-final class AddBackupDestination extends BaseOperation implements RequiresElevation
+final class AddBackupDestination extends BaseOperation implements RequiresRecentElevation
 {
     use ManagesBackups;
 

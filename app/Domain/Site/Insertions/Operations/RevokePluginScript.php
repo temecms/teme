@@ -21,9 +21,8 @@ use App\Domain\Site\Insertions\Scripts\PluginScript;
 use App\Domain\Support\Operations\BaseOperation;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 
-final class RevokePluginScript extends BaseOperation implements RequiresElevation
+final class RevokePluginScript extends BaseOperation
 {
     use DecidesPluginScripts;
 

@@ -156,7 +156,7 @@ it('holds at most twenty scripts waiting for one plugin', function (): void {
     }
 
     expect(fn () => psRequest($this->author, 'slot(21);'))
-        ->toThrow(ValidationException::class, 'Too many scripts wait for approval. Ask an administrator to look at Settings › Site code.')
+        ->toThrow(ValidationException::class, 'Too many scripts wait for approval. Ask an administrator to decide on them under Plugins.')
         ->and(PluginScript::query()->count())->toBe(PluginScript::MOST_WAITING);
 
     psDecide('approve', $this->admin, 'slot(1);');

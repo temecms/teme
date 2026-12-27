@@ -150,6 +150,7 @@ use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\ElevationRequiredException;
 use App\Domain\Support\Security\OperatorElevation;
+use App\Domain\Support\Security\PasswordConfirmation;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\Operations\CreateTerm;
 use App\Domain\Taxonomy\Operations\Input\SaveTermInput;
@@ -175,6 +176,7 @@ use App\Providers\TypesServiceProvider;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\QueryException;
@@ -188,6 +190,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Process;
@@ -2691,9 +2694,17 @@ function cmRunJob(object $job): void
 /**
  * Signs $person in through the admin's own form, in a real browser, as
  * TwoEditorsTest does, and returns the page at Home.
+ *
+ * Signing in counts as typing the password (issue 1813), and most tests that
+ * meet a password question are about one typed too long ago: unless $counts,
+ * the sign-in's is forgotten, as if its hours had passed.
  */
-function cmSignIn(User $person): mixed
+function cmSignIn(User $person, bool $counts = false): mixed
 {
+    if (! $counts) {
+        Event::listen(Login::class, fn () => session()->forget(PasswordConfirmation::KEY));
+    }
+
     return visit('/admin/login')
         ->type('email', $person->email)
         ->type('password', 'password')
@@ -3416,7 +3427,7 @@ function importRun(ImportSource $source, ?User $actor = null, ImportRunKind $kin
     $held = app(Elevation::class);
     app()->instance(Elevation::class, new class implements Elevation
     {
-        public function ensure(OperationInput $input): void
+        public function ensure(OperationInput $input, bool $recent = false): void
         {
             if (! $input instanceof StartImportRunInput && ! $input instanceof ContinueImportRunInput) {
                 throw new ElevationRequiredException;

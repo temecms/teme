@@ -69,7 +69,7 @@ it('enables a plugin for an administrator after their password, and asks for it 
 
     app()->instance(Elevation::class, new class implements Elevation
     {
-        public function ensure(OperationInput $input): void {}
+        public function ensure(OperationInput $input, bool $recent = false): void {}
 
         public function isOperator(): bool
         {

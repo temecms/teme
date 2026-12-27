@@ -17,6 +17,7 @@ namespace App\Domain\Plugins\Area;
 
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Site\Insertions\Operations\Concerns\OwnCode;
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
 use App\Domain\Site\Insertions\Scripts\PluginScript;
 use App\Domain\Site\Insertions\Scripts\ScriptRequests;
@@ -55,14 +56,25 @@ final class CodeScripts
      * but the person saving, get one notice, sent after commit, linking to
      * the page where it can be approved.
      *
+     * $own, as brought() gives it, is what the person saving approves by
+     * saving, because they may change site code themselves (issue 1877);
+     * each through its own Operation, which asks that again.
+     *
      * @param  array<string, array{name: string, markup: string}>  $fields  by the field's path
      * @param  array<string, string>  $parameters  the linked route's parameters
+     * @param  array{scripts: list<string>, websites: list<array{kind: string, host: string, place: string}>}|null  $own
+     *
+     * @return array{scripts: int, websites: int} how many were approved
      */
-    public static function request(string $pluginCode, array $fields, string $actorId, string $route, array $parameters): void
+    public static function request(string $pluginCode, array $fields, string $actorId, string $route, array $parameters, ?array $own = null): array
     {
+        $approved = ['scripts' => 0, 'websites' => 0];
+
         if ($fields === [] || ! self::mayAsk($pluginCode)) {
-            return;
+            return $approved;
         }
+
+        $approved['websites'] = OwnCode::allow($pluginCode, $own['websites'] ?? [], $actorId);
 
         // The first field that asked for a script not waiting before: the notice names it.
         $asked = null;
@@ -71,6 +83,7 @@ final class CodeScripts
             $name = mb_substr($field['name'], 0, 80);
             $before = ScriptRequests::waiting($pluginCode);
             ScriptRequests::fromMarkup($pluginCode, $name, $field['markup'], $actorId);
+            $approved['scripts'] += OwnCode::approve($pluginCode, $field['markup'], $own['scripts'] ?? [], $actorId);
             // The websites it names wait under the field too, until a person allows them (issue 872).
             app(MarkupWebsites::class)->suggestFrom($pluginCode, $field['markup'], $actorId, $name);
             $asked ??= ScriptRequests::waiting($pluginCode) > $before ? $name : null;
@@ -79,6 +92,42 @@ final class CodeScripts
         if ($asked !== null && ! SiteCode::disallowed()) {
             self::tellApprovers($pluginCode, $asked, $actorId, $route, $parameters);
         }
+
+        return $approved;
+    }
+
+    /**
+     * What saving these fields brings that nobody has decided on: the
+     * inline scripts, by their hash, and the websites, that $fields name and
+     * $before, the same fields as they are stored, didn't. What was there
+     * already may be someone else's, so it isn't counted: it waits to be
+     * looked at. A refused script or website stays refused.
+     *
+     * @param  array<string, array{name: string, markup: string}>  $fields
+     * @param  array<string, array{name: string, markup: string}>  $before
+     *
+     * @return array{scripts: list<string>, websites: list<array{kind: string, host: string, place: string}>}
+     */
+    public static function brought(string $pluginCode, array $fields, array $before): array
+    {
+        if ($fields === [] || ! self::mayAsk($pluginCode)) {
+            return ['scripts' => [], 'websites' => []];
+        }
+
+        $markups = app(MarkupWebsites::class);
+        $hashes = fn (array $of): array => array_merge([], ...array_map(fn (array $field): array => array_map(ApprovedScripts::hash(...), ScriptRequests::inlineScripts($field['markup'])), array_values($of)));
+        $scripts = array_values(array_unique(array_diff($hashes($fields), $hashes($before))));
+        $decided = $scripts === [] ? [] : PluginScript::query()->where('plugin_code', $pluginCode)->where('state', '!=', PluginScript::WAITING)->whereIn('hash', $scripts)->pluck('hash')->all();
+        $old = array_merge([], ...array_map(fn (array $field): array => $markups->undecided($pluginCode, $field['markup']), array_values($before)));
+        $websites = [];
+
+        foreach ($fields as $field) {
+            foreach (array_diff_key($markups->undecided($pluginCode, $field['markup']), $old) as $key => $website) {
+                $websites[$key] ??= [...$website, 'place' => mb_substr($field['name'], 0, 80)];
+            }
+        }
+
+        return ['scripts' => array_values(array_diff($scripts, $decided)), 'websites' => array_values($websites)];
     }
 
     /**
@@ -111,12 +160,13 @@ final class CodeScripts
     }
 
     /**
-     * The scripts of these markups that wait for approval, each its ID and
-     * text, by the field's path; a path with none is left out.
+     * The scripts of these markups that aren't approved, waiting or refused,
+     * each its ID, text and state and who asked and refused, by the field's
+     * path; a path with none is left out.
      *
      * @param  array<string, array{name: string, markup: string}>  $fields  by the field's path
      *
-     * @return array<string, list<array{id: string, script: string}>>
+     * @return array<string, list<array{id: string, script: string, state: string, requestedBy: string, decidedBy: string|null}>>
      */
     public static function waiting(string $pluginCode, array $fields): array
     {
@@ -131,11 +181,17 @@ final class CodeScripts
 
             $found = PluginScript::query()
                 ->where('plugin_code', $pluginCode)
-                ->where('state', PluginScript::WAITING)
+                ->where('state', '!=', PluginScript::APPROVED)
                 ->whereIn('hash', $hashes)
                 ->orderBy('id')
-                ->get(['id', 'script'])
-                ->map(fn (PluginScript $script): array => ['id' => (string) $script->id, 'script' => (string) $script->script])
+                ->get(['id', 'script', 'state', 'requested_by', 'decided_by'])
+                ->map(fn (PluginScript $script): array => [
+                    'id' => (string) $script->id,
+                    'script' => $script->script,
+                    'state' => $script->state,
+                    'requestedBy' => self::person($script->requested_by),
+                    'decidedBy' => $script->state === PluginScript::REFUSED ? self::person($script->decided_by) : null,
+                ])
                 ->all();
 
             if ($found !== []) {
@@ -146,16 +202,26 @@ final class CodeScripts
         return $waiting;
     }
 
+    /** A person's name as the box shows it. */
+    private static function person(?int $id): string
+    {
+        $name = $id === null ? null : User::query()->whereKey($id)->value('name');
+
+        return is_string($name) ? $name : __('a removed account');
+    }
+
     /**
      * The plugin's name, and the websites its markup may load from and
      * those that wait or were refused, for the box under its code fields
      * (issue 872), as PluginWebsitesList gives them; and, by the field's
      * path, the addresses each of these fields loads from that can never be
-     * allowed (issue 883), a field with none left out.
+     * allowed (issue 883), a field with none left out, and the websites each
+     * names, as "kind host", so the box shows only what its own code waits
+     * for (issue 1875).
      *
      * @param  array<string, array{name: string, markup: string}>  $fields  by the field's path
      *
-     * @return array{pluginName: string, rows: list<array<string, mixed>>, unusable: array<string, list<string>>}
+     * @return array{pluginName: string, rows: list<array<string, mixed>>, unusable: array<string, list<string>>, named: array<string, list<string>>}
      */
     public static function websites(string $pluginCode, array $fields = []): array
     {
@@ -171,15 +237,12 @@ final class CodeScripts
             }
         }
 
-        return ['pluginName' => $label, 'rows' => app(PluginWebsitesList::class)->all($pluginCode), 'unusable' => $unusable];
-    }
-
-    /**
-     * Whether this script is one this plugin asked for.
-     */
-    public static function belongs(string $scriptId, string $pluginCode): bool
-    {
-        return PluginScript::query()->whereKey($scriptId)->where('plugin_code', $pluginCode)->exists();
+        return [
+            'pluginName' => $label,
+            'rows' => app(PluginWebsitesList::class)->all($pluginCode),
+            'unusable' => $unusable,
+            'named' => array_map(fn (array $field): array => MarkupWebsites::names($field['markup']), $fields),
+        ];
     }
 
     /**

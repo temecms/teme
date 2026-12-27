@@ -1,12 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import PluginWebsitesController from '@/actions/App/Http/Admin/Settings/PluginWebsitesController';
 import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { SelectField } from '@/components/ui/select-field';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __ } from '@/lib/i18n';
 
@@ -28,7 +23,7 @@ export type PluginWebsiteRow = {
     decidedAt: string | null;
 };
 
-/** What the box under an ad's code needs: the plugin, its websites, and whether this person may decide. */
+/** What stands under an ad's code needs: the plugin, its websites, and whether this person may decide. */
 export type AdWebsitesBox = {
     plugin: string;
     pluginName: string;
@@ -36,6 +31,8 @@ export type AdWebsitesBox = {
     approver: boolean;
     /** By the code field's path, the addresses it loads from that can never be allowed (issue 883): plain http://, or a port. */
     unusable?: Record<string, string[]>;
+    /** By the code field's path, the websites its saved code names, each "kind host"; a field with no code is left out. */
+    named: Record<string, string[]>;
 };
 
 /** Each kind of website, as a person reads it. */
@@ -183,242 +180,5 @@ export function UnusableWebsites({ addresses }: { addresses: string[] }) {
                 )}
             </p>
         </div>
-    );
-}
-
-/**
- * "This ad also loads from" (issue 872), under a plugin's code field that
- * may hold scripts: the websites allowed for the plugin's markup, each by
- * kind, and those it suggested or its markup named, waiting with Allow and
- * Refuse. A person who may change site code adds and decides here, with
- * the password asked again; anyone else sees what is allowed and waits.
- */
-export function AdWebsites({
-    box,
-    place,
-    id,
-}: {
-    box: AdWebsitesBox;
-    /** The field's name, such as "Ad: Code", kept with a website typed here. */
-    place: string;
-    id: string;
-}) {
-    const decision = useWebsiteDecision();
-    const [kind, setKind] = useState<string>('script');
-    const [host, setHost] = useState('');
-    const allowed = box.rows.filter((row) => row.state === 'allowed');
-    const waiting = box.rows.filter((row) => row.state === 'waiting');
-    const allow = (row: { kind: string; host: string }, done?: () => void) =>
-        decision.decide(
-            PluginWebsitesController.allow.url(),
-            { plugin: box.plugin, kind: row.kind, host: row.host, place },
-            done,
-        );
-
-    return (
-        <section
-            className="bg-surface-2 grid gap-3 rounded-md p-3"
-            aria-labelledby={`${id}-websites`}
-            data-test="ad-websites"
-        >
-            <div className="grid gap-1">
-                {/* A label, not a heading: the box sits inside a field, at whatever depth the form is. */}
-                <p
-                    id={`${id}-websites`}
-                    className="text-small text-ink font-semibold"
-                >
-                    {__('This ad also loads from')}
-                </p>
-                <p className="text-caption text-ink-3">
-                    {__(
-                        'Ad code often loads more from websites it doesn’t name, and pages block them until someone allows them. A website allowed here applies to everything :plugin shows.',
-                        { plugin: box.pluginName },
-                    )}
-                </p>
-            </div>
-
-            {allowed.length > 0 && (
-                <ul
-                    className="grid gap-2"
-                    aria-label={__('Allowed websites')}
-                    data-test="ad-websites-allowed"
-                >
-                    {allowed.map((row) => (
-                        <li
-                            key={row.id}
-                            className="flex flex-wrap items-center gap-2"
-                            data-test="ad-website"
-                        >
-                            <code className="text-small text-ink font-mono break-all">
-                                {row.host}
-                            </code>
-                            <StatusPill tone="neutral" flat>
-                                {websiteKind(row.kind)}
-                            </StatusPill>
-                            {row.source === 'kept' && (
-                                <StatusPill
-                                    tone="neutral"
-                                    flat
-                                    data-test="ad-website-kept"
-                                >
-                                    {__('Kept on the update')}
-                                </StatusPill>
-                            )}
-                            {box.approver && (
-                                <Button
-                                    type="button"
-                                    variant="neutral"
-                                    size="sm"
-                                    className="ms-auto"
-                                    disabled={decision.busy}
-                                    data-test="ad-website-remove"
-                                    onClick={() =>
-                                        decision.decide(
-                                            PluginWebsitesController.remove.url(
-                                                { website: row.id },
-                                            ),
-                                        )
-                                    }
-                                >
-                                    {__('Remove')}
-                                    <span className="sr-only"> {row.host}</span>
-                                </Button>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
-
-            {waiting.length > 0 && (
-                <ul
-                    className="grid gap-2"
-                    aria-label={__('Websites waiting for a decision')}
-                    data-test="ad-websites-waiting"
-                >
-                    {waiting.map((row) => (
-                        <li
-                            key={row.id}
-                            className="grid gap-1"
-                            data-test="ad-website-waiting"
-                        >
-                            <div className="flex flex-wrap items-center gap-2">
-                                <code className="text-small text-ink font-mono break-all">
-                                    {row.host}
-                                </code>
-                                <StatusPill tone="neutral" flat>
-                                    {websiteKind(row.kind)}
-                                </StatusPill>
-                                <StatusPill tone="warn">
-                                    {__('Waiting')}
-                                </StatusPill>
-                                {box.approver && (
-                                    <span className="flex gap-2 sm:ms-auto">
-                                        <Button
-                                            type="button"
-                                            variant="neutral"
-                                            size="sm"
-                                            disabled={decision.busy}
-                                            data-test="ad-website-allow"
-                                            onClick={() => allow(row)}
-                                        >
-                                            {__('Allow')}
-                                            <span className="sr-only">
-                                                {' '}
-                                                {row.host}
-                                            </span>
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="neutral"
-                                            size="sm"
-                                            disabled={decision.busy}
-                                            data-test="ad-website-refuse"
-                                            onClick={() =>
-                                                decision.decide(
-                                                    PluginWebsitesController.refuse.url(
-                                                        { website: row.id },
-                                                    ),
-                                                )
-                                            }
-                                        >
-                                            {__('Refuse')}
-                                            <span className="sr-only">
-                                                {' '}
-                                                {row.host}
-                                            </span>
-                                        </Button>
-                                    </span>
-                                )}
-                            </div>
-                            <p className="text-caption text-ink-3">
-                                {row.source === 'plugin'
-                                    ? __('Suggested by :plugin.', {
-                                          plugin: row.pluginName,
-                                      })
-                                    : __('Found in the ad’s code.')}
-                                {row.note !== null && ` ${row.note}`}
-                            </p>
-                        </li>
-                    ))}
-                </ul>
-            )}
-
-            {box.approver ? (
-                <div className="flex flex-wrap items-end gap-2">
-                    <div className="grid gap-1">
-                        <Label htmlFor={`${id}-website-kind`}>
-                            {__('What it loads')}
-                        </Label>
-                        <SelectField
-                            id={`${id}-website-kind`}
-                            value={kind}
-                            onValueChange={setKind}
-                            options={(
-                                ['script', 'frame', 'img', 'connect'] as const
-                            ).map((value) => ({
-                                value,
-                                label: websiteKind(value),
-                            }))}
-                        />
-                    </div>
-                    <div className="grid min-w-48 flex-1 gap-1">
-                        <Label htmlFor={`${id}-website-host`}>
-                            {__('Website')}
-                        </Label>
-                        <Input
-                            id={`${id}-website-host`}
-                            value={host}
-                            onChange={(event) => setHost(event.target.value)}
-                            placeholder={__('ads.example.com')}
-                            spellCheck={false}
-                            autoCapitalize="off"
-                            autoCorrect="off"
-                            className="font-mono"
-                            data-test="ad-website-host"
-                        />
-                    </div>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={decision.busy || host.trim() === ''}
-                        data-test="ad-website-add"
-                        onClick={() => allow({ kind, host }, () => setHost(''))}
-                    >
-                        {__('Allow website')}
-                    </Button>
-                </div>
-            ) : (
-                allowed.length === 0 &&
-                waiting.length === 0 && (
-                    <p className="text-caption text-ink-3">
-                        {__(
-                            'None yet. Someone who may change the site’s code can allow one here.',
-                        )}
-                    </p>
-                )
-            )}
-
-            {decision.password}
-        </section>
     );
 }

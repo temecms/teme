@@ -170,7 +170,7 @@ final class SettingsController extends Controller
 
         try {
             $result = $save->execute(new SaveSettingsPageInput(
-                group: new UpdateSettingsInput(group: $group, values: $values, reset: $reset, secrets: $secrets, expectedVersion: $request->integer('expected_version'), actorId: $actorId, agreedHosts: array_values(array_filter($request->array('agreedHosts'), is_string(...)))),
+                group: new UpdateSettingsInput(group: $group, values: $values, reset: $reset, secrets: $secrets, expectedVersion: $request->integer('expected_version'), actorId: $actorId, agreedHosts: array_values(array_filter($request->array('agreedHosts'), is_string(...))), approves: true),
                 // Sent only when changed: saving the colour also drops one drafted in Design.
                 brandColour: $page === 'general' && $request->has('accent')
                     ? new ChangeBrandColourInput(colour: $request->string('accent')->toString(), expectedVersion: $request->integer('accent_version'), actorId: $actorId)
@@ -267,7 +267,7 @@ final class SettingsController extends Controller
      *
      * @param  array<string, mixed>  $values
      *
-     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool, websites: array{pluginName: string, rows: list<array<string, mixed>>, unusable: array<string, list<string>>}}|null
+     * @return array{code: string, waiting: array<string, list<array{id: string, script: string, state: string, requestedBy: string, decidedBy: string|null}>>, approver: bool, websites: array{pluginName: string, rows: list<array<string, mixed>>, unusable: array<string, list<string>>, named: array<string, list<string>>}}|null
      */
     private function pluginScripts(SettingsRegistry $registry, string $group, array $values, Request $request): ?array
     {

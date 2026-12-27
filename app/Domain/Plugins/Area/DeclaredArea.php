@@ -20,7 +20,7 @@ namespace App\Domain\Plugins\Area;
  * @phpstan-type Block array<string, mixed>
  * @phpstan-type Page array{id: string, label: string, group: string|null, drawn: bool, pictures: list<string>, blocks: list<array<string, mixed>>}
  * @phpstan-type Section array{id: string, label: string, description: string, side: bool, preview: string|null, fields: list<Field>}
- * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>, transfer: string|null, item: bool, readOnly: bool}
+ * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>, transfer: string|null, item: bool, readOnly: bool, actions: list<string>}
  */
 final readonly class DeclaredArea
 {
@@ -97,6 +97,8 @@ final readonly class DeclaredArea
                 'item' => ($record['item'] ?? false) === true,
                 // Whether it is a report: opened to read, never written by core (issue 1187).
                 'readOnly' => ($record['readOnly'] ?? false) === true,
+                // The plugin's own actions its page offers as buttons, beside All and Delete.
+                'actions' => array_values(array_filter(is_array($record['actions'] ?? null) ? $record['actions'] : [], is_string(...))),
             ];
         }
 
@@ -210,7 +212,8 @@ final readonly class DeclaredArea
 
     /**
      * The ids of declared actions the area's pages offer, each once: from
-     * actions blocks and from custom ids named in a table's rowActions.
+     * actions blocks, from custom ids named in a table's rowActions, and
+     * from the buttons of a record's own page.
      *
      * @return list<string>
      */
@@ -233,6 +236,10 @@ final readonly class DeclaredArea
                     }
                 }
             }
+        }
+
+        foreach ($this->records as $record) {
+            array_push($offered, ...$record['actions']);
         }
 
         return array_values(array_unique($offered));

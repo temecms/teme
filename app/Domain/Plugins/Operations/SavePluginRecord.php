@@ -4,8 +4,10 @@
  * Saves a record in a plugin's area (docs/plans/plugin-sockets-2.md, A8):
  * for a person who holds the area's permission, the values checked against
  * the record's declared form, hidden fields left out, then handed to the
- * plugin inside this transaction. Never as the operator, never with
- * elevation. Returns the record's id and whether anything changed.
+ * plugin inside this transaction. Never as the operator. Asks for the
+ * password only when the save puts a script or a website on the site's
+ * pages, for a person who may change site code (issue 1877). Returns the
+ * record's id and whether anything changed.
  *
  * @package Teme
  * @since   1.0.0
@@ -29,17 +31,32 @@ use App\Domain\Plugins\Operations\Input\SavePluginRecordInput;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\RecordHosts;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\Saved;
 use Teme\Contracts\Operations\OperationInput;
+use Teme\Contracts\Operations\RequiresElevation;
 
-final class SavePluginRecord extends BaseOperation
+final class SavePluginRecord extends BaseOperation implements RequiresElevation
 {
     use WritesPluginArea;
 
     /** The budget of one write, in milliseconds. */
     public const int WRITE_BUDGET_MS = 2_000;
+
+    public function requiresElevation(OperationInput $input): bool
+    {
+        /** @var SavePluginRecordInput $input */
+        if (! $input->approves) {
+            return false;
+        }
+
+        $plugin = $this->writable($input->code, $input->record, $input->actorId);
+        $own = $this->own($plugin, $input, $input->values);
+
+        return $own !== null && ($own['scripts'] !== [] || $own['websites'] !== []);
+    }
 
     protected function authorize(OperationInput $input): void
     {
@@ -53,6 +70,13 @@ final class SavePluginRecord extends BaseOperation
      * @var array{input: OperationInput, stored: array<string, mixed>, offered: array<string, list<array{value: string, label: string}>|null>}|null
      */
     private ?array $answered = null;
+
+    /**
+     * The stored values read for this save, once, whoever asks first.
+     *
+     * @var array{input: OperationInput, stored: array<string, mixed>}|null
+     */
+    private ?array $read = null;
 
     protected function validate(OperationInput $input): void
     {
@@ -73,7 +97,7 @@ final class SavePluginRecord extends BaseOperation
     }
 
     /**
-     * @return array{id: string, changed: bool, generated: array<string, string>, waiting: list<string>}
+     * @return array{id: string, changed: bool, generated: array<string, string>, waiting: list<string>, approved: array{scripts: int, websites: int}}
      */
     protected function perform(OperationInput $input): array
     {
@@ -111,8 +135,9 @@ final class SavePluginRecord extends BaseOperation
         $context = AreaContexts::for($input->code, $input->actorId);
         $record = AreaWords::text($plugin->code, (string) ($plugin->area->record($input->record)['label'] ?? ''));
 
-        // The code fields' inline scripts wait for approval, asked in this transaction (A-T9).
-        CodeScripts::request($plugin->code, CodeScripts::inArea($record, $plugin->area->fields($input->record), $values), $input->actorId, 'plugins.area.show', ['code' => $plugin->code]);
+        // The code fields' inline scripts wait for approval, asked in this transaction (A-T9); those the person may approve themselves are approved by this save.
+        $approved = CodeScripts::request($plugin->code, CodeScripts::inArea($record, $plugin->area->fields($input->record), $values), $input->actorId, 'plugins.area.show', ['code' => $plugin->code], $this->own($plugin, $input, $values));
+        $this->read = null;
 
         $saved = $this->write($plugin, fn (PluginArea $data): Saved => $data->save($input->record, $input->id, $values, $context));
 
@@ -126,7 +151,7 @@ final class SavePluginRecord extends BaseOperation
 
         $generated = AreaSecrets::apply($plugin->code, $input->record, $saved->id, $actions, $lengths, $input->actorId);
 
-        return ['id' => $saved->id, 'changed' => $saved->changed || $actions !== [], 'generated' => $generated, 'waiting' => $this->hosts($plugin, $input, $values)];
+        return ['id' => $saved->id, 'changed' => $saved->changed || $actions !== [], 'generated' => $generated, 'waiting' => $this->hosts($plugin, $input, $values), 'approved' => $approved];
     }
 
     /**
@@ -164,9 +189,36 @@ final class SavePluginRecord extends BaseOperation
             return [];
         }
 
-        $failed = null;
+        if ($this->read !== null && $this->read['input'] === $input) {
+            return $this->read['stored'];
+        }
 
-        return app(AreaReads::class)->values($plugin, $input->record, $input->id, $plugin->area->fields($input->record), AreaContexts::for($input->code, $input->actorId), $failed) ?? [];
+        $failed = null;
+        $stored = app(AreaReads::class)->values($plugin, $input->record, $input->id, $plugin->area->fields($input->record), AreaContexts::for($input->code, $input->actorId), $failed) ?? [];
+        $this->read = ['input' => $input, 'stored' => $stored];
+
+        return $stored;
+    }
+
+    /**
+     * What this save brings to the site's pages that the person saving
+     * approves by saving; null when they may not change site code, or the
+     * save doesn't say it approves.
+     *
+     * @param  array<array-key, mixed>  $values
+     *
+     * @return array{scripts: list<string>, websites: list<array{kind: string, host: string, place: string}>}|null
+     */
+    private function own(AreaPlugin $plugin, SavePluginRecordInput $input, array $values): ?array
+    {
+        if (! $input->approves || ! CodeScripts::approver(User::query()->find($input->actorId))) {
+            return null;
+        }
+
+        $fields = $plugin->area->fields($input->record);
+        $label = AreaWords::text($plugin->code, (string) ($plugin->area->record($input->record)['label'] ?? ''));
+
+        return CodeScripts::brought($plugin->code, CodeScripts::inArea($label, $fields, $values), CodeScripts::inArea($label, $fields, $this->stored($plugin, $input)));
     }
 
     /**

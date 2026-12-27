@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace App\Domain\Support\Security;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Date;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Settings\SettingsReader;
 
@@ -25,14 +24,12 @@ final class SessionElevation implements Elevation
         private readonly SettingsReader $settings,
     ) {}
 
-    public function ensure(OperationInput $input): void
+    public function ensure(OperationInput $input, bool $recent = false): void
     {
         $userId = $this->request->user()?->getAuthIdentifier();
-        $confirmedAt = $this->request->hasSession() ? (int) $this->request->session()->get('auth.password_confirmed_at', 0) : 0;
-        $window = $this->settings->int('security', 'elevation_minutes') * 60;
 
         $isSamePerson = $userId !== null && $input->actorId() === (string) $userId;
-        $isFresh = $confirmedAt > 0 && Date::now()->getTimestamp() - $confirmedAt <= $window;
+        $isFresh = $this->request->hasSession() && new PasswordConfirmation($this->settings)->counts($this->request->session(), $recent);
 
         if (! $isSamePerson || ! $isFresh) {
             throw new ElevationRequiredException;

@@ -26,6 +26,8 @@ final readonly class SavePluginRecordInput implements OperationInput
         public ?string $id,
         public array $values,
         public string $actorId,
+        /** Whether saving approves the scripts and websites this save brings, for a person who may change site code (issue 1877): only a form a person presses Save on says so, never an import or a job. */
+        public bool $approves = false,
     ) {}
 
     public function actorId(): string

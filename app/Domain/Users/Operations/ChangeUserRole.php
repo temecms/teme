@@ -18,6 +18,7 @@ namespace App\Domain\Users\Operations;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use App\Domain\Users\AccountSessions;
 use App\Domain\Users\Operations\Concerns\ManagesUsers;
 use App\Domain\Users\Operations\Input\ChangeUserRoleInput;
@@ -26,10 +27,9 @@ use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 use Teme\Contracts\People\PersonRoleChanged;
 
-final class ChangeUserRole extends BaseOperation implements RequiresElevation
+final class ChangeUserRole extends BaseOperation implements RequiresRecentElevation
 {
     use ManagesUsers;
 

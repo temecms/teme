@@ -34,7 +34,7 @@ it('registers the security group as sensitive, for administrators only', functio
         ->and(User::factory()->create()->assignRole('editor')->can('settings.security.manage'))->toBeFalse();
 });
 
-it('defaults to study G\'s values, with no shortest password since 2.0.1 (issue 1239)', function (): void {
+it('defaults to study G\'s values, with no shortest password since 2.0.1 (issue 1239), and a password that counts for eight hours (issue 1813)', function (): void {
     $settings = app(SettingsReader::class);
 
     expect($settings->int('security', 'password_min_length'))->toBe(0)
@@ -45,5 +45,5 @@ it('defaults to study G\'s values, with no shortest password since 2.0.1 (issue 
         ->and($settings->int('security', 'session_idle_minutes'))->toBe(120)
         ->and($settings->int('security', 'session_absolute_hours'))->toBe(24)
         ->and($settings->int('security', 'session_remember_days'))->toBe(14)
-        ->and($settings->int('security', 'elevation_minutes'))->toBe(15);
+        ->and($settings->int('security', 'elevation_minutes'))->toBe(480);
 });

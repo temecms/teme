@@ -18,6 +18,7 @@ use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Hooks\PendingNotifications;
 use App\Domain\Import\ImportMode;
 use App\Domain\Support\Security\Elevation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Cache\CacheKeysFor;
@@ -51,7 +52,7 @@ abstract class BaseOperation implements Operation
         // After authorize, so a refusal never reveals that elevation exists;
         // before validate, so nothing is read on behalf of an unproven actor.
         if ($this instanceof RequiresElevation && $this->requiresElevation($input)) {
-            app(Elevation::class)->ensure($input);
+            app(Elevation::class)->ensure($input, $this instanceof RequiresRecentElevation);
         }
 
         // After authorize, on the input it was asked with, so nothing here

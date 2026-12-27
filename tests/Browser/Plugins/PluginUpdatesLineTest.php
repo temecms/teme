@@ -91,10 +91,10 @@ it('asks before a version that wants more access changes anything, and no keeps 
     expect(cmAxeViolations($page))->toBe([]);
     $page->screenshot(false, 'plugins-access-1280');
 
+    // Saying no asks for no password, since it changes nothing on the site (issue 1813).
     $page->click('[data-test="access-stay"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"fresh-password-input\"]') !== null");
-    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"access-dialog\"]') === null");
+    $page->assertNotPresent('[data-test="fresh-password-input"]');
     expect(DB::table('extension_requests')->where('id', $id)->value('status'))->toBe('cancelled');
 });
 

@@ -185,11 +185,11 @@ function SettingsFormBody({
                     text={
                         asked.length > 0
                             ? __(
-                                  'You changed :names. Changes like this ask for your password. Teme asks again after 15 minutes.',
+                                  'You changed :names. Changes like this ask for your password, once in a while.',
                                   { names: namesOf(asked) },
                               )
                             : __(
-                                  'Changes like this ask for your password. Teme asks again after 15 minutes.',
+                                  'Changes like this ask for your password, once in a while.',
                               )
                     }
                     confirmLabel={__('Confirm and save')}

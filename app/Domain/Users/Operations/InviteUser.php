@@ -18,6 +18,7 @@ use App\Domain\Cache\Footprints;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Support\Security\RequiresRecentElevation;
 use App\Domain\Users\Notifications\InvitationLink;
 use App\Domain\Users\Operations\Concerns\ManagesUsers;
 use App\Domain\Users\Operations\Input\InviteUserInput;
@@ -31,10 +32,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Operations\OperationInput;
-use Teme\Contracts\Operations\RequiresElevation;
 use Teme\Contracts\People\PersonInvited;
 
-final class InviteUser extends BaseOperation implements RequiresElevation
+final class InviteUser extends BaseOperation implements RequiresRecentElevation
 {
     use ManagesUsers;
 

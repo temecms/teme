@@ -134,7 +134,7 @@ A field with `visibleWhen` is shown only while its condition holds, such as `{"l
 
 ### Scripts in a code field
 
-A `code` field declared `"scripts": true` may hold inline scripts, such as an ad network's `push({})`. Each time the form is saved, core asks for every new inline script to be approved for your plugin, inside the save's transaction, so a refused save asks for nothing. The plugin must hold `content.insert` or `pages.insert`, the only places its scripts would run. Under the field the form shows each script that waits: a person who may change site code approves it there, with their password, and anyone else sees that it waits for approval. Settings › Site code lists every waiting and approved script. A plugin can never approve its own.
+A `code` field declared `"scripts": true` may hold inline scripts, such as an ad network's `push({})`. When a person who may change site code saves the form, their save approves the scripts and websites it brings for your plugin; when anyone else saves it, they wait for approval. Both happen inside the save's transaction, so a refused save approves and asks for nothing. The plugin must hold `content.insert` or `pages.insert`, the only places its scripts would run. Under the field the form shows what waits, with one **Approve** and one **Refuse** for a person who may change site code. The plugin's **What it may do**, on **Plugins**, lists every waiting and approved script. A plugin can never approve its own.
 
 The same goes for a code setting declared `"scripts": true` on your settings page.
 
@@ -164,7 +164,22 @@ A row's cells are list `Cell` values by column id: `Cell::text()`, `Cell::type()
 
 ### Reading one row by id
 
-Implement `HasRowById` beside `PluginArea` to answer `row($record, $id, $context)`: the `Row` for that record id, or null when there is none. Core asks for it only to check a row action that the table's first 1,000 rows did not reach, so the action is refused when the row lists it as unavailable. A plugin without it keeps the paged check.
+Implement `HasRowById` beside `PluginArea` to answer `row($record, $id, $context)`: the `Row` for that record id, or null when there is none. Core asks for it before it queues a row action, so the action is refused when the row lists it as unavailable. A plugin without it has its first 1,000 rows read instead.
+
+A record's page asks for its row too when the page has [buttons of your own](#your-own-buttons-on-a-records-page).
+
+### Your own buttons on a record's page
+
+A saved record's page has **All …**, **Add …** and **Delete …** in its header, drawn by core; **Add** shows when the kind can be added. Give the record `actions` to put up to two of your own beside them (since `teme/contracts` 1.41.0):
+
+```json
+"actions": [ {"id": "sync-ad", "label": "Sync now", "job": "sync-ad", "row": true, "icon": "refresh-cw"} ],
+"area": { "records": [ { "id": "ad", "actions": ["sync-ad"], … } ] }
+```
+
+Each names an action you declare under `contributes.actions` with `"row": true`, the same ones a table's `rowActions` name, and works the same way: its dialog, its icon, its toast, and the job queued with this record's id as `record`. It needn't be in the table too.
+
+Implement `HasRowById` when a button depends on the record. An action the `Row` lists as unavailable isn't drawn, and one it gives `choices` opens a menu of them. Without it every button is drawn, and core refuses a press the row doesn't offer. For anything more than a button, draw [a part of your own](pages.md#on-other-screens) on the page.
 
 ### Record header, tab counts and the statistics period
 

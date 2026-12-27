@@ -1,26 +1,17 @@
 import type { FormComponentRef } from '@inertiajs/core';
-import { Head, router, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
 import { Form } from '@/components/form';
 import { ChevronRightIcon, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import PluginWebsitesController from '@/actions/App/Http/Admin/Settings/PluginWebsitesController';
 import SiteCodeController from '@/actions/App/Http/Admin/Settings/SiteCodeController';
 import { ConfirmAction } from '@/components/confirm-action';
-import {
-    useWebsiteDecision,
-    websiteKind,
-    websiteKinds,
-} from '@/components/fields/ad-websites';
-import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
+import { websiteKinds } from '@/components/fields/ad-websites';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
 import { EmptyState } from '@/components/list/empty-state';
 import { useAsk } from '@/components/extensions/use-ask';
-import {
-    FreshPasswordDialog,
-    FreshPasswordInline,
-} from '@/components/patterns/fresh-password';
+import { FreshPasswordInline } from '@/components/patterns/fresh-password';
 import { ResponsiveSheetContent } from '@/components/patterns/responsive-sheet';
 import { SettingsPage } from '@/components/patterns/settings-page';
 import { Button } from '@/components/ui/button';
@@ -59,25 +50,8 @@ import type { SiteCodeChange, SiteCodeEntry, SiteCodePage } from '@/types';
 /** A placement as the page draws it: its chip on an entry, and its line in the form. */
 type Place = SiteCodePage['places'][number] & { chip: string; hint: string };
 
-/** One inline script a plugin asked to keep, and what was decided about it. */
-type PluginScriptRow = {
-    id: string;
-    plugin: string;
-    pluginName: string;
-    /** The field it was written in, such as "Sponsor banner: Code". */
-    name: string;
-    script: string;
-    state: 'waiting' | 'approved' | 'refused';
-    requestedBy: string;
-    requestedAt: string;
-    decidedBy: string | null;
-    decidedAt: string | null;
-};
-
 type Props = Omit<SiteCodePage, 'places'> & {
     places: Place[];
-    pluginScripts: PluginScriptRow[];
-    pluginWebsites: PluginWebsiteRow[];
 };
 
 /** What is open in the sheet: nothing, a new entry, or one being edited. */
@@ -606,338 +580,6 @@ function CodeForm({
     );
 }
 
-/**
- * Decides on a plugin's script, asking for the password in place when its
- * window has closed (bootstrap/app.php answers 423), then sending the same
- * decision again.
- */
-function useScriptDecision(): {
-    decide: (url: string) => void;
-    busy: boolean;
-    password: ReactNode;
-} {
-    const [busy, setBusy] = useState(false);
-    const [asking, setAsking] = useState(false);
-    const again = useRef<string | null>(null);
-
-    const decide = (url: string) => {
-        setBusy(true);
-        router.post(
-            url,
-            {},
-            {
-                preserveScroll: true,
-                headers: { 'X-Teme-Ask-In-Place': '1' },
-                onHttpException: (response) => {
-                    if (response.status === 423) {
-                        again.current = url;
-                        setAsking(true);
-
-                        return false;
-                    }
-                },
-                onFinish: () => setBusy(false),
-            },
-        );
-    };
-
-    return {
-        decide,
-        busy,
-        password: (
-            <FreshPasswordDialog
-                open={asking}
-                onOpenChange={setAsking}
-                title={__('Confirm your password')}
-                text={__(
-                    'Deciding on a script for the site’s pages asks for your password.',
-                )}
-                onConfirmed={() => {
-                    const url = again.current;
-                    again.current = null;
-
-                    if (url !== null) {
-                        decide(url);
-                    }
-                }}
-            />
-        ),
-    };
-}
-
-function ScriptCard({
-    script,
-    locked,
-    siteTimezone,
-    busy,
-    onDecide,
-}: {
-    script: PluginScriptRow;
-    locked: boolean;
-    siteTimezone: string;
-    busy: boolean;
-    onDecide: (url: string) => void;
-}) {
-    const label = __(':name, from :plugin', {
-        name: script.name,
-        plugin: script.pluginName,
-    });
-    const asked = __('Asked for by :who, :when.', {
-        who: script.requestedBy,
-        when: formatInZone(script.requestedAt, siteTimezone),
-    });
-    const decided =
-        script.decidedAt === null
-            ? null
-            : script.state === 'approved'
-              ? __('Approved by :who, :when.', {
-                    who: script.decidedBy ?? '',
-                    when: formatInZone(script.decidedAt, siteTimezone),
-                })
-              : __('Refused by :who, :when.', {
-                    who: script.decidedBy ?? '',
-                    when: formatInZone(script.decidedAt, siteTimezone),
-                });
-
-    return (
-        <Card label={label}>
-            <div
-                data-test="site-code-script"
-                className="flex flex-wrap items-center gap-3"
-            >
-                <span className="text-body text-ink font-semibold">
-                    {script.name}
-                </span>
-                {script.state === 'waiting' && (
-                    <StatusPill tone="warn">{__('Waiting')}</StatusPill>
-                )}
-                {script.state === 'approved' && (
-                    <StatusPill tone="ok">{__('Approved')}</StatusPill>
-                )}
-                {script.state === 'refused' && (
-                    <StatusPill tone="danger">{__('Refused')}</StatusPill>
-                )}
-                <StatusPill tone="neutral" flat>
-                    {__('From :plugin', { plugin: script.pluginName })}
-                </StatusPill>
-
-                {!locked && (
-                    <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
-                        {script.state === 'waiting' ? (
-                            <>
-                                <Button
-                                    type="button"
-                                    variant="neutral"
-                                    size="sm"
-                                    disabled={busy}
-                                    data-test="site-code-script-approve"
-                                    onClick={() =>
-                                        onDecide(
-                                            SiteCodeController.approveScript.url(
-                                                { script: script.id },
-                                            ),
-                                        )
-                                    }
-                                >
-                                    {__('Approve')}
-                                    <span className="sr-only"> {label}</span>
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="neutral"
-                                    size="sm"
-                                    disabled={busy}
-                                    data-test="site-code-script-refuse"
-                                    onClick={() =>
-                                        onDecide(
-                                            SiteCodeController.refuseScript.url(
-                                                { script: script.id },
-                                            ),
-                                        )
-                                    }
-                                >
-                                    {__('Refuse')}
-                                    <span className="sr-only"> {label}</span>
-                                </Button>
-                            </>
-                        ) : (
-                            <Button
-                                type="button"
-                                variant="neutral"
-                                size="sm"
-                                disabled={busy}
-                                data-test="site-code-script-revoke"
-                                onClick={() =>
-                                    onDecide(
-                                        SiteCodeController.revokeScript.url({
-                                            script: script.id,
-                                        }),
-                                    )
-                                }
-                            >
-                                {__('Revoke')}
-                                <span className="sr-only"> {label}</span>
-                            </Button>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            <CodeBox label={__('Script of :name', { name: label })}>
-                {script.script}
-            </CodeBox>
-
-            <p className="text-small text-ink-3">
-                {asked}
-                {decided !== null && ` ${decided}`}
-            </p>
-        </Card>
-    );
-}
-
-/**
- * One website for ads and plugins (issue 872): its host and kind, its
- * plugin, who allowed or asked for it and when, and Remove, or Allow and
- * Refuse while it waits; a refused one can still be allowed.
- */
-function WebsiteLine({
-    row,
-    locked,
-    siteTimezone,
-    busy,
-    onDecide,
-}: {
-    row: PluginWebsiteRow;
-    locked: boolean;
-    siteTimezone: string;
-    busy: boolean;
-    onDecide: (url: string, data?: Record<string, string>) => void;
-}) {
-    const label = __(':host, for :plugin', {
-        host: row.host,
-        plugin: row.pluginName,
-    });
-    const when = (at: string) => formatInZone(at, siteTimezone);
-    const said =
-        row.state === 'allowed'
-            ? row.source === 'kept'
-                ? __(
-                      'Kept on the update, as :plugin already loaded from it, :when.',
-                      {
-                          plugin: row.pluginName,
-                          when: when(row.decidedAt ?? row.requestedAt),
-                      },
-                  )
-                : __('Allowed by :who, :when.', {
-                      who: row.decidedBy ?? __('a removed account'),
-                      when: when(row.decidedAt ?? row.requestedAt),
-                  })
-            : row.state === 'refused'
-              ? __('Refused by :who, :when.', {
-                    who: row.decidedBy ?? __('a removed account'),
-                    when: when(row.decidedAt ?? row.requestedAt),
-                })
-              : row.source === 'plugin'
-                ? __('Suggested by :plugin, :when.', {
-                      plugin: row.pluginName,
-                      when: when(row.requestedAt),
-                  })
-                : __('Found in what :plugin puts on pages, :when.', {
-                      plugin: row.pluginName,
-                      when: when(row.requestedAt),
-                  });
-    const allow = () =>
-        onDecide(PluginWebsitesController.allow.url(), {
-            plugin: row.plugin,
-            kind: row.kind,
-            host: row.host,
-        });
-    const button = (
-        text: string,
-        test: string,
-        onClick: () => void,
-    ): ReactNode => (
-        <Button
-            type="button"
-            variant="neutral"
-            size="sm"
-            disabled={busy}
-            data-test={test}
-            onClick={onClick}
-        >
-            {text}
-            <span className="sr-only"> {label}</span>
-        </Button>
-    );
-
-    return (
-        <li
-            aria-label={label}
-            className="bg-surface-2 grid gap-2 rounded-lg p-4"
-            data-test="site-code-website"
-        >
-            <div className="flex flex-wrap items-center gap-3">
-                <code className="text-body text-ink font-mono font-semibold break-all">
-                    {row.host}
-                </code>
-                <StatusPill tone="neutral" flat>
-                    {websiteKind(row.kind)}
-                </StatusPill>
-                {row.state === 'waiting' && (
-                    <StatusPill tone="warn">{__('Waiting')}</StatusPill>
-                )}
-                {row.state === 'allowed' && (
-                    <StatusPill tone="ok">{__('Allowed')}</StatusPill>
-                )}
-                {row.state === 'refused' && (
-                    <StatusPill tone="danger">{__('Refused')}</StatusPill>
-                )}
-                <StatusPill tone="neutral" flat>
-                    {__('For :plugin', { plugin: row.pluginName })}
-                </StatusPill>
-                {!locked && (
-                    <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
-                        {row.state === 'allowed' &&
-                            button(
-                                __('Remove'),
-                                'site-code-website-remove',
-                                () =>
-                                    onDecide(
-                                        PluginWebsitesController.remove.url({
-                                            website: row.id,
-                                        }),
-                                    ),
-                            )}
-                        {row.state !== 'allowed' &&
-                            button(
-                                __('Allow'),
-                                'site-code-website-allow',
-                                allow,
-                            )}
-                        {row.state === 'waiting' &&
-                            button(
-                                __('Refuse'),
-                                'site-code-website-refuse',
-                                () =>
-                                    onDecide(
-                                        PluginWebsitesController.refuse.url({
-                                            website: row.id,
-                                        }),
-                                    ),
-                            )}
-                    </div>
-                )}
-            </div>
-            <p className="text-small text-ink-3">
-                {said}
-                {row.place !== null &&
-                    ` ${__('Entered under :place.', { place: row.place })}`}
-                {row.note !== null && ` ${row.note}`}
-            </p>
-        </li>
-    );
-}
-
 /** ads.txt (not drawn in v10): what /ads.txt answers, as text or a redirect. */
 function AdsTxtPanel({
     adsTxt,
@@ -1094,17 +736,15 @@ function AdsTxtPanel({
 /**
  * Settings › Site code (I-863 to I-866): the code on every page, each entry
  * a card with its place, switched on or off, edited in a sheet, deleted
- * after a confirmation; the scripts plugins asked to keep, approved,
- * refused or revoked here; and the changes, one line each. Read-only while
- * the host disallows site code.
+ * after a confirmation; ads.txt; and the changes, one line each. What
+ * plugins may run and load stands with each plugin (issue 1879). Read-only
+ * while the host disallows site code.
  */
 export default function SiteCodeSettings({
     locked,
     siteTimezone,
     places,
     changes,
-    pluginScripts,
-    pluginWebsites,
     adsTxt,
     adsTxtMode,
     adsTxtRedirect,
@@ -1112,8 +752,6 @@ export default function SiteCodeSettings({
 }: Props) {
     const [editing, setEditing] = useState<Editing>(null);
     const opener = useRef<HTMLElement | null>(null);
-    const decision = useScriptDecision();
-    const websiteDecision = useWebsiteDecision();
     const entries = places.flatMap((place) =>
         place.entries.map((entry) => ({ entry, chip: place.chip })),
     );
@@ -1220,67 +858,6 @@ export default function SiteCodeSettings({
                     )}
                 </SettingsPanel>
 
-                <SettingsPanel
-                    as="section"
-                    title={__('Scripts from plugins')}
-                    description={__(
-                        'Inline scripts a plugin asked to put on pages. None runs until someone who may change site code approves it.',
-                    )}
-                >
-                    {pluginScripts.length === 0 ? (
-                        <p className="text-body text-ink-2">
-                            {__(
-                                'No scripts from plugins. When a plugin asks to put an inline script on pages, it waits here for approval.',
-                            )}
-                        </p>
-                    ) : (
-                        <div className="grid gap-4">
-                            {pluginScripts.map((script) => (
-                                <ScriptCard
-                                    key={script.id}
-                                    script={script}
-                                    locked={locked}
-                                    siteTimezone={siteTimezone}
-                                    busy={decision.busy}
-                                    onDecide={decision.decide}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </SettingsPanel>
-
-                <SettingsPanel
-                    as="section"
-                    title={__('Websites for ads and plugins')}
-                    description={__(
-                        'The outside websites a plugin’s ads and markup may load from. A plugin can only suggest one; nothing loads from it until someone who may change site code allows it, here or under the ad’s code.',
-                    )}
-                >
-                    {pluginWebsites.length === 0 ? (
-                        <p className="text-body text-ink-2">
-                            {__(
-                                'No websites for plugins yet. When a plugin’s markup or a plugin suggests one, it waits here.',
-                            )}
-                        </p>
-                    ) : (
-                        <ul
-                            className="grid gap-3"
-                            data-test="site-code-websites"
-                        >
-                            {pluginWebsites.map((row) => (
-                                <WebsiteLine
-                                    key={row.id}
-                                    row={row}
-                                    locked={locked}
-                                    siteTimezone={siteTimezone}
-                                    busy={websiteDecision.busy}
-                                    onDecide={websiteDecision.decide}
-                                />
-                            ))}
-                        </ul>
-                    )}
-                </SettingsPanel>
-
                 <AdsTxtPanel
                     adsTxt={adsTxt}
                     adsTxtMode={adsTxtMode}
@@ -1349,9 +926,6 @@ export default function SiteCodeSettings({
                     )}
                 </ResponsiveSheetContent>
             </Sheet>
-
-            {decision.password}
-            {websiteDecision.password}
         </SettingsPage>
     );
 }

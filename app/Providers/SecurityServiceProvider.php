@@ -24,6 +24,7 @@ use App\Domain\Users\Security\PasswordHasher;
 use App\Http\Admin\Auth\AskForTwoFactor;
 use App\Http\Admin\Auth\Listeners\ClearSignedInMarker;
 use App\Http\Admin\Auth\Listeners\ClearThrottleAfterReset;
+use App\Http\Admin\Auth\Listeners\ConfirmPasswordAtSignIn;
 use App\Http\Admin\Auth\Listeners\RecordFailedSignIn;
 use App\Http\Admin\Auth\Listeners\RecordSignIn;
 use App\Http\Admin\Auth\Listeners\SetSignedInMarker;
@@ -88,6 +89,7 @@ final class SecurityServiceProvider extends ServiceProvider
         Event::subscribe(AnnounceSignIns::class);
         Event::listen(Failed::class, RecordFailedSignIn::class);
         Event::listen(Login::class, RecordSignIn::class);
+        Event::listen(Login::class, ConfirmPasswordAtSignIn::class);
         Event::listen(PasswordReset::class, ClearThrottleAfterReset::class);
 
         // The marker the page cache steps aside for (I-262).
@@ -129,8 +131,8 @@ final class SecurityServiceProvider extends ServiceProvider
                     ->default(24)->min(1)->max(24)->unit('hours'),
                 Setting::number('session_remember_days', 'Keep a browser signed in for', 'Days a browser stays signed in when “Remember me” is ticked. 0 removes the option.', '0.1.0')
                     ->default(14)->min(0)->max(30)->unit('days with “Remember me”'),
-                Setting::number('elevation_minutes', 'A password confirmation lasts', 'Minutes a password confirmation lasts before a sensitive change asks for it again.', '0.1.0')
-                    ->default(15)->min(1)->max(60)->unit('minutes'),
+                Setting::number('elevation_minutes', 'A password confirmation lasts', 'Minutes after signing in, or after typing your password again, before a sensitive change asks for it. People and roles, API tokens, backup and recovery keys, a copy of the site and your email address ask after 15 minutes at most.', '0.1.0')
+                    ->default(480)->min(1)->max(1440)->unit('minutes'),
                 Setting::multiselect('two_factor_required_roles', 'Roles that must use two-factor authentication', 'Members of these roles must set up two-factor authentication before they can use the admin. None are required on a new site.', '0.1.0', Roles::LABELS),
             ],
             since: '0.1.0',

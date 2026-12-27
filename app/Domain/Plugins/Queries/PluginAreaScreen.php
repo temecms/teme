@@ -340,6 +340,63 @@ final readonly class PluginAreaScreen
     }
 
     /**
+     * The plugin's own actions as buttons on one record's page: those its
+     * kind names, without the ones the record says it can't do now, each
+     * with the choices it gives. A plugin that doesn't read one row by id
+     * (HasRowById) gets every one, and the press is checked as a row's is.
+     *
+     * @return list<array{id: string, label: string, confirm: array{title: string, text: string|null, button: string, cancel: string}|null, queued: string, icon: string|null, choices: list<array{value: string, label: string}>|null}>
+     *
+     * @since 4.11.0
+     */
+    public function recordActions(AreaPlugin $plugin, string $record, string $id, string $personId): array
+    {
+        $named = $plugin->area->record($record)['actions'] ?? [];
+
+        if ($named === []) {
+            return [];
+        }
+
+        $offers = $this->reads->rowById($plugin, $record, $id, AreaContexts::for($plugin->code, $personId));
+        $unavailable = is_array($offers) ? $offers['unavailable'] : [];
+        $choices = is_array($offers) ? $offers['choices'] : [];
+
+        return array_map(
+            fn (array $action): array => [...$action, 'choices' => $choices[$action['id']] ?? null],
+            $this->ownActions($plugin, array_values(array_diff($named, $unavailable))),
+        );
+    }
+
+    /**
+     * The plugin's declared actions marked for rows among these ids, as a
+     * button or a menu line draws them.
+     *
+     * @param  list<string>  $ids
+     *
+     * @return list<array{id: string, label: string, confirm: array{title: string, text: string|null, button: string, cancel: string}|null, queued: string, icon: string|null}>
+     */
+    private function ownActions(AreaPlugin $plugin, array $ids): array
+    {
+        $own = [];
+
+        foreach ($ids as $id) {
+            $action = $this->actions->find($plugin->code, $id);
+
+            if ($action !== null && $action['row'] === true) {
+                $own[] = [
+                    'id' => $action['id'],
+                    'label' => $action['label'],
+                    'confirm' => $action['confirm'],
+                    'queued' => $action['queued'],
+                    'icon' => $action['icon'],
+                ];
+            }
+        }
+
+        return $own;
+    }
+
+    /**
      * Tab counts by page id, or null when the plugin has none.
      *
      * @return array<string, int>|null
@@ -539,29 +596,7 @@ final readonly class PluginAreaScreen
             $frame['perPage'] = is_int($block['perPage'] ?? null) ? $block['perPage'] : 20;
             $frame['rowActions'] = array_values(array_filter(is_array($block['rowActions'] ?? null) ? $block['rowActions'] : [], is_string(...)));
             $frame['bulkActions'] = array_values(array_filter(is_array($block['bulkActions'] ?? null) ? $block['bulkActions'] : [], is_string(...)));
-            $custom = [];
-
-            foreach ($frame['rowActions'] as $actionId) {
-                if (in_array($actionId, ['edit', 'duplicate', 'enable', 'disable', 'delete'], true)) {
-                    continue;
-                }
-
-                $action = $this->actions->find($plugin->code, $actionId);
-
-                if ($action === null || $action['row'] !== true) {
-                    continue;
-                }
-
-                $custom[] = [
-                    'id' => $action['id'],
-                    'label' => $action['label'],
-                    'confirm' => $action['confirm'],
-                    'queued' => $action['queued'],
-                    'icon' => $action['icon'],
-                ];
-            }
-
-            $frame['customActions'] = $custom;
+            $frame['customActions'] = $this->ownActions($plugin, array_values(array_diff($frame['rowActions'], ['edit', 'duplicate', 'enable', 'disable', 'delete'])));
         } elseif ($type === 'actions') {
             $offered = [];
 
