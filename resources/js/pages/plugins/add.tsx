@@ -57,7 +57,9 @@ export default function AddPlugin({
             title={title}
             description={
                 extensions.directory
-                    ? __('Every plugin here was checked by Teme’s directory.')
+                    ? __(
+                          'Add a plugin from Teme’s directory, a file or GitHub.',
+                      )
                     : __('Add a plugin from a file or from GitHub.')
             }
             actions={

@@ -33,7 +33,7 @@ final class ItemsController
         $type = $request->input('type');
         $title = $request->input('title', '');
         $status = $request->input('status', ApiItems::STATUSES[0]);
-        $body = $request->input('body');
+        $body = $this->body($request);
         $markup = $request->input('html');
         $slug = $request->input('slug');
         $terms = $request->input('terms', []);
@@ -118,6 +118,17 @@ final class ItemsController
         $answer = $items->create(ManageRequest::caller($request), $item, $document);
 
         return ManageAnswer::data($notes === [] ? $answer['data'] : [...$answer['data'], 'notes' => $notes], $answer['status']);
+    }
+
+    /**
+     * The document as the caller sent it: the global TrimStrings cuts the spaces a text node starts and ends with.
+     */
+    private function body(Request $request): mixed
+    {
+        $body = $request->input('body');
+        $sent = is_array($body) ? json_decode($request->getContent(), true) : null;
+
+        return is_array($sent) && is_array($sent['body'] ?? null) ? $sent['body'] : $body;
     }
 
     /**

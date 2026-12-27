@@ -14,7 +14,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Extensions\Queries;
 
+use App\Domain\Accounts\AccountProviders;
+use App\Domain\Accounts\DeclaredAccounts;
+use App\Domain\Ai\Plugins\PluginAiTasks;
+use App\Domain\Plugins\Downloads\DeclaredDownloads;
+use App\Domain\Plugins\Manifest;
+use App\Domain\Plugins\Notices\DeclaredNotices;
 use App\Domain\Plugins\PluginWords;
+use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
+use App\Domain\Plugins\Tools\DeclaredTool;
 use Teme\Contracts\Plugins\Capability;
 
 final readonly class ManifestSummary
@@ -29,12 +37,12 @@ final readonly class ManifestSummary
     public static function of(array $manifest, string $package): array
     {
         $author = $manifest['author'] ?? null;
-        $hosts = self::strings($manifest['hosts'] ?? []);
+        $read = new Manifest($manifest);
         $permissions = [];
 
         foreach (self::strings($manifest['capabilities'] ?? []) as $capability) {
             if (Capability::tryFrom($capability) !== null) {
-                $permissions[] = PluginWords::capability($capability, $hosts);
+                $permissions[] = self::words($capability, $read);
             }
         }
 
@@ -44,6 +52,36 @@ final readonly class ManifestSummary
             'author' => self::text(is_array($author) ? ($author['name'] ?? null) : $author, 100),
             'permissions' => array_values(array_unique($permissions)),
         ];
+    }
+
+    /**
+     * The sentence the question before turning it on uses, or a shorter one
+     * when the manifest doesn't say what for.
+     */
+    private static function words(string $capability, Manifest $manifest): string
+    {
+        $tasks = array_column(PluginAiTasks::of($manifest), 'label');
+        $imports = $manifest->imports();
+
+        if ($capability === Capability::Ai->value && $tasks === []) {
+            return __('Use your site’s AI connection (Settings › AI). What it sends goes to the AI service chosen there, and it spends your site’s AI budget.');
+        }
+
+        if ($capability === Capability::ImportWordPress->value && array_filter([$imports['options'], $imports['postTypes'], $imports['userMeta'], $imports['termMeta']]) === []) {
+            return __('Read from the WordPress site you import');
+        }
+
+        return PluginWords::capability(
+            $capability,
+            hosts: self::strings($manifest->hosts()),
+            imports: $imports,
+            aiTasks: $tasks,
+            notices: array_column(DeclaredNotices::of($manifest), 'label'),
+            securityKinds: array_values(DeclaredSecurityKinds::of($manifest)),
+            downloadBytes: DeclaredDownloads::declared($manifest),
+            tools: count(DeclaredTool::all($manifest)),
+            accounts: array_map(fn (string $key): string => app(AccountProviders::class)->find($key)->name ?? $key, array_keys(DeclaredAccounts::of($manifest))),
+        );
     }
 
     private static function text(mixed $value, int $most): string

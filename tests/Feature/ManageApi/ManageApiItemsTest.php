@@ -242,3 +242,20 @@ it('refuses both a body and html at once', function (): void {
 
     expect(apiWritten()['contents'])->toBe(0);
 });
+
+it('keeps the spaces beside bold text and links, and takes a text node that is one space', function (): void {
+    $body = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+        ['type' => 'text', 'text' => 'Choose '],
+        ['type' => 'text', 'text' => 'Start', 'marks' => [['type' => 'bold']]],
+        ['type' => 'text', 'text' => ' '],
+        ['type' => 'text', 'text' => 'the import', 'marks' => [['type' => 'italic']]],
+        ['type' => 'text', 'text' => ' and wait.'],
+    ]]]];
+
+    $this->postJson('/api/manage/v1/items', ['type' => 'post', 'title' => 'Spaces', 'body' => $body], ManageApiFixture::headers(ManageApiFixture::key($this->editor, ['content.write'])))
+        ->assertStatus(201);
+
+    $stored = json_decode((string) DB::table('content_revisions')->value('document'), true);
+
+    expect(array_column($stored['content'][0]['content'], 'text'))->toBe(['Choose ', 'Start', ' ', 'the import', ' and wait.']);
+});
