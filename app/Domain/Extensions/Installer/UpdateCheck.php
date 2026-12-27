@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace App\Domain\Extensions\Installer;
 
 use App\Domain\Extensions\Directory\DirectoryRefused;
+use App\Domain\Extensions\Directory\RefreshDirectory;
 use App\Domain\Extensions\ExtensionKind;
 use App\Domain\Extensions\Operations\Input\RecordExtensionUpdatesInput;
 use App\Domain\Extensions\Operations\RecordExtensionUpdates;
@@ -210,6 +211,8 @@ final readonly class UpdateCheck
         }
 
         try {
+            // The kept list may be an hour old, and the newest versions only in the one after it (issue 1881).
+            app(RefreshDirectory::class)->run();
             app(DirectorySource::class)->write($this->store->root());
         } catch (DirectoryRefused|InstallerFailed) {
             // Nothing newer is found from it this time.

@@ -149,7 +149,19 @@ it('refuses a detail file that doesn’t match the signed index', function (): v
     dirServe($files);
 
     expect(app(DirectoryPackages::class)->detail('acme/links', ExtensionKind::Plugin))
-        ->toBe(['package' => null, 'error' => 'The directory’s packages/acme/links.json doesn’t match its signed list, so it was refused. It may have been changed on the way.']);
+        ->toBe(['package' => null, 'error' => 'The directory’s packages/acme/links.json doesn’t match its signed list, so Teme didn’t use it. This can happen while the directory is being updated: try again in ten minutes.']);
+});
+
+it('reads a package’s page when the directory changed after its list was kept (issue 1881)', function (): void {
+    dirServe(dirFiles($this->keys['secret'], [dirPackage('acme/links')]));
+    ($this->refresh)();
+    dirServe(dirFiles($this->keys['secret'], [dirPackage('acme/links', detail: ['readme' => 'New words.'])], ['sequence' => 6]));
+
+    $page = app(DirectoryPackages::class)->detail('acme/links', ExtensionKind::Plugin);
+
+    expect($page['error'])->toBeNull()
+        ->and($page['package']['readme'])->toBe('New words.')
+        ->and(($this->kept)())->toBe(6);
 });
 
 it('asks nothing while the directory is switched off', function (): void {
@@ -202,6 +214,28 @@ describe('in the installer', function (): void {
         expect(fn () => app(DirectorySource::class)->prepare(($this->request)(), $this->root.'/releases/r', $this->root))
             ->toThrow(RuntimeException::class, 'The directory’s composer/packages.json doesn’t match its signed list');
         expect(file_exists($this->root.'/directory/packages.json'))->toBeFalse();
+    });
+
+    it('installs when the directory changed after its list was kept (issue 1881)', function (): void {
+        dirServe(dirFiles($this->keys['secret'], [dirPackage('acme/links')]));
+        ($this->refresh)();
+        $files = dirFiles($this->keys['secret'], [dirPackage('acme/links'), dirPackage('acme/new')], ['sequence' => 6]);
+        dirServe($files);
+
+        app(DirectorySource::class)->prepare(($this->request)(), $this->root.'/releases/r', $this->root);
+
+        expect(file_get_contents($this->root.'/directory/packages.json'))->toBe($files['composer/packages.json'])
+            ->and(($this->kept)())->toBe(6);
+    });
+
+    it('trusts no newer list that isn’t signed with the directory’s key', function (): void {
+        dirServe(dirFiles($this->keys['secret'], [dirPackage('acme/links')]));
+        ($this->refresh)();
+        dirServe(dirFiles(dirKeys()['secret'], [dirPackage('acme/links'), dirPackage('acme/new')], ['sequence' => 6]));
+
+        expect(fn () => app(DirectorySource::class)->prepare(($this->request)(), $this->root.'/releases/r', $this->root))
+            ->toThrow(RuntimeException::class, 'doesn’t match its signed list');
+        expect(file_exists($this->root.'/directory/packages.json'))->toBeFalse()->and(($this->kept)())->toBe(5);
     });
 
     it('refuses a package the index doesn’t list as that kind', function (): void {
