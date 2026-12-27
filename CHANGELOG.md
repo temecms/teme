@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.13] — 2026-12-27
+
+Bug fixes: plugins' settings that wouldn't save, and their pictures in Add plugin.
+
+### Fixed
+
+- **A plugin's settings with several content types to choose** save again. Whatever was ticked, the page answered "Choose a content type this site shows to readers here." and saved nothing, the plugin's keys included (#1847).
+- **A plugin's screenshots** show at their full height in Add plugin and Add theme. They were squeezed into a thin strip when the panel held more than the window (#1849).
+
 ## [4.9.12] — 2026-12-27
 
 Bug fixes: posts sent by a program, and what Add plugin says.

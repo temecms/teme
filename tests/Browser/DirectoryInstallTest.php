@@ -194,3 +194,29 @@ it('offers a file and GitHub alone once the site switches the directory off', fu
         ->assertPresent('[data-test="add-choose-zip"]')
         ->assertMissing('[data-test="add-browse"]');
 });
+
+it('shows a plugin’s screenshots at their full height, however much its panel holds', function (int $width): void {
+    $keys = dirKeys();
+    config(['teme.directory.public_keys' => [$keys['public']]]);
+    dirServe(dirFiles($keys['secret'], [dirPackage('acme/pictures', listing: ['label' => 'Pictures'], detail: [
+        'screenshots' => array_map(fn (int $n): array => ['url' => "https://temecms.github.io/directory/assets/acme/pictures/1.2.0/{$n}.png", 'caption' => "Screen {$n}"], range(1, 3)),
+        'changelog' => "## 1.2.0\n\n".implode("\n", array_map(fn (int $n): string => "- Change {$n}, told in a line that takes some room.", range(1, 30))),
+    ])]));
+    Cache::flush();
+
+    $page = cmSignIn($this->admin)->resize($width, 480)->navigate('/admin/plugins/add');
+    cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
+    $page->click('[data-test="directory-result"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-permissions"]\') !== null');
+    shellSettled($page, '[data-test="package-sheet"]');
+
+    // The panel is longer than the window, and the strip still holds the whole of its pictures.
+    $page->assertScript(<<<'JS'
+        (() => {
+            const strip = document.querySelector('[data-test="package-screenshots"]');
+            const body = document.querySelector('[data-test="package-sheet"] [data-slot="sheet-body"]');
+            return body.scrollHeight > body.clientHeight && strip.scrollWidth > strip.clientWidth && strip.clientHeight >= strip.firstElementChild.offsetHeight && strip.firstElementChild.offsetHeight >= 100;
+        })()
+        JS, true)
+        ->screenshot(false, "add-plugin-pictures-{$width}");
+})->with([1280, 390]);
