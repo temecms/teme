@@ -344,6 +344,7 @@ export default function Updates({
     updateWaitMinutes,
     cannotRun,
     hostKeepsRestorePoint,
+    backsUpFirst,
 }: UpdatesPage) {
     setLayoutProps({
         breadcrumbs: [
@@ -486,10 +487,31 @@ export default function Updates({
                                             ? __(
                                                   'Your host keeps a restore point. It takes about three minutes, readers can’t open the site for part of it, and you can go back.',
                                               )
-                                            : __(
-                                                  'Teme backs up your site first when the update changes the database. It takes about three minutes, readers can’t open the site for part of it, and you can go back.',
-                                              )}
+                                            : backsUpFirst
+                                              ? __(
+                                                    'Teme backs up your site first when the update changes the database. It takes about three minutes, readers can’t open the site for part of it, and you can go back.',
+                                                )
+                                              : __(
+                                                    'It takes about three minutes, and readers can’t open the site for part of it.',
+                                                )}
                                     </p>
+                                    {!hostKeepsRestorePoint &&
+                                        !backsUpFirst && (
+                                            <Notice
+                                                tone="warn"
+                                                data-test="update-no-backup"
+                                            >
+                                                {__(
+                                                    'Backups aren’t set up, so Teme won’t back up your site before this update.',
+                                                )}{' '}
+                                                <Link
+                                                    href={backupsIndex()}
+                                                    className="underline"
+                                                >
+                                                    {__('Set up backups')}
+                                                </Link>
+                                            </Notice>
+                                        )}
                                     {runningWork.length > 0 && (
                                         <RunningWork
                                             work={runningWork}

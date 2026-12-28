@@ -268,6 +268,19 @@ it('says so when the site has been away for ten minutes, and asks again when tol
     ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
 });
 
+it('says no backup comes first while backups aren’t set up, and leads to them (issue 1917)', function (): void {
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Teme backs up your site first');
+    $page->assertMissing('[data-test="update-no-backup"]');
+
+    DB::statement('TRUNCATE backup_destinations CASCADE');
+    $page->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Backups aren’t set up, so Teme won’t back up your site before this update.');
+    $page->assertDontSee('Teme backs up your site first')
+        ->assertScript("new URL(document.querySelector('[data-test=\"update-no-backup\"] a').href).pathname", '/admin/tools/backups');
+    cmNoAccessibilityIssues($page, 3);
+});
+
 it('links Settings › Updates where a stopped update says to paste the Dokploy key there (#534)', function (): void {
     ($this->row)('failed', ['failed', 'pending', 'pending', 'pending', 'pending', 'pending', 'pending'], ['error' => 'Teme has no Dokploy API key. Paste one in Settings › Updates.']);
 

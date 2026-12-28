@@ -168,6 +168,19 @@ it('shows the host\'s notice and no way to change anything while the host disall
         ->assertNotPresent('[data-test="site-code-switch"]');
 });
 
+it('keeps what was typed for ads.txt while the other choice is looked at (issue 1643)', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/settings/site-code');
+    cmWaitUntil($page, "document.querySelector('#site-code-ads-txt') !== null");
+
+    $page->type('#site-code-ads-txt', 'example.com, 123, DIRECT')
+        ->click('[data-test="site-code-ads-txt-mode-redirect"]')
+        ->type('#site-code-ads-txt-redirect', 'https://ads.example.net/ads.txt')
+        ->click('[data-test="site-code-ads-txt-mode-text"]')
+        ->assertValue('#site-code-ads-txt', 'example.com, 123, DIRECT')
+        ->click('[data-test="site-code-ads-txt-mode-redirect"]')
+        ->assertValue('#site-code-ads-txt-redirect', 'https://ads.example.net/ads.txt');
+});
+
 it('asks for a lapsed password in place before a switch, and then switches (issue 1523)', function (): void {
     // This site chose a quarter of an hour, not the eight hours a password lasts by default (issue 1813).
     scElevated(fn (): mixed => app(UpdateSettings::class)->execute(new UpdateSettingsInput('security', ['elevation_minutes' => 15], [], [], 0, (string) $this->admin->id)));

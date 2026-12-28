@@ -15,6 +15,7 @@ use App\Domain\Contents\Operations\TrashContent;
 use App\Domain\Contents\Operations\UnpublishContent;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -82,6 +83,28 @@ it('counts a term only once the post is published', function (): void {
 
     expect($this->news->fresh()->published_count)->toBe(1)
         ->and(taxonomyRows($content, 'published'))->toBe([$this->news->id]);
+});
+
+it('locks the terms it counts in one order, whichever count changes (issue 1616)', function (): void {
+    $content = taxonomyPublish(taxonomyDraftWith($this->author, [$this->tag->id]), $this->author);
+    app(SaveDraft::class)->execute(new SaveDraftInput($content->id, 'Tagged', ['type' => 'doc', 'content' => []], [], $content->working_revision_id, (string) $this->author->id, [$this->news->id, $this->sport->id]));
+    $locked = [];
+    DB::listen(function (QueryExecuted $query) use (&$locked): void {
+        if (str_starts_with($query->sql, 'update "terms" set')) {
+            $locked[] = (string) last($query->bindings);
+        }
+    });
+
+    // The tag leaves the published count, the two categories the working one.
+    app(TrashContent::class)->execute(new ContentActionInput($content->id, (string) $this->author->id));
+
+    $sorted = $locked;
+    sort($sorted, SORT_STRING);
+
+    expect($locked)->toHaveCount(3)->toBe($sorted)
+        ->and($this->tag->fresh()->published_count)->toBe(0)
+        ->and($this->news->fresh()->working_count)->toBe(0)
+        ->and($this->sport->fresh()->working_count)->toBe(0);
 });
 
 it('does not change what is live when a published post\'s categories are edited', function (): void {

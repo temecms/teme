@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.12.1] — 2026-12-28
+
+### Fixed
+
+- **Tools › Updates** no longer promises a backup when backups aren't set up. It says that none is taken, with a link to set them up (#1917).
+- **ads.txt** keeps what you typed while you look at the other choice (#1643).
+- **Settings › Languages** keeps ticks you haven't saved under **Translated content** when you add, move or remove a language (#1644).
+- **Converting imported blocks** changes a published article wholly or not at all. When publishing failed, a hidden draft was left behind (#1596).
+- **A fediverse edit that gives only a reply's address** no longer deletes the comment (#1611).
+- **Two records in a plugin whose IDs are nearly the same** can't take each other's secret. The second is refused, with the reason (#1592).
+- **An import** can't put a category inside its own child when someone moves one meanwhile (#1617).
+- **Two people saving items with the same terms** at the same moment no longer block each other (#1616).
+- **A type or taxonomy deleted and made again** starts at the address you give it, not at its old one (#1614).
+- **The message after a save** shows every time. When Teme was looking something up in the background, as it does while you type a redirect's address, "Redirect added" was often lost (#1923).
+- **The daily trash clean-up** goes on when a file is restored while it runs (#1732).
+
 ## [4.12.0] — 2026-12-28
 
 Featured posts can show a random mix, and nine faults in menus, regions and the plugin panel are fixed.

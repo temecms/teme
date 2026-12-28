@@ -588,10 +588,18 @@ function AdsTxtPanel({
     adsTxtVersion,
 }: Pick<Props, 'adsTxt' | 'adsTxtMode' | 'adsTxtRedirect' | 'adsTxtVersion'>) {
     const [mode, setMode] = useState<'text' | 'redirect'>(adsTxtMode);
+    // Both are held here, so what was typed in one stays while the other is looked at (issue 1643).
+    const [text, setText] = useState(adsTxt);
+    const [redirect, setRedirect] = useState(adsTxtRedirect);
 
     useEffect(() => {
         setMode(adsTxtMode);
     }, [adsTxtMode]);
+
+    useEffect(() => {
+        setText(adsTxt);
+        setRedirect(adsTxtRedirect);
+    }, [adsTxt, adsTxtRedirect]);
 
     return (
         <SettingsPanel
@@ -647,7 +655,7 @@ function AdsTxtPanel({
                                 <input
                                     type="hidden"
                                     name="ads_txt_redirect"
-                                    value={adsTxtRedirect}
+                                    value={redirect}
                                 />
                                 <Label htmlFor="site-code-ads-txt">
                                     {__('ads.txt')}
@@ -657,7 +665,10 @@ function AdsTxtPanel({
                                     name="ads_txt"
                                     rows={6}
                                     spellCheck={false}
-                                    defaultValue={adsTxt}
+                                    value={text}
+                                    onChange={(event) =>
+                                        setText(event.target.value)
+                                    }
                                     data-test="site-code-ads-txt"
                                     aria-describedby="site-code-ads-txt-hint site-code-ads-txt-error"
                                     className="font-mono"
@@ -683,7 +694,7 @@ function AdsTxtPanel({
                                 <input
                                     type="hidden"
                                     name="ads_txt"
-                                    value={adsTxt}
+                                    value={text}
                                 />
                                 <Label htmlFor="site-code-ads-txt-redirect">
                                     {__('Address')}
@@ -694,7 +705,10 @@ function AdsTxtPanel({
                                     type="url"
                                     inputMode="url"
                                     spellCheck={false}
-                                    defaultValue={adsTxtRedirect}
+                                    value={redirect}
+                                    onChange={(event) =>
+                                        setRedirect(event.target.value)
+                                    }
                                     data-test="site-code-ads-txt-redirect"
                                     aria-describedby="site-code-ads-txt-redirect-hint site-code-ads-txt-redirect-error"
                                     className="font-mono"

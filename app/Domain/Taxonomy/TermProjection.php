@@ -75,27 +75,21 @@ final class TermProjection
             }
         }
 
-        // A fixed order, so two Operations counting the same terms lock them
-        // in the same order and cannot deadlock.
-        ksort($publishedDelta);
-        ksort($workingDelta);
+        // One pass over both counts in a fixed order, so two Operations counting
+        // the same terms lock them in the same order and cannot deadlock
+        // (issue 1616).
+        $termIds = array_unique([...array_keys($publishedDelta), ...array_keys($workingDelta)]);
+        sort($termIds, SORT_STRING);
 
-        foreach ($publishedDelta as $termId => $delta) {
-            if ($delta !== 0) {
-                DB::table('terms')->where('id', $termId)->increment('published_count', $delta);
-            }
-        }
+        foreach ($termIds as $termId) {
+            $changes = array_filter(['published_count' => $publishedDelta[$termId] ?? 0, 'working_count' => $workingDelta[$termId] ?? 0]);
 
-        foreach ($workingDelta as $termId => $delta) {
-            if ($delta !== 0) {
-                DB::table('terms')->where('id', $termId)->increment('working_count', $delta);
+            if ($changes !== []) {
+                DB::table('terms')->where('id', $termId)->incrementEach($changes);
             }
         }
 
         // The same deltas per type, in the same fixed term order (I-410).
-        $termIds = array_unique([...array_keys($publishedDelta), ...array_keys($workingDelta)]);
-        sort($termIds, SORT_STRING);
-
         foreach ($termIds as $termId) {
             $published = $publishedDelta[$termId] ?? 0;
             $working = $workingDelta[$termId] ?? 0;

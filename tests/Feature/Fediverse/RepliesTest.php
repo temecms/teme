@@ -106,6 +106,15 @@ it('changes a reply’s words when it is edited, and moves it to the trash when 
         ->and(FediverseObject::query()->whereKey('https://remote.example/statuses/1')->value('deleted_at'))->not->toBeNull();
 });
 
+it('keeps a comment as it is when an edit gives only the reply’s address (issue 1611)', function (): void {
+    frepRun(frepCreate($this->post, 'https://remote.example/statuses/1'));
+
+    frepRun(['id' => 'https://remote.example/statuses/1#update', 'type' => 'Update', 'actor' => Inbox::ALICE, 'object' => 'https://remote.example/statuses/1']);
+
+    expect(Comment::query()->sole()->status)->toBe('pending')
+        ->and(CommentText::plain(Comment::query()->sole()->body))->toBe('Lovely harbour.');
+});
+
 it('lets no other account change or delete a reply', function (): void {
     frepRun(frepCreate($this->post, 'https://remote.example/statuses/1'));
     $mallory = 'https://remote.example/users/mallory';

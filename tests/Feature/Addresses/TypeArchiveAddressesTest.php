@@ -235,6 +235,17 @@ it('removes a deleted type’s archive page rows and address setting, so a type 
         ->and(($this->rows)('film'))->toBe([]);
 });
 
+it('starts a type made again at the address pattern it is given, not the one it had before it was deleted (issue 1614)', function (): void {
+    $default = app(SettingsReader::class)->string('addresses', 'pattern_film');
+    addrChange($this->admin, ['patterns' => ['film' => '/watch/{slug}/']]);
+    expect(app(SettingsReader::class)->string('addresses', 'pattern_film'))->toBe('/watch/{slug}/');
+
+    app(DeleteType::class)->execute(new DeleteTypeInput('film', (string) $this->admin->id));
+    ctCreate(null);
+
+    expect(app(SettingsReader::class)->string('addresses', 'pattern_film'))->toBe($default)->not->toBe('/watch/{slug}/');
+});
+
 it('writes nothing when authorization fails to delete a type with a moved archive page (issue 172)', function (): void {
     archMove($this->admin, ['film' => 'movies']);
     $paths = DB::table('paths')->orderBy('id')->get()->all();

@@ -31,6 +31,7 @@ use App\Http\Middleware\HoldDuringSiteMove;
 use App\Http\Middleware\HoldUntilSetUp;
 use App\Http\Middleware\NoindexOutsideProduction;
 use App\Http\Middleware\NoteHiddenVisitors;
+use App\Http\Middleware\StartSession;
 use App\Http\Middleware\StrictTransportSecurity;
 use App\Http\Middleware\TrustSiteHost;
 use App\Http\Site\Middleware\AnswerAnonymousReaders;
@@ -51,7 +52,7 @@ use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
-use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Session\Middleware\StartSession as LaravelStartSession;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -71,6 +72,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // teme_auth is signed with the site's key instead (SignedInMarker): the request gate and the public site, which never decrypt cookies, read it as it is.
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', SignedInMarker::COOKIE]);
+
+        // A background lookup leaves the session as it is, or it could undo what a save beside it wrote (issue 1923).
+        $middleware->web(replace: [LaravelStartSession::class => StartSession::class]);
 
         // A document's text keeps its own spaces: the space before a bold or
         // linked word lives at the edge of the text node beside it (I-452).

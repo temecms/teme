@@ -636,7 +636,10 @@ export default function LanguagesSettings({
                     </SettingsPanel>
 
                     <TranslatedContent
-                        key={version}
+                        // Drawn afresh when its own choices change, not when a language does: ticks not saved yet stay (issue 1644).
+                        key={[...types, ...taxonomies]
+                            .map((each) => `${each.key}:${each.translated}`)
+                            .join()}
                         types={types}
                         taxonomies={taxonomies}
                         version={version}

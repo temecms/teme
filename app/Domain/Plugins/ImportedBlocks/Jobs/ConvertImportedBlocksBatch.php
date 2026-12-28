@@ -37,12 +37,15 @@ use App\Domain\Plugins\ImportedBlocks\Queries\ImportedBlockHolders;
 use App\Domain\Plugins\Operations\Input\RecordImportedBlockConversionStepInput;
 use App\Domain\Plugins\Operations\RecordImportedBlockConversionStep;
 use App\Domain\Support\Security\JobActor;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Connection;
 use Illuminate\Queue\Attributes\Queue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Import\ImportedBlock;
 use Throwable;
 
@@ -158,21 +161,28 @@ final class ConvertImportedBlocksBatch implements ShouldQueue
         $existing = $wanted === [] ? [] : DB::table('terms')->whereIn('id', $wanted)->pluck('id')->map(fn (mixed $term): string => (string) $term)->all();
 
         try {
-            $saved = app(SaveDraft::class)->execute(new SaveDraftInput(
-                $content->id,
-                (string) $working->title,
-                $document,
-                (array) $working->fields,
-                $content->working_revision_id,
-                $actorId,
-                array_values(array_intersect($wanted, $existing)),
-            ));
+            // Both or neither: a published article is never left with a draft nobody knows of (issue 1596).
+            DB::transaction(function () use ($content, $working, $document, $actorId, $wanted, $existing, $wasPublished): void {
+                $saved = app(SaveDraft::class)->execute(new SaveDraftInput(
+                    $content->id,
+                    (string) $working->title,
+                    $document,
+                    (array) $working->fields,
+                    $content->working_revision_id,
+                    $actorId,
+                    array_values(array_intersect($wanted, $existing)),
+                ));
 
-            if ($wasPublished) {
-                app(PublishRevision::class)->execute(new PublishRevisionInput($content->id, (string) $saved->working_revision_id, $actorId, checkRequired: false, askBeforeSave: false));
-            }
-        } catch (Throwable) {
+                if ($wasPublished) {
+                    app(PublishRevision::class)->execute(new PublishRevisionInput($content->id, (string) $saved->working_revision_id, $actorId, checkRequired: false, askBeforeSave: false));
+                }
+            });
+        } catch (ValidationException|AuthorizationException|ModelNotFoundException) {
             // Refused or changed under the batch: every block of this article stays as it was.
+            return [$seen, $seen];
+        } catch (Throwable $failed) {
+            report($failed);
+
             return [$seen, $seen];
         }
 

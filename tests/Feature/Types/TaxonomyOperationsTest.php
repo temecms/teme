@@ -21,6 +21,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Teme\Contracts\Settings\SettingsReader;
 
 uses(RefreshDatabase::class);
 
@@ -171,6 +172,17 @@ it('deletes a taxonomy with no terms, taking it off its types, and refuses one w
     expect($delete())->toBe(['key' => 'genre'])
         ->and(app(TaxonomyRegistry::class)->has('genre'))->toBeFalse()
         ->and(app(ContentTypeRegistry::class)->get('film')->taxonomies)->toBe([]);
+});
+
+it('starts a taxonomy made again at the base it is given, not the one it had before it was deleted (issue 1614)', function (): void {
+    txCreate($this->admin, [], ['film']);
+    addrChange($this->admin, ['bases' => ['genre' => 'kind']]);
+    expect(app(SettingsReader::class)->string('addresses', 'base_genre'))->toBe('kind');
+
+    app(DeleteTaxonomy::class)->execute(new DeleteTaxonomyInput('genre', (string) $this->admin->id));
+    txCreate($this->admin, [], ['film']);
+
+    expect(app(SettingsReader::class)->string('addresses', 'base_genre'))->toBe('genre');
 });
 
 it('refuses what a taxonomy must not be, writing nothing', function (array $overrides, array $types, string $field, string $message): void {
