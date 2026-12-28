@@ -3,6 +3,7 @@ import type { ReactNodeViewProps } from '@tiptap/react';
 import { AlertTriangle, Link as LinkIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import LinkedContentController from '@/actions/App/Http/Admin/Contents/LinkedContentController';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -82,7 +83,7 @@ export function ImageCard({
     updateAttributes,
     deleteNode,
 }: ReactNodeViewProps) {
-    const { media, loading, addMedia, manifest } = useCardEnvironment();
+    const { media, loading, failed, addMedia, manifest } = useCardEnvironment();
     const attrs = node.attrs as ImageAttrs;
     const item = attrs.mediaId ? media[attrs.mediaId] : undefined;
     const uploadedFor = useUploadTarget();
@@ -270,6 +271,12 @@ export function ImageCard({
                     </figure>
                 ) : attrs.mediaId && loading.includes(attrs.mediaId) ? (
                     <Skeleton aria-busy="true" className="aspect-3/2 w-full" />
+                ) : attrs.mediaId && failed.includes(attrs.mediaId) ? (
+                    <DetailsFailed
+                        onRetry={() => void addMedia([attrs.mediaId ?? ''])}
+                    >
+                        {__('This image couldn’t be loaded just now.')}
+                    </DetailsFailed>
                 ) : (
                     <p className="text-small text-ink-2">
                         {attrs.mediaId

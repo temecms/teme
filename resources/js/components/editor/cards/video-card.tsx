@@ -1,5 +1,6 @@
 import type { ReactNodeViewProps } from '@tiptap/react';
 import { useId, useRef, useState } from 'react';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -58,7 +59,7 @@ export function VideoCard({
     updateAttributes,
     deleteNode,
 }: ReactNodeViewProps) {
-    const { media, loading, addMedia } = useCardEnvironment();
+    const { media, loading, failed, addMedia } = useCardEnvironment();
     const attrs = node.attrs as VideoAttrs;
     const item = attrs.mediaId
         ? (media[attrs.mediaId] as PlayableMedia | undefined)
@@ -161,6 +162,12 @@ export function VideoCard({
                         aria-busy="true"
                         className="bg-surface-2 aspect-video w-full rounded-sm motion-safe:animate-pulse"
                     />
+                ) : attrs.mediaId && failed.includes(attrs.mediaId) ? (
+                    <DetailsFailed
+                        onRetry={() => void addMedia([attrs.mediaId ?? ''])}
+                    >
+                        {__('This video couldn’t be loaded just now.')}
+                    </DetailsFailed>
                 ) : (
                     <p className="text-ink-2 text-small">
                         {attrs.mediaId

@@ -197,7 +197,7 @@ export function RegionPanel({
     const [discarding, setDiscarding] = useState(false);
     const [busy, setBusy] = useState(false);
     const elevated = useElevated();
-    const { media, loading, addMedia } = useCardMedia(session.media);
+    const { media, loading, failed, addMedia } = useCardMedia(session.media);
 
     // An edited region's autosave lands as the panel goes, behind any visit kept of it: leaving drops that one, so coming back asks the server. A region only looked at keeps its visit.
     useEffect(
@@ -229,12 +229,13 @@ export function RegionPanel({
         () => ({
             media,
             loading,
+            failed,
             manifest,
             addMedia,
             uploadedFor: { id: session.id, noun: 'region' },
             siteUrl: page.siteUrl,
         }),
-        [media, loading, manifest, addMedia, session.id, page.siteUrl],
+        [media, loading, failed, manifest, addMedia, session.id, page.siteUrl],
     );
 
     const rows = useMemo(

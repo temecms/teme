@@ -11,6 +11,8 @@ import type { CardMedia } from '@/types';
 export function useCardMedia(initial: Record<string, CardMedia>): {
     media: Record<string, CardMedia>;
     loading: string[];
+    /** The IDs that couldn't be asked for: not gone, and worth asking again (issue 1667). */
+    failed: string[];
     addMedia: (ids: string[]) => Promise<void>;
 } {
     const { submit } = useHttp();
@@ -21,10 +23,15 @@ export function useCardMedia(initial: Record<string, CardMedia>): {
 
     // What is on its way, so a view can tell loading from gone.
     const [loading, setLoading] = useState<string[]>([]);
+    const [failed, setFailed] = useState<string[]>([]);
 
     const addMedia = useCallback(
         async (ids: string[]) => {
+            const others = (current: string[]) =>
+                current.filter((id) => !ids.includes(id));
+
             setLoading((current) => [...current, ...ids]);
+            setFailed(others);
 
             try {
                 const found = (await submit(
@@ -32,14 +39,14 @@ export function useCardMedia(initial: Record<string, CardMedia>): {
                 )) as Record<string, CardMedia>;
 
                 setMedia((current) => ({ ...current, ...found }));
+            } catch {
+                setFailed((current) => [...others(current), ...ids]);
             } finally {
-                setLoading((current) =>
-                    current.filter((id) => !ids.includes(id)),
-                );
+                setLoading(others);
             }
         },
         [submit],
     );
 
-    return { media, loading, addMedia };
+    return { media, loading, failed, addMedia };
 }

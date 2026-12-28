@@ -92,6 +92,25 @@ it('keeps what is typed in a prefilled field while a job runs and the panel asks
     $page->assertValue($this->focus, 'Prune roses in late winter.');
 });
 
+it('takes 1.05 in a number field, typed one key at a time (issue 1672)', function (): void {
+    $this->actingAs($this->editor);
+    lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit));
+    $page->click('header button[aria-label="Link suggestions"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"panel-field-most\"]') !== null");
+
+    $most = '[data-test="panel-field-most"]';
+    $page->page()->locator($most)->press('Control+a');
+
+    foreach (['1', '.', '0', '5'] as $key) {
+        $page->page()->locator($most)->press($key);
+    }
+
+    $page->assertValue($most, '1.05')
+        ->assertScript("document.querySelector('{$most}').validity.valid", true);
+});
+
 it('draws the post picker of a panel action as a list in the flow of the rail, not in a popover, and shows the chosen post by its title', function (): void {
     $this->actingAs($this->editor);
     lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);

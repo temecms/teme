@@ -209,6 +209,51 @@ it('uses a title, a field, a link (and undoes it) and a whole article, and disca
     ]);
 });
 
+it('shows a suggested number in its box, and the old one again on Undo (issue 1671)', function (): void {
+    Linkfinder::$view = fn (): PanelView => new PanelView(status: '1 found', suggestions: array_values(array_filter(
+        [new Suggestion('length', 'A shorter snippet', '', SuggestedChange::field('max_snippet', 45))],
+        fn (Suggestion $each): bool => ! in_array($each->id, array_column(Linkfinder::$settles, 0), true),
+    )));
+    $this->actingAs($this->editor);
+    lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
+
+    $page = cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit)));
+    $page->click('#editor-advanced');
+    $page->type('#editor-max-snippet', '30');
+    $page->click('header button[aria-label="Link suggestions"]');
+    $page->click('[data-test="panel-suggestion-length"] [data-test="panel-suggestion-use"]');
+    cmWaitUntil($page, "document.getElementById('editor-max-snippet').value === '45'");
+
+    $page->click('Undo');
+    cmWaitUntil($page, "document.getElementById('editor-max-snippet').value === '30'");
+});
+
+it('puts a link on its own words when the person types above them while a tag is made (issue 1675)', function (): void {
+    $all = [
+        new Suggestion('feed', 'Link “feeding”', '', SuggestedChange::link('feeding', $this->target->id)),
+        new Suggestion('tag', 'Tag it Roses', '', SuggestedChange::terms('tag', ['Roses'])),
+    ];
+    Linkfinder::$view = fn (): PanelView => new PanelView(status: '2 found', suggestions: array_values(array_filter(
+        $all,
+        fn (Suggestion $each): bool => ! in_array($each->id, array_column(Linkfinder::$settles, 0), true),
+    )));
+    $this->actingAs($this->editor);
+    lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit));
+    $page->click('header button[aria-label="Link suggestions"]');
+    ($this->shown)($page, '2 suggestions', within: $this->panel);
+
+    // The words move while the tag is on its way.
+    $page->script("(() => { const { open, send } = XMLHttpRequest.prototype; XMLHttpRequest.prototype.open = function (method, ...rest) { this.makesTag = method.toUpperCase() === 'POST' && String(rest[0]).endsWith('/tags'); return open.call(this, method, ...rest); }; XMLHttpRequest.prototype.send = function (...body) { if (! this.makesTag) { return send.apply(this, body); } document.querySelector('.teme-prose').editor.commands.insertContentAt(1, 'First of all. '); window.moved = true; setTimeout(() => send.apply(this, body), 300); }; })()");
+    $page->click('[data-test="panel-suggestions-all"]');
+    $page->click('[data-test="panel-suggestions-use"]');
+    cmWaitUntil($page, "document.querySelector('.teme-prose a') !== null");
+
+    $page->assertScript('window.moved', true)
+        ->assertScript("document.querySelector('.teme-prose a').textContent", 'feeding');
+});
+
 it('says AI is switched off for the plugin, in place of its actions', function (): void {
     app(SettingsRegistry::class)->replace(app(AiSettings::class)->group());
     cmSettings([PluginAiSection::onKey('linkfinder') => false], AiSettings::KEY);

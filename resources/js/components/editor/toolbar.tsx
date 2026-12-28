@@ -234,7 +234,11 @@ export function Toolbar({
                 .setHeading({ level: Number(value.slice(8)) as 2 | 3 | 4 })
                 .run();
         } else if (value === 'blockquote') {
-            chain().setParagraph().toggleBlockquote().run();
+            // Choosing Quote again keeps the quote (issue 1664); its button takes it off.
+            (editor.isActive('blockquote')
+                ? chain().setParagraph()
+                : chain().setParagraph().setBlockquote()
+            ).run();
         } else if (value === 'codeBlock') {
             chain().setCodeBlock().run();
         }

@@ -110,9 +110,28 @@ export function cardsMissingAlt(
     return found;
 }
 
+/** The text a card holds in its attributes: an FAQ card's answers, a Steps card's steps (CardProse). */
+function proseOf(node: Node): Node[] {
+    const [parts, key] =
+        node.type === 'faq'
+            ? [node.attrs?.items, 'answer']
+            : node.type === 'steps'
+              ? [node.attrs?.steps, 'body']
+              : [null, ''];
+
+    return (Array.isArray(parts) ? parts : []).flatMap((part) => {
+        const prose = (part as Record<string, unknown> | null)?.[key];
+
+        return typeof prose === 'object' && prose !== null
+            ? [prose as Node]
+            : [];
+    });
+}
+
 /**
  * The articles the document links to, in document order, each once: a link
- * mark's `teme:content/<id>`, and a button card's contentId, as the server's
+ * mark's `teme:content/<id>`, also inside an FAQ card's answers and a Steps
+ * card's steps (issue 1674), and a button card's contentId, as the server's
  * References::contentIds() finds them.
  */
 export function linkedContentIds(document: unknown): string[] {
@@ -127,6 +146,8 @@ export function linkedContentIds(document: unknown): string[] {
         if (node.type === 'button') {
             add(text(node.attrs?.contentId));
         }
+
+        proseOf(node).forEach(walk);
 
         // An image's own link.
         const imageLink =

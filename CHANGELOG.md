@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.12.2] — 2026-12-28
+
+### Fixed
+
+- **Copy my text**, offered when someone else changed the article you are writing, keeps line breaks, list items and table cells apart (#1669).
+- **Using several plugin suggestions at once** puts each link on its own words, also when you type while a new tag is being made (#1675).
+- **Ctrl S** saves with Caps Lock on (#1634).
+- **Number boxes:** 1.05 can be typed in a plugin's panel, where it became 15 (#1672). A number set by a plugin's suggestion, or put back by **Undo**, shows in its box (#1671). Turning the mouse wheel scrolls the page and no longer changes the number (#1885).
+- **The editor** no longer says it is offline when the text is saved and only the version after it wasn't (#1668).
+- **A link whose title couldn't be loaded** is no longer called missing for the rest of the visit. Teme asks again the next time you open it (#1666).
+- **A picture, video or audio file whose details couldn't be loaded** is no longer called gone from the library. **Try again** loads it (#1667).
+- **The search in the link box and in Featured posts** shows results for the words you typed last, also on a slow connection (#1665).
+- **Checks** warns of links inside FAQ answers and Steps that lead to something readers can't open (#1674).
+- **Choosing Quote** for a heading inside a quote keeps the quote (#1664).
+- **Fix beside Structured data** opens the **Schema** tab. It did nothing (#1673).
+- **Two cards of the same plugin** open at once each keep to their own fields: a label no longer switches the other card's field (#1670).
+- **A plugin's action buttons** show on its settings page when the plugin has no other page for them (#1901).
+
 ## [4.12.1] — 2026-12-28
 
 ### Fixed

@@ -2,6 +2,7 @@ import { RotateCw } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import EditorPanelController from '@/actions/App/Http/Admin/Contents/EditorPanelController';
+import { DecimalInput } from '@/components/editor/decimal-input';
 import { send } from '@/components/editor/editor-http';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -512,21 +513,14 @@ function PanelFieldControl({
                     )}
                 </>
             ) : field.type === 'number' ? (
-                <Input
+                <DecimalInput
                     id={id}
-                    type="number"
-                    inputMode="decimal"
+                    data-test={`panel-field-${field.key}`}
                     min={field.min ?? undefined}
                     max={field.max ?? undefined}
                     required={field.required}
-                    value={typeof value === 'number' ? String(value) : ''}
-                    onChange={(event) =>
-                        onChange(
-                            event.target.value === ''
-                                ? null
-                                : Number(event.target.value),
-                        )
-                    }
+                    value={value}
+                    onChange={onChange}
                 />
             ) : (
                 <Input

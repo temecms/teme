@@ -38,6 +38,7 @@ export function sent(name: string, value: unknown): ReactNode[] {
 
 /** A setting whose control the plugin draws: its value is sent with the rest of the form. */
 export function OwnSetting({
+    id,
     field,
     control,
     name,
@@ -45,6 +46,7 @@ export function OwnSetting({
     disabled,
     'aria-describedby': describedBy,
 }: {
+    id: string;
     field: FieldDefinition;
     control: PluginSpotEntry;
     name: string;
@@ -58,7 +60,7 @@ export function OwnSetting({
     return (
         <fieldset disabled={disabled} className="min-w-0">
             <OwnControl
-                id={`field-${field.key}`}
+                id={id}
                 label={field.label}
                 control={control}
                 value={held}

@@ -2,6 +2,7 @@ import { ImageIcon } from 'lucide-react';
 import { useFieldControlContext } from '@/components/editor/fields/field-control';
 import { useUploadTarget } from '@/components/editor/cards/card-environment';
 import { useMediaPicker } from '@/components/editor/pick-media';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -70,7 +71,7 @@ export function FeaturedImage({
     value: unknown;
     onChange: (value: unknown) => void;
 }) {
-    const { media, loading, addMedia, noun } = useFieldControlContext();
+    const { media, loading, failed, addMedia, noun } = useFieldControlContext();
     const uploadedFor = useUploadTarget();
     const { open, picker } = useMediaPicker();
     const allowsDecorative = field.settings.allowsDecorative === true;
@@ -189,12 +190,20 @@ export function FeaturedImage({
                 />
             )}
             <div className="min-w-0 flex-1">
-                <p className="text-body truncate font-medium">
-                    {item?.title ??
-                        (loading.includes(featured.id)
-                            ? __('Loading…')
-                            : __('This image is no longer in the library.'))}
-                </p>
+                {item === undefined && failed.includes(featured.id) ? (
+                    <DetailsFailed onRetry={() => void addMedia([featured.id])}>
+                        {__('This image couldn’t be loaded just now.')}
+                    </DetailsFailed>
+                ) : (
+                    <p className="text-body truncate font-medium">
+                        {item?.title ??
+                            (loading.includes(featured.id)
+                                ? __('Loading…')
+                                : __(
+                                      'This image is no longer in the library.',
+                                  ))}
+                    </p>
+                )}
                 <p id="editor-featured-label" className="text-small text-ink-3">
                     {__('Featured image')}
                     {item !== undefined && (

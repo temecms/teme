@@ -11,6 +11,8 @@ export type CardEnvironment = {
     media: Record<string, CardMedia>;
     /** Media on its way from content.card-media: not gone, only not here yet. */
     loading: string[];
+    /** Media that couldn't be asked for: not gone either, and offered again (issue 1667). */
+    failed: string[];
     manifest: CardManifest;
     addMedia: (ids: string[]) => Promise<void>;
     /** The item open in the editor, which every upload made in it is for (I-553). */

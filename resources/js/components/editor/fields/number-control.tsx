@@ -1,11 +1,6 @@
-import { useState } from 'react';
 import type { FieldControlProps } from '@/components/editor/fields/field-control';
 import { Input } from '@/components/ui/input';
-
-/** The text a number is shown as, or the empty string for none. */
-function textFor(value: unknown): string {
-    return typeof value === 'number' ? String(value) : '';
-}
+import { useTypedNumber } from '@/hooks/use-typed-number';
 
 /**
  * A number. It keeps what is typed as text, and gives a number for a whole
@@ -27,7 +22,7 @@ export function NumberControl({
     placeholder?: string;
     disabled?: boolean;
 }) {
-    const [text, setText] = useState(() => textFor(value));
+    const [text, typed] = useTypedNumber(value, step === 1);
 
     return (
         <Input
@@ -41,23 +36,7 @@ export function NumberControl({
             aria-invalid={invalid || undefined}
             disabled={disabled}
             value={text}
-            onChange={(event) => {
-                const typed = event.target.value;
-                const whole = /^\d+$/.test(typed.trim());
-                const any =
-                    typed.trim() !== '' && Number.isFinite(Number(typed));
-
-                setText(typed);
-                onChange(
-                    step === 1
-                        ? whole
-                            ? Number(typed.trim())
-                            : null
-                        : any
-                          ? Number(typed)
-                          : null,
-                );
-            }}
+            onChange={(event) => onChange(typed(event.target.value))}
         />
     );
 }

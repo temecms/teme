@@ -64,6 +64,26 @@ it('shows settings as the last tab of a plugin’s area', function (): void {
             ->where('tabs.'.(count(app(PluginAreas::class)->find('placard')->area->pages)).'.current', false));
 });
 
+it('leaves out of the Settings tab an action the plugin’s own pages have a button for, and offers one they don’t (issue 1901)', function (): void {
+    ($this->start)();
+
+    $this->actingAs($this->admin)->get(route('plugins.area.settings', ['code' => 'placard']))
+        ->assertInertia(fn (Assert $page) => $page->where('pluginActions', []));
+
+    PluginFixtures::forget();
+    $contributes = PluginFixtures::manifest('placard')['contributes'];
+
+    foreach ($contributes['area']['pages'] as &$page) {
+        $page['blocks'] = array_values(array_filter($page['blocks'], fn (array $block): bool => $block['type'] !== 'actions'));
+    }
+
+    unset($page);
+    PluginFixtures::use(PluginFixtures::copy('placard', ['contributes' => $contributes]));
+
+    $this->actingAs($this->admin)->get(route('plugins.area.settings', ['code' => 'placard']))
+        ->assertInertia(fn (Assert $page) => $page->where('pluginActions', fn ($actions): bool => collect($actions)->pluck('id')->all() === ['prune-now']));
+});
+
 it('sends the old settings address to the area’s Settings tab', function (): void {
     ($this->start)();
 

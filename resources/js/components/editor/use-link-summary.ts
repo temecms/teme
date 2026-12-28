@@ -24,18 +24,26 @@ const answers = new Map<string, LinkSummary | null>();
 
 /**
  * Where a link by ID leads, asked once per address: undefined while the
- * answer is on its way, null when the target is gone, and always null for an
- * address that is not a link by ID.
+ * answer is on its way, null when the target is gone, 'unknown' when it
+ * couldn't be asked, and always null for an address that is not a link by ID.
+ * A failure isn't kept, so the next time the link is opened asks again
+ * (issue 1666).
  */
-export function useLinkSummary(href: string): LinkSummary | null | undefined {
+export function useLinkSummary(
+    href: string,
+): LinkSummary | 'unknown' | null | undefined {
     const { submit } = useHttp();
     // The latest submit, read inside the effect: it changes with every state change of the request.
     const ask = useRef(submit);
     ask.current = submit;
     const wanted = linkTarget(href) !== null;
     const [, setTick] = useState(0);
+    // The address that couldn't be asked, while this link stays open.
+    const [failed, setFailed] = useState<string | null>(null);
 
     useEffect(() => {
+        setFailed(null);
+
         if (!wanted || answers.has(href)) {
             return;
         }
@@ -59,7 +67,9 @@ export function useLinkSummary(href: string): LinkSummary | null | undefined {
                 );
             })
             .catch(() => {
-                answers.set(href, null);
+                if (live) {
+                    setFailed(href);
+                }
             })
             .finally(pending);
 
@@ -68,7 +78,15 @@ export function useLinkSummary(href: string): LinkSummary | null | undefined {
         };
     }, [href, wanted]);
 
-    return wanted ? answers.get(href) : null;
+    if (!wanted) {
+        return null;
+    }
+
+    return answers.has(href)
+        ? answers.get(href)
+        : failed === href
+          ? 'unknown'
+          : undefined;
 }
 
 /** Forgets an answer, so the next bubble asks again (the target was edited). */
@@ -79,9 +97,18 @@ export function forgetLinkSummary(href: string): void {
 /** The words for a link's target: "German Shepherd Dog Breed Guide · Post" on this site, the address outside it. */
 export function describeLink(
     href: string,
-    summary: LinkSummary | null | undefined,
+    summary: LinkSummary | 'unknown' | null | undefined,
 ): LinkDescription {
-    if (linkTarget(href) !== null) {
+    if (linkTarget(href) !== null && summary === 'unknown') {
+        return {
+            heading: __('Its title couldn’t be loaded just now'),
+            place: __('On this site'),
+            openHref: null,
+            gone: false,
+        };
+    }
+
+    if (linkTarget(href) !== null && summary !== 'unknown') {
         return {
             heading:
                 summary === undefined

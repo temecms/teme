@@ -1,6 +1,7 @@
 import { ImageIcon } from 'lucide-react';
 import { useFieldControlContext } from '@/components/editor/fields/field-control';
 import type { FieldControlProps } from '@/components/editor/fields/field-control';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -52,7 +53,7 @@ export function MediaControl({
     /** The featured image's own picker: its title and "Set featured image". */
     featured?: boolean;
 }) {
-    const { media, loading, addMedia, noun } = useFieldControlContext();
+    const { media, loading, failed, addMedia, noun } = useFieldControlContext();
     const uploadedFor = useUploadTarget();
     const { open, picker } = useMediaPicker();
     const choose = () =>
@@ -115,6 +116,12 @@ export function MediaControl({
                                 aria-busy="true"
                                 className="bg-surface-2 aspect-[3/2] w-full rounded-sm motion-safe:animate-pulse"
                             />
+                        ) : failed.includes(featured.id) ? (
+                            <DetailsFailed
+                                onRetry={() => void addMedia([featured.id])}
+                            >
+                                {__('This image couldn’t be loaded just now.')}
+                            </DetailsFailed>
                         ) : (
                             <p className="text-ink-2 text-small">
                                 {__('This image is no longer in the library.')}

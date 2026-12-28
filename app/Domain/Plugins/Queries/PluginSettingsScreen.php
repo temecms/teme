@@ -73,6 +73,9 @@ final readonly class PluginSettingsScreen
 
         $pluginHosts = $this->hosts->forGroup($group);
 
+        // An action the plugin's own pages offer isn't offered here again; any other has no button but this one (issue 1901).
+        $elsewhere = $this->areas->find($code)?->area->offeredActions() ?? [];
+
         return [
             ...$data,
             'heading' => [
@@ -89,7 +92,7 @@ final readonly class PluginSettingsScreen
                 'agreed' => $pluginHosts['agreed'],
                 'declared' => $pluginHosts['hosts'],
             ],
-            'pluginActions' => $this->actions->forGroup($group),
+            'pluginActions' => $readOnly ? [] : array_values(array_filter($this->actions->forGroup($group), fn (array $action): bool => ! in_array($action['id'], $elsewhere, true))),
             'pluginLists' => $this->lists->forGroup($group),
             'pluginTransfer' => $user->can(PluginAccess::MANAGE) ? $this->transfer->placement($group) : null,
             'pluginScripts' => $this->scripts($group, $data['values'], $request),

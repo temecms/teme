@@ -263,6 +263,7 @@ function useFoundTerms(query: string, enabled: boolean): FoundTerm[] {
             return;
         }
 
+        let current = true;
         const timer = window.setTimeout(() => {
             void Promise.all(
                 taxonomies.map((taxonomy) =>
@@ -285,11 +286,18 @@ function useFoundTerms(query: string, enabled: boolean): FoundTerm[] {
             ).then((lists) => {
                 const all = lists.flat();
                 all.forEach((term) => termNames.set(term.id, term.name));
-                setFound(all);
+
+                // An answer to words typed over since is no answer (issue 1665).
+                if (current) {
+                    setFound(all);
+                }
             });
         }, 200);
 
-        return () => window.clearTimeout(timer);
+        return () => {
+            current = false;
+            window.clearTimeout(timer);
+        };
     }, [enabled, query, submit, taxonomies]);
 
     return found;

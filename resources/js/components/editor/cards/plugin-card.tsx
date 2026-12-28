@@ -1,7 +1,7 @@
 import { Link, useHttp } from '@inertiajs/react';
 import type { ReactNodeViewProps } from '@tiptap/react';
 import { Palette, Plug } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import PluginCardChoicesController from '@/actions/App/Http/Admin/Contents/PluginCardChoicesController';
 import PluginsController from '@/actions/App/Http/Admin/PluginsController';
@@ -365,6 +365,8 @@ function CardFields({
     update: CardSettingsProps['update'];
 }) {
     const form = useRef<HTMLFormElement>(null);
+    // Two cards of one plugin have the same fields, so each card's have ids of their own (issue 1670).
+    const prefix = useId();
 
     // The latest values, so a deferred read never writes back a choice made since its render.
     // It follows the card's values only when they change, so a render of the old ones doesn't undo a choice.
@@ -452,6 +454,7 @@ function CardFields({
                 field.type === 'choice' ? (
                     <ChoiceField
                         key={field.key}
+                        id={`${prefix}-field-${field.key}`}
                         card={cardKey}
                         field={field}
                         value={
@@ -474,6 +477,7 @@ function CardFields({
                 ) : (
                     <SettingsField
                         key={field.key}
+                        id={`${prefix}-field-${field.key}`}
                         field={field as FieldDefinition}
                         value={
                             field.type === 'select'
@@ -497,11 +501,13 @@ function CardFields({
 
 /** A choice field: the options the plugin gives, asked as the person types. */
 function ChoiceField({
+    id,
     card,
     field,
     value,
     onChange,
 }: {
+    id: string;
     card: string;
     field: CardField;
     value: string;
@@ -512,7 +518,6 @@ function ChoiceField({
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(false);
     const [options, setOptions] = useState<ComboboxOption[]>([]);
-    const id = `field-${field.key}`;
 
     useEffect(() => {
         let current = true;

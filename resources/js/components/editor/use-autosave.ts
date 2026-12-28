@@ -425,11 +425,13 @@ export function useAutosave({
             }
 
             // A long session leaves a readable history, not one huge revision.
+            // One that couldn't be asked for is no failed save: the autosave
+            // holds the text, and the next one asks again (issue 1668).
             if (
                 Date.now() - lastRevisionAt.current >=
                 checkpointAfterMinutes * 60_000
             ) {
-                await checkpointNow();
+                await checkpointNow().catch(() => null);
             }
         } catch {
             fail(null, '');
