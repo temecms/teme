@@ -22,6 +22,16 @@ final readonly class UpdaterRefusal
     public function __construct(private UpdaterPlatforms $platforms, private PlatformCheck $check) {}
 
     /**
+     * Whether no update can run at all, as with a driver this site doesn't
+     * have. False for the last try's own answer, which can be wrong: a host
+     * may refuse the check and still take the update (issue 1919).
+     */
+    public function certain(): bool
+    {
+        return $this->platforms->unknown();
+    }
+
+    /**
      * The sentence, in the viewer's language, or null.
      */
     public function sentence(): ?string

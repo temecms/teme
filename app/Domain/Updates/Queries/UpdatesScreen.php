@@ -17,6 +17,7 @@ use App\Domain\Backups\BackupMode;
 use App\Domain\Deployment\BackupsSetUp;
 use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Deployment\Queries\DeployRuns;
+use App\Domain\Updates\Operations\AskForReleaseCheck;
 use App\Domain\Updates\Release;
 use App\Domain\Updates\ReleaseNotes;
 use App\Domain\Updates\Requests\TemeUpdate;
@@ -25,10 +26,14 @@ use App\Domain\Updates\Requests\UpdateStatus;
 use App\Domain\Updates\TemeVersion;
 use App\Domain\Updates\UpdateChannel;
 use App\Domain\Updates\UpdatePlan;
+use App\Domain\Updates\Updater\UpdaterPlatforms;
 use Illuminate\Support\Facades\DB;
 
 final readonly class UpdatesScreen
 {
+    /** The most newer releases whose notes the page holds. */
+    private const int MOST_NOTES = 10;
+
     public function __construct(
         private UpdateState $state,
         private DeployRuns $deploys,
@@ -38,6 +43,7 @@ final readonly class UpdatesScreen
         private RunningWork $work,
         private UpdaterRefusal $refusal,
         private BackupsSetUp $backups,
+        private UpdaterPlatforms $platforms,
     ) {}
 
     /**
@@ -52,6 +58,9 @@ final readonly class UpdatesScreen
         $newest = $this->state->newest();
         $previous = $this->plan->previous();
         $newer = $this->state->newer();
+        $running = array_values(array_filter($this->state->releases(), fn (Release $release): bool => TemeVersion::tagged() && $release->version === TemeVersion::current()))[0] ?? null;
+        // The web container chooses no platform: the updater told it which one it runs.
+        $this->platforms->learn();
 
         return [
             'running' => [
@@ -61,9 +70,12 @@ final readonly class UpdatesScreen
                 'channel' => UpdateChannel::current(),
                 'channelSet' => UpdateChannel::isSet(),
             ],
-            'newer' => array_map($this->release(...), $newer),
-            // What they bring, in the changelog's own words; every note is on GitHub (issue 1338).
-            'headlines' => ReleaseNotes::headlines(array_map(fn (Release $release): string => $release->notes, $newer)),
+            // Each with what it brings, in the changelog's own words (issue 1918); the older of many only by name.
+            'newer' => array_map(fn (Release $release, int $at): array => [...$this->release($release), 'changes' => $at < self::MOST_NOTES ? ReleaseNotes::changes($release->notes) : null], $newer, array_keys($newer)),
+            // What the version running brought, for a site with nothing to update to.
+            'current' => $running === null || $newer !== [] ? null : [...$this->release($running), 'changes' => ReleaseNotes::changes($running->notes)],
+            // The host the updater runs on, for the details copied for support.
+            'platform' => $this->platforms->shown(),
             'newest' => $newest === null ? null : $this->release($newest),
             'check' => [
                 'enabled' => (bool) config('teme.updates.check'),
@@ -71,6 +83,8 @@ final readonly class UpdatesScreen
                 'succeededAt' => $check === null ? null : $check['succeededAt']?->toIso8601String(),
                 'error' => $check['error'] ?? null,
                 'tokenSet' => $check['tokenSet'] ?? false,
+                // Whether someone pressed Check now and the scheduler hasn't looked yet.
+                'asked' => AskForReleaseCheck::waiting(),
             ],
             'deploys' => array_map(fn (array $run): array => [
                 'version' => $run['version'],
@@ -86,6 +100,8 @@ final readonly class UpdatesScreen
             'updaterSeenAt' => $this->heartbeats->lastBeat(Heartbeats::UPDATER)?->toIso8601String(),
             // Why the updater can't run here, for the banner at the top (issue 1002); the sentence it recorded.
             'cannotRun' => $this->refusal->sentence(),
+            // False when that is only what the host said to the last try, which an update may get past (issue 1919).
+            'cannotRunCertain' => $this->refusal->certain(),
             'canUpdate' => $newest === null ? null : $this->plan->refusal(UpdateKind::Update, $newest->version),
             // Under TEME_BACKUPS=host the host keeps the restore point, so no backup runs before a migration.
             'hostKeepsRestorePoint' => BackupMode::isHost(),

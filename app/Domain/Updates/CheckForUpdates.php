@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Updates;
 
+use App\Domain\Updates\Operations\AskForReleaseCheck;
 use App\Domain\Updates\Operations\Input\RecordReleaseCheckInput;
 use App\Domain\Updates\Operations\RecordReleaseCheck;
 use App\Domain\Updates\Queries\UpdateState;
@@ -35,6 +36,8 @@ final readonly class CheckForUpdates
             return null;
         }
 
+        // Whoever pressed Check now is answered by this look.
+        AskForReleaseCheck::answered();
         $before = array_column($this->state->newerSummaries(), 'version');
         $check = $this->github->ask($this->state->check()['etag'] ?? null);
         $token = config('teme.updates.token');
