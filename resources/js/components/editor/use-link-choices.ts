@@ -31,16 +31,25 @@ export function useLinkChoices(
             return;
         }
 
+        let current = true;
+        // An answer to words typed over since is no answer (issue 1665).
+        const answer = (found: LinkChoiceGroup[]) => {
+            if (current) {
+                setGroups(found);
+                setAnswered(query);
+            }
+        };
         const timer = window.setTimeout(() => {
             void submit(LinkChoicesController({ query: { q: query } })).then(
-                (found) => {
-                    setGroups(found as LinkChoiceGroup[]);
-                    setAnswered(query);
-                },
+                (found) => answer(found as LinkChoiceGroup[]),
+                () => answer([]),
             );
         }, 200);
 
-        return () => window.clearTimeout(timer);
+        return () => {
+            current = false;
+            window.clearTimeout(timer);
+        };
     }, [enabled, query, submit]);
 
     return { groups, loading: enabled && answered !== query };

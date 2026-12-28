@@ -230,12 +230,16 @@ const PROPOSAL_TABS: Record<string, string> = {
     social_description: 'social',
 };
 
-/** Where a search check's warning leads in the box: its tab and its field. */
+/** Where a search check's warning leads in the box: its tab and its field, or its line there. */
 const FIXES: Partial<Record<CheckId, { tab: string; field: string }>> = {
     description: { tab: 'search', field: 'editor-seo-description' },
     'title-width': { tab: 'search', field: 'editor-seo-title' },
     listing: { tab: 'advanced', field: 'editor-seo-noindex' },
+    'structured-data': { tab: 'schema', field: 'editor-schema-check' },
 };
+
+/** The search checks whose problem is outside the box, where the rail's Checks would go. */
+const OUTSIDE: CheckId[] = ['alt', 'internal-links'];
 
 /** The result's size a phone starts at: its own. */
 function startingSize(): ResultSize {
@@ -268,6 +272,7 @@ export function SearchPanel({
     plural,
     media,
     loading,
+    failed,
     addMedia,
     metadata,
     open,
@@ -290,6 +295,7 @@ export function SearchPanel({
     plural: string;
     media: Record<string, CardMedia>;
     loading: string[];
+    failed: string[];
     addMedia: (ids: string[]) => Promise<void>;
     metadata: MetadataBinding;
     /** Whether the fields show: closed on every visit (I-3124). */
@@ -364,7 +370,8 @@ export function SearchPanel({
 
     // A check's Fix opens its tab and puts the cursor on its field; one outside the box goes where the rail's would.
     const fixable = (check: CheckId) =>
-        FIXES[check] !== undefined || onGoToCheck !== undefined;
+        FIXES[check] !== undefined ||
+        (onGoToCheck !== undefined && OUTSIDE.includes(check));
     const fix = (check: CheckId) => {
         const target = FIXES[check];
 
@@ -910,6 +917,7 @@ export function SearchPanel({
                                         card={search.card}
                                         media={media}
                                         loading={loading}
+                                        failed={failed}
                                         addMedia={addMedia}
                                     />
                                 </div>
@@ -939,7 +947,11 @@ export function SearchPanel({
                                 })}
                             </p>
                             {structuredCheck !== undefined && (
-                                <p className="text-ink-2">
+                                <p
+                                    id="editor-schema-check"
+                                    tabIndex={-1}
+                                    className="text-ink-2 focus-visible:ring-ring rounded-sm outline-none focus-visible:ring-2"
+                                >
                                     {structuredCheck.message}
                                 </p>
                             )}

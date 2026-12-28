@@ -336,18 +336,6 @@ export function PanelSuggestions({
 
         for (const suggestion of chosen) {
             if (suggestion.change.kind === 'link') {
-                const place = placeOf(suggestion);
-
-                if (typeof place === 'string') {
-                    problem(suggestion, noPlace(place));
-                } else {
-                    links.push({
-                        suggestion,
-                        place,
-                        itemId: suggestion.change.itemId,
-                    });
-                }
-
                 continue;
             }
 
@@ -356,6 +344,25 @@ export function PanelSuggestions({
             if (undo !== null) {
                 undos.push(undo);
                 done.push(suggestion);
+            }
+        }
+
+        // The links' places are found after the waiting, as typing meanwhile moves the words (issue 1675).
+        for (const suggestion of chosen) {
+            if (suggestion.change.kind !== 'link') {
+                continue;
+            }
+
+            const place = placeOf(suggestion);
+
+            if (typeof place === 'string') {
+                problem(suggestion, noPlace(place));
+            } else {
+                links.push({
+                    suggestion,
+                    place,
+                    itemId: suggestion.change.itemId,
+                });
             }
         }
 

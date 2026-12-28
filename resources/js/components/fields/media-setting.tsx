@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useCardMedia } from '@/components/editor/use-card-media';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { MediaModal } from '@/components/media/media-modal';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,6 +9,8 @@ import { largest, variant } from '@/lib/media-urls';
 import type { CardMedia, FieldDefinition } from '@/types';
 
 type Props = {
+    /** The control's own id; field-{key} when not given. */
+    id?: string;
     field: FieldDefinition;
     name?: string;
     value: unknown;
@@ -30,8 +33,8 @@ export function MediaSetting({
     media,
     disabled,
     onChange,
+    id = `field-${field.key}`,
 }: Props) {
-    const id = `field-${field.key}`;
     const [choosing, setChoosing] = useState(false);
     const [chosen, setChosen] = useState(
         typeof value === 'string' ? value : '',
@@ -45,7 +48,7 @@ export function MediaSetting({
         media && typeof value === 'string' && value !== ''
             ? { [value]: media }
             : {};
-    const { media: known, loading, addMedia } = useCardMedia(initial);
+    const { media: known, loading, failed, addMedia } = useCardMedia(initial);
     const item: CardMedia | undefined =
         chosen !== '' ? known[chosen] : undefined;
 
@@ -86,6 +89,10 @@ export function MediaSetting({
                     </>
                 ) : loading.includes(chosen) ? (
                     <Skeleton aria-busy="true" className="h-6 w-24" />
+                ) : failed.includes(chosen) ? (
+                    <DetailsFailed onRetry={() => void addMedia([chosen])}>
+                        {__('This image couldn’t be loaded just now.')}
+                    </DetailsFailed>
                 ) : (
                     <span
                         data-test="media-gone"

@@ -2,10 +2,22 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+/**
+ * A number box the person is in changes its number when the wheel turns over
+ * it. Letting go of the box first leaves the number alone and scrolls the page
+ * (issue 1885); the arrow keys and the box's own arrows still change it.
+ */
+function Input({ className, type, onWheel, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       type={type}
+      onWheel={(event) => {
+        if (type === "number" && document.activeElement === event.currentTarget) {
+          event.currentTarget.blur()
+        }
+
+        onWheel?.(event)
+      }}
       data-slot="input"
       className={cn(
         "flex h-(--ctl-h) w-full min-w-0 rounded-md border border-edge bg-surface px-3 text-body text-ink placeholder:text-ink-3 selection:bg-accent selection:text-on-accent transition-[border-color] duration-(--dur-1) ease-(--ease) outline-none file:inline-flex file:h-(--ctl-h-xs) file:border-0 file:bg-transparent file:text-small file:font-medium file:text-ink",

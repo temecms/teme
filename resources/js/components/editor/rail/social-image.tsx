@@ -1,5 +1,6 @@
 import { useUploadTarget } from '@/components/editor/cards/card-environment';
 import { useMediaPicker } from '@/components/editor/pick-media';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { Button } from '@/components/ui/button';
 import { __ } from '@/lib/i18n';
 import { largest, variant } from '@/lib/media-urls';
@@ -34,6 +35,7 @@ export function SocialImage({
     card,
     media,
     loading,
+    failed,
     addMedia,
 }: {
     field: EditorField;
@@ -42,6 +44,7 @@ export function SocialImage({
     card: SearchPreview['card'];
     media: Record<string, CardMedia>;
     loading: string[];
+    failed: string[];
     addMedia: (ids: string[]) => Promise<void>;
 }) {
     const uploadedFor = useUploadTarget();
@@ -97,6 +100,10 @@ export function SocialImage({
                             aria-busy="true"
                             className="bg-surface-2 aspect-[40/21] w-24 rounded-sm motion-safe:animate-pulse"
                         />
+                    ) : failed.includes(id) ? (
+                        <DetailsFailed onRetry={() => void addMedia([id])}>
+                            {__('This image couldn’t be loaded just now.')}
+                        </DetailsFailed>
                     ) : (
                         <p className="text-ink-2 text-caption">
                             {__('This image is no longer in the library.')}

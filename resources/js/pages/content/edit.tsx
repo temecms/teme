@@ -48,6 +48,7 @@ import { searchToCheck } from '@/components/editor/rail/search-box';
 import type { Confirming } from '@/components/editor/publish-confirmation';
 import {
     cardsMissingAlt,
+    linkedContentIds,
     documentChecks,
     featuredMissingAlt,
     regionFacts,
@@ -236,7 +237,7 @@ export default function ContentEdit(page: ContentEditPage) {
     const [notice, setNotice] = useState<string | null>(null);
     // Each field's own error from a refused publish or schedule, by its key.
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-    const { media, loading, addMedia } = useCardMedia(session.media);
+    const { media, loading, failed, addMedia } = useCardMedia(session.media);
     const [railOpen, setRailOpen] = useState(true);
     // Search and social starts closed on every visit (I-3124).
     const [searchOpen, setSearchOpen] = useState(false);
@@ -251,6 +252,7 @@ export default function ContentEdit(page: ContentEditPage) {
         () => ({
             media,
             loading,
+            failed,
             manifest: page.manifest,
             addMedia,
             // Every upload made here records this item (I-553).
@@ -271,6 +273,7 @@ export default function ContentEdit(page: ContentEditPage) {
         [
             media,
             loading,
+            failed,
             page.manifest,
             addMedia,
             session.id,
@@ -572,7 +575,12 @@ export default function ContentEdit(page: ContentEditPage) {
     // opens and closes the assistant.
     useEffect(() => {
         const keys = (event: KeyboardEvent) => {
-            if ((event.ctrlKey || event.metaKey) && event.key === 's') {
+            // Caps Lock gives S for s (issue 1634); with Shift held it is the browser's own.
+            if (
+                (event.ctrlKey || event.metaKey) &&
+                !event.shiftKey &&
+                event.key.toLowerCase() === 's'
+            ) {
                 event.preventDefault();
                 // Draft Save carries a pending address; a live Save does not.
                 // It is Save draft, so plugins may change it (issue 781).
@@ -1326,8 +1334,9 @@ export default function ContentEdit(page: ContentEditPage) {
                 ) {
                     found = { pos, text: true, size: node.nodeSize };
                 } else if (
-                    node.type.name === 'button' &&
-                    node.attrs.contentId === first.id
+                    // A button, or an FAQ or Steps card with the link in its own text (issue 1674).
+                    ['button', 'faq', 'steps'].includes(node.type.name) &&
+                    linkedContentIds(node.toJSON()).includes(first.id)
                 ) {
                     found = { pos, text: false, size: node.nodeSize };
                 }
@@ -1824,6 +1833,7 @@ export default function ContentEdit(page: ContentEditPage) {
                     value={{
                         media,
                         loading,
+                        failed,
                         addMedia,
                         noun,
                         siteTimezone: page.siteTimezone,
@@ -1978,6 +1988,7 @@ export default function ContentEdit(page: ContentEditPage) {
                                 plural={plural}
                                 media={media}
                                 loading={loading}
+                                failed={failed}
                                 addMedia={addMedia}
                                 metadata={metadata}
                                 open={searchOpen}

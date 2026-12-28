@@ -1,4 +1,5 @@
 import type { ReactNodeViewProps } from '@tiptap/react';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { __ } from '@/lib/i18n';
 import { CardFrame, TextSetting } from './card-frame';
 import { useCardEnvironment, useUploadTarget } from './card-environment';
@@ -28,7 +29,7 @@ export function AudioCard({
     updateAttributes,
     deleteNode,
 }: ReactNodeViewProps) {
-    const { media, loading, addMedia } = useCardEnvironment();
+    const { media, loading, failed, addMedia } = useCardEnvironment();
     const attrs = node.attrs as AudioAttrs;
     const item = attrs.mediaId
         ? (media[attrs.mediaId] as PlayableMedia | undefined)
@@ -103,6 +104,12 @@ export function AudioCard({
                         aria-busy="true"
                         className="bg-surface-2 h-13.5 w-full rounded-sm motion-safe:animate-pulse"
                     />
+                ) : attrs.mediaId && failed.includes(attrs.mediaId) ? (
+                    <DetailsFailed
+                        onRetry={() => void addMedia([attrs.mediaId ?? ''])}
+                    >
+                        {__('This audio file couldn’t be loaded just now.')}
+                    </DetailsFailed>
                 ) : (
                     <p className="text-ink-2 text-small">
                         {attrs.mediaId

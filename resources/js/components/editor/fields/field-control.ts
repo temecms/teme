@@ -24,6 +24,8 @@ export type FieldControlContextValue = {
     media: Record<string, CardMedia>;
     /** Media IDs still being fetched. */
     loading: string[];
+    /** Media IDs that couldn't be fetched, to be asked for again (issue 1667). */
+    failed: string[];
     /** Fetches media chosen in the library into `media`. */
     addMedia: (ids: string[]) => Promise<void>;
     /** The type's singular in lower case, for "Alt text for this post". */

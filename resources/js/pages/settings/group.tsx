@@ -964,13 +964,11 @@ export default function SettingsGroup({
 
                 {pluginCode !== null && (
                     <>
-                        {/* On an area Settings tab the Overview already draws these actions. */}
-                        {!bare && (
-                            <PluginActionsPanel
-                                code={pluginCode}
-                                actions={pluginActions}
-                            />
-                        )}
+                        {/* A plugin's own page sends only those its other tabs don't draw (PluginSettingsScreen). */}
+                        <PluginActionsPanel
+                            code={pluginCode}
+                            actions={pluginActions}
+                        />
                         <PluginListsPanel lists={pluginLists} />
                     </>
                 )}

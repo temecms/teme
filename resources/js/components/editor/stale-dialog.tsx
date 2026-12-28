@@ -15,43 +15,55 @@ import { formatDateTime } from '@/lib/dates';
 
 type Node = { type?: string; text?: string; content?: Node[] };
 
-const BLOCKS = new Set([
-    'paragraph',
-    'heading',
-    'blockquote',
-    'codeBlock',
+/** The blocks whose content is words, not blocks of their own. */
+const LINES = new Set(['paragraph', 'heading', 'codeBlock']);
+
+/** The blocks whose parts each stand on a line of their own; everything else has a blank line between its parts. */
+const CLOSE = new Set([
+    'bulletList',
+    'orderedList',
+    'taskList',
     'listItem',
     'taskItem',
-    'tableRow',
+    'table',
 ]);
 
 /**
- * A document as plain text: its words, a blank line between blocks. Cards
- * are left out; they are not text someone typed.
+ * A document as plain text: its words, a blank line between blocks, a new
+ * line for a line break and for each list item, and a tab between a table
+ * row's cells (issue 1669). Cards are left out; they are not text someone
+ * typed.
  */
 export function documentText(document: unknown): string {
-    const blocks: string[] = [];
-
-    const walk = (node: Node): string =>
-        node.text ?? (node.content ?? []).map(walk).join('');
-
-    const collect = (node: Node) => {
-        if (node.type !== undefined && BLOCKS.has(node.type)) {
-            const text = walk(node).trim();
-
-            if (text !== '') {
-                blocks.push(text);
-            }
-
-            return;
+    const walk = (node: Node): string => {
+        if (node.text !== undefined) {
+            return node.text;
         }
 
-        (node.content ?? []).forEach(collect);
+        const type = node.type ?? '';
+        const parts = (node.content ?? []).map(walk);
+
+        if (type === 'hardBreak') {
+            return '\n';
+        }
+
+        if (LINES.has(type)) {
+            return parts.join('');
+        }
+
+        // A cell is one place in its row, so its own lines become spaces.
+        if (type === 'tableRow') {
+            return parts
+                .map((cell) => cell.replace(/\s+/g, ' ').trim())
+                .join('\t');
+        }
+
+        return parts
+            .filter((part) => part.trim() !== '')
+            .join(CLOSE.has(type) ? '\n' : '\n\n');
     };
 
-    collect(document as Node);
-
-    return blocks.join('\n\n');
+    return walk(document as Node);
 }
 
 /**

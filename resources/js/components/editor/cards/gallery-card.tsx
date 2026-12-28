@@ -1,6 +1,7 @@
 import type { ReactNodeViewProps } from '@tiptap/react';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { SelectField } from '@/components/ui/select-field';
-import { __ } from '@/lib/i18n';
+import { __, __n } from '@/lib/i18n';
 import { largest, variant } from '@/lib/media-urls';
 import { cn } from '@/lib/utils';
 import { CardField, CardFrame } from './card-frame';
@@ -33,10 +34,14 @@ export function GalleryCard({
     updateAttributes,
     deleteNode,
 }: ReactNodeViewProps) {
-    const { media, loading, addMedia } = useCardEnvironment();
+    const { media, loading, failed, addMedia } = useCardEnvironment();
     const attrs = node.attrs as GalleryAttrs;
     const ids = attrs.mediaIds ?? [];
     const items = ids.flatMap((id) => (media[id] ? [media[id]] : []));
+    // Not here and not gone: still on their way, or couldn't be asked for.
+    const waiting = ids.filter((id) => !media[id] && loading.includes(id));
+    const unreached = ids.filter((id) => !media[id] && failed.includes(id));
+    const gone = ids.length - items.length - waiting.length - unreached.length;
     const uploadedFor = useUploadTarget();
     const pick = (adding: boolean): MediaPickerOptions => ({
         caller: 'gallery',
@@ -110,12 +115,12 @@ export function GalleryCard({
                             </figcaption>
                         )}
                     </figure>
-                ) : ids.some((id) => loading.includes(id)) ? (
+                ) : waiting.length > 0 ? (
                     <div
                         aria-busy="true"
                         className="bg-surface-2 h-32 w-full rounded-sm motion-safe:animate-pulse"
                     />
-                ) : (
+                ) : unreached.length > 0 ? null : (
                     <p className="text-ink-2 text-small">
                         {ids.length > 0
                             ? __(
@@ -124,11 +129,19 @@ export function GalleryCard({
                             : __('Choose two or more images from the library.')}
                     </p>
                 )}
-                {items.length < ids.length && items.length > 0 && (
+                {unreached.length > 0 && (
+                    <DetailsFailed onRetry={() => void addMedia(unreached)}>
+                        {__n(
+                            ':count image couldn’t be loaded just now.|:count images couldn’t be loaded just now.',
+                            unreached.length,
+                        )}
+                    </DetailsFailed>
+                )}
+                {gone > 0 && items.length > 0 && (
                     <p className="text-ink-2 text-caption mt-2">
                         {__(
                             ':count of the images are no longer in the library and are left out.',
-                            { count: ids.length - items.length },
+                            { count: gone },
                         )}
                     </p>
                 )}

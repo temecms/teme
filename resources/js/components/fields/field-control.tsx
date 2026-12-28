@@ -20,6 +20,8 @@ const controlClass =
     'border-edge bg-surface text-body focus-visible:outline-ring w-full rounded-md border px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-0';
 
 type Props = {
+    /** The control's own id, which SettingsField's label points at. */
+    id: string;
     field: FieldDefinition;
     name: string;
     value: unknown;
@@ -35,6 +37,7 @@ type Props = {
 };
 
 export function FieldControl({
+    id,
     field,
     name,
     value,
@@ -44,7 +47,6 @@ export function FieldControl({
     onSelect,
     invalid,
 }: Props) {
-    const id = `field-${field.key}`;
     // SettingsField draws the hint and the error under these ids.
     const describedBy = `${id}-hint ${id}-error`;
     const text =
@@ -230,6 +232,7 @@ export function FieldControl({
         case 'media':
             return (
                 <MediaSetting
+                    id={id}
                     field={field}
                     name={name}
                     value={value}

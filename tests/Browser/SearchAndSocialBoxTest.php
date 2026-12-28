@@ -137,6 +137,20 @@ it('puts the checks after the Search tab\'s fields, and a check\'s Fix opens its
     cmWaitUntil($page, "document.activeElement?.id === 'editor-seo-noindex' && document.querySelector('[data-test=\"search-section\"] [role=\"tab\"][aria-selected=\"true\"]').textContent.trim() === 'Advanced'");
 });
 
+it('leads Fix beside Structured data to the Schema tab, on the line that says what is wrong (issue 1673)', function (): void {
+    $page = cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit)));
+
+    // The check that asks about the next revision gets no answer, so it warns.
+    $page->script("(() => { const { open, send } = XMLHttpRequest.prototype; XMLHttpRequest.prototype.open = function (method, url, ...rest) { this.to = String(url); return open.call(this, method, url, ...rest); }; XMLHttpRequest.prototype.send = function (...body) { this.to.includes('structured-data') ? setTimeout(() => this.dispatchEvent(new Event('error')), 10) : send.apply(this, body); }; })()");
+    $page->type('#editor-seo-title', 'Ferry fares rise');
+    ($this->sbxSettled)($page);
+    $page->click('[aria-label="Post settings"] button:text-is("Save draft")');
+
+    $page->click('[data-test="search-checks-toggle"]');
+    $page->click('[data-test="search-checks"] button[aria-label="Fix: Structured data"]');
+    cmWaitUntil($page, "document.activeElement?.textContent === 'Couldn’t be checked just now.' && document.querySelector('[data-test=\"search-section\"] [role=\"tab\"][aria-selected=\"true\"]').textContent.trim() === 'Schema'");
+});
+
 it('keeps what was typed across tabs and a fold', function (): void {
     $page = cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit)));
     $page->type('#editor-seo-title', 'Ferry fares rise in the spring');

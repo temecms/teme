@@ -22,6 +22,8 @@ type Props = {
     onSelect?: (value: string) => void;
     /** Why it does nothing for now, said before its help while a condition greys it. */
     reason?: string;
+    /** The control's own id, where the same field may show twice on a page (issue 1670); field-{key} when not given. */
+    id?: string;
 };
 
 /** A field, and the mark Find a setting puts on the one it lands on. */
@@ -31,7 +33,7 @@ const FIELD_CLASS =
 /**
  * One setting, drawn as a field (docs/architecture/design-system.md, 4.11):
  * the label above, the control, the help, then the error, each line keeping
- * the field-{key} ids the control points at.
+ * the ids the control points at, made from its own.
  */
 export function SettingsField({
     field,
@@ -43,6 +45,7 @@ export function SettingsField({
     disabled,
     onSelect,
     reason,
+    id = `field-${field.key}`,
 }: Props) {
     const controlName =
         name ??
@@ -53,7 +56,7 @@ export function SettingsField({
     const hint = (
         <>
             <p
-                id={`field-${field.key}-hint`}
+                id={`${id}-hint`}
                 className="text-caption text-ink-3 text-pretty"
             >
                 {reason !== undefined && (
@@ -88,15 +91,12 @@ export function SettingsField({
         </>
     );
     const label = group ? (
-        <p
-            id={`field-${field.key}-label`}
-            className="text-small text-ink-2 font-medium"
-        >
+        <p id={`${id}-label`} className="text-small text-ink-2 font-medium">
             {words}
         </p>
     ) : (
         <Label
-            htmlFor={`field-${field.key}`}
+            htmlFor={id}
             className={
                 field.type === 'boolean'
                     ? 'text-small text-ink group-disabled/greyed:text-ink-3 font-semibold'
@@ -112,18 +112,19 @@ export function SettingsField({
                 <OctagonAlertIcon aria-hidden="true" className="size-4" />
             </span>
             <InputError
-                id={`field-${field.key}-error`}
+                id={`${id}-error`}
                 className="text-small"
                 message={error}
             />
         </div>
     );
     const invalid = error !== undefined && error !== '';
-    const describedBy = `field-${field.key}-hint field-${field.key}-error`;
+    const describedBy = `${id}-hint ${id}-error`;
     const own = field.layout?.control ?? null;
     const control =
         own !== null ? (
             <OwnSetting
+                id={id}
                 field={field}
                 control={own}
                 name={controlName}
@@ -133,7 +134,7 @@ export function SettingsField({
             />
         ) : field.layout?.look != null ? (
             <LookControl
-                id={`field-${field.key}`}
+                id={id}
                 layout={field.layout}
                 label={field.label}
                 options={Object.entries(field.options).map(
@@ -155,6 +156,7 @@ export function SettingsField({
             />
         ) : (
             <FieldControl
+                id={id}
                 field={field}
                 name={controlName}
                 value={value}
