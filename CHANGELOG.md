@@ -15,6 +15,7 @@ All notable changes to this project are documented in this file. Versioning foll
 - **An import** can't put a category inside its own child when someone moves one meanwhile (#1617).
 - **Two people saving items with the same terms** at the same moment no longer block each other (#1616).
 - **A type or taxonomy deleted and made again** starts at the address you give it, not at its old one (#1614).
+- **The message after a save** shows every time. When Teme was looking something up in the background, as it does while you type a redirect's address, "Redirect added" was often lost (#1923).
 - **The daily trash clean-up** goes on when a file is restored while it runs (#1732).
 
 ## [4.12.0] — 2026-12-28
