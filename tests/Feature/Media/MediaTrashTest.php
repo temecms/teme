@@ -12,6 +12,7 @@ use App\Domain\Media\Operations\TrashMedia;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -84,4 +85,24 @@ it('purges media trashed longer ago than the retention period', function (): voi
 
     expect(Media::withTrashed()->find($old->id))->toBeNull()
         ->and(Media::withTrashed()->find($recent->id))->not->toBeNull();
+});
+
+it('goes on with the clean-up when a file is restored while it runs (issue 1732)', function (): void {
+    foreach ([400, 500] as $width) {
+        mediaAct(TrashMedia::class, mediaUpload($this->author, mediaJpeg($width, 300), "{$width}.jpg"), $this->author);
+    }
+    DB::table('media')->update(['deleted_at' => now()->subDays(31)]);
+    $restored = false;
+
+    // The first file goes, and someone restores the other before its turn.
+    DB::listen(function (QueryExecuted $query) use (&$restored): void {
+        if (! $restored && str_starts_with($query->sql, 'delete from "media" ')) {
+            $restored = true;
+            DB::table('media')->update(['deleted_at' => null]);
+        }
+    });
+
+    $this->artisan('teme:trash:purge')->expectsOutputToContain('1 media files')->assertSuccessful();
+
+    expect($restored)->toBeTrue()->and(Media::query()->count())->toBe(1);
 });

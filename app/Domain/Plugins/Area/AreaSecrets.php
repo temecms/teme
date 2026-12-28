@@ -20,6 +20,7 @@ use App\Domain\Plugins\Operations\ChangePluginSecret;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Users\Actors;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 final class AreaSecrets
 {
@@ -71,7 +72,14 @@ final class AreaSecrets
 
         foreach (self::fieldKeys($fields) as $field) {
             $key = self::key($record, $field, $id);
-            $note = json_decode((string) ($kept[ChangePluginSecret::PREFIX.self::NOTE_PREFIX.substr($key, strlen(self::KEY_PREFIX))] ?? ''), true);
+
+            if (self::anothers($kept, $key, $id)) {
+                $status[$field] = ['set' => false, 'savedAt' => null, 'savedBy' => null];
+
+                continue;
+            }
+
+            $note = json_decode((string) ($kept[self::noteName($key)] ?? ''), true);
             $by = is_array($note) && is_scalar($note['by'] ?? null) ? app(Actors::class)->find((string) $note['by']) : null;
 
             $status[$field] = [
@@ -108,7 +116,16 @@ final class AreaSecrets
         foreach ($actions as $field => $action) {
             $key = self::key($record, $field, $id);
             $stored = ChangePluginSecret::PREFIX.$key;
-            $note = ChangePluginSecret::PREFIX.self::NOTE_PREFIX.substr($key, strlen(self::KEY_PREFIX));
+            $note = self::noteName($key);
+
+            // Two ids can reduce to one name, which plugins read by: the first keeps it, and the other is told (issue 1592).
+            if (self::anothers($secrets, $key, $id)) {
+                if ($action['action'] === 'remove') {
+                    continue;
+                }
+
+                throw ValidationException::withMessages(["values.{$field}" => __('Another record’s ID is too much like this one’s, so its secret is kept under the same name. Give one of them a different ID.')]);
+            }
 
             if ($action['action'] === 'remove') {
                 unset($secrets[$stored], $secrets[$note]);
@@ -123,7 +140,7 @@ final class AreaSecrets
             }
 
             $secrets[$stored] = $value;
-            $secrets[$note] = (string) json_encode(['at' => now()->toIso8601String(), 'by' => $actorId]);
+            $secrets[$note] = (string) json_encode(['at' => now()->toIso8601String(), 'by' => $actorId, 'id' => $id]);
         }
 
         $row->secrets = $secrets === [] ? null : $secrets;
@@ -151,7 +168,10 @@ final class AreaSecrets
         foreach ($ids as $id) {
             foreach (self::fieldKeys($fields) as $field) {
                 $key = self::key($record, $field, $id);
-                unset($secrets[ChangePluginSecret::PREFIX.$key], $secrets[ChangePluginSecret::PREFIX.self::NOTE_PREFIX.substr($key, strlen(self::KEY_PREFIX))]);
+
+                if (! self::anothers($secrets, $key, $id)) {
+                    unset($secrets[ChangePluginSecret::PREFIX.$key], $secrets[self::noteName($key)]);
+                }
             }
         }
 
@@ -180,6 +200,26 @@ final class AreaSecrets
     {
         return str_starts_with($storedName, ChangePluginSecret::PREFIX.self::KEY_PREFIX)
             || str_starts_with($storedName, ChangePluginSecret::PREFIX.self::NOTE_PREFIX);
+    }
+
+    /** The stored name of the note beside a secret. */
+    private static function noteName(string $key): string
+    {
+        return ChangePluginSecret::PREFIX.self::NOTE_PREFIX.substr($key, strlen(self::KEY_PREFIX));
+    }
+
+    /**
+     * Whether the secret under this name was saved for another record, whose
+     * id reduces to the same name. A note from before 4.12.1 names no record,
+     * and is taken for this one's.
+     *
+     * @param  array<string, string>  $kept
+     */
+    private static function anothers(array $kept, string $key, string $id): bool
+    {
+        $note = json_decode((string) ($kept[self::noteName($key)] ?? ''), true);
+
+        return is_array($note) && is_string($note['id'] ?? null) && $note['id'] !== $id;
     }
 
     /**

@@ -79,7 +79,13 @@ final class PurgeTrash extends Command
 
         while (($ids = $trashedMedia->olderThan($cutoff, $chunk)) !== []) {
             foreach ($ids as $id) {
-                $deleteMedia->execute(new MediaActionInput($id, actorId: null));
+                // One restored or deleted since the list was read is passed over (issue 1732).
+                try {
+                    $deleteMedia->execute(new MediaActionInput($id, actorId: null));
+                } catch (ModelNotFoundException|ValidationException) {
+                    continue;
+                }
+
                 $deletedMedia++;
             }
         }

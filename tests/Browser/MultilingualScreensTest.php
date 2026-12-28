@@ -188,6 +188,24 @@ it('moves a language up and down with its arrows', function (): void {
     expect($languages->others())->toBe(['fr', 'es']);
 });
 
+it('keeps ticks not saved yet under Translated content when a language moves, and saves them after (issue 1644)', function (): void {
+    $page = mlsLanguages($this);
+    // Tags, the last of them: nothing here has a tag in another language, so it may be unticked.
+    $box = "[...document.querySelectorAll('#translated-content [role=\"checkbox\"]')].at(-1)";
+    cmWaitUntil($page, "{$box}?.getAttribute('aria-checked') === 'true'");
+    $page->script("{$box}.click()");
+    cmWaitUntil($page, "{$box}.getAttribute('aria-checked') === 'false'");
+
+    $page->click('tr[data-language="es"] [data-test="language-move-up"]');
+    cmWaitUntil($page, mlsRows()." === 'es,fr'");
+    $page->assertScript("{$box}.getAttribute('aria-checked')", 'false');
+
+    $page->script("document.querySelector('[data-test=\"save-bar\"]:not([hidden]) button[type=\"submit\"]').click()");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"save-bar\"]:not([hidden])') === null");
+    cmNavigate($page, '/admin/settings/languages');
+    cmWaitUntil($page, "{$box}?.getAttribute('aria-checked') === 'false'");
+});
+
 it('removes an empty language after asking, and shows the refusal for one that holds content', function (): void {
     Languages::set(['fr', 'es', 'de'], hidden: ['es']);
     $page = mlsLanguages($this);

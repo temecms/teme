@@ -100,9 +100,9 @@ final class DeleteType extends BaseOperation
             TypePermissions::remove($input->key);
         }
 
-        // Its archive page's addresses go too, or a type made again with this key would inherit them (issue 172).
+        // Its archive page's addresses and its items' pattern go too, or a type made again with this key would inherit them (issues 172 and 1614).
         app(PathProjection::class)->forget(TypeArchives::TARGET, $input->key);
-        app(SettingsWriter::class)->write(new SettingsWrite(group: 'addresses', values: [], reset: ['archive_'.$input->key], actorId: $input->actorId(), origin: 'human'));
+        app(SettingsWriter::class)->write(new SettingsWrite(group: 'addresses', values: [], reset: ['archive_'.$input->key, 'pattern_'.$input->key], actorId: $input->actorId(), origin: 'human'));
         $this->purgeEverything();
 
         return ['key' => $input->key];

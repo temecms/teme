@@ -309,6 +309,8 @@ export type UpdateRelease = {
 /** Tools › Updates (I-3329). */
 export type UpdatesPage = {
     hostKeepsRestorePoint: boolean;
+    /** Whether Teme takes a backup before an update changes the database; false when backups aren't set up. */
+    backsUpFirst: boolean;
     running: {
         version: string;
         tagged: boolean;

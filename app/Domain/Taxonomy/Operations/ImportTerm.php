@@ -103,6 +103,12 @@ final class ImportTerm extends BaseOperation
             return ['termId' => (string) $term->id, 'created' => true];
         }
 
+        // Asked again with the tree held, as UpdateTerm does: someone may have moved a term since validate() (issue 1617).
+        if ($input->parentId !== null) {
+            $this->lockTree($input->taxonomy);
+            $this->refuseOwnBranch($input->taxonomy, $input->parentId, (string) $input->termId);
+        }
+
         $term = Term::query()->lockForUpdate()->findOrFail($input->termId);
         // It and every term beneath it, whose addresses hold its slug (I-263).
         $shown = Footprints::termAndBeneath((string) $term->id);

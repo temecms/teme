@@ -150,6 +150,22 @@ it('keeps a published article published with the new revision', function (): voi
         ->and(ContentRevision::query()->find($post->published_revision_id)->document['content'][0]['type'])->toBe('plugin-card');
 });
 
+it('leaves a published article wholly as it was when publishing the conversion fails (issue 1596)', function (): void {
+    ($this->enable)();
+    $post = ($this->article)('Live', ['block' => '1']);
+    app(PublishRevision::class)->execute(new PublishRevisionInput($post->id, $post->working_revision_id, (string) $this->admin->id));
+    $before = ($this->revisions)($post);
+    app()->bind(PublishRevision::class, fn () => throw new RuntimeException('The database went away.'));
+
+    $run = ImportedBlockConversion::query()->findOrFail(($this->run)());
+    $post->refresh();
+
+    expect([$run->done, $run->failed])->toBe([1, 1])
+        ->and(($this->revisions)($post))->toBe($before)
+        ->and($post->published_revision_id)->toBe($post->working_revision_id)
+        ->and(($this->kinds)($post))->toBe(['imported-block']);
+});
+
 it('leaves a block the plugin refuses as it was, and counts it as failed', function (): void {
     ($this->enable)();
     $post = ($this->article)('Odd', ['skip' => '1'], ['boom' => '1']);

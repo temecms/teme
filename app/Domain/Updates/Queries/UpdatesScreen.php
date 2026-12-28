@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Domain\Updates\Queries;
 
 use App\Domain\Backups\BackupMode;
+use App\Domain\Deployment\BackupsSetUp;
 use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Deployment\Queries\DeployRuns;
 use App\Domain\Updates\Release;
@@ -36,6 +37,7 @@ final readonly class UpdatesScreen
         private Heartbeats $heartbeats,
         private RunningWork $work,
         private UpdaterRefusal $refusal,
+        private BackupsSetUp $backups,
     ) {}
 
     /**
@@ -87,6 +89,8 @@ final readonly class UpdatesScreen
             'canUpdate' => $newest === null ? null : $this->plan->refusal(UpdateKind::Update, $newest->version),
             // Under TEME_BACKUPS=host the host keeps the restore point, so no backup runs before a migration.
             'hostKeepsRestorePoint' => BackupMode::isHost(),
+            // The same question a deploy asks before it migrates: without backups it takes none (issue 1917).
+            'backsUpFirst' => ! BackupMode::isHost() && $this->backups->now(),
             // What an update would meet now, named before the person asks for one (issue 796).
             'runningWork' => $this->work->kinds(),
             // How long the updater waits for a job a worker has in hand before it asks for the deploy anyway.

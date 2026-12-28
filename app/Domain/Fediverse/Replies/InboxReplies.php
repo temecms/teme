@@ -60,9 +60,18 @@ final readonly class InboxReplies
             return false;
         }
 
-        return $type === 'Update' && is_array($object)
-            ? $this->run(UpdateFediverseReply::class, $object, $sender)
-            : $this->run(RemoveFediverseReply::class, ['id' => $uri], $sender);
+        if ($type === 'Delete') {
+            return $this->run(RemoveFediverseReply::class, ['id' => $uri], $sender);
+        }
+
+        // An edit told by its address alone brings no words: the comment stays as it is, never removed (issue 1611).
+        if (! is_array($object)) {
+            Log::info('A fediverse edit was passed over: it holds only the reply’s address.', ['actor' => $sender->actorUri, 'reply' => $uri]);
+
+            return true;
+        }
+
+        return $this->run(UpdateFediverseReply::class, $object, $sender);
     }
 
     /**

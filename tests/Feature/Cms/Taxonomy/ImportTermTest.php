@@ -9,7 +9,9 @@ use App\Domain\Taxonomy\Operations\Input\ImportTermInput;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
@@ -125,6 +127,24 @@ it('refuses what Teme can not keep, writing nothing', function (string $case, st
     'a parent for a tag, which can\'t have one' => ['tag with parent', 'parent'],
     'no address' => ['no address', 'slug'],
 ]);
+
+it('refuses a parent that someone moved under the category meanwhile (issue 1617)', function (): void {
+    $news = taxonomyTerm('category', 'News');
+    $local = taxonomyTerm('category', 'Local');
+    $moved = false;
+
+    // Someone else's move, saved between the import's check and its write.
+    DB::listen(function (QueryExecuted $query) use (&$moved, $news, $local): void {
+        if (! $moved && in_array('term-tree:category', $query->bindings, true)) {
+            $moved = true;
+            DB::table('terms')->where('id', $local->id)->update(['parent_id' => $news->id]);
+        }
+    });
+
+    expect(fn () => itsImport(['name' => 'News', 'slug' => 'news', 'termId' => $news->id, 'parentId' => $local->id], $this->importer))->toThrow(ValidationException::class)
+        ->and($moved)->toBeTrue()
+        ->and(Term::query()->findOrFail($news->id)->parent_id)->toBeNull();
+});
 
 it('lets the operator import a term', function (): void {
     $result = scElevated(fn (): array => itsImport([], null));

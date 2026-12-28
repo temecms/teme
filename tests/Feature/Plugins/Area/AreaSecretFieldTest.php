@@ -182,6 +182,28 @@ it('refuses an empty or oversized secret, and a generate it can’t honour, writ
     'too long' => [['action' => 'set', 'value' => str_repeat('x', 4097)]],
 ]);
 
+it('never mixes the secrets of two records whose ids reduce to one name (issue 1592)', function (): void {
+    $fields = [['key' => 'token', 'type' => 'secret']];
+    $by = (string) $this->editor->id;
+    $set = fn (string $id, string $value): array => AreaSecrets::apply('placard', 'ad', $id, ['token' => ['action' => 'set', 'value' => $value]], [], $by);
+    $isSet = fn (string $id): bool => AreaSecrets::status('placard', 'ad', $id, $fields)['token']['set'];
+
+    $set('news-a', 'first');
+
+    expect(fn () => $set('news_a', 'second'))->toThrow(ValidationException::class, 'Another record’s ID is too much like this one’s')
+        ->and(($this->read)('news-a'))->toBe('first')
+        ->and([$isSet('news-a'), $isSet('news_a')])->toBe([true, false]);
+
+    // Neither removing nor deleting the other one touches it, and once its own record goes the name is free.
+    AreaSecrets::apply('placard', 'ad', 'news_a', ['token' => ['action' => 'remove', 'value' => null]], [], $by);
+    AreaSecrets::forget('placard', 'ad', ['news_a'], $fields);
+    expect(($this->read)('news-a'))->toBe('first');
+
+    AreaSecrets::forget('placard', 'ad', ['news-a'], $fields);
+    $set('news_a', 'second');
+    expect(($this->read)('news_a'))->toBe('second')->and($isSet('news_a'))->toBeTrue();
+});
+
 it('removes a record’s secrets when the record is deleted', function (): void {
     $id = ($this->save)([...$this->ad, 'token' => ['action' => 'set', 'value' => 'bye']])['id'];
     $other = ($this->save)([...$this->ad, 'name' => 'Other', 'token' => ['action' => 'set', 'value' => 'stay']])['id'];

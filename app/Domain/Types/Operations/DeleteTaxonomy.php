@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Types\Operations;
 
+use App\Domain\Settings\SettingsWrite;
+use App\Domain\Settings\SettingsWriter;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Types\Exceptions\InvalidTypeDefinition;
 use App\Domain\Types\Operations\Concerns\ManagesTaxonomies;
@@ -104,6 +106,8 @@ final class DeleteTaxonomy extends BaseOperation
         }
 
         $this->taxonomies->delete($input->key);
+        // Its base goes too, or a taxonomy made again with this key would inherit it (issue 1614).
+        app(SettingsWriter::class)->write(new SettingsWrite(group: 'addresses', values: [], reset: ['base_'.$input->key], actorId: $input->actorId(), origin: 'human'));
         $this->purgeEverything();
 
         return ['key' => $input->key];
