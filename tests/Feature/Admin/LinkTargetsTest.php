@@ -87,3 +87,21 @@ it('fills the list with the types asked for, however many others changed later (
     $this->actingAs($editor)->getJson('/admin/content/link-targets?q=&types[]=page')->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $page->id);
     $this->actingAs($editor)->getJson('/admin/content/link-targets?q=')->assertOk()->assertJsonCount(10);
 });
+
+it('gives each type its own share for a list grouped by type, however many others changed later (issue 1886)', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $page = addrPublished($editor, 'About', 'page');
+    $this->travel(1)->minutes();
+
+    foreach (range(1, 12) as $n) {
+        lifecycleDraft($this->author, "Post {$n}");
+    }
+
+    $types = fn (string $query): array => array_count_values(array_column($this->actingAs($editor)->getJson('/admin/content/link-targets?each=1&'.$query)->assertOk()->json(), 'type'));
+
+    expect($types('q=&types[]=post&types[]=page'))->toBe(['post' => 5, 'page' => 1])
+        // One type has the whole list, and one the site doesn't show has none.
+        ->and($types('q=&types[]=post&types[]=region'))->toBe(['post' => 10])
+        ->and($types('q=about&types[]=post&types[]=page'))->toBe(['page' => 1])
+        ->and($page->id)->not->toBe('');
+});

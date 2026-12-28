@@ -24,6 +24,10 @@ final class LinkTargetsController extends Controller
     {
         $types = array_values(array_filter((array) $request->query('types', []), is_string(...)));
 
-        return response()->json(LinkTargets::search($request->string('q')->limit(2000, '')->toString(), types: $types, person: $request->user()));
+        $query = $request->string('q')->limit(2000, '')->toString();
+
+        return response()->json($request->boolean('each')
+            ? LinkTargets::ofEachType($query, types: $types, person: $request->user())
+            : LinkTargets::search($query, types: $types, person: $request->user()));
     }
 }

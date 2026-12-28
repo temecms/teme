@@ -502,6 +502,42 @@ it('keeps a change made while the menu is saving, still to be saved (issue 1635)
     expect(NavigationItem::query()->where('navigation_id', $this->menu->id)->where('kind', 'home')->value('label'))->toBe('Begin');
 });
 
+it('lines the rows up, and cuts a long web address short with the whole of it in Details (issue 1887)', function (int $width): void {
+    $address = 'https://example.org/a-long-way-down/to-a-page-with-a-very-long-address-that-no-row-has-room-for/and-then-some-more/index.html';
+    navSave($this->editor, $this->menu, [['kind' => 'home'], ['kind' => 'url', 'url' => $address, 'label' => 'Partners'], ['kind' => 'url', 'url' => 'https://example.org/', 'label' => 'Friends']]);
+    $page = cmNavigate(cmSignIn($this->editor)->resize($width, 900), "/admin/navigation/{$this->menu->id}");
+    cmWaitUntil($page, "document.querySelectorAll('[data-item-key]').length === 3");
+
+    $page->assertScript(<<<'JS'
+        (() => {
+            const rows = [...document.querySelectorAll('[data-item-key]')];
+            const same = (selector, side) => new Set(rows.map((row) => Math.round(row.querySelector(selector).getBoundingClientRect()[side]))).size === 1;
+            return same('input[data-control="label"]', 'width') && same('[data-control="details"]', 'left') && same('[data-control="remove"]', 'right')
+                && rows.every((row) => row.getBoundingClientRect().right <= document.documentElement.clientWidth);
+        })()
+        JS, true)
+        ->screenshot(false, "menu-rows-{$width}");
+
+    $page->click('[aria-label="Details for Partners"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="item-address"]\')?.textContent === '.json_encode($address, JSON_THROW_ON_ERROR));
+    $page->assertScript('document.querySelector(\'[data-test="item-address"]\').getBoundingClientRect().right <= document.documentElement.clientWidth', true)
+        ->screenshot(false, "menu-details-{$width}");
+})->with([1280, 768, 390]);
+
+it('offers pages beside posts before anything is typed, however many posts are newer (issue 1886)', function (): void {
+    addrPublished($this->editor, 'Contact the harbour', 'page');
+    $this->travel(1)->minutes();
+
+    foreach (range(1, 12) as $n) {
+        addrPublished($this->editor, "Ferry news {$n}");
+    }
+
+    $page = cmNavigate(cmSignIn($this->editor), "/admin/navigation/{$this->menu->id}");
+    $page->press('Add an item');
+    cmWaitUntil($page, 'document.querySelector("#add-item-panel-content")?.textContent.includes("Ferry news 12") === true');
+    $page->assertSeeIn('#add-item-panel-content', 'Contact the harbour');
+});
+
 it('names a web address in full when it has no label (issue 1690)', function (): void {
     navSave($this->editor, $this->menu, [['kind' => 'home'], ['kind' => 'url', 'url' => 'https://example.org/', 'label' => 'Partners']]);
     $page = cmNavigate(cmSignIn($this->editor)->resize(375, 812), "/admin/navigation/{$this->menu->id}");

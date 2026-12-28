@@ -208,10 +208,13 @@ return [
      * key is being replaced: the directory's maintainers make the key pair and
      * print the public key, which is written here. A server may give its own
      * as a comma-separated TEME_DIRECTORY_PUBLIC_KEYS, to try a directory of
-     * its own. A value that isn't a key is never used.
+     * its own. A value that isn't a key is never used. pages is the site whose
+     * plugins/ and themes/ show each listing to a reader; empty for a directory
+     * without such pages, and then no link to one is shown.
      */
     'directory' => [
         'address' => env('TEME_DIRECTORY_URL', 'https://temecms.github.io/directory/'),
+        'pages' => env('TEME_DIRECTORY_PAGES', 'https://temecms.com/'),
         'public_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('TEME_DIRECTORY_PUBLIC_KEYS', 'SsVHEBeYLdCwY05kBgkC6jR6svaAohbzvtHzo+JQG/4='))))),
     ],
 

@@ -28,12 +28,14 @@ export function useLinkTargets(
 /**
  * As useLinkTargets(), and whether the answer for the words now typed is
  * still on its way, so a box never says nothing matches before it knows
- * (issue 48).
+ * (issue 48). With `each`, every type has its own share of the answer, for a
+ * list grouped by type (issue 1886).
  */
 export function useLinkSearch(
     query: string,
     enabled: boolean,
     types: string[] = [],
+    each = false,
 ): { targets: LinkTarget[]; pending: boolean } {
     const [targets, setTargets] = useState<LinkTarget[]>([]);
     const [answered, setAnswered] = useState<string | null>(null);
@@ -53,6 +55,7 @@ export function useLinkSearch(
                     query: {
                         q: query,
                         ...(only === '' ? {} : { types: only.split(',') }),
+                        ...(each ? { each: 1 } : {}),
                     },
                 }),
             ).then((found) => {
@@ -68,7 +71,7 @@ export function useLinkSearch(
             current = false;
             window.clearTimeout(timer);
         };
-    }, [enabled, only, query, submit]);
+    }, [each, enabled, only, query, submit]);
 
     return { targets, pending: enabled && answered !== query };
 }

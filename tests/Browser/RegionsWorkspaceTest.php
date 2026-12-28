@@ -9,6 +9,7 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -95,6 +96,100 @@ it('opens each card’s own form in place', function (string $card): void {
     cmWaitUntil($page, "document.querySelector('[data-test=\"edit-card-dialog\"]') === null && document.querySelectorAll('[data-test=\"region-card-row\"]').length === 1");
     cmNoJavaScriptErrors($page);
 })->with(['callout', 'button', 'image', 'gallery', 'video', 'audio', 'embed', 'snippet', 'faq', 'steps', 'featured-posts']);
+
+it('edits Featured posts in a window that keeps its words, its place and its changes (issues 1892 to 1897)', function (int $width, string $scheme): void {
+    lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
+    $region = regionCreate($this->editor, 'default');
+    regionSave($region, $this->editor, [['type' => 'featured-posts', 'attrs' => ['id' => (string) Str::ulid(), 'heading' => 'Related', 'source' => 'latest', 'type' => 'post', 'count' => 3]]]);
+
+    $dialog = '[data-test="edit-card-dialog"]';
+    $heading = 'document.querySelector(\'[data-test="region-card-editor"] input[type="text"], [data-test="region-card-editor"] input:not([type])\')';
+    $page = cmNavigate(cmSignIn($this->editor)->resize($width, 700), '/admin/regions?region=after-content');
+    $open = function () use ($page, $dialog, $heading): void {
+        cmWaitUntil($page, "document.querySelector('[data-test=\"region-card-row\"]') !== null");
+        $page->click('[data-test="region-card-row"] button:has-text("Edit")');
+        cmWaitUntil($page, "{$heading} !== null");
+        shellSettled($page, $dialog);
+    };
+
+    // Unchanged, it closes at once.
+    $open();
+    $page->keys($dialog, 'Escape');
+    cmWaitUntil($page, "document.querySelector('{$dialog}') === null");
+
+    $open();
+    // One switch, with its three choices, in the admin's own type.
+    $page->assertScript('document.querySelectorAll(\'[data-test="region-card-editor"] [aria-label="Which posts"]\').length', 1)
+        ->assertScript('getComputedStyle(document.querySelector(\'[data-test="region-card-editor"] [aria-label="Which posts"]\')).fontFamily === getComputedStyle(document.body).fontFamily', true);
+    $page->click('[data-test="region-card-editor"] [role="radio"]:has-text("Random")')
+        ->assertSee('A random mix of published items, old and new. It changes every day.')
+        ->assertSee('Random: 3 posts, changed every day');
+
+    // The head and the buttons stay above what scrolls under them.
+    $page->assertScript(<<<'JS'
+        (() => {
+            const body = document.querySelector('[data-test="edit-card-dialog"] [data-slot="responsive-dialog-body"]');
+            const covered = [];
+            for (let top = 0; top <= body.scrollHeight; top += 40) {
+                body.scrollTop = top;
+                for (const slot of ['dialog-title', 'dialog-footer']) {
+                    const part = body.querySelector(`[data-slot="${slot}"]`);
+                    const box = part.getBoundingClientRect();
+                    const hit = document.elementFromPoint(box.left + 4, box.top + box.height / 2);
+                    if (!part.contains(hit)) covered.push(`${slot} at ${top}: ${hit?.outerHTML.slice(0, 80)}`);
+                }
+            }
+            body.scrollTop = 0;
+            const close = document.querySelector('[data-test="edit-card-dialog"] > button:last-child');
+            const cross = close.getBoundingClientRect();
+            if (!close.contains(document.elementFromPoint(cross.left + cross.width / 2, cross.top + cross.height / 2))) covered.push('Close');
+            return covered.join('; ');
+        })()
+        JS, '');
+    cmNoAccessibilityIssues($page, 3);
+    $page->screenshot(false, "edit-card-{$scheme}-{$width}");
+
+    // Selected words keep a colour that shows on the box, in it and after leaving it.
+    $colour = "getComputedStyle({$heading}, '::selection').color";
+    $page->script("(() => { document.querySelector('[data-test=\"region-card-editor\"] .ProseMirror').classList.add('ProseMirror-hideselection'); {$heading}.focus(); {$heading}.select(); })()");
+    $page->assertScript("getComputedStyle({$heading}, '::selection').backgroundColor !== 'rgba(0, 0, 0, 0)'", true)
+        ->script("{$heading}.blur()");
+    $page->assertScript("{$colour} === getComputedStyle({$heading}).color", true);
+
+    // Changed: a click outside keeps it open, and Escape asks.
+    if ($width > 860) {
+        $page->script("document.querySelector('[data-slot=\"dialog-overlay\"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))");
+        cmSettled($page);
+        $page->assertPresent($dialog)->assertMissing('[data-test="edit-card-leave"]');
+    }
+
+    $page->keys($dialog, 'Escape');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"edit-card-leave\"]') !== null");
+    shellSettled($page, '[data-test="edit-card-leave"]');
+    $page->assertSee('Your changes to Featured posts are not saved, and leaving discards them.');
+    cmNoAccessibilityIssues($page, 3);
+    $page->click('[data-test="edit-card-stay"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"edit-card-leave\"]') === null");
+    $page->assertSee('Random: 3 posts, changed every day');
+
+    $page->click('[data-test="edit-card-done"]');
+    cmWaitUntil($page, "document.querySelector('{$dialog}') === null");
+    $page->click('[data-test="region-save-draft"]');
+    cmWaitUntil($page, "document.body.innerText.includes('Draft saved.')");
+    expect(json_encode(Content::query()->findOrFail($region->id)->workingRevision?->document))->toContain('"source":"random"');
+
+    // Changed again and let go: the card stays as it was.
+    $open();
+    $page->click('[data-test="region-card-editor"] [role="radio"]:has-text("Latest")')
+        ->click("{$dialog} button:has-text(\"Cancel\")");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"edit-card-leave\"]') !== null");
+    shellSettled($page, '[data-test="edit-card-leave"]');
+    $page->click('[data-test="edit-card-discard"]');
+    cmWaitUntil($page, "document.querySelector('{$dialog}') === null");
+    $open();
+    $page->assertSee('Random: 3 posts, changed every day');
+    cmNoJavaScriptErrors($page);
+})->with([[1280, 'light'], [1280, 'dark'], [390, 'light']]);
 
 it('discards a region never published back to empty', function (): void {
     $region = regionCreate($this->editor, 'default');

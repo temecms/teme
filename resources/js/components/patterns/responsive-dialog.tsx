@@ -18,9 +18,11 @@ const PHONE: Record<PhoneShape, string> = {
 /** The frame: one scrolling body between a head and a footer that stay in view. */
 const FRAME = 'flex max-h-(--dialog-xl-h) flex-col gap-0 p-0';
 
-/** The body, whose own head and footer stick to its top and its foot. */
+/** The body, whose own head and footer stick to its top and its foot, above anything placed in what scrolls under them (issue 1892). */
 const BODY = [
-    'grid flex-1 content-start gap-4 px-6 pt-4 pb-6 max-sm:px-4',
+    // On its own (isolate), so its head never covers the dialog's Close button.
+    'isolate grid flex-1 content-start gap-4 px-6 pt-4 pb-6 max-sm:px-4',
+    '**:data-[slot=dialog-header]:z-(--z-sticky) **:data-[slot=dialog-footer]:z-(--z-sticky)',
     '**:data-[slot=dialog-header]:sticky **:data-[slot=dialog-header]:-top-4 **:data-[slot=dialog-header]:-mt-4 **:data-[slot=dialog-header]:bg-surface **:data-[slot=dialog-header]:pt-4 **:data-[slot=dialog-header]:pb-2',
     '**:data-[slot=dialog-footer]:sticky **:data-[slot=dialog-footer]:-bottom-6 **:data-[slot=dialog-footer]:-mb-6 **:data-[slot=dialog-footer]:bg-surface **:data-[slot=dialog-footer]:pt-3 **:data-[slot=dialog-footer]:pb-6',
 ].join(' ');

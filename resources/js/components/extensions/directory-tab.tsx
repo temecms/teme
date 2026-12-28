@@ -6,7 +6,6 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { PluginIcon } from '@/components/ui/plugin-icon';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { SelectField } from '@/components/ui/select-field';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __ } from '@/lib/i18n';
@@ -30,7 +29,8 @@ type Listed = {
 /** One package's detail, read from its file once it matched the signed list. */
 type Detail = Listed & {
     readme: string;
-    screenshots: { url: string; caption: string }[];
+    /** Its page in the directory, with its pictures (issue 1898). */
+    listing: string | null;
     permissions: { key: string; words: string }[];
     links: Record<'source' | 'issues' | 'docs' | 'support', string | null>;
     stars: number | null;
@@ -42,7 +42,7 @@ type Detail = Listed & {
 const SEARCH_MS = 250;
 
 /**
- * One package's detail under its card: screenshots, the permissions it asks
+ * One package's detail under its card: a link to its page with its pictures, the permissions it asks
  * for in plain words, its links and the versions it can be installed at.
  */
 function PackageDetail({
@@ -69,35 +69,22 @@ function PackageDetail({
             className="border-line grid min-w-0 basis-full gap-4 border-t pt-3"
             data-test="directory-detail"
         >
-            {detail.screenshots.length > 0 && (
-                <ScrollArea axis="x" label={__('Screenshots')}>
-                    <ul className="flex min-w-0 gap-3 pb-1">
-                        {detail.screenshots.map((shot) => (
-                            <li
-                                key={shot.url}
-                                className="grid w-56 shrink-0 gap-1"
-                            >
-                                <img
-                                    src={shot.url}
-                                    alt={
-                                        shot.caption === ''
-                                            ? __('A screenshot of :name', {
-                                                  name: detail.label,
-                                              })
-                                            : ''
-                                    }
-                                    loading="lazy"
-                                    className="border-line aspect-video w-full rounded-md border object-cover"
-                                />
-                                {shot.caption !== '' && (
-                                    <span className="text-caption text-ink-2">
-                                        {shot.caption}
-                                    </span>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                </ScrollArea>
+            {detail.listing !== null && (
+                <p className="text-small">
+                    <a
+                        href={detail.listing}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="text-accent-ink underline underline-offset-2"
+                        data-test="directory-page"
+                    >
+                        {__('See pictures and details')}
+                        <span className="sr-only">
+                            {' '}
+                            {__('(opens in a new tab)')}
+                        </span>
+                    </a>
+                </p>
             )}
             <div className="grid gap-1">
                 <h3 className="text-small text-ink font-semibold">

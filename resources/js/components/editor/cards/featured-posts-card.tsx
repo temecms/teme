@@ -1,7 +1,7 @@
 import { useHttp, usePage } from '@inertiajs/react';
 import type { ReactNodeViewProps } from '@tiptap/react';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import LinkedContentController from '@/actions/App/Http/Admin/Contents/LinkedContentController';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +16,12 @@ import { shownTitle } from '@/lib/titles';
 import { search as searchTerms } from '@/routes/terms';
 import type { LinkedContent } from '@/types';
 import { useLinkTargets } from '../use-link-targets';
-import { CardField, CardFrame, TextSetting } from './card-frame';
+import {
+    CardField,
+    CardFrame,
+    CardSettingsOpen,
+    TextSetting,
+} from './card-frame';
 import type { CardSettingsProps } from './card-environment';
 
 /** The most posts one list shows (FeaturedPostsCard::MOST). */
@@ -43,7 +48,10 @@ type Attrs = {
 function read(raw: Record<string, unknown>): Attrs {
     return {
         heading: typeof raw.heading === 'string' ? raw.heading : '',
-        source: raw.source === 'chosen' ? 'chosen' : 'latest',
+        source:
+            raw.source === 'chosen' || raw.source === 'random'
+                ? raw.source
+                : 'latest',
         items: Array.isArray(raw.items)
             ? raw.items.filter((id): id is string => typeof id === 'string')
             : [],
@@ -101,7 +109,7 @@ function useTitles(ids: string[]): Record<string, string> {
     return Object.fromEntries(ids.map((id) => [id, postTitles.get(id) ?? '']));
 }
 
-/** Latest or Chosen, in the card's toolbar and its panel alike. */
+/** Latest, Random or Chosen, in the card's toolbar and its panel alike. */
 function SourceSwitch({
     value,
     onChange,
@@ -119,14 +127,16 @@ function SourceSwitch({
             aria-describedby={describedBy}
         >
             <SegmentedItem value="latest">{__('Latest')}</SegmentedItem>
+            <SegmentedItem value="random">{__('Random')}</SegmentedItem>
             <SegmentedItem value="chosen">{__('Chosen')}</SegmentedItem>
         </Segmented>
     );
 }
 
 /**
- * Featured posts: a short list in a theme's region, the latest of a type
- * (optionally filed under one term) or posts chosen by hand. Stored as IDs
+ * Featured posts: a short list in a theme's region, the latest of a type or
+ * a mix that changes each day (either optionally filed under one term), or
+ * posts chosen by hand. Stored as IDs
  * and a count; the site draws the list when the page is drawn.
  */
 export function FeaturedPostsCard({
@@ -148,24 +158,46 @@ export function FeaturedPostsCard({
     const term =
         attrs.termId === null ? null : (termNames.get(attrs.termId) ?? null);
 
+    // In a window of its own the settings are always open, with the same switch (issue 1893).
+    const settingsOpen = useContext(CardSettingsOpen);
+
     const lists =
         attrs.source === 'chosen'
             ? __n(':count chosen post|:count chosen posts', attrs.items.length)
-            : attrs.termId === null
-              ? __('Latest :count :items', {
-                    count: attrs.count,
-                    items: plural,
-                })
-              : term === null
-                ? __('Latest :count :items, filed under one category or tag', {
+            : attrs.source === 'random'
+              ? attrs.termId === null
+                  ? __('Random: :count :items, changed every day', {
+                        count: attrs.count,
+                        items: plural,
+                    })
+                  : term === null
+                    ? __(
+                          'Random: :count :items filed under one category or tag, changed every day',
+                          { count: attrs.count, items: plural },
+                      )
+                    : __('Random: :count :items in :term, changed every day', {
+                          count: attrs.count,
+                          items: plural,
+                          term,
+                      })
+              : attrs.termId === null
+                ? __('Latest :count :items', {
                       count: attrs.count,
                       items: plural,
                   })
-                : __('Latest :count :items in :term', {
-                      count: attrs.count,
-                      items: plural,
-                      term,
-                  });
+                : term === null
+                  ? __(
+                        'Latest :count :items, filed under one category or tag',
+                        {
+                            count: attrs.count,
+                            items: plural,
+                        },
+                    )
+                  : __('Latest :count :items in :term', {
+                        count: attrs.count,
+                        items: plural,
+                        term,
+                    });
 
     return (
         <CardFrame
@@ -181,12 +213,14 @@ export function FeaturedPostsCard({
             preview={attrs.heading}
             tools={
                 // A phone's card head has no room beside the card's own buttons; the panel has the same switch.
-                <div className="max-sm:hidden">
-                    <SourceSwitch
-                        value={attrs.source}
-                        onChange={(source) => updateAttributes({ source })}
-                    />
-                </div>
+                settingsOpen ? undefined : (
+                    <div className="max-sm:hidden">
+                        <SourceSwitch
+                            value={attrs.source}
+                            onChange={(source) => updateAttributes({ source })}
+                        />
+                    </div>
+                )
             }
             settings={
                 <FeaturedPostsSettings
@@ -271,7 +305,7 @@ export function FeaturedPostsSettings({
     const types = useListTypes();
     const taxonomies = usePage().props.taxonomies;
     const [termQuery, setTermQuery] = useState('');
-    const terms = useFoundTerms(termQuery, attrs.source === 'latest');
+    const terms = useFoundTerms(termQuery, attrs.source !== 'chosen');
     const [postQuery, setPostQuery] = useState('');
     const [searching, setSearching] = useState(false);
     // What is typed in "How many", kept as typed until the person leaves it (issue 1660).
@@ -327,12 +361,16 @@ export function FeaturedPostsSettings({
                 <p id={`${id}-which-hint`} className="text-small text-ink-3">
                     {attrs.source === 'chosen'
                         ? __('Posts you pick, in the order you set.')
-                        : __(
-                              'The newest published items, kept up to date by themselves.',
-                          )}
+                        : attrs.source === 'random'
+                          ? __(
+                                'A random mix of published items, old and new. It changes every day.',
+                            )
+                          : __(
+                                'The newest published items, kept up to date by themselves.',
+                            )}
                 </p>
             </div>
-            {attrs.source === 'latest' ? (
+            {attrs.source !== 'chosen' ? (
                 <>
                     <CardField label={__('Type')}>
                         {(props) => (

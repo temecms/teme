@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.12.0] — 2026-12-28
+
+Featured posts can show a random mix, and nine faults in menus, regions and the plugin panel are fixed.
+
+### Added
+
+- **Random**, a third choice in **Featured posts**, beside **Latest** and **Chosen**: a mix of old and new posts that changes every day, from the whole site or from one category or tag (#1897).
+
+### Changed
+
+- **A plugin's or theme's panel**, before you install it, has a link to its page in the directory, **See pictures and details**, in place of the pictures, which lay over the words (#1898).
+
+### Fixed
+
+- **Navigation › Add an item** lists pages as well as posts. The newest ten items filled the list, so a busy blog showed no page until you searched (#1886).
+- **The rows of a menu line up**: every name box has the same width, and a long web address is cut short, with the whole of it in **Details** (#1887).
+- **Editing a card in a region:** the window's title and buttons stay above what scrolls under them (#1892); the choice of posts shows once, not twice (#1893); its settings are in the admin's own type (#1894); and selected words in a box no longer vanish when you click elsewhere (#1895). A screen reader now names what is being edited (#1911).
+- **A click outside a card's window** no longer throws your changes away. Once you change something the window stays open, and closing it asks first (#1896).
+- **What a plugin may do** is told in plain words for every permission. A few showed a code name, such as `import.wordpress` (#1899).
+
 ## [4.11.0] — 2026-12-27
 
 Teme asks for your password less, your own ad code works as soon as you save it, and a plugin's page can have its own buttons.

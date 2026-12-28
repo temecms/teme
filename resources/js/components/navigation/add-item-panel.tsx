@@ -107,6 +107,8 @@ export function AddItemPanel({
     const { targets, pending: contentPending } = useLinkSearch(
         contentQuery,
         open && tab === 'content',
+        types.map((type) => type.key),
+        true,
     );
 
     useEffect(() => {
