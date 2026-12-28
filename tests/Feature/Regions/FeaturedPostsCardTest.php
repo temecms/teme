@@ -106,6 +106,67 @@ it('lists the page language\'s posts on a site with several (I-3360)', function 
         ->and($french)->toBe(['Bonjour']);
 });
 
+it('shows a random mix: the same all day, another the next day and on another card (issue 1897)', function (): void {
+    $this->travelTo(now()->setTime(1, 0));
+
+    foreach (range(1, 20) as $number) {
+        pageArticle($this->editor, "Story {$number}");
+    }
+    lifecycleDraft($this->editor, 'Only a draft');
+    $private = pageArticle($this->editor, 'Private');
+    DB::table('contents')->where('id', $private->id)->update(['visibility' => 'private']);
+
+    $mix = fn (string $card = 'one', int $count = 6): array => ($this->titles)(['id' => $card, 'source' => 'random', 'type' => 'post', 'count' => $count]);
+    $morning = $mix();
+    $other = $mix('two');
+    $this->travel(20)->hours();
+    $evening = $mix();
+    $this->travel(1)->days();
+
+    expect($morning)->toHaveCount(6)->toBe(array_values(array_unique($morning)))
+        ->and($evening)->toBe($morning)
+        ->and($other)->not->toBe($morning)
+        ->and($mix())->toHaveCount(6)->not->toBe($morning)
+        // Asked for fewer, it is the same mix cut short.
+        ->and($mix(count: 3))->toBe(array_slice($mix(), 0, 3))
+        ->and($mix(count: 12))->not->toContain('Private')->not->toContain('Only a draft');
+});
+
+it('changes a random mix with the site\'s own day, not the server\'s (issue 1897)', function (): void {
+    cmSettings(['timezone' => 'Africa/Lagos'], 'general');
+
+    foreach (range(1, 20) as $number) {
+        pageArticle($this->editor, "Story {$number}");
+    }
+    $mix = fn (): array => ($this->titles)(['id' => 'one', 'source' => 'random', 'type' => 'post', 'count' => 6]);
+
+    // 22:30 and 23:30 UTC are either side of midnight in Lagos.
+    $this->travelTo(now()->utc()->addDay()->setTime(22, 30));
+    $before = $mix();
+    $this->travel(1)->hours();
+    $after = $mix();
+    $this->travel(1)->hours();
+
+    expect($after)->not->toBe($before)->and($mix())->toBe($after);
+});
+
+it('keeps a random mix to one category, and takes in the next post only while it has room (issue 1897)', function (): void {
+    $reviews = taxonomyTerm('category', 'Reviews');
+    pageArticle($this->editor, 'A review', categories: [$reviews]);
+    pageArticle($this->editor, 'News, not filed');
+    $tags = function (int $count): array {
+        $record = app(RenderRecord::class);
+        $record->start(0);
+        app(FeaturedPosts::class)->items(['id' => 'one', 'source' => 'random', 'type' => 'post', 'count' => $count]);
+
+        return $record->tags();
+    };
+
+    expect(($this->titles)(['id' => 'one', 'source' => 'random', 'type' => 'post', 'termId' => $reviews->id]))->toBe(['A review'])
+        ->and($tags(2))->not->toContain('list:post')
+        ->and($tags(3))->toContain('list:post');
+});
+
 it('records what the list shows by the page cache\'s own tags (I-263)', function (array $attrs, Closure $expected): void {
     $reviews = taxonomyTerm('category', 'Reviews');
     $post = pageArticle($this->editor, 'A review', categories: [$reviews]);

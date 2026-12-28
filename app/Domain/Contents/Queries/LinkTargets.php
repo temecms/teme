@@ -23,6 +23,27 @@ use Illuminate\Support\Facades\DB;
 
 final class LinkTargets
 {
+    /** The fewest articles each type may give when every type has its own share. */
+    private const int SHARE = 5;
+
+    /**
+     * As search(), with a share of the list for each type, so a type changed
+     * often never leaves the others out (issue 1886). In the order of $types,
+     * or of the site's public types when none are named.
+     *
+     * @param  list<string>  $types
+     *
+     * @return list<array{id: string, title: string, type: string, status: string, address?: bool}>
+     */
+    public static function ofEachType(string $query, int $limit = 10, array $types = [], ?User $person = null): array
+    {
+        $public = self::publicTypes();
+        $asked = $types === [] ? $public : array_values(array_intersect(array_unique($types), $public));
+        $share = max(self::SHARE, intdiv($limit, max(1, count($asked))));
+
+        return array_merge(...array_map(fn (string $type): array => self::search($query, $share, [$type], $person), $asked));
+    }
+
     /**
      * Up to $limit live articles whose title contains $query, most recently
      * changed first; the most recent ones when $query is empty. With $types,
@@ -39,11 +60,7 @@ final class LinkTargets
     {
         $needle = trim($query);
         $here = $needle === '' ? null : ItemAtAddress::find($needle, $person);
-        // Only a type with pages can be linked to; a region's link could never be drawn.
-        $public = array_values(array_map(
-            fn (ContentType $type): string => $type->key,
-            array_filter(app(ContentTypeRegistry::class)->all(), fn (ContentType $type): bool => $type->public),
-        ));
+        $public = self::publicTypes();
 
         return array_values(DB::table('contents')
             ->whereNull('deleted_at')
@@ -64,5 +81,18 @@ final class LinkTargets
                 ...((string) $row->id === $here ? ['address' => true] : []),
             ])
             ->all());
+    }
+
+    /**
+     * Only a type with pages can be linked to; a region's link could never be drawn.
+     *
+     * @return list<string>
+     */
+    private static function publicTypes(): array
+    {
+        return array_values(array_map(
+            fn (ContentType $type): string => $type->key,
+            array_filter(app(ContentTypeRegistry::class)->all(), fn (ContentType $type): bool => $type->public),
+        ));
     }
 }

@@ -394,7 +394,7 @@ function DragRow({
             )}
             onKeyDown={onKeyDown}
         >
-            <div className="flex items-center gap-2 max-sm:min-w-0 max-sm:basis-full sm:flex-1">
+            <div className="flex items-center gap-2 max-sm:min-w-0 max-sm:basis-full">
                 {lead}
                 <span
                     ref={grip}
@@ -590,7 +590,7 @@ export function TreeEditor({
     };
 
     const rows = (list: EditorItem[], parentPath: number[], key: string) => (
-        <ul className="grid gap-1">
+        <ul className="grid grid-cols-1 gap-1">
             {list.map((item, index) => {
                 const path = [...parentPath, index];
                 const errorKey = `${key}.${index}`;
@@ -657,7 +657,8 @@ export function TreeEditor({
                                                   })
                                         }
                                         maxLength={200}
-                                        className="h-(--ctl-h) min-w-0 flex-1 sm:min-w-40"
+                                        // The same width in every row, so what follows it lines up (issue 1887).
+                                        className="h-(--ctl-h) min-w-0 max-sm:flex-1 sm:w-44"
                                         onChange={(event) =>
                                             update(path, {
                                                 label: event.target.value,
@@ -767,16 +768,26 @@ export function TreeEditor({
                             <StatusPill tone="neutral" flat>
                                 {kindOf(item)}
                             </StatusPill>
-                            {item.kind === 'url' && (
-                                <span className="text-small text-ink-2 min-w-0 truncate">
+                            {item.kind === 'url' ? (
+                                <span
+                                    // No width of its own, or a long address would widen the page on a phone.
+                                    className="text-small text-ink-2 w-0 min-w-0 flex-1 truncate"
+                                    title={item.target}
+                                >
                                     {item.target}
                                 </span>
+                            ) : (
+                                <span
+                                    aria-hidden
+                                    className="min-w-0 flex-1 basis-0"
+                                />
                             )}
                             {warning && (
                                 <StatusPill tone="warn">{warning}</StatusPill>
                             )}
                             {item.kind !== 'languages' && (
-                                <Collapsible className="basis-full sm:basis-auto">
+                                // Its button stays in the row, and what it opens goes under the whole of it.
+                                <Collapsible className="contents">
                                     <CollapsibleTrigger asChild>
                                         <Button
                                             type="button"
@@ -796,7 +807,15 @@ export function TreeEditor({
                                             />
                                         </Button>
                                     </CollapsibleTrigger>
-                                    <CollapsibleContent className="grid gap-3 pt-1">
+                                    <CollapsibleContent className="order-last grid min-w-0 basis-full grid-cols-1 gap-3 pt-1 pb-2">
+                                        {item.kind === 'url' && (
+                                            <p
+                                                className="text-small text-ink-2 break-all"
+                                                data-test="item-address"
+                                            >
+                                                {item.target}
+                                            </p>
+                                        )}
                                         <Field
                                             htmlFor={`${item.key}-description`}
                                             label={__('Description')}
@@ -843,7 +862,7 @@ export function TreeEditor({
                                 aria-label={__('Move or remove :name', {
                                     name,
                                 })}
-                                className="flex items-center max-sm:hidden"
+                                className="ms-auto flex items-center max-sm:hidden"
                             >
                                 {MOVES.map(({ move, label, icon: Icon }) => {
                                     const reason = refusal(items, path, move);
@@ -903,7 +922,7 @@ export function TreeEditor({
     );
 
     return (
-        <div className="grid gap-2">
+        <div className="grid min-w-0 grid-cols-1 gap-2">
             {rows(items, [], 'tree')}
             {/* Stays in the page, empty, so each move is announced reliably. */}
             <p role="status" className="sr-only">

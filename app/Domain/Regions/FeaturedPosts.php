@@ -3,7 +3,8 @@
 /**
  * The posts a featured posts card lists, read when the page is drawn: the
  * chosen ones in their order, or the newest of a type in the page's
- * language, optionally filed under one term. The page records what it shows
+ * language, or a mix of them that changes each day, optionally filed under
+ * one term. The page records what it shows
  * by the page cache's own tags, so the purges that exist already redraw it
  * (I-263).
  *
@@ -21,6 +22,7 @@ use App\Domain\Cache\RenderRecord;
 use App\Domain\Cards\Types\FeaturedPostsCard;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Site\ListingViews;
+use App\Domain\Site\SiteDates;
 use App\Domain\Site\ViewModels\ListingItem;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
@@ -73,7 +75,13 @@ final readonly class FeaturedPosts
             return [];
         }
 
-        $this->record->tag(PageTags::listOf($type));
+        $random = ($attrs['source'] ?? 'latest') === 'random';
+
+        // A mix changes with the day, not with each new item: a page showing one isn't redrawn at every publish.
+        if (! $random) {
+            $this->record->tag(PageTags::listOf($type));
+        }
+
         $query = ListingViews::inLanguage(ListingViews::archive([$type]), $this->language->stored());
         $termId = $attrs['termId'] ?? null;
 
@@ -95,9 +103,34 @@ final readonly class FeaturedPosts
         }
 
         $count = max(1, min(FeaturedPostsCard::MOST, (int) ($attrs['count'] ?? 5)));
-        $ids = $query->orderByDesc('contents.published_at')->orderByDesc('contents.id')->limit($count)
+        $ordered = $random
+            ? $query->orderByRaw('hashtextextended(contents.id::text, ?)', [self::seed($attrs, $type)])
+            : $query->orderByDesc('contents.published_at');
+        $ids = $ordered->orderByDesc('contents.id')->limit($count)
             ->pluck('contents.id')->map(fn (mixed $id): string => (string) $id)->all();
 
+        // A mix with room left takes the next item published.
+        if ($random && count($ids) < $count) {
+            $this->record->tag(PageTags::listOf($type));
+        }
+
         return $this->views->items($ids);
+    }
+
+    /**
+     * The number a mix is ordered by: the same all day in the site's time
+     * zone, so every page and every redraw shows the same items, and another
+     * for each card and each day (issue 1897).
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    private static function seed(array $attrs, string $type): int
+    {
+        return crc32(implode('|', [
+            SiteDates::inSite(now())->toDateString(),
+            is_string($attrs['id'] ?? null) ? $attrs['id'] : '',
+            $type,
+            is_string($attrs['termId'] ?? null) ? $attrs['termId'] : '',
+        ]));
     }
 }

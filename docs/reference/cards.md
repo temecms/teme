@@ -195,7 +195,7 @@ Refers to: nothing.
 
 ## `featured-posts` — Featured posts
 
-A short list of posts: ones you choose, or the latest of a type, optionally filed under one category or tag.
+A short list of posts: ones you choose, the latest of a type, or a random mix that changes every day, optionally filed under one category or tag.
 
 Since 1.0.0. Registered by `core`.
 
@@ -203,7 +203,7 @@ Since 1.0.0. Registered by `core`.
 |---|---|---|
 | `id` | required, string, regex:/^[0-9A-HJKMNP-TV-Z]{26}$/ | — |
 | `heading` | nullable, string, max:120 | — |
-| `source` | in:chosen,latest | `"latest"` |
+| `source` | in:chosen,latest,random | `"latest"` |
 | `items` | array, list, max:12 | `[]` |
 | `type` | string, max:64 | `"post"` |
 | `termId` | nullable, string, regex:/^[0-9a-hjkmnp-tv-z]{26}$/ | — |

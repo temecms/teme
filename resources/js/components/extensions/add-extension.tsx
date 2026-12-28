@@ -52,6 +52,7 @@ type Detail = Listed & {
     permissions: { key: string; words: string }[];
     links: Record<'source' | 'issues' | 'docs' | 'support', string | null>;
     changes: string | null;
+    listing: string | null;
 };
 
 /** How long typing rests before the directory is searched again, in milliseconds. */
@@ -573,7 +574,7 @@ export function AddExtension({
                 setOffer({
                     ...found,
                     icon: null,
-                    screenshots: [],
+                    listing: null,
                     changes: null,
                     links: [
                         { words: __('See it on GitHub'), href: found.address },
@@ -633,7 +634,7 @@ export function AddExtension({
                     version: kept.version,
                     icon: null,
                     permissions: kept.permissions,
-                    screenshots: [],
+                    listing: null,
                     changes: null,
                     links: [],
                     note: NOT_CHECKED(),
@@ -691,6 +692,7 @@ export function AddExtension({
                     support: null,
                 },
                 changes: null,
+                listing: null,
             }),
         );
 

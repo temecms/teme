@@ -26,6 +26,9 @@ beforeEach(function (): void {
         app('cookie')->flushQueuedCookies();
     });
 
+    // Waits for words a save brings: assertSee looks once, and a slow machine may not have them yet (issue 1890).
+    $this->comes = fn (mixed $page, string $words): mixed => cmWaitUntil($page, 'document.body.innerText.includes('.json_encode($words, JSON_THROW_ON_ERROR).')');
+
     $this->editor = User::factory()->create(['name' => 'Eze Editor'])->assignRole('editor');
 
     // Warm the screens before the browser's first visit (I-638, B-356).
@@ -73,16 +76,16 @@ it('passes axe on Tools › Redirects, its drawer and its 404 log, every target 
 it('adds a redirect to a post found by its title, and lists it with the post\'s address (I-872)', function (): void {
     $item = addrPublished($this->editor, 'Ferry fares to Bonny Island rise');
 
-    cmSignIn($this->editor)
+    $page = cmSignIn($this->editor)
         ->navigate('/admin/tools/redirects')
         ->click('[data-test="redirect-add"]')
         ->type('#redirect-from', '/old-fares')
         ->type('#redirect-item-search', 'Bonny')
         ->click('[data-test="redirect-item-option"]')
         ->assertSee('Chosen: Ferry fares to Bonny Island rise')
-        ->click('[data-test="redirect-save"]')
-        ->assertSee('Redirect added. /old-fares now sends readers to “Ferry fares to Bonny Island rise”.')
-        ->assertSee('/ferry-fares-to-bonny-island-rise/');
+        ->click('[data-test="redirect-save"]');
+    ($this->comes)($page, 'Redirect added. /old-fares now sends readers to “Ferry fares to Bonny Island rise”.');
+    ($this->comes)($page, '/ferry-fares-to-bonny-island-rise/');
 
     expect(DB::table('redirects')->where('source', 'old-fares')->value('target'))->toBe($item->id);
 });
@@ -90,19 +93,19 @@ it('adds a redirect to a post found by its title, and lists it with the post\'s 
 it('finds the post by its address, and offers it for an address typed as one (issue 1862)', function (): void {
     $item = addrPublished($this->editor, 'Culinary herbs');
 
-    cmSignIn($this->editor)
+    $page = cmSignIn($this->editor)
         ->navigate('/admin/tools/redirects')
         ->click('[data-test="redirect-add"]')
         ->type('#redirect-from', '/herbs')
         ->type('#redirect-item-search', '/culinary-herbs/')
         ->assertSeeIn('[data-test="redirect-item-option"]', 'Culinary herbs')
         ->click('#redirect-kind-address')
-        ->type('#redirect-to', '/culinary-herbs/')
-        ->assertSee('That’s the address of “Culinary herbs”.')
-        ->click('[data-test="redirect-use-item"]')
+        ->type('#redirect-to', '/culinary-herbs/');
+    ($this->comes)($page, 'That’s the address of “Culinary herbs”.');
+    $page->click('[data-test="redirect-use-item"]')
         ->assertSee('Chosen: Culinary herbs')
-        ->click('[data-test="redirect-save"]')
-        ->assertSee('Redirect added. /herbs now sends readers to “Culinary herbs”.');
+        ->click('[data-test="redirect-save"]');
+    ($this->comes)($page, 'Redirect added. /herbs now sends readers to “Culinary herbs”.');
 
     expect(DB::table('redirects')->where('source', 'herbs')->first(['target_kind', 'target']))->toEqual((object) ['target_kind' => 'content', 'target' => $item->id]);
 });
@@ -126,19 +129,19 @@ it('switches a selection off from the bulk bar, Undo switches it back, and delet
     rdSaved('/a-old', '/news/');
     rdSaved('/b-old', '/news/');
 
-    cmSignIn($this->editor)
+    $page = cmSignIn($this->editor)
         ->navigate('/admin/tools/redirects')
         ->click('[aria-label="Select all 2 redirects shown"]')
         ->assertSee('2 selected')
-        ->click('[role="region"][aria-label="Bulk actions"] >> text="Switch off"')
-        ->assertSee('2 redirects switched off. They send nobody on until they’re on again.')
-        ->click('Undo')
-        ->assertSee('Undone.')
-        ->click('[aria-label="More actions for the redirect from /a-old"]')
+        ->click('[role="region"][aria-label="Bulk actions"] >> text="Switch off"');
+    ($this->comes)($page, '2 redirects switched off. They send nobody on until they’re on again.');
+    $page->click('Undo');
+    ($this->comes)($page, 'Undone.');
+    $page->click('[aria-label="More actions for the redirect from /a-old"]')
         ->click('[role="menuitem"] >> text="Delete"')
         ->assertSee('Delete the redirect from /a-old?')
-        ->click('[role="dialog"] >> text="Delete redirect"')
-        ->assertSee('Redirect deleted. /a-old no longer sends readers on.');
+        ->click('[role="dialog"] >> text="Delete redirect"');
+    ($this->comes)($page, 'Redirect deleted. /a-old no longer sends readers on.');
 
     expect(DB::table('redirects')->pluck('enabled', 'source')->all())->toBe(['b-old' => true]);
 });
@@ -161,11 +164,11 @@ it('shows an imported site’s old attachment pages as one line, and switches th
     cmNoAccessibilityIssues($page, 3);
     expect(cmSmallTargets($page)['small'])->toBe([]);
 
-    $page->click('[data-test="attachment-pages"] button')
-        ->assertSee('Old attachment pages switched off.')
-        ->assertSeeIn('[data-test="attachment-pages"]', 'Each answers “not found”.')
-        ->click('Undo')
-        ->assertSeeIn('[data-test="attachment-pages"]', 'Each leads to the post its file was uploaded for, or to the file.');
+    $page->click('[data-test="attachment-pages"] button');
+    ($this->comes)($page, 'Old attachment pages switched off.');
+    ($this->comes)($page, 'Each answers “not found”.');
+    $page->click('Undo');
+    ($this->comes)($page, 'Each leads to the post its file was uploaded for, or to the file.');
 
     $page->resize(375, 812)->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
 });
@@ -173,16 +176,16 @@ it('shows an imported site’s old attachment pages as one line, and switches th
 it('makes a redirect from a logged address, and marks another as gone in one click (I-871)', function (): void {
     rdLogged(['news/ferry-fares-2025' => 312, 'advertise-with-us' => 21]);
 
-    cmSignIn($this->editor)
+    $page = cmSignIn($this->editor)
         ->navigate('/admin/tools/redirects?tab=not-found')
         ->click('[aria-label="Create a redirect from /news/ferry-fares-2025"]')
         ->assertValue('#redirect-from', '/news/ferry-fares-2025')
         ->click('#redirect-kind-address')
         ->type('#redirect-to', '/news/')
-        ->click('[data-test="redirect-save"]')
-        ->assertSee('Redirect added. /news/ferry-fares-2025 now sends readers to /news/.')
-        ->click('[aria-label="Mark /advertise-with-us as gone"]')
-        ->assertSee('Marked as gone. /advertise-with-us now answers 410 (gone).');
+        ->click('[data-test="redirect-save"]');
+    ($this->comes)($page, 'Redirect added. /news/ferry-fares-2025 now sends readers to /news/.');
+    $page->click('[aria-label="Mark /advertise-with-us as gone"]');
+    ($this->comes)($page, 'Marked as gone. /advertise-with-us now answers 410 (gone).');
 
     expect(DB::table('redirects')->orderBy('source')->pluck('status', 'source')->all())->toBe(['advertise-with-us' => 410, 'news/ferry-fares-2025' => 301]);
 });
@@ -190,17 +193,17 @@ it('makes a redirect from a logged address, and marks another as gone in one cli
 it('offers a redirect just after a published post is trashed, and the form opens with its address (I-856)', function (): void {
     addrPublished($this->editor, 'Harbour news');
 
-    cmSignIn($this->editor)
+    $page = cmSignIn($this->editor)
         ->navigate('/admin/posts')
         // Trash is in the row's menu (I-3398).
         ->click('[aria-label="More actions for Harbour news"]')
-        ->click('[role="menu"] [data-action="trash"]')
-        ->assertSee('Moved to the trash. Links to /harbour-news/ no longer reach it.')
-        ->click('Add a redirect for its address')
+        ->click('[role="menu"] [data-action="trash"]');
+    ($this->comes)($page, 'Moved to the trash. Links to /harbour-news/ no longer reach it.');
+    $page->click('Add a redirect for its address')
         ->assertValue('#redirect-from', '/harbour-news/')
         ->click('#redirect-kind-address')
         ->type('#redirect-to', '/news/')
-        ->click('[data-test="redirect-save"]')
-        ->assertSee('Redirect added. /harbour-news now sends readers to /news/.')
-        ->assertPathIs('/admin/tools/redirects');
+        ->click('[data-test="redirect-save"]');
+    ($this->comes)($page, 'Redirect added. /harbour-news now sends readers to /news/.');
+    $page->assertPathIs('/admin/tools/redirects');
 });

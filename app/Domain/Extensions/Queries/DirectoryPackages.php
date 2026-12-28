@@ -26,6 +26,7 @@ use App\Domain\Plugins\PluginWords;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use JsonException;
 use Teme\Contracts\Plugins\Capability;
 
@@ -35,7 +36,7 @@ final readonly class DirectoryPackages
     public const int MOST_RESULTS = 60;
 
     /** Capabilities whose sentence names what the plugin declares, so the directory's own words are shown. */
-    private const array DECLARED = [Capability::Ai->value, Capability::Http->value, Capability::ImportWordPress->value, Capability::NoticesSend->value];
+    private const array DECLARED = [Capability::Ai->value, Capability::Http->value, Capability::ImportWordPress->value, Capability::NoticesSend->value, Capability::SecurityLog->value, Capability::Tools->value];
 
     public function __construct(private DirectoryReader $reader) {}
 
@@ -180,7 +181,7 @@ final readonly class DirectoryPackages
     /**
      * Returns one listed package's detail: its card, README and changelog
      * (Markdown), screenshots, the permissions it asks for in plain words,
-     * links and releases, read from its detail file once that matches the
+     * links, its page for readers and releases, read from its detail file once that matches the
      * signed index. Or the reason it can't be read.
      *
      * @return array{package: array<string, mixed>|null, error: ?string}
@@ -234,6 +235,7 @@ final readonly class DirectoryPackages
             'screenshots' => $screenshots,
             'permissions' => self::permissions($detail['capabilities'] ?? []),
             'links' => $links,
+            'listing' => self::listing($name, $kind),
             'stars' => is_int($detail['stars'] ?? null) ? $detail['stars'] : null,
             'issues' => is_int($detail['issues'] ?? null) ? $detail['issues'] : null,
             'releases' => $releases,
@@ -358,12 +360,28 @@ final readonly class DirectoryPackages
                 continue;
             }
 
-            $given = is_string($capability['words'] ?? null) ? $capability['words'] : $key;
+            $given = is_string($capability['words'] ?? null) ? trim($capability['words']) : '';
             $known = Capability::tryFrom($key) !== null && ! in_array($key, self::DECLARED, true);
-            $permissions[] = ['key' => $key, 'words' => $known ? PluginWords::capability($key) : $given];
+            // The directory may hold only the permission's own key, which says nothing to a person (issue 1899).
+            $permissions[] = ['key' => $key, 'words' => match (true) {
+                $known => PluginWords::capability($key),
+                $given === '' || $given === $key => PluginWords::undeclared($key),
+                default => $given,
+            }];
         }
 
         return $permissions;
+    }
+
+    /**
+     * The listing's own page for readers, with its pictures and all it says
+     * of itself, or null when the directory has no such pages.
+     */
+    private static function listing(string $name, ExtensionKind $kind): ?string
+    {
+        $site = self::https(config('teme.directory.pages'));
+
+        return $site === null ? null : rtrim($site, '/').($kind === ExtensionKind::Theme ? '/themes/' : '/plugins/').rawurlencode(Str::afterLast($name, '/')).'/';
     }
 
     /**

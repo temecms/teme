@@ -1,11 +1,10 @@
-import { Check, Info } from 'lucide-react';
+import { Check, ExternalLink, Info } from 'lucide-react';
 import type { RequestPayload } from '@inertiajs/core';
 import { noteLines } from '@/components/extensions/words';
 import { ResponsiveSheetContent } from '@/components/patterns/responsive-sheet';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { PluginIcon } from '@/components/ui/plugin-icon';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
     Sheet,
     SheetBody,
@@ -26,7 +25,8 @@ export type Offer = {
     version: string;
     icon: string | null;
     permissions: string[];
-    screenshots: { url: string; caption: string }[];
+    /** Its page in the directory, with its pictures; null for one the directory doesn't list. */
+    listing: string | null;
     /** What changed in this version (Markdown), or null when nobody says. */
     changes: string | null;
     links: { words: string; href: string }[];
@@ -38,8 +38,8 @@ export type Offer = {
 };
 
 /**
- * One plugin before it is installed (issue 1374): what it does, its
- * pictures, what it may do and what is new, then one button.
+ * One plugin before it is installed (issue 1374): what it does, a link to
+ * its page with its pictures (issue 1898), what it may do and what is new, then one button.
  */
 export function PackageSheet({
     offer,
@@ -112,38 +112,25 @@ export function PackageSheet({
                                     {offer.note}
                                 </p>
                             )}
-                            {offer.screenshots.length > 0 && (
-                                <ScrollArea
-                                    axis="x"
-                                    label={__('Screenshots')}
-                                    // The panel's grid would shrink a scrolling row to a sliver (issue 1849).
-                                    className="min-h-fit"
-                                    data-test="package-screenshots"
-                                >
-                                    <ul className="flex min-w-0 gap-3 pb-1">
-                                        {offer.screenshots.map((shot) => (
-                                            <li
-                                                key={shot.url}
-                                                className="w-64 shrink-0"
-                                            >
-                                                <img
-                                                    src={shot.url}
-                                                    alt={
-                                                        shot.caption ||
-                                                        __(
-                                                            'A screenshot of :name',
-                                                            {
-                                                                name: offer.label,
-                                                            },
-                                                        )
-                                                    }
-                                                    loading="lazy"
-                                                    className="border-line aspect-video w-full rounded-md border object-cover"
-                                                />
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </ScrollArea>
+                            {offer.listing !== null && (
+                                <p>
+                                    <a
+                                        href={offer.listing}
+                                        target="_blank"
+                                        rel="noreferrer noopener"
+                                        className="text-accent-ink inline-flex items-center gap-1 underline underline-offset-2"
+                                        data-test="package-page"
+                                    >
+                                        {__('See pictures and details')}
+                                        <ExternalLink
+                                            aria-hidden="true"
+                                            className="size-4 shrink-0"
+                                        />
+                                        <span className="sr-only">
+                                            {__('(opens in a new tab)')}
+                                        </span>
+                                    </a>
+                                </p>
                             )}
                             <section className="grid gap-2">
                                 <h3 className="text-body font-semibold">

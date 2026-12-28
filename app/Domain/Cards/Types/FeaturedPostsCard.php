@@ -2,7 +2,7 @@
 
 /**
  * A short list of posts in a theme's region: ones chosen by hand, in their
- * order, or the latest of a type, optionally filed under one term. Stored as
+ * order, or the latest of a type or a mix of them, optionally filed under one term. Stored as
  * IDs and a count, and drawn when the page is (rule 7), by the theme's own
  * view when it has one, else core's.
  *
@@ -51,7 +51,7 @@ final class FeaturedPostsCard implements CardType, RegionCard
 
     public function description(): string
     {
-        return 'A short list of posts: ones you choose, or the latest of a type, optionally filed under one category or tag.';
+        return 'A short list of posts: ones you choose, the latest of a type, or a random mix that changes every day, optionally filed under one category or tag.';
     }
 
     public function since(): string
@@ -64,7 +64,7 @@ final class FeaturedPostsCard implements CardType, RegionCard
         return [
             'id' => new CardAttribute('id', ['required', 'string', 'regex:'.DocumentSchema::NODE_ID]),
             'heading' => new CardAttribute('heading', ['nullable', 'string', 'max:120']),
-            'source' => new CardAttribute('source', ['in:chosen,latest'], 'latest'),
+            'source' => new CardAttribute('source', ['in:chosen,latest,random'], 'latest'),
             'items' => new CardAttribute('items', ['array', 'list', 'max:'.self::MOST], []),
             'type' => new CardAttribute('type', ['string', 'max:64'], 'post'),
             'termId' => new CardAttribute('termId', ['nullable', 'string', 'regex:'.self::ID]),
@@ -75,7 +75,7 @@ final class FeaturedPostsCard implements CardType, RegionCard
 
     public function menu(): CardMenuEntry
     {
-        return new CardMenuEntry('Featured posts', 'Cards', ['posts', 'list', 'latest', 'recent', 'featured', 'widget'], 'list', regionOnly: true);
+        return new CardMenuEntry('Featured posts', 'Cards', ['posts', 'list', 'latest', 'recent', 'random', 'featured', 'widget'], 'list', regionOnly: true);
     }
 
     public function renderHtml(array $attrs, RenderContext $context): string
@@ -86,6 +86,7 @@ final class FeaturedPostsCard implements CardType, RegionCard
 
         // The list's own settings, by name: the rest of the card is drawn here.
         $items = app(FeaturedPosts::class)->items([
+            'id' => $attrs['id'] ?? '',
             'source' => $attrs['source'] ?? 'latest',
             'items' => $attrs['items'] ?? [],
             'type' => $attrs['type'] ?? 'post',
@@ -108,8 +109,8 @@ final class FeaturedPostsCard implements CardType, RegionCard
             'heading' => $heading === '' ? null : $heading,
             'items' => $items,
             'images' => (bool) ($attrs['images'] ?? true),
-            // The one category or tag a latest list is filed under, to link to it (issue 1403).
-            'term' => ($attrs['source'] ?? 'latest') === 'latest' && is_string($attrs['termId'] ?? null) && $attrs['termId'] !== '' ? app(ListingViews::class)->term($attrs['termId']) : null,
+            // The one category or tag a latest or random list is filed under, to link to it (issue 1403).
+            'term' => ($attrs['source'] ?? 'latest') !== 'chosen' && is_string($attrs['termId'] ?? null) && $attrs['termId'] !== '' ? app(ListingViews::class)->term($attrs['termId']) : null,
             'region' => $region->slug,
             'regionInfo' => $region,
         ])->render();
@@ -136,7 +137,7 @@ final class FeaturedPostsCard implements CardType, RegionCard
     }
 
     /**
-     * Chosen posts are content IDs, at least one; a latest list names a
+     * Chosen posts are content IDs, at least one; a latest or random list names a
      * registered public type.
      */
     public function validate(array $attrs): void

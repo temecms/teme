@@ -127,6 +127,26 @@ final readonly class PluginWords
     }
 
     /**
+     * The sentence for a capability whose details aren't known yet, such as
+     * the hosts of a plugin only listed in the directory (issue 1899). The
+     * plugin's own declaration names them before it is turned on.
+     *
+     * @since 4.12.0
+     */
+    public static function undeclared(string $capability): string
+    {
+        return match ($capability) {
+            Capability::Ai->value => self::core(fn (): string => __('Use your site’s AI connection (Settings › AI), which spends your site’s AI budget')),
+            Capability::Http->value => self::core(fn (): string => __('Connect to services outside this site')),
+            Capability::ImportWordPress->value => self::core(fn (): string => __('Read the settings another plugin left on WordPress, when you import a site')),
+            Capability::NoticesSend->value => self::core(fn (): string => __('Send notices to people on this site, by email or in their inbox')),
+            Capability::SecurityLog->value => self::core(fn (): string => __('Write lines into your site’s security log under its own name')),
+            Capability::Tools->value => self::core(fn (): string => __('Offer tools that can be run from the management API')),
+            default => self::capability($capability),
+        };
+    }
+
+    /**
      * The outbound door's sentence for a plugin that also takes hosts from
      * its settings (docs/plans/plugin-sockets-1.md, A2): its own hosts, then
      * the settings' labels, quoted and joined with "and".

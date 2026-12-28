@@ -108,7 +108,8 @@ export function CardFrame({
             <div
                 data-slot="card-head"
                 className={cn(
-                    'flex h-10 min-w-0 items-center gap-1 px-2',
+                    // The admin's own type, not the article's (issue 1894).
+                    'text-body flex h-10 min-w-0 items-center gap-1 px-2 font-sans leading-normal',
                     selected || collapsed || open
                         ? 'visible'
                         : 'invisible group-focus-within:visible group-hover:visible',
@@ -207,7 +208,7 @@ export function CardFrame({
                     {open && settings !== null && (
                         <div
                             id={panel}
-                            className="border-line grid gap-3 border-t px-3 py-3"
+                            className="border-line text-body grid gap-3 border-t px-3 py-3 font-sans leading-normal"
                         >
                             {settings}
                         </div>

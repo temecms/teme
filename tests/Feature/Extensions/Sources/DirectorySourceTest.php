@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Teme\Contracts\Plugins\Capability;
 
 require_once __DIR__.'/directory-support.php';
 
@@ -162,6 +163,40 @@ it('reads a package’s page when the directory changed after its list was kept 
     expect($page['error'])->toBeNull()
         ->and($page['package']['readme'])->toBe('New words.')
         ->and(($this->kept)())->toBe(6);
+});
+
+it('says every permission in words, also one the directory holds only by its key (issue 1899)', function (): void {
+    $keys = array_map(fn (Capability $capability): string => $capability->value, Capability::cases());
+    dirServe(dirFiles($this->keys['secret'], [dirPackage('acme/links', detail: [
+        'capabilities' => [...array_map(fn (string $key): array => ['key' => $key, 'words' => $key], $keys), ['key' => 'http', 'words' => 'Connects to api.example.org']],
+    ])]));
+    ($this->refresh)();
+
+    $permissions = app(DirectoryPackages::class)->detail('acme/links', ExtensionKind::Plugin)['package']['permissions'];
+    $words = array_column($permissions, 'words');
+
+    expect(array_pop($words))->toBe('Connects to api.example.org')
+        ->and($words)->toHaveCount(count($keys));
+
+    foreach ($words as $index => $sentence) {
+        // A sentence of several words, with nothing missing at its end or in its middle.
+        expect($sentence)->not->toBe($keys[$index])
+            ->toMatch('/^\p{Lu}\S* \S+ \S+/u')
+            ->not->toMatch('/[:;,]\s*$|: ?[.;,]|: , |\b0 /');
+    }
+});
+
+it('gives a listing its page for readers, and none where the directory has no such pages (issue 1898)', function (): void {
+    dirServe(dirFiles($this->keys['secret'], [dirPackage('acme/links'), dirPackage('acme/quiet', 'theme')]));
+    ($this->refresh)();
+    $page = fn (string $name, ExtensionKind $kind): ?string => app(DirectoryPackages::class)->detail($name, $kind)['package']['listing'];
+
+    expect($page('acme/links', ExtensionKind::Plugin))->toBe('https://temecms.com/plugins/links/')
+        ->and($page('acme/quiet', ExtensionKind::Theme))->toBe('https://temecms.com/themes/quiet/');
+
+    config(['teme.directory.pages' => '']);
+
+    expect($page('acme/links', ExtensionKind::Plugin))->toBeNull();
 });
 
 it('asks nothing while the directory is switched off', function (): void {

@@ -195,7 +195,7 @@ it('offers a file and GitHub alone once the site switches the directory off', fu
         ->assertMissing('[data-test="add-browse"]');
 });
 
-it('shows a plugin’s screenshots at their full height, however much its panel holds', function (int $width): void {
+it('links to a plugin’s page for its pictures, and draws none in its panel (issue 1898)', function (int $width): void {
     $keys = dirKeys();
     config(['teme.directory.public_keys' => [$keys['public']]]);
     dirServe(dirFiles($keys['secret'], [dirPackage('acme/pictures', listing: ['label' => 'Pictures'], detail: [
@@ -210,12 +210,14 @@ it('shows a plugin’s screenshots at their full height, however much its panel 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="package-permissions"]\') !== null');
     shellSettled($page, '[data-test="package-sheet"]');
 
-    // The panel is longer than the window, and the strip still holds the whole of its pictures.
-    $page->assertScript(<<<'JS'
+    // The panel is longer than the window, and nothing in it lies over what follows.
+    $page->assertAttribute('[data-test="package-page"]', 'href', 'https://temecms.com/plugins/pictures/')
+        ->assertAttribute('[data-test="package-page"]', 'target', '_blank')
+        ->assertScript(<<<'JS'
         (() => {
-            const strip = document.querySelector('[data-test="package-screenshots"]');
             const body = document.querySelector('[data-test="package-sheet"] [data-slot="sheet-body"]');
-            return body.scrollHeight > body.clientHeight && strip.scrollWidth > strip.clientWidth && strip.clientHeight >= strip.firstElementChild.offsetHeight && strip.firstElementChild.offsetHeight >= 100;
+            const parts = [...document.querySelector('[data-test="package-page"]').closest('p').parentElement.children].map((part) => part.getBoundingClientRect());
+            return body.scrollHeight > body.clientHeight && body.querySelectorAll('img:not([src$="/icon.png"])').length === 0 && parts.every((part, index) => index === 0 || part.top >= parts[index - 1].bottom);
         })()
         JS, true)
         ->screenshot(false, "add-plugin-pictures-{$width}");
