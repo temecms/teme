@@ -82,7 +82,7 @@ Term IDs in a revision that no longer exist are skipped: a deleted term simply d
 
 - **Columns:** `id` ULID, `taxonomy` (`category` or `tag`), `name`, `slug` (C collation), `parent_id` (categories only), `description`, `fields` JSONB, `published_count`, timestamps.
 - **Unique:** `(taxonomy, slug)`.
-- **Hierarchy:** an adjacency list. "In this category or its children" gathers the descendant IDs with one recursive query.
+- **Hierarchy:** an adjacency list. "In this category or its children" gathers the descendant IDs with one recursive query. A category's page, its feed, its count, a Featured posts card filed under it and its place in the sitemap all take its subcategories' items too, each once (`TermTree::within()`, issue 1891). The API's `category` filter takes the items filed directly under it.
 - **Tag picker:** searches by name prefix, and returns at most 20 results.
 - **Order:** the order of terms in a revision is the editor's order. The first category is the primary one, which `%category%` permalinks need (study D).
 

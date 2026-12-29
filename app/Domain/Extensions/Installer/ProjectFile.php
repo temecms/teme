@@ -51,6 +51,8 @@ final readonly class ProjectFile
         }
 
         ksort($require);
+        // Which repositories on GitHub Teme lists itself (GitHubList).
+        $github = $current['extra']['teme']['github'] ?? null;
         $sourceList = [...$known, ...$sources];
         ksort($sourceList);
 
@@ -72,7 +74,7 @@ final readonly class ProjectFile
                 'sort-packages' => true,
                 'lock' => true,
             ],
-            'extra' => ['teme' => ['core' => $pins['hash'], 'sources' => $sourceList === [] ? (object) [] : $sourceList]],
+            'extra' => ['teme' => ['core' => $pins['hash'], 'sources' => $sourceList === [] ? (object) [] : $sourceList, ...(is_array($github) ? ['github' => $github] : [])]],
         ];
     }
 

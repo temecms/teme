@@ -6,6 +6,7 @@ use App\Domain\Themes\ActiveTheme;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
@@ -22,6 +23,31 @@ beforeEach(function (): void {
         base_path('tests/Fixtures/themes/js-heavy'),
     ]]);
     $this->editor = User::factory()->create()->assignRole('editor');
+});
+
+it('reads what the theme ships, not a draft kept beside it (issue 1982)', function (): void {
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/drafts')]]);
+
+    $this->artisan('teme:theme:check', ['code' => 'drafts'])
+        ->doesntExpectOutputToContain('seems to do the work')
+        ->assertSuccessful();
+});
+
+it('names the file it found each sign of a block’s work in (issue 1982)', function (): void {
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/blocks-own')]]);
+
+    Artisan::call('teme:theme:check', ['code' => 'blocks-own', '--json' => true]);
+    $warnings = json_decode(Artisan::output(), true)['warnings'];
+
+    expect(implode("\n", $warnings))->toContain('<x-teme::menu-toggle> itself (aria-expanded in assets/own.js, Escape in assets/own.js)');
+});
+
+it('names the ids a heading in an article could take too, and no others (issue 1996)', function (): void {
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/drafts')]]);
+
+    Artisan::call('teme:theme:check', ['code' => 'drafts', '--json' => true]);
+
+    expect(json_decode(Artisan::output(), true)['warnings'])->toContain('A heading in an article can get one of these ids too, made from its words: menu. Begin each id in your views with the theme’s code, such as drafts-menu.');
 });
 
 it('passes a good theme and reports its asset sizes', function (): void {

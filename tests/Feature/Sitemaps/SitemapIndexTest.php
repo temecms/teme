@@ -46,23 +46,76 @@ it('lists every child\'s first page: the site\'s address, each type with live it
     ]);
 });
 
-it('gives each later page of a child an address of its own, from the key the index found it starts at', function (): void {
+it('numbers each later page of a child, and sends its old address, named after its first key, to the number (issue 1928)', function (): void {
     pageArticle($this->author, 'Harbour news');
     planFillerPosts($this->author, 2000);
     $starts = app(ListedItems::class)->starts('post');
+    $sitemaps = app(Sitemaps::class);
 
     expect($starts)->toHaveCount(1)
-        ->and(app(Sitemaps::class)->index())->toContain('http://localhost/sitemap-items-post.xml', "http://localhost/sitemap-items-post.{$starts[0]}.xml")
-        ->and(($this->locs)(app(Sitemaps::class)->page('items-post')))->toBe(['http://localhost/harbour-news/']);
+        ->and($sitemaps->index())->toContain('http://localhost/sitemap-items-post.xml', 'http://localhost/sitemap-items-post-2.xml')
+        ->and(implode(' ', $sitemaps->index()))->not->toContain($starts[0])
+        ->and(($this->locs)($sitemaps->page('items-post')))->toBe(['http://localhost/harbour-news/'])
+        ->and($sitemaps->page('items-post-2'))->not->toBeNull()
+        ->and($sitemaps->movedTo("items-post.{$starts[0]}"))->toBe('http://localhost/sitemap-items-post-2.xml')
+        ->and($sitemaps->page("items-post.{$starts[0]}"))->toBeNull()
+        ->and($sitemaps->movedTo('items-post-2'))->toBeNull()
+        ->and($sitemaps->movedTo('items-post.f0000000000000000000000999'))->toBeNull();
+
+    addrGet("/sitemap-items-post.{$starts[0]}.xml")->assertStatus(301)->assertHeader('Location', 'http://localhost/sitemap-items-post-2.xml');
+    addrGet('/sitemap-items-post-2.xml')->assertOk();
+    addrGet('/sitemap-items-post-3.xml')->assertNotFound();
 });
 
-it('answers only the pages the index gives: a key it didn\'t give, a key of the wrong shape, a child it doesn\'t have', function (string $file): void {
+it('reads a child\'s own name before a page number, and keeps the two apart in the index (issue 1928)', function (): void {
+    app()->instance('test.sitemap.numbered', new class implements SitemapProvider
+    {
+        public function names(): array
+        {
+            return ['news', 'news-2'];
+        }
+
+        public function starts(string $name): array
+        {
+            return $name === 'news' ? ['b', 'c'] : [];
+        }
+
+        public function page(string $name, ?string $from): SitemapPage
+        {
+            return new SitemapPage([new SitemapAddress("http://localhost/{$name}/{$from}")]);
+        }
+
+        public function tags(string $name): array
+        {
+            return ['list:post'];
+        }
+    });
+    app()->tag(['test.sitemap.numbered'], SitemapProvider::TAG);
+    $sitemaps = app(Sitemaps::class);
+
+    expect(array_slice($sitemaps->index(), -4))->toBe([
+        'http://localhost/sitemap-news.xml',
+        'http://localhost/sitemap-news.b.xml',
+        'http://localhost/sitemap-news-3.xml',
+        'http://localhost/sitemap-news-2.xml',
+    ])
+        ->and(($this->locs)($sitemaps->page('news-2')))->toBe(['http://localhost/news-2/'])
+        ->and(($this->locs)($sitemaps->page('news.b')))->toBe(['http://localhost/news/b'])
+        ->and($sitemaps->movedTo('news.b'))->toBeNull()
+        ->and(($this->locs)($sitemaps->page('news-3')))->toBe(['http://localhost/news/c'])
+        ->and($sitemaps->movedTo('news.c'))->toBe('http://localhost/sitemap-news-3.xml');
+});
+
+it('answers only the pages the index gives: a number past the last, a key it didn\'t give, a key of the wrong shape, a child it doesn\'t have', function (string $file): void {
     pageArticle($this->author, 'Harbour news');
     planFillerPosts($this->author, 2000);
     app(Sitemaps::class)->index();
 
     expect(app(Sitemaps::class)->page($file))->toBeNull();
 })->with([
+    'a number past the last' => 'items-post-3',
+    'the first page by number' => 'items-post-1',
+    'a number with a zero before it' => 'items-post-02',
     'a key it didn\'t give' => 'items-post.f0000000000000000000000999',
     'a key in capitals' => 'items-post.F0000000000000000000002000',
     'a dot and no key' => 'items-post.',

@@ -2,7 +2,7 @@
 <x-teme::document>
 <main id="main" data-fallback="search">
     <h1>{{ $page->subject?->title }}</h1>
-    <form role="search" action="{{ $site->url }}" method="get">
+    <form role="search" action="{{ $language->home }}" method="get">
         <label for="search-results">{{ __('Search') }}</label>
         <input id="search-results" name="s" type="search" value="{{ $page->search?->query ?? '' }}">
         <button type="submit">{{ __('Search') }}</button>

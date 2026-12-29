@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\View\Components\Teme;
 
 use App\Domain\Languages\PageLanguage;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Search\Suggestions;
 use App\Domain\Themes\ComponentOverrides;
 use Illuminate\Contracts\View\View;
@@ -32,14 +33,19 @@ final class SearchOverlay extends Component
     /** Where the suggestions are asked for, as a site-relative address. */
     public string $suggestions;
 
+    /** Where the plain search goes. */
+    public string $action;
+
     /**
-     * @param  string  $action  where the plain search goes; the site's home by default
+     * @param  string|null  $action  where the plain search goes; by default the home page of the page's language, whose items it searches
      * @param  string  $value  what the field holds to begin with
      * @param  string  $id  the field's id, which its list's is made from: give each search on a page its own
      */
-    public function __construct(public string $action = '/', public string $value = '', public string $id = 'teme-search')
+    public function __construct(?string $action = null, public string $value = '', public string $id = 'teme-search')
     {
         $this->language = app(PageLanguage::class)->tag();
+        $prefix = app(SiteLanguages::class)->prefix($this->language);
+        $this->action = $action ?? ($prefix === '' ? '/' : "/{$prefix}/");
         $this->suggestions = route('teme.suggest', [], false);
     }
 

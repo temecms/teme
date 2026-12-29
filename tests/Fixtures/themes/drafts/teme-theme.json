@@ -1,0 +1,8 @@
+{
+    "manifest": 1,
+    "code": "drafts",
+    "name": "Fixture Drafts",
+    "version": "0.1.0",
+    "description": "A theme with a design draft beside it and one plain id in its views.",
+    "requires": { "teme": "^0.1" }
+}

@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Cards\HeadingIds;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Site\PathResolver;
@@ -60,6 +61,9 @@ final class CheckTheme extends Command
         'load-more' => ['format=json'],
         'share' => ['navigator.share'],
     ];
+
+    /** The folders of a theme whose scripts and views a site can load, the sources before what is built from them. */
+    private const array SOURCES = ['views', 'assets', 'resources', 'src', 'public'];
 
     /** @var string */
     protected $signature = 'teme:theme:check {code? : The theme\'s code; the active theme by default} {--json : Print the report as JSON}';
@@ -132,7 +136,7 @@ final class CheckTheme extends Command
         }
 
         $names = TemeVersion::namesTeme($manifest?->requiresTeme() ?? '');
-        $warnings = [...$warnings, ...($names === null ? [] : [$names]), ...$this->overrideWarnings($theme), ...self::blockHints($theme->path)];
+        $warnings = [...$warnings, ...($names === null ? [] : [$names]), ...$this->overrideWarnings($theme), ...self::plainIds($theme), ...self::blockHints($theme)];
 
         $css = array_sum(array_map(fn (array $file): int => str_ends_with($file['file'], '.css') ? $file['bytes'] : 0, $files));
         $js = array_sum(array_map(fn (array $file): int => str_ends_with($file['file'], '.js') ? $file['bytes'] : 0, $files));
@@ -213,30 +217,41 @@ final class CheckTheme extends Command
     /**
      * Hints, never refusals: one for each of core's theme blocks (menu toggle, search overlay,
      * scheme switch, load more, share) whose work the theme's own scripts or views do and which
-     * none of its views draws. Returns [] when there are none.
+     * none of its views draws, with the file each sign was found in. Returns [] when there are none.
      *
      * @return list<string>
      */
-    private static function blockHints(string $path): array
+    private static function blockHints(Theme $theme): array
     {
-        $views = self::viewFiles("{$path}/views");
+        $views = self::viewFiles("{$theme->path}/views");
         $drawn = implode("\n", array_map(fn (string $file): string => (string) file_get_contents($file), $views));
-        $own = '';
+        $found = [];
 
-        foreach (self::sourceFiles($path) as $file) {
+        foreach (self::sourceFiles($theme) as $file) {
             // An override's own markup is the theme drawing the block, not reimplementing it.
-            if (! str_contains($file, '/views/components/')) {
-                $own .= "\n".file_get_contents($file);
+            if (str_contains($file, '/views/components/')) {
+                continue;
+            }
+
+            $own = (string) file_get_contents($file);
+
+            foreach (array_merge(...array_values(self::BLOCK_SIGNS)) as $sign) {
+                if (! isset($found[$sign]) && str_contains($own, $sign)) {
+                    $found[$sign] = substr($file, strlen($theme->path) + 1);
+                }
             }
         }
 
         $hints = [];
 
         foreach (self::BLOCK_SIGNS as $block => $signs) {
-            $does = array_all($signs, fn (string $sign): bool => str_contains($own, $sign));
+            $does = array_all($signs, fn (string $sign): bool => isset($found[$sign]));
 
             if ($does && ! str_contains($drawn, "x-teme::{$block}")) {
-                $hints[] = __('The theme seems to do the work of <x-teme:::block> itself. Core’s block is accessible, works with no script and keeps its script under the page policy; see the theme blocks guide.', ['block' => $block]);
+                $hints[] = __('The theme seems to do the work of <x-teme:::block> itself (:where). Core’s block is accessible, works with no script and keeps its script under the page policy; see the theme blocks guide.', [
+                    'block' => $block,
+                    'where' => implode(', ', array_map(fn (string $sign): string => __(':sign in :file', ['sign' => $sign, 'file' => $found[$sign]]), $signs)),
+                ]);
             }
         }
 
@@ -244,29 +259,76 @@ final class CheckTheme extends Command
     }
 
     /**
-     * The theme's own scripts and views, without installed packages and files too large to be hand-written.
+     * A warning naming the ids the theme's views write that a heading in an
+     * article could take too, since core makes a heading's id from its words
+     * and can't know a theme's (issue 1996). An id that begins with the
+     * theme's code, or that core keeps from headings, is never one of them.
      *
      * @return list<string>
      */
-    private static function sourceFiles(string $path): array
+    private static function plainIds(Theme $theme): array
     {
-        if (! is_dir($path)) {
+        $ids = [];
+
+        foreach (self::viewFiles("{$theme->path}/views") as $file) {
+            preg_match_all('/\sid=(["\'])([a-z0-9]+(?:-[a-z0-9]+)*)\1/', (string) file_get_contents($file), $written);
+
+            foreach ($written[2] as $id) {
+                if (! str_starts_with($id, $theme->code.'-') && ! str_starts_with($id, 'teme-') && ! in_array($id, HeadingIds::RESERVED, true)) {
+                    $ids[$id] = true;
+                }
+            }
+        }
+
+        if ($ids === []) {
             return [];
         }
 
-        $files = [];
-        $iterator = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
-            new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
-            fn (SplFileInfo $file): bool => ! in_array($file->getFilename(), ['node_modules', 'vendor'], true),
-        ));
+        $ids = array_map(strval(...), array_keys($ids));
+        sort($ids);
 
-        foreach ($iterator as $file) {
-            if ($file->isFile() && $file->getSize() < 512 * 1024 && preg_match('/\.(js|mjs|ts|tsx|jsx|vue|blade\.php)$/', $file->getFilename()) === 1) {
+        return [__('A heading in an article can get one of these ids too, made from its words: :ids. Begin each id in your views with the theme’s code, such as :example.', ['ids' => implode(', ', $ids), 'example' => $theme->code.'-'.$ids[0]])];
+    }
+
+    /**
+     * The scripts and views the theme ships or builds from: those in SOURCES
+     * and in the folders its entries are in, so a draft or a saved page kept
+     * beside them isn't read (issue 1982); without installed packages and
+     * files too large to be hand-written.
+     *
+     * @return list<string>
+     */
+    private static function sourceFiles(Theme $theme): array
+    {
+        $folders = self::SOURCES;
+        $files = [];
+
+        foreach ($theme->manifest?->assetEntries() ?? [] as $entry) {
+            $folder = strstr($entry, '/', true);
+
+            if ($folder === false) {
+                $files[] = "{$theme->path}/{$entry}";
+            } elseif ($folder !== '' && $folder !== '.' && $folder !== '..') {
+                $folders[] = $folder;
+            }
+        }
+
+        foreach (array_unique($folders) as $folder) {
+            if (! is_dir("{$theme->path}/{$folder}")) {
+                continue;
+            }
+
+            $iterator = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
+                new RecursiveDirectoryIterator("{$theme->path}/{$folder}", FilesystemIterator::SKIP_DOTS),
+                fn (SplFileInfo $file): bool => ! in_array($file->getFilename(), ['node_modules', 'vendor'], true),
+            ));
+
+            foreach ($iterator as $file) {
                 $files[] = str_replace('\\', '/', $file->getPathname());
             }
         }
 
-        return $files;
+        return array_values(array_filter($files, fn (string $file): bool => is_file($file) && filesize($file) < 512 * 1024 && preg_match('/\.(js|mjs|ts|tsx|jsx|vue|blade\.php)$/', $file) === 1));
     }
 
     /**

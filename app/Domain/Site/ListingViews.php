@@ -45,6 +45,7 @@ use App\Domain\Site\ViewModels\TermLink;
 use App\Domain\Site\ViewModels\Writer;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\PrimaryCategory;
+use App\Domain\Taxonomy\Queries\TermTree;
 use App\Domain\Taxonomy\TermCounts;
 use App\Domain\Themes\ActiveTheme;
 use App\Domain\Themes\Manifest;
@@ -70,22 +71,20 @@ final readonly class ListingViews
     ) {}
 
     /**
-     * One page of every public type that uses this term's taxonomy, filed under it.
+     * One page of every public type that uses this term's taxonomy, filed
+     * under it or, in a hierarchical taxonomy, a term beneath it (issue 1891).
      */
     public function forTerm(Term $term, int $page): ListingView
     {
         // What is filed under it, and the term, whose name heads the page (I-263).
         app(RenderRecord::class)->tag(PageTags::filedUnder((string) $term->taxonomy, (string) $term->id), PageTags::term((string) $term->id));
         $types = ListingTypes::usingTaxonomy((string) $term->taxonomy);
-        $items = self::inLanguage(self::archive($types), $term->language)->whereExists(fn (Builder $sub) => $sub->selectRaw('1')
-            ->from('content_terms')
-            ->whereColumn('content_terms.content_id', 'contents.id')
-            ->where('content_terms.scope', 'published')
-            ->where('content_terms.term_id', $term->id));
+        $within = app(TermTree::class)->within((string) $term->taxonomy, (string) $term->id);
+        $items = self::filedUnder(self::inLanguage(self::archive($types), $term->language), $within);
 
         $url = Addresses::relativeUrl($term);
         [$parent, $children] = $this->family($term, $types);
-        $count = $this->countFiled((string) $term->taxonomy, (string) $term->id);
+        $count = $this->countWithin((string) $term->taxonomy, $within, $types, $term->language);
 
         return new ListingView(
             new Subject('term', (string) $term->name, self::text($term->description), url: $url, taxonomy: (string) $term->taxonomy, parent: $parent, children: $children),
@@ -99,7 +98,8 @@ final readonly class ListingViews
 
     /**
      * A hierarchical taxonomy's term's parent, published items or not, and
-     * its children that hold a published item of these types (I-3348), by
+     * its children whose own pages list a published item of these types
+     * (I-3348, issue 1891), by
      * name, at most 100, each at its address now, in a statement each; a
      * flat taxonomy's term has neither, and asks nothing. What is filed
      * under each child is recorded, listed or not.
@@ -125,18 +125,20 @@ final readonly class ListingViews
                     ->whereNull('contents.language')
                     ->join('content_terms', 'content_terms.content_id', '=', 'contents.id')
                     ->where('content_terms.scope', 'published')
-                    ->whereColumn('content_terms.term_id', 'terms.id')
+                    ->whereRaw('content_terms.term_id in (select id from beneath)')
                 : DB::table('term_counts')->selectRaw('1')
-                    ->whereColumn('term_counts.term_id', 'terms.id')
+                    ->whereRaw('term_counts.term_id in (select id from beneath)')
                     ->whereIn('term_counts.type', $types)
                     ->where('term_counts.published', '>', 0);
+            // The child and every term under it, as its own page lists them.
+            $beneath = 'with recursive beneath as (select terms.id union select below.id from terms below join beneath on below.parent_id = beneath.id) ';
 
             // Every child comes back, so a page leaving one out still
             // changes when it gains its first published item.
             foreach (self::termsWithPaths()
                 ->where('terms.taxonomy', $taxonomy)
                 ->where('terms.parent_id', $term->id)
-                ->selectRaw('exists('.$listed->toSql().') as listed', $listed->getBindings())
+                ->selectRaw('exists('.$beneath.$listed->toSql().') as listed', $listed->getBindings())
                 ->orderByDesc('listed')
                 ->orderBy('terms.name')
                 ->orderBy('terms.id')
@@ -181,7 +183,7 @@ final readonly class ListingViews
     public function writers(int $limit, string $order, ?string $language): array
     {
         $found = app(Writers::class)->first($limit, $order, $language);
-        $people = $this->people(array_column($found, 'shown'), $this->picturesOf(array_column($found, 'shown')));
+        $people = $this->people(array_column($found, 'shown'), $this->picturesOf(array_column($found, 'shown')), $language);
         $writers = [];
 
         foreach ($found as $index => $one) {
@@ -199,9 +201,50 @@ final readonly class ListingViews
      */
     public function countFiled(string $taxonomy, string $id): int
     {
-        $types = ListingTypes::usingTaxonomy($taxonomy);
+        $within = app(TermTree::class)->within($taxonomy, $id);
+        $language = count($within) > 1 && app(SiteLanguages::class)->isMultilingual() ? DB::table('terms')->where('id', $id)->value('language') : null;
+
+        return $this->countWithin($taxonomy, $within, ListingTypes::usingTaxonomy($taxonomy), is_string($language) ? $language : null);
+    }
+
+    /**
+     * How many items of these types are filed under any of these terms, an
+     * item under two of them once: one term's from the stored counts, several
+     * terms' counted, since the stored counts would count such an item twice.
+     *
+     * @param  list<string>  $termIds
+     * @param  list<string>  $types
+     */
+    private function countWithin(string $taxonomy, array $termIds, array $types, ?string $language): int
+    {
+        if (count($termIds) > 1) {
+            return $types === [] ? 0 : self::filedUnder(self::inLanguage(self::archive($types), $language), $termIds)->count();
+        }
+
+        $id = $termIds[0] ?? '';
 
         return self::countsInDefault($taxonomy) ? (self::listedInDefault([$id], $types)[$id] ?? 0) : app(TermCounts::class)->published($id, ...$types);
+    }
+
+    /**
+     * These items narrowed to those filed under any of these terms; one is
+     * compared with `=`, so its list keeps the plan it always had.
+     *
+     * @param  list<string>  $termIds
+     *
+     * @since 4.12.5
+     */
+    public static function filedUnder(Builder $items, array $termIds): Builder
+    {
+        return $items->whereExists(function (Builder $filed) use ($termIds): void {
+            $filed->selectRaw('1')
+                ->from('content_terms')
+                ->whereColumn('content_terms.content_id', 'contents.id')
+                ->where('content_terms.scope', 'published');
+            count($termIds) === 1
+                ? $filed->where('content_terms.term_id', $termIds[0])
+                : $filed->whereIn('content_terms.term_id', $termIds);
+        });
     }
 
     /**
@@ -414,7 +457,7 @@ final readonly class ListingViews
         $fields = $rows->map(fn (object $row): array => (array) json_decode((string) $row->fields, true))->all();
         $kickers = $this->kickers($rows->all(), $fields);
         $tags = $this->tagsOf($rows->all());
-        $authors = $this->authorsOf($rows->keys()->map(fn (mixed $id): string => (string) $id)->all());
+        $authors = $this->authorsOf($rows->map(fn (object $row): ?string => $row->language === null ? null : (string) $row->language)->all());
         $imageIds = array_values(array_filter(array_map(fn (array $item): ?string => is_array($item[BuiltInFields::FEATURED_IMAGE] ?? null) ? (string) ($item[BuiltInFields::FEATURED_IMAGE]['id'] ?? '') : null, $fields)));
         // A protected item's card shows none of its fields (I-1700).
         $cards = [];
@@ -475,36 +518,45 @@ final readonly class ListingViews
     /**
      * Each item's credits as pages show them, by content ID, in order, read
      * in one statement (Credits::shown()): a name, the address of their
-     * articles, and their bio, or null. An item that credits no one has none.
+     * articles in the item's language, and their bio, or null. An item that
+     * credits no one has none.
      *
-     * @param  list<string>  $contentIds
+     * @param  array<string, string|null>  $languages  each item's stored language, by content ID
      *
      * @return array<string, list<Person>>
      */
-    public function authorsOf(array $contentIds): array
+    private function authorsOf(array $languages): array
     {
-        $shown = app(Credits::class)->shown($contentIds);
+        $shown = app(Credits::class)->shown(array_map(strval(...), array_keys($languages)));
         // Every credited account's picture in one read, not one per item.
         $pictures = $this->picturesOf(array_merge(...array_values($shown) ?: [[]]));
+        $authors = [];
 
-        return array_map(fn (array $credits): array => $this->people($credits, $pictures), $shown);
+        foreach ($shown as $id => $credits) {
+            $authors[$id] = $this->people($credits, $pictures, $languages[$id] ?? null);
+        }
+
+        return $authors;
     }
 
     /**
-     * Credits::shown()'s rows for one item as pages show them.
+     * Credits::shown()'s rows for one item as pages show them, each at the
+     * address of their articles in the item's language, which lists that item
+     * at least (issue 1992).
      *
      * @param  list<object{kind: string, id: string, name: string, slug: string, bio: string|null, path: string|null}>  $shown
      * @param  array<int, array{url: string, alt: string}>|null  $pictures  each account's picture, when the caller already read them; read here when null
+     * @param  string|null  $language  the stored language of what credits them; null is the default
      *
      * @return list<Person>
      */
-    public function people(array $shown, ?array $pictures = null): array
+    public function people(array $shown, ?array $pictures = null, ?string $language = null): array
     {
         $pictures ??= $this->picturesOf($shown);
 
         return array_map(fn (object $person): Person => new Person(
             $person->name,
-            $person->path === null ? '' : Addresses::toUrl($person->path),
+            $person->path === null ? '' : Addresses::toUrl(self::prefixed($language, $person->path)),
             $person->bio,
             $person->kind === 'user' ? ($pictures[(int) $person->id] ?? null) : null,
         ), $shown);

@@ -114,7 +114,10 @@
             "type": "string"
         },
         "<x-teme::search-overlay> action": {
-            "type": "string"
+            "type": "?string",
+            "was": [
+                "string"
+            ]
         },
         "<x-teme::search-overlay> id": {
             "type": "string"

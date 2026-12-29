@@ -4,9 +4,8 @@
 @section('main')
     <div class="wrap">
         <h1>{{ $page->subject?->title }}</h1>
-        <form role="search" action="{{ $site->url }}" method="get">
-            <label for="search">{{ __('Search') }}</label>
-            <input id="search" name="s" type="search" value="{{ $page->search?->query ?? '' }}">
+        <form role="search" action="{{ $language->home }}" method="get">
+            <label>{{ __('Search') }} <input name="s" type="search" value="{{ $page->search?->query ?? '' }}"></label>
             <button type="submit">{{ __('Search') }}</button>
         </form>
 

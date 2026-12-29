@@ -23,7 +23,7 @@ beforeEach(function (): void {
     config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good')]]);
     themeActivate('good');
     $this->author = User::factory()->create()->assignRole('author');
-    $this->locs = fn (string $name, ?string $from = null): array => array_map(fn (SitemapAddress $address): string => $address->loc, app(Sitemaps::class)->page($from === null ? $name : "{$name}.{$from}")?->addresses ?? []);
+    $this->locs = fn (string $name, int $page = 1): array => array_map(fn (SitemapAddress $address): string => $address->loc, app(Sitemaps::class)->page($page === 1 ? $name : "{$name}-{$page}")?->addresses ?? []);
 });
 
 afterEach(function (): void {
@@ -45,14 +45,14 @@ it('adds the plugin’s sitemap to the index, under a name of its own, its paths
         ->and(($this->locs)('plugin-seokit-news'))->toBe(['http://localhost/news/today/', 'http://localhost/harbour-news/']);
 });
 
-it('gives each later page an address of its own, from the keys the plugin starts them at', function (): void {
+it('numbers each later page, from the keys the plugin starts them at (issue 1928)', function (): void {
     seokitEnabled();
     NewsSitemap::$starts = ['b2', 'NOT A KEY'];
     NewsSitemap::$entries = fn (?string $from): array => [SitemapEntry::path($from === null ? '/news/' : "/news/{$from}/")];
 
-    expect(app(Sitemaps::class)->index())->toContain('http://localhost/sitemap-plugin-seokit-news.xml', 'http://localhost/sitemap-plugin-seokit-news.b2.xml')
-        ->and(app(Sitemaps::class)->index())->not->toContain('http://localhost/sitemap-plugin-seokit-news.NOT A KEY.xml')
-        ->and(($this->locs)('plugin-seokit-news', 'b2'))->toBe(['http://localhost/news/b2/']);
+    expect(app(Sitemaps::class)->index())->toContain('http://localhost/sitemap-plugin-seokit-news.xml', 'http://localhost/sitemap-plugin-seokit-news-2.xml')
+        ->and(app(Sitemaps::class)->index())->not->toContain('http://localhost/sitemap-plugin-seokit-news-3.xml')
+        ->and(($this->locs)('plugin-seokit-news', 2))->toBe(['http://localhost/news/b2/']);
 });
 
 it('drops an answer that isn’t entries, and records the fault, when the plugin throws', function (): void {
@@ -97,7 +97,7 @@ it('drops sitemap entries that come back over their budget, records it once, and
     };
 
     expect(($this->locs)('plugin-seokit-news'))->toBe([])
-        ->and(($this->locs)('plugin-seokit-news', 'b2'))->toBe([])
+        ->and(($this->locs)('plugin-seokit-news', 2))->toBe([])
         ->and($asked)->toBe([null])
         ->and(array_map(fn (array $fault): string => $fault[1], $faults->seen))->toBe(['tests/seokit#sitemaps'])
         ->and($faults->seen[0][3])->toBeInstanceOf(SocketTooSlow::class);

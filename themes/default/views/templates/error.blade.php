@@ -4,6 +4,6 @@
 @section('main')
     <div class="wrap notfound">
         <h1>{{ __('Something went wrong') }}</h1>
-        <p><a href="{{ $site->url }}">{{ __('Go to the home page') }}</a></p>
+        <p><a href="{{ $language->home }}">{{ __('Go to the home page') }}</a></p>
     </div>
 @endsection

@@ -23,7 +23,7 @@ In `teme-theme.json`, a setting may carry a `group`, a short label. Settings tha
 `$site->logo` is the logo chosen under Settings › Design, as an image reference with the site's name as its alt text, or `null` when none is chosen or it is in the trash. Core only offers it: each theme decides whether and how to draw it. A theme that draws a logo declares the `logo` image context in `teme-theme.json`'s `images`, its value the `sizes` for the space its header gives the logo, such as `"(min-width: 40rem) 240px, 160px"`. Core serves the widths every image gets, and the browser picks one from that value. Your own CSS caps the logo's height: core never crops or resizes it to a fixed shape. A theme that doesn't declare `logo` draws its title as before, and Settings › Design tells people so. Draw the title whenever `$site->logo` is `null`:
 
 ```blade
-<a href="{{ $site->url }}">@if ($site->logo)<x-teme::image :id="$site->logo->id" context="logo" :alt="$site->logo->alt" />@else{{ $site->name }}@endif</a>
+<a href="{{ $language->home }}">@if ($site->logo)<x-teme::image :id="$site->logo->id" context="logo" :alt="$site->logo->alt" />@else{{ $site->name }}@endif</a>
 ```
 
 The logo is read from the database only the first time a template reads it.
@@ -144,6 +144,8 @@ Every heading in `$page->bodyHtml` has an `id`: the heading's permanent node id 
     </nav>
 @endif
 ```
+
+Begin every `id` your views write with your theme's code, such as `acme-menu`. Core keeps headings away from its own ids and the default theme's, but it can't know yours: in an article with a heading called "Menu", a plain `menu` would be on the page twice, and your menu's button could open the wrong one. `php artisan teme:theme:check` names the plain ones.
 
 ## The body as blocks
 

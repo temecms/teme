@@ -37,7 +37,6 @@ use App\Domain\Sitemaps\ItemsSitemap;
 use App\Domain\Sitemaps\Queries\ListedItems;
 use App\Domain\Sitemaps\SitemapProvider;
 use App\Domain\Sitemaps\Sitemaps;
-use App\Domain\Sitemaps\SitemapXml;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use Closure;
@@ -380,7 +379,7 @@ final class SeoScenarios
         $starts = $this->listed->starts('post');
         $deep = min(self::SITEMAP_PAGE, count($starts) + 1);
         $live = DB::table('contents')->where('type', 'post')->where('status', 'published')->whereNull('deleted_at')->where('published_at', '<=', now())->count();
-        $file = fn (?string $from): string => '/sitemap-'.ItemsSitemap::PREFIX.'post'.($from === null ? '' : '.'.$from).'.xml';
+        $file = fn (int $page): string => '/sitemap-'.ItemsSitemap::PREFIX.'post'.($page === 1 ? '' : '-'.$page).'.xml';
         $kept = function () use ($reader): void {
             $reader('/sitemap.xml')(0);
         };
@@ -396,29 +395,17 @@ final class SeoScenarios
 
         $this->notes[] = sprintf('Sitemaps: %s live posts make %s pages of %s; page %d is the deepest asked for.', number_format($live), number_format(count($starts) + 1), number_format(ListedItems::PAGE), $deep);
 
-        // A later page's address carries its first key in lower case, as a ULID is stored; the seeded
-        // IDs start with a capital, so such a page is drawn as its address would draw it, without the kernel.
-        $later = fn (string $from): Closure => preg_match(Sitemaps::KEY, $from) === 1 ? $reader($file($from)) : function (int $i) use ($from): int {
-            app()->forgetScopedInstances();
-
-            return strlen(SitemapXml::urlset(app(ItemsSitemap::class)->page(ItemsSitemap::PREFIX.'post', $from)));
-        };
-
-        if ($starts !== [] && preg_match(Sitemaps::KEY, $starts[0]) !== 1) {
-            $this->notes[] = 'Sitemaps: the seeded IDs start with a capital, which no page\'s address takes, so page 2 and the deepest are drawn as their addresses would draw them, by the posts sitemap and its XML, without the HTTP kernel.';
-        }
-
         $scenarios = [
             ['name' => 'public: sitemap index, its pages found afresh', 'group' => 'public-list', 'indexOrder' => false, 'reads' => ['contents_sitemap'], 'before' => $afresh, 'run' => $reader('/sitemap.xml')],
-            ['name' => 'public: sitemap, posts page one', 'group' => 'public-list', 'indexOrder' => false, 'reads' => ['contents_sitemap'], 'prepare' => $kept, 'run' => $reader($file(null))],
+            ['name' => 'public: sitemap, posts page one', 'group' => 'public-list', 'indexOrder' => false, 'reads' => ['contents_sitemap'], 'prepare' => $kept, 'run' => $reader($file(1))],
         ];
 
         if ($deep >= 2) {
-            $scenarios[] = ['name' => 'public: sitemap, posts page 2', 'group' => 'public-list', 'indexOrder' => false, 'reads' => ['contents_sitemap'], 'prepare' => $kept, 'run' => $later($starts[0])];
+            $scenarios[] = ['name' => 'public: sitemap, posts page 2', 'group' => 'public-list', 'indexOrder' => false, 'reads' => ['contents_sitemap'], 'prepare' => $kept, 'run' => $reader($file(2))];
         }
 
         if ($deep >= 3) {
-            $scenarios[] = ['name' => "public: sitemap, posts page {$deep}", 'group' => 'public-deep', 'indexOrder' => false, 'queriesLike' => 'public: sitemap, posts page 2', 'reads' => ['contents_sitemap'], 'prepare' => $kept, 'run' => $later($starts[$deep - 2])];
+            $scenarios[] = ['name' => "public: sitemap, posts page {$deep}", 'group' => 'public-deep', 'indexOrder' => false, 'queriesLike' => 'public: sitemap, posts page 2', 'reads' => ['contents_sitemap'], 'prepare' => $kept, 'run' => $reader($file($deep))];
         }
 
         return $scenarios;

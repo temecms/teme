@@ -2,9 +2,9 @@
 <header class="site-header">
     <div class="wrap">
         @if ($isFront)
-            <h1 class="site-title"><a href="{{ $site->url }}">{{ $site->name }}</a></h1>
+            <h1 class="site-title"><a href="{{ $language->home }}">{{ $site->name }}</a></h1>
         @else
-            <p class="site-title"><a href="{{ $site->url }}">{{ $site->name }}</a></p>
+            <p class="site-title"><a href="{{ $language->home }}">{{ $site->name }}</a></p>
         @endif
         <x-teme::navigation slot="primary" :label="__('Primary')" />
     </div>

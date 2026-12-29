@@ -4,6 +4,6 @@
 @section('main')
     <div class="wrap">
         <h1>{{ __('We couldn’t find that page') }}</h1>
-        <p><a href="{{ $site->url }}">{{ __('Go to the home page') }}</a></p>
+        <p><a href="{{ $language->home }}">{{ __('Go to the home page') }}</a></p>
     </div>
 @endsection

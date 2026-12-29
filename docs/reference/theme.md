@@ -663,7 +663,7 @@ No attributes.
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
-| `action` | `string` | '/' | where the plain search goes; the site's home by default |
+| `action` | `?string` | null | where the plain search goes; by default the home page of the page's language, whose items it searches |
 | `value` | `string` | '' | what the field holds to begin with |
 | `id` | `string` | 'teme-search' | the field's id, which its list's is made from: give each search on a page its own |
 
