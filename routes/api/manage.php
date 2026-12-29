@@ -15,6 +15,7 @@ use App\Http\Api\Manage\LookupController;
 use App\Http\Api\Manage\MeController;
 use App\Http\Api\Manage\MediaController;
 use App\Http\Api\Manage\Middleware\RequireApiAbility;
+use App\Http\Api\Manage\StructureController;
 use App\Http\Api\Manage\TermsController;
 use App\Http\Api\Manage\ToolsController;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +62,22 @@ Route::patch('taxonomies/{taxonomy}/terms/{term}', [TermsController::class, 'upd
     ->where(['taxonomy' => '[a-z][a-z0-9_-]*', 'term' => '[0-9A-Za-z]{26}'])->name('api.manage.terms.update');
 Route::delete('taxonomies/{taxonomy}/terms/{term}', [TermsController::class, 'destroy'])
     ->where(['taxonomy' => '[a-z][a-z0-9_-]*', 'term' => '[0-9A-Za-z]{26}'])->name('api.manage.terms.destroy');
+
+// How the site is built; SiteStructure asks for structure.write.
+Route::get('structure', [StructureController::class, 'show'])->name('api.manage.structure');
+Route::post('types', [StructureController::class, 'storeType'])->name('api.manage.types.store');
+Route::patch('types/{type}', [StructureController::class, 'updateType'])->where('type', '[a-z][a-z0-9_-]*')->name('api.manage.types.update');
+Route::delete('types/{type}', [StructureController::class, 'destroyType'])->where('type', '[a-z][a-z0-9_-]*')->name('api.manage.types.destroy');
+Route::post('types/{type}/fields', [StructureController::class, 'storeField'])->where('type', '[a-z][a-z0-9_-]*')->name('api.manage.fields.store');
+Route::patch('types/{type}/fields/{field}', [StructureController::class, 'updateField'])
+    ->where(['type' => '[a-z][a-z0-9_-]*', 'field' => '[a-z][a-z0-9_]*'])->name('api.manage.fields.update');
+Route::delete('types/{type}/fields/{field}', [StructureController::class, 'destroyField'])
+    ->where(['type' => '[a-z][a-z0-9_-]*', 'field' => '[a-z][a-z0-9_]*'])->name('api.manage.fields.destroy');
+Route::post('types/{type}/fields/{field}/restore', [StructureController::class, 'restoreField'])
+    ->where(['type' => '[a-z][a-z0-9_-]*', 'field' => '[a-z][a-z0-9_]*'])->name('api.manage.fields.restore');
+Route::post('taxonomies', [StructureController::class, 'storeTaxonomy'])->name('api.manage.taxonomies.store');
+Route::patch('taxonomies/{taxonomy}', [StructureController::class, 'updateTaxonomy'])->where('taxonomy', '[a-z][a-z0-9_-]*')->name('api.manage.taxonomies.update');
+Route::delete('taxonomies/{taxonomy}', [StructureController::class, 'destroyTaxonomy'])->where('taxonomy', '[a-z][a-z0-9_-]*')->name('api.manage.taxonomies.destroy');
 
 // content.publish too, to publish or schedule: ApiItems asks for it then.
 Route::post('items', [ItemsController::class, 'store'])

@@ -41,6 +41,9 @@ enum ApiAbility: string
     /** Add, rename and remove categories, tags and other terms. */
     case TermsWrite = 'terms.write';
 
+    /** Change content types, their fields and taxonomies. */
+    case StructureWrite = 'structure.write';
+
     /** Run plugins' tools, with a preview first (issue 785). */
     case ToolsRun = 'tools.run';
 
@@ -70,6 +73,7 @@ enum ApiAbility: string
             self::ContentTrash => __('Move to the trash and bring back'),
             self::ContentDelete => __('Delete for good'),
             self::TermsWrite => __('Add, rename and remove categories and tags'),
+            self::StructureWrite => __('Change content types, fields and taxonomies'),
             self::ToolsRun => __('Run plugin tools'),
         };
     }
@@ -82,6 +86,7 @@ enum ApiAbility: string
         return match ($this) {
             self::ToolsRun => __('This token may run plugin tools, with a preview first.'),
             self::ContentChange => __('With Publish and schedule, it may also change what is live.'),
+            self::StructureWrite => __('A type is deleted only when it is empty. A removed field keeps what was written in it.'),
             self::ContentTrash => __('Posts, pages and what is in Media.'),
             self::ContentDelete => __('Only what is in the trash already. This can’t be undone.'),
             default => null,

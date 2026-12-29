@@ -44,6 +44,7 @@ Making and revoking a key are written to the security log.
 | `content.trash` | Moving items and media to the trash and bringing them back. A live item needs `content.publish` too. |
 | `content.delete` | Deleting for good what is in the trash already. This can't be undone. |
 | `terms.write` | Adding, renaming and removing categories, tags and other terms. |
+| `structure.write` | Changing how the site is built: content types, their fields and taxonomies. Give it only to a tool you trust with that. |
 | `tools.run` | Running plugins' tools, with a preview first. On the settings page it is **Run plugin tools**. |
 
 A request that needs an ability the key lacks answers `403` with the problem `forbidden`, before anything is written.
