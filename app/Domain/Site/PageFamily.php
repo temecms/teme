@@ -108,7 +108,7 @@ final readonly class PageFamily
      */
     public function siblings(Content $content): array
     {
-        app(RenderRecord::class)->tag($content->parent_id === null ? PageTags::listOf((string) $content->type) : PageTags::childrenOf((string) $content->parent_id));
+        self::recordList($content);
 
         [$shown, $hidden] = self::shown();
         $rows = DB::select(<<<SQL
@@ -129,10 +129,14 @@ final readonly class PageFamily
     /**
      * The live sibling just before the item in menu order, or the one just
      * after it ($before false); null at the ends. Found by its position, so
-     * it is right however many siblings there are.
+     * it is right however many siblings there are. Records the list that sets
+     * the page aside when one is added between them (issue 1603), as
+     * siblings() does.
      */
     public function neighbour(Content $content, bool $before): ?ItemLink
     {
+        self::recordList($content);
+
         [$shown, $hidden] = self::shown();
         [$compare, $order] = $before ? ['<', 'DESC'] : ['>', 'ASC'];
         $rows = DB::select(<<<SQL
@@ -149,6 +153,12 @@ final readonly class PageFamily
             SQL, [$content->parent_id, $content->type, $content->language, $content->position, (string) $content->id, now(), ...$hidden]);
 
         return $this->links($rows)[0] ?? null;
+    }
+
+    /** Records the list the item's siblings come from: its parent's items, or its type's at the top level. */
+    private static function recordList(Content $content): void
+    {
+        app(RenderRecord::class)->tag($content->parent_id === null ? PageTags::listOf((string) $content->type) : PageTags::childrenOf((string) $content->parent_id));
     }
 
     /**

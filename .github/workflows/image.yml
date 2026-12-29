@@ -280,6 +280,8 @@ jobs:
           # A hashed build file, cached for a year.
           asset="$(web sh -c 'ls public/build/assets | grep "\.js$" | head -n 1')"
           test "$(headers "http://127.0.0.1:8080/build/assets/${asset}" | count '^cache-control: public, max-age=31536000, immutable$')" = 1
+          asset="$(web sh -c 'ls public/themes/default/build/assets | grep "\.css$" | head -n 1')"
+          test "$(headers "http://127.0.0.1:8080/themes/default/build/assets/${asset}" | count '^cache-control: public, max-age=31536000, immutable$')" = 1
 
           # HSTS on nginx's own answer over https; never over http. From a
           # neighbour on the Docker network, which Teme trusts as a proxy,

@@ -473,12 +473,19 @@ export function coreChecks(input: CoreChecksInput): CoreCheck[] {
     ];
 
     if (input.hasExcerptField) {
+        // With a meta description, a missing excerpt is nothing to look at (issue 1929).
+        const written = input.description.from === 'meta';
+
         list.push(
             check(
                 'excerpt',
-                document.hasExcerpt,
+                document.hasExcerpt || written,
                 'Excerpt',
-                document.hasExcerpt ? 'Written.' : 'No excerpt yet.',
+                document.hasExcerpt
+                    ? 'Written.'
+                    : written
+                      ? 'None. Search engines get your meta description.'
+                      : 'None, and no meta description.',
                 false,
             ),
         );

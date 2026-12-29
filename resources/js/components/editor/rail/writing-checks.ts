@@ -57,6 +57,8 @@ export function writingChecks(input: {
     checks: DocumentChecks;
     featuredMissingAlt: boolean;
     hasExcerptField: boolean;
+    /** Whether the item's own meta description is written. */
+    hasMetaDescription: boolean;
     hasFeaturedImageField: boolean;
     noun: string;
 }): WritingCheck[] {
@@ -82,12 +84,15 @@ export function writingChecks(input: {
     if (input.hasExcerptField) {
         list.push({
             id: 'excerpt',
-            ok: checks.hasExcerpt,
+            // With a meta description, a missing excerpt is nothing to look at (issue 1929).
+            ok: checks.hasExcerpt || input.hasMetaDescription,
             message: checks.hasExcerpt
                 ? __('The excerpt is written')
-                : __(
-                      'No excerpt yet: lists and search results will use the first lines',
-                  ),
+                : input.hasMetaDescription
+                  ? __('No excerpt: search engines get your meta description')
+                  : __(
+                        'No excerpt or meta description: lists and search results will use the first lines',
+                    ),
             badLinks: [],
             canShow: true,
         });

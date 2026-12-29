@@ -1,3 +1,4 @@
+import { DecimalInput } from '@/components/editor/decimal-input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -314,21 +315,13 @@ export function PluginFieldControl({
             );
         case 'number':
             return (
-                <Input
+                <DecimalInput
                     id={id}
                     aria-describedby={hint}
-                    type="number"
-                    inputMode="decimal"
                     min={field.min ?? undefined}
                     max={field.max ?? undefined}
-                    value={typeof value === 'number' ? String(value) : ''}
-                    onChange={(event) =>
-                        onChange(
-                            event.target.value === ''
-                                ? null
-                                : Number(event.target.value),
-                        )
-                    }
+                    value={value}
+                    onChange={onChange}
                 />
             );
         default:

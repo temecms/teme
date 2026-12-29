@@ -13,6 +13,7 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Teme\Contracts\Settings\SettingsReader;
 
@@ -49,6 +50,34 @@ beforeEach(function (): void {
     // Warm the screen before the browser's first visit.
     $this->actingAs($this->admin)->get('/admin/themes')->assertOk();
 });
+
+it('sets a theme’s maker apart from its website with a dot that never starts a line (issue 1932)', function (int $width): void {
+    // A theme's code is its folder's name, so each copy keeps its own, in a folder of this test's.
+    $parent = sys_get_temp_dir().'/teme-makers-'.bin2hex(random_bytes(4));
+
+    foreach (['good', 'quiet'] as $code) {
+        File::copyDirectory(base_path("tests/Fixtures/themes/{$code}"), "{$parent}/{$code}");
+        $manifest = json_decode((string) file_get_contents("{$parent}/{$code}/teme-theme.json"), true);
+        file_put_contents("{$parent}/{$code}/teme-theme.json", json_encode([...$manifest, 'requires' => ['teme' => '>=0.1'], 'author' => 'Harbour Lane Publishing Partners, LLC', 'author_url' => 'https://example.com/', 'homepage' => 'https://example.com/theme/'], JSON_UNESCAPED_SLASHES));
+    }
+
+    config(['teme.theme_paths' => ["{$parent}/good", "{$parent}/quiet"]]);
+    themeActivate('good');
+
+    try {
+        $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/themes');
+        cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="theme-maker-dot"]\').length === 2');
+        $page->assertSee('Theme’s website')->assertDontSee('Homepage')
+            ->assertScript(<<<'JS'
+                [...document.querySelectorAll('[data-test="theme-maker-dot"]')].every((dot) =>
+                    dot.getBoundingClientRect().left > dot.closest('[data-test="theme-maker"]').getBoundingClientRect().left + 20)
+                JS, true);
+        cmNoAccessibilityIssues($page, 3);
+        $page->screenshot(false, "theme-maker-{$width}");
+    } finally {
+        File::deleteDirectory($parent);
+    }
+})->with([1280, 390, 300]);
 
 it('opens Themes from the main menu, current there, and Settings no longer lists Design', function (): void {
     $page = cmSignIn($this->admin)->click('[data-slot="sidebar-menu-button"][href="/admin/themes"]');

@@ -77,7 +77,7 @@ final class PageHead
             $model instanceof ArticleView => $this->article($model, $kind, $isFront, $tokens),
             $model instanceof LatestView => $isFront
                 ? $this->listing($model->feed, 'home', $kind, false, $tokens, $tagline === '' ? null : $tagline)
-                : $this->postsPage($model, $kind, $tokens),
+                : $this->postsPage($model, $page->intent?->item, $kind, $tokens),
             $model instanceof ListingView && $kind === 'search' => $this->search($model, $tokens),
             $model instanceof ListingView => $this->archive($model, $page, $kind, $tokens),
             $model instanceof CommentsPageView => $this->plain(__('Comments on :title, page :number', ['title' => $model->title, 'number' => $model->comments->current]), $kind, $tokens, $this->here()),
@@ -106,7 +106,8 @@ final class PageHead
 
         if ($isFront) {
             $description ??= $tokens['tagline'] === '' ? null : $tokens['tagline'];
-            $url = $this->root().'/';
+            // The page's own: / for the home page, /fr/ for its French version (issue 1499).
+            $url = $this->root().($model->url === '' ? '/' : PublicRequestPath::encode($model->url));
             $title = $seoTitle ?? $this->fill('home', $tokens);
         } else {
             $hidden = $hidden || TitlesAndListing::hidesType($model->type);
@@ -142,13 +143,14 @@ final class PageHead
 
     /**
      * The posts page, resolved as its page item: its SEO title, description,
-     * box and type's row.
+     * box and type's row. In another language it is that version of it, by
+     * its ID (issue 1500).
      *
      * @param  array<string, string|Closure(): string>  $tokens
      */
-    private function postsPage(LatestView $model, ?string $kind, array $tokens): HeadValues
+    private function postsPage(LatestView $model, ?string $itemId, ?string $kind, array $tokens): HeadValues
     {
-        $stored = $this->stored(AddressSettings::current()->postsPageId);
+        $stored = $this->stored($itemId ?? AddressSettings::current()->postsPageId);
         $fields = $stored['fields'];
         $seoTitle = self::text($fields[BuiltInFields::SEO_TITLE] ?? null);
         $description = self::text($fields[BuiltInFields::META_DESCRIPTION] ?? null) ?? self::text($fields[BuiltInFields::EXCERPT] ?? null);

@@ -30,6 +30,7 @@ final readonly class ViewIntent
      * @param  string|null  $term  the term's slug, for `taxonomy`
      * @param  int|null  $code  the HTTP status, for `error`
      * @param  bool  $isFront  the site's home page, or one of its numbered pages
+     * @param  string|null  $item  the posts page drawn, for `latest` at its address: the version in the page's own language
      */
     public function __construct(
         public string $kind,
@@ -39,6 +40,7 @@ final readonly class ViewIntent
         public ?string $term = null,
         public ?int $code = null,
         public bool $isFront = false,
+        public ?string $item = null,
     ) {
         if (! in_array($kind, self::KINDS, true)) {
             throw new InvalidArgumentException("Unknown page kind [{$kind}].");

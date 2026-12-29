@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { RotateCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { DecimalInput } from '@/components/editor/decimal-input';
 import { CodeApproval } from '@/components/fields/code-approval';
 import { CodeField } from '@/components/fields/code-field';
 import {
@@ -25,6 +26,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { SelectField } from '@/components/ui/select-field';
 import { Textarea } from '@/components/ui/textarea';
 import { TimeField } from '@/components/ui/time-field';
+import { numberOf } from '@/hooks/use-typed-number';
 import { __ } from '@/lib/i18n';
 import { visibleKeys } from '@/lib/visible-when';
 import type { AreaField } from '@/types/plugin-area';
@@ -471,20 +473,12 @@ export function AreaFieldInput({
                 );
             case 'number':
                 return (
-                    <Input
+                    <DecimalInput
                         id={id}
-                        type="number"
-                        inputMode="numeric"
-                        value={text(value)}
+                        value={numberOf(value)}
                         min={field.min ?? undefined}
                         max={field.max ?? undefined}
-                        onChange={(event) =>
-                            onChange(
-                                event.target.value === ''
-                                    ? null
-                                    : Number(event.target.value),
-                            )
-                        }
+                        onChange={onChange}
                     />
                 );
             case 'time':

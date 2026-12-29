@@ -1,5 +1,5 @@
 {{--
-    Core's load-more script, once a page, wherever a load-more is drawn. A click on its link fetches the next page as JSON (format=json added to the link's own address), adds each item to the list the block names, moves the focus to the first new item, says in the block's status line how many were added, and points the link at the page after, or removes the block when there is none. Each item is drawn from the template inside the block when it has one, filling the marks data-teme-field title, url (href), standfirst, published and image (the image's own markup); else as a link in a list item. Titles are written with textContent, never as HTML. If anything fails the link is followed as a link, so the next page is always reachable. It is the same for every reader, and stays within 1.5 KB compressed, which a test holds: no comments of its own.
+    Core's load-more script, once a page, wherever a load-more is drawn. A click on its link fetches the next page as JSON (format=json added to the link's own address), adds each item to the list the block names, moves the focus to the first new item, says in the block's status line how many were added, and points the link at the page after, or removes the link when there is none, leaving the status line so its last count is still announced. A click while a page is on its way does nothing. Each item is drawn from the template inside the block when it has one, filling the marks data-teme-field title, url (href), standfirst, published and image (the image's own markup); else as a link in a list item. Titles are written with textContent, never as HTML. If anything fails the link is followed as a link, so the next page is always reachable. It is the same for every reader, and stays within 1.5 KB compressed, which a test holds: no comments of its own.
 --}}
 @pushOnce('teme-core-scripts', 'teme-load-more-script')
 <x-teme::inline-script name="load-more">
@@ -14,6 +14,10 @@
                 return;
             }
             event.preventDefault();
+            if (link.ariaDisabled === 'true') {
+                return;
+            }
+            link.ariaDisabled = 'true';
             try {
                 const url = new URL(link.href, location.href);
                 url.searchParams.set('format', 'json');
@@ -46,9 +50,10 @@
                 }
                 status.textContent = box.dataset.loaded.replace(':count', added.length);
                 if (page.pagination.next === null) {
-                    box.remove();
+                    link.remove();
                 } else {
                     link.href = page.pagination.next.replace(/[?&]format=json$/, '');
+                    link.ariaDisabled = null;
                 }
             } catch (failure) {
                 location.href = link.href;

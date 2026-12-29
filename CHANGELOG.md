@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.12.3] — 2026-12-29
+
+### Fixed
+
+- **After an install, an update or a removal** of a plugin or theme, readers get the new pages at once. The installer couldn't empty the page cache, so old pages stayed until their time was up (#1444).
+- **A plugin's work after a scheduled publish** runs as the administrator who agreed to the plugin, as the handbook says. It ran as nobody, so a plugin that sends posts elsewhere could refuse them (#1916).
+- **Turning on or choosing an image service** redraws every page, so none keeps the old picture addresses (#1598).
+- **Installed themes' styles and scripts** are kept by browsers for a year, as Teme's own are. They were asked for again on every visit (#1721).
+- **Previous and next page links** change when a page is added between two others (#1603).
+- **A cached page file that can't be deleted** is tried again every few minutes. It was forgotten after one try and served for good (#1606).
+- **The home page in another language** gives search engines its own address, not the main home page's (#1499), and **the posts page in another language** uses its own search title and description (#1500).
+- **A theme just installed** is on Themes right away, and Teme says that it is installed. The page could open as it was before the install. Plugins had the same fault (#1931).
+- **Themes** puts a dot between a theme's author and its website, and calls the link **Theme's website** (#1932).
+- **Teme Default:** with **Show author and date on cards** off, the first and the pinned posts hide them too when the front page has no header (#1737).
+- **Load more** adds the next posts once, however often it is clicked (#1742), and tells screen readers how many came on the last page too (#1743).
+- **Search suggestions** close when you leave the search field and don't come back (#1744).
+- **The search on Tools › Redirects** keeps every space and letter you type (#1716).
+- **Number boxes:** 1.05 can be typed in a plugin's tab in Search and social and in a plugin's own forms, such as an ad's, where it became 15. A theme's settings show it as typed too, though they take whole numbers (#1924).
+- **Checks** no longer asks for an excerpt when the meta description is written, and long lines in **Publish this post?** wrap under their own words (#1929).
+- **Create a token:** the password question's buttons no longer stand on a white block, and the list of abilities says "token" everywhere (#1927).
+- **Media sources** have 8 seconds to answer a search, up from 3, so slower ones such as Openverse work (#1937).
+- **A plugin's card setting** with a backslash in it comes out as typed (#1731).
+
 ## [4.12.2] — 2026-12-28
 
 ### Fixed

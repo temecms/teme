@@ -483,8 +483,11 @@ export function AddExtension({
     title: string;
     installed: Installed[];
     extensions: ExtensionsData;
-    /** An install ended: the package's name, and what closes its dialog. */
-    onInstalled: (name: string, close: () => void) => void;
+    /** An install ended: the package's name and label, and what closes its dialog. */
+    onInstalled: (
+        installed: { name: string; label: string },
+        close: () => void,
+    ) => void;
 }) {
     const words = wordsFor(kind);
     const here = installed.filter((one) => one.here);
@@ -934,8 +937,9 @@ export function AddExtension({
                 onClose={() => setInstalling(null)}
                 onDone={() => {
                     const name = installing?.name ?? '';
+                    const label = installing?.label ?? name;
 
-                    onInstalled(name, () => setInstalling(null));
+                    onInstalled({ name, label }, () => setInstalling(null));
                 }}
                 onDetails={(id) => {
                     setInstalling(null);

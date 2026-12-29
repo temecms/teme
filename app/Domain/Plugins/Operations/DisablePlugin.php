@@ -29,6 +29,8 @@ use App\Domain\Plugins\Operations\Concerns\AuthorizesPluginChanges;
 use App\Domain\Plugins\Operations\Input\DisablePluginInput;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\Slots\PluginSlots;
+use App\Domain\Plugins\Slots\SlotProviders;
 use App\Domain\PublicRoutes\RootFile;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
@@ -120,7 +122,10 @@ final class DisablePlugin extends BaseOperation
         // Its content types leave the menu, the editor and the site; their items stay (docs/architecture/plugins.md, *Content types from a plugin*).
         $ownsTypes = TypeOwners::ownedBy($input->name) !== ['types' => [], 'taxonomies' => [], 'fields' => []];
 
-        if ($ownsTypes || array_intersect([Capability::PagesHeaders->value, Capability::SiteConsent->value], $granted) !== []) {
+        // Another image service may take over, on pages nothing marks (issue 1598).
+        $servedImages = $manifest !== null && SlotProviders::provides($manifest, PluginSlots::IMAGE_SERVICE);
+
+        if ($ownsTypes || $servedImages || array_intersect([Capability::PagesHeaders->value, Capability::SiteConsent->value], $granted) !== []) {
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SITE, PageTags::EVERYTHING, [PageTags::EVERYTHING]));
         }
 

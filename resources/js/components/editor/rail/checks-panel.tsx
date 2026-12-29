@@ -36,7 +36,7 @@ function Fact({ check }: { check: CoreCheck }) {
             {' '}
             <span className="text-ink-2">{check.message}</span>
             {check.id === 'links' && check.badLinks.length > 0 && (
-                <ul className="text-ink-2 text-caption mt-1 grid gap-0.5 pl-5.5">
+                <ul className="text-ink-2 text-caption mt-1 grid gap-0.5">
                     {check.badLinks.map((link) => (
                         <li key={link.id}>{badLinkLine(link)}</li>
                     ))}
@@ -72,12 +72,18 @@ export function CheckList({
     return (
         <ul data-test={testId} className="text-small grid gap-2">
             {checks.map((check) => (
-                <li key={check.id}>
-                    <span className="inline-flex items-center gap-2 align-top">
+                <li
+                    key={check.id}
+                    data-check={check.id}
+                    className="flex items-start gap-2"
+                >
+                    <span className="flex h-lh shrink-0 items-center">
                         <StateIcon check={check} />
-                        <Label check={check} />
                     </span>
-                    <Fact check={check} />
+                    <span className="min-w-0">
+                        <Label check={check} />
+                        <Fact check={check} />
+                    </span>
                 </li>
             ))}
         </ul>

@@ -32,6 +32,7 @@ use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Images\ImageServices;
 use App\Domain\Plugins\ImportedBlocks\ImportedBlockConversionJobKind;
 use App\Domain\Plugins\Jobs\PluginJobKind;
+use App\Domain\Plugins\Jobs\ScheduledPass;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\ManifestTexts;
 use App\Domain\Plugins\PluginLoader;
@@ -75,6 +76,8 @@ final class PluginServiceProvider extends ServiceProvider
         $this->app->scoped(PluginCommands::class);
         // Scoped: holds the job actor for one job/request only (I-087).
         $this->app->scoped(CurrentJobActor::class);
+        // Open while scheduled publications go live (issue 1916).
+        $this->app->scoped(ScheduledPass::class);
         // Open while core only reads a plugin, so its write doors refuse (issue 442).
         $this->app->scoped(ReadingWindow::class);
         $this->app->scoped(ImportWindow::class);

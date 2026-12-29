@@ -70,7 +70,6 @@ it('caches for a year only addresses that change with their content (I-420)', fu
         ->and($matched !== [])->toBe($immutable);
 })->with([
     'the admin\'s build' => ['/build/assets/app-4f3c2a1b.js', true],
-    'a theme\'s build' => ['/themes/default/build/assets/theme-9a8b7c6d.css', true],
     'the build\'s manifest' => ['/build/manifest.json', false],
     'the icon' => ['/favicon.ico', false],
     'a file under media by another name' => ['/storage/media/logo.png', false],

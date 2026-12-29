@@ -255,7 +255,7 @@ A failure of the store never breaks a page: a read that fails is a miss, a write
 
 ### The folder every process shares
 
-**The folder must be one the web server, the queue worker and the scheduler share** (D12, I-480). Only the web server stores pages, but all three purge them: a scheduled publication, a recompute and a count repair run in the worker or the scheduler. A process on a folder of its own removes a page's rows but not its file, which the web server serves until it expires. Its default sits outside `storage/framework` (1.7d′, question 4, I-533), where 1.13 mounts one volume for the web server, the queue worker and the scheduler.
+**The folder must be one the web server, the queue worker and the scheduler share** (D12, I-480). Only the web server stores pages, but all three purge them: a scheduled publication, a recompute and a count repair run in the worker or the scheduler. A process on a folder of its own removes a page's rows but not its file, which the web server serves until it expires. Its default sits outside `storage/framework` (1.7d′, question 4, I-533), where 1.13 mounts one volume for the web server, the queue worker and the scheduler. **The installer doesn't share it**, by design: its container holds the extensions folder and nothing else. So the purge an install or update asks for goes to the queue (`PurgePages`, issue 1444), and the worker makes it.
 
 The store makes that visible. The first time a folder holds a page, the store writes a random name into `.teme-folder` there and tells the cache store, which every process shares (`FilePageStore::FOLDER_KEY`). Every process that removes pages (purge, flush, prune) reads its own folder's name and compares:
 

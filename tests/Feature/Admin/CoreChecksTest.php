@@ -56,6 +56,17 @@ it('says where the description comes from, or that there is none (I-290)', funct
     'none, for a type with no excerpt' => [['text' => null, 'from' => null], false, 'warn', 'Description: None. Search engines will choose text from the page.'],
 ]);
 
+it('warns of a missing excerpt only when there is no meta description either (issue 1929)', function (bool $written, ?string $from, string $state, string $says): void {
+    $check = ($this->checks)(['document' => ['hasExcerpt' => $written], 'description' => ['text' => $from === null ? null : 'x', 'from' => $from]])['excerpt'];
+
+    expect([$check['state'], $check['says']])->toBe([$state, $says]);
+})->with([
+    'written' => [true, 'excerpt', 'ok', 'Excerpt: Written.'],
+    'a meta description in its place' => [false, 'meta', 'ok', 'Excerpt: None. Search engines get your meta description.'],
+    'only the site’s tagline' => [false, 'tagline', 'warn', 'Excerpt: None, and no meta description.'],
+    'neither' => [false, null, 'warn', 'Excerpt: None, and no meta description.'],
+]);
+
 it('warns when the title is wider than results show, in about the pixels (I-882)', function (float $width, string $state, string $says): void {
     $check = ($this->checks)(['titleWidth' => $width])['title-width'];
 
@@ -115,7 +126,7 @@ it('keeps the rail\'s own checks as facts: the title, the excerpt, the featured 
 
     expect(array_map(fn (string $id): string => $checks[$id]['says'], ['title', 'excerpt', 'featured', 'links']))->toBe([
         'Title: No title yet.',
-        'Excerpt: No excerpt yet.',
+        'Excerpt: None. Search engines get your meta description.',
         'Featured image: None. Social cards use the first image in the body, or the site’s default.',
         'Links: Some lead to an item readers can’t reach:',
     ])

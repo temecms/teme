@@ -4,7 +4,8 @@
  * Ends an open extension request: done, failed or cancelled, with the reason
  * and the installer's report, and deletes its upload. When the change
  * touched an enabled plugin or the active theme, the whole page cache is
- * purged after commit. The operator only: the installer.
+ * purged after commit, by the queue: the installer, which runs this, can't
+ * reach the stored pages (issue 1444). The operator only: the installer.
  *
  * @package Teme
  * @since   1.0.0
@@ -15,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Extensions\Operations;
 
+use App\Domain\Cache\Jobs\PurgePages;
 use App\Domain\Cache\PageTags;
 use App\Domain\Extensions\Operations\Input\EndExtensionRequestInput;
 use App\Domain\Extensions\RequestStatus;
@@ -26,13 +28,15 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use stdClass;
-use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Operations\OperationInput;
 
 final class EndExtensionRequest extends BaseOperation
 {
     /** The statuses an open request may end in. */
     private const array ENDINGS = [RequestStatus::Done, RequestStatus::Failed, RequestStatus::Cancelled];
+
+    /** Whether the stored pages go once this has committed. */
+    private bool $purges = false;
 
     protected function authorize(OperationInput $input): void
     {
@@ -69,11 +73,16 @@ final class EndExtensionRequest extends BaseOperation
             DB::table('extension_uploads')->where('id', $row->upload_id)->delete();
         }
 
-        if ($input->status === RequestStatus::Done && $this->touchesWhatRuns($input)) {
-            $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SITE, PageTags::EVERYTHING, [PageTags::EVERYTHING]));
-        }
+        $this->purges = $input->status === RequestStatus::Done && $this->touchesWhatRuns($input);
 
         return null;
+    }
+
+    protected function afterCommit(mixed $result): void
+    {
+        if ($this->purges) {
+            PurgePages::dispatch([PageTags::EVERYTHING]);
+        }
     }
 
     /** Whether the change touched an enabled plugin or the active theme, read under the lock. */

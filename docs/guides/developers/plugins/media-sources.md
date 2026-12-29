@@ -36,7 +36,7 @@ A plugin that declares sources and doesn't implement that interface is refused w
 
 `Teme\Contracts\Media\MediaSource` has two methods.
 
-- `search(query, page)` returns a `MediaSourcePage`: the items on this page and whether another page exists. Pages count from 1. It has 3 seconds.
+- `search(query, page)` returns a `MediaSourcePage`: the items on this page and whether another page exists. Pages count from 1. It has 8 seconds; before Teme 4.12.3 it had 3.
 - `pick(id)` returns a `MediaSourcePick` for one of the items it gave: the file's address and the details to keep with it. It has 10 seconds.
 
 A `MediaSourceItem` carries the item's `id`, a `thumbUrl`, a title, the original's size in pixels, and the `credit` and `licence` when the source says them. A `MediaSourcePick` carries the file's `url`, a title, and the alt text, caption, credit, licence and file name when there are any.

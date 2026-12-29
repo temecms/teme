@@ -16,7 +16,7 @@ namespace Teme\Contracts\Media;
  * A source of media a plugin offers as a tab in the media picker, such as a
  * stock library. Teme draws the tab, fetches the thumbnails itself and
  * brings the chosen file into the library: the editor's browser never
- * contacts the outside service. Search has 3 seconds and pick has 10.
+ * contacts the outside service. Search has 8 seconds and pick has 10.
  *
  * @since 1.20.0
  */

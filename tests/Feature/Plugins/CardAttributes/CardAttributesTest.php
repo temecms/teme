@@ -113,6 +113,12 @@ it('gives a plugin its values from the card’s data, only for settings it decla
     expect($values)->toBe(['cardmarks' => ['nopin' => true, 'note' => 'Hi']]);
 });
 
+it('writes a note with a backslash or a dollar sign as it was typed (issue 1731)', function (string $note): void {
+    $html = app(PluginCardAttributes::class)->mark('<figure class="image"><img src="a.jpg"></figure>', 'image', ['plugins' => ['cardmarks' => ['note' => $note]]]);
+
+    expect($html)->toBe('<figure data-cardmarks-note="'.e($note).'" class="image"><img src="a.jpg"></figure>');
+})->with(['C:\1', 'one\\\\two', 'costs $1 or ${2}']);
+
 it('checks the declarations: card, key, kind, options and the capability', function (): void {
     $validator = app(ContributionsValidator::class);
     $entry = fn (array $changes = []): array => array_replace(['card' => 'image', 'key' => 'nopin', 'type' => 'boolean', 'label' => 'No pin'], $changes);

@@ -62,9 +62,31 @@ location @teme_app {
 
 # Themes installed from the admin: the image's own public/themes first,
 # then the current release's (docs/architecture/plugins.md).
+#
+# With "^~" nginx looks at no pattern outside this block, so the image's file
+# rules (security.conf) and the year's caching of hashed files
+# (performance.conf) stand here again (issue 1721).
 location ^~ /themes/ {
     location ~ \.php$ { return 404; }
+    location ~ /\.(?!well-known) { deny all; }
+    location ~* (?:#.*#|\.(?:bak|conf|config|dist|inc|ini|log|sh|sql|sw[op])|~)$ { deny all; }
+    location ~ ^/themes/[^/]+/build/assets/ {
+        add_header_inherit merge;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        access_log off;
+        try_files $uri @teme_extension_assets;
+    }
     try_files $uri @teme_extension_themes;
+}
+
+# An installed theme's hashed files: the headers of the block that answers are the ones sent, so they are named again.
+location @teme_extension_assets {
+    root /var/teme/extensions/current/public;
+    disable_symlinks if_not_owner from=/var/teme/extensions/current/public;
+    add_header_inherit merge;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    access_log off;
+    try_files $uri =404;
 }
 
 location @teme_extension_themes {

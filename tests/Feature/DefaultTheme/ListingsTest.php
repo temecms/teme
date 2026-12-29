@@ -55,6 +55,16 @@ it('shows the byline on the front page feed\'s cards only while "Show author and
     expect($feedMeta())->toBeGreaterThan(0);
 });
 
+it('hides the byline of every card, the first and the pinned ones too, when the header is none (issue 1737)', function (): void {
+    $meta = fn (): int => dtDom(addrGet('/')->getContent())->query('//*[contains(@class,"feed-list")]//article//p[contains(@class,"meta")]')->length;
+
+    designPublish(['theme.default' => ['latest_header' => 'none', 'show_card_meta' => true]]);
+    expect($meta())->toBeGreaterThan(0);
+
+    designPublish(['theme.default' => ['latest_header' => 'none', 'show_card_meta' => false]]);
+    expect($meta())->toBe(0);
+});
+
 it('titles an archive from its subject, with the description', function (): void {
     $html = addrGet('/category/'.$this->site['news']->slug.'/')->getContent();
 

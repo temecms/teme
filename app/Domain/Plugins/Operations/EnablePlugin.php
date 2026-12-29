@@ -50,6 +50,8 @@ use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\SettingHosts;
+use App\Domain\Plugins\Slots\PluginSlots;
+use App\Domain\Plugins\Slots\SlotProviders;
 use App\Domain\Plugins\Stages\StageDeclarations;
 use App\Domain\Plugins\Tables\PluginMigrations;
 use App\Domain\Plugins\Tables\PluginTablesRefused;
@@ -315,8 +317,9 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SITE, 'plugin:'.$code, $seoTags));
         }
 
-        // Every page is drawn again with its headers, and with or without the consent loader that holds marked scripts, after commit.
-        if (array_intersect([Capability::PagesHeaders->value, Capability::SiteConsent->value], $input->capabilities) !== []) {
+        // Every page is drawn again with its headers, and with or without the consent loader that holds marked scripts, after commit;
+        // and with an image service's addresses, as pages drawn with core's own aren't marked (issue 1598).
+        if (array_intersect([Capability::PagesHeaders->value, Capability::SiteConsent->value], $input->capabilities) !== [] || SlotProviders::provides($manifest, PluginSlots::IMAGE_SERVICE)) {
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SITE, PageTags::EVERYTHING, [PageTags::EVERYTHING]));
         }
 

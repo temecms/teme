@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Jobs\JobState;
 use App\Domain\Jobs\Models\TrackedJob;
 use App\Domain\Jobs\Operations\CancelJob;
@@ -31,6 +32,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Teme\Contracts\Content\ContentPublished;
 use Teme\Contracts\Jobs\Jobs;
 use Teme\Contracts\Jobs\QueueOptions;
 use Tests\Fixtures\Plugins\PluginFixtures;
@@ -92,6 +94,27 @@ it('queues with no signed-in person as the administrator who enabled the plugin'
 
     expect(TrackedJob::query()->findOrFail($id)->started_by)->toBe($this->admin->id);
     Queue::assertPushed(RunPluginJob::class, fn (RunPluginJob $job): bool => $job->actor->userId === (string) $this->admin->id);
+});
+
+it('queues as the administrator who enabled the plugin when a scheduled item goes live, and as the operator from any other command (issue 1916)', function (): void {
+    Queue::fake();
+    $jobs = ($this->jobs)();
+    $queued = [];
+    app(HookDispatcher::class)->subscriber(HookDispatcher::CORE)->on(ContentPublished::class, function () use ($jobs, &$queued): void {
+        $queued[] = $jobs->queue('write-line', ['line' => 'gone live']);
+    });
+
+    $editor = User::factory()->create()->assignRole('editor');
+    schedDue(lifecycleDraft($editor, 'Harbour news'), $editor);
+    Auth::logout();
+    $this->artisan('teme:content:run-due-publications')->assertSuccessful();
+
+    expect($queued)->toHaveCount(1)
+        ->and(TrackedJob::query()->findOrFail($queued[0])->started_by)->toBe($this->admin->id);
+
+    // The pass is over: what a console command queues is the operator's, as before.
+    app()->instance(Elevation::class, new OperatorElevation);
+    expect(TrackedJob::query()->findOrFail($jobs->queue('write-line', ['line' => 'typed']))->started_by)->toBeNull();
 });
 
 it('queues a nested job as the running job’s actor when CurrentJobActor is set', function (): void {
