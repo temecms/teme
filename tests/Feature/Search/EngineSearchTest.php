@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Contents\Operations\ChangeVisibility;
+use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
+use App\Domain\Contents\Operations\Input\ContentActionInput;
+use App\Domain\Contents\Operations\RestoreContent;
+use App\Domain\Contents\Operations\TrashContent;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\DisablePlugin;
@@ -104,6 +109,25 @@ it('sends a published item to the engine, and drops one that is unpublished', fu
     app(SearchEngineSync::class)->sync('01notanitem0000000000000000');
 
     expect(Searcher::$removed)->toBe(['01notanitem0000000000000000']);
+});
+
+it('drops an article made private from the engine, and sends one made public again or restored from the trash (issue 1712)', function (): void {
+    $editor = (string) $this->site->editor->id;
+    $id = LanguageSite::version($this->site->editor, 'Ils mangeaient', 'fr', null, [], publish: true);
+    $change = fn (string $to): mixed => app(ChangeVisibility::class)->execute(new ChangeVisibilityInput($id, $to, null, $editor));
+
+    Searcher::$removed = [];
+    $change('private');
+    expect(Searcher::$removed)->toBe([$id]);
+
+    Searcher::$indexed = [];
+    $change('public');
+    expect(Searcher::$indexed)->toHaveKey($id);
+
+    app(TrashContent::class)->execute(new ContentActionInput($id, $editor));
+    Searcher::$indexed = [];
+    app(RestoreContent::class)->execute(new ContentActionInput($id, $editor));
+    expect(Searcher::$indexed)->toHaveKey($id);
 });
 
 it('sends every published item again on a reindex, through the operation', function (): void {

@@ -23,6 +23,7 @@ use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fixtures\Plugins\Adminpage\Adminpage;
 use Tests\Fixtures\Plugins\PluginFixtures;
@@ -74,6 +75,10 @@ it('contains an action that throws, answering refused with a sentence', function
         ->postJson('/admin/plugin/adminpage/page/jobs/actions/boom', ['input' => []])
         ->assertOk()
         ->assertJson(['accepted' => false, 'reason' => 'This action couldn’t run. Try again.']);
+
+    // What it had changed before it threw is undone, so trying again does nothing twice (issue 1497).
+    expect(Adminpage::$acts)->toBe(1)
+        ->and(DB::table('settings')->where('group_key', 'plugin.adminpage')->exists())->toBeFalse();
 });
 
 it('refuses a person without the page’s permission, and the plugin is never called', function (): void {

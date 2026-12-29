@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cache\PageTags;
 use App\Domain\Plugins\Operations\DisablePlugin;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\DisablePluginInput;
@@ -108,6 +109,30 @@ it('keeps a plugin\'s inline script only once a person approved its exact text, 
         ->not->toContain('alert(1)')
         ->and((string) $response->headers->get((string) PolicyMode::current()->header()))->toContain($hash)
         ->and(psRequest($this->author))->toBe(PluginScript::APPROVED);
+});
+
+it('holds an approved script for a reader\'s yes once the plugin asks for that, and never lets it run always again (issue 1501)', function (): void {
+    $ask = fn (string $kind): string => app(RequestPluginScript::class)->execute(new RequestPluginScriptInput('billboard', 'Ad slots', Billboard::SCRIPT, (string) $this->author->id, $kind));
+    $hash = PagePolicy::hash(Billboard::SCRIPT);
+    $ask('necessary');
+    psDecide('approve', $this->admin);
+    expect(ApprovedScripts::kindsFor('billboard'))->toBe([]);
+
+    $folder = cacheOn();
+
+    try {
+        cachePage('/', '<p>Stored</p>', 60, [PageTags::PAGE_INSERTIONS]);
+
+        expect($ask('statistics'))->toBe(PluginScript::APPROVED)
+            ->and(ApprovedScripts::kindsFor('billboard'))->toBe([$hash => 'statistics'])
+            ->and(ApprovedScripts::for('billboard'))->toBe([$hash])
+            ->and(cacheKept('/'))->toBe([]);
+    } finally {
+        cacheOff($folder);
+    }
+
+    expect($ask('necessary'))->toBe(PluginScript::APPROVED)
+        ->and(ApprovedScripts::kindsFor('billboard'))->toBe([$hash => 'statistics']);
 });
 
 it('reads a script asked for with Windows line endings as the same text', function (): void {

@@ -22,6 +22,9 @@ use JsonException;
 
 final class PluginTypesFile
 {
+    /** What inspect() gives for a plugin that brings no types. */
+    public const array NONE = ['version' => null, 'problems' => [], 'keys' => []];
+
     /** A path inside the plugin: folders and a name of letters, digits, `.`, `_` and `-`, ending .json. */
     public const string PATH = '#^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\.json$#D';
 
@@ -75,23 +78,30 @@ final class PluginTypesFile
      *
      * @param  array<string, mixed>  $manifest
      *
-     * @return array{version: string|null, problems: list<string>}
+     * @return array{version: string|null, problems: list<string>, keys: list<string>} keys are the types it brings, which the plugin's own editor fields, checks and panels may name before they are applied (issue 1498)
      */
     public static function inspect(string $root, array $manifest): array
     {
         $declared = self::declared(new Manifest($manifest));
 
         if ($declared === null || self::pathProblem($declared) !== null) {
-            return ['version' => null, 'problems' => []];
+            return self::NONE;
         }
 
         try {
             [$file, $contents] = self::readFrom($root, $declared);
         } catch (PluginTypesUnreadable $unreadable) {
-            return ['version' => null, 'problems' => [$unreadable->getMessage()]];
+            return [...self::NONE, 'problems' => [$unreadable->getMessage()]];
         }
 
-        return ['version' => self::version($contents), 'problems' => self::shapeProblems($declared, $file)];
+        $problems = self::shapeProblems($declared, $file);
+        $types = $problems === [] && is_array($file['types'] ?? null) ? $file['types'] : [];
+
+        return [
+            'version' => self::version($contents),
+            'problems' => $problems,
+            'keys' => array_values(array_filter(array_map(fn (mixed $type): mixed => is_array($type) ? ($type['key'] ?? null) : null, $types), is_string(...))),
+        ];
     }
 
     /**

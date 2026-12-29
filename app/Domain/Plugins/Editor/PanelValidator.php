@@ -70,10 +70,11 @@ final class PanelValidator
      *
      * @param  array<array-key, mixed>  $contributes
      * @param  list<string>|null  $capabilities
+     * @param  list<string>  $ownTypes  the content types the plugin brings itself, not here until it is enabled (issue 1498)
      *
      * @return list<string>
      */
-    public function errors(mixed $entries, array $contributes, ?array $capabilities): array
+    public function errors(mixed $entries, array $contributes, ?array $capabilities, array $ownTypes = []): array
     {
         if (! is_array($entries) || ! array_is_list($entries)) {
             return [__('Its editor panels must be a list.')];
@@ -103,7 +104,7 @@ final class PanelValidator
             }
 
             $ids[] = $id;
-            $errors = [...$errors, ...$this->panelErrors($entry, $permissions, $capabilities !== null)];
+            $errors = [...$errors, ...$this->panelErrors($entry, $permissions, $capabilities === null ? null : $ownTypes)];
         }
 
         return $errors;
@@ -190,10 +191,11 @@ final class PanelValidator
     /**
      * @param  array<array-key, mixed>  $panel
      * @param  list<string>  $permissions  the plugin's declared permission ids
+     * @param  list<string>|null  $ownTypes  null when types aren't checked
      *
      * @return list<string>
      */
-    private function panelErrors(array $panel, array $permissions, bool $checkTypes): array
+    private function panelErrors(array $panel, array $permissions, ?array $ownTypes): array
     {
         $errors = [];
 
@@ -225,7 +227,7 @@ final class PanelValidator
             foreach ($types as $type) {
                 if (! is_string($type) || preg_match(ContributionsValidator::TYPE_KEY, $type) !== 1) {
                     $errors[] = __('An editor panel’s type must be a lower-case content type key.');
-                } elseif ($checkTypes && ! app(ContentTypeRegistry::class)->has($type)) {
+                } elseif ($ownTypes !== null && ! in_array($type, $ownTypes, true) && ! app(ContentTypeRegistry::class)->has($type)) {
                     $errors[] = __('Its editor panel names :type, which isn’t a content type here.', ['type' => $type]);
                 }
             }

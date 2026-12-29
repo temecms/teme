@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Cards\Plugin;
 
+use App\Domain\Cards\BlockIds;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Hooks\HookDispatcher;
@@ -53,7 +54,8 @@ final readonly class SavedCards
             $cards = $now[$code] ?? [];
             $old = $was[$code] ?? [];
 
-            if ($cards == $old) {
+            // As their JSON, whatever order the keys came back in: "0012" and "12" differ, as they would not under == (issue 1730).
+            if (BlockIds::same(array_map(get_object_vars(...), $cards), array_map(get_object_vars(...), $old))) {
                 continue;
             }
 

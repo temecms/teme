@@ -2,9 +2,9 @@
 
 /**
  * Subscribes core to the content hooks that change what a search engine
- * holds, once for each dispatcher: a publish sends the item, an unpublish,
- * trash or deletion drops it (docs/guides/developers/plugins/search-engine.md).
- * Each change is queued after commit, and only while an engine is chosen.
+ * holds, once for each dispatcher: a publish or a restore sends the item, an
+ * unpublish, trash or deletion drops it, and a new visibility does whichever
+ * fits (docs/guides/developers/plugins/search-engine.md). Each change is queued after commit, and only while an engine is chosen.
  *
  * @package Teme
  * @since   1.8.0
@@ -21,8 +21,10 @@ use App\Domain\Plugins\Slots\SlotProviders;
 use App\Domain\Search\Jobs\SyncSearchEntry;
 use Teme\Contracts\Content\ContentDeleted;
 use Teme\Contracts\Content\ContentPublished;
+use Teme\Contracts\Content\ContentRestored;
 use Teme\Contracts\Content\ContentTrashed;
 use Teme\Contracts\Content\ContentUnpublished;
+use Teme\Contracts\Content\ContentVisibilityChanged;
 use WeakMap;
 
 final class SearchFeed
@@ -53,6 +55,8 @@ final class SearchFeed
         $core->on(ContentPublished::class, fn (ContentPublished $hook) => self::queue($hook->item->id, SyncSearchEntry::SYNC));
         $core->on(ContentUnpublished::class, fn (ContentUnpublished $hook) => self::queue($hook->item->id, SyncSearchEntry::SYNC));
         $core->on(ContentTrashed::class, fn (ContentTrashed $hook) => self::queue($hook->item->id, SyncSearchEntry::SYNC));
+        $core->on(ContentRestored::class, fn (ContentRestored $hook) => self::queue($hook->item->id, SyncSearchEntry::SYNC));
+        $core->on(ContentVisibilityChanged::class, fn (ContentVisibilityChanged $hook) => self::queue($hook->item->id, SyncSearchEntry::SYNC));
         $core->on(ContentDeleted::class, fn (ContentDeleted $hook) => self::queue($hook->id, SyncSearchEntry::SYNC));
     }
 

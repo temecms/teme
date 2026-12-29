@@ -239,10 +239,11 @@ final class ContributionsValidator implements ContributionsCheck
      *
      * @param  array<array-key, mixed>  $contributes
      * @param  list<string>|null  $capabilities  what the manifest asks for; null where the manifest's validator already held `csp` to them, as when a plugin starts
+     * @param  list<string>  $ownTypes  the content types the plugin's types file brings
      *
      * @return list<string>
      */
-    public function errors(array $contributes, string $version, ?array $capabilities = null): array
+    public function errors(array $contributes, string $version, ?array $capabilities = null, array $ownTypes = []): array
     {
         $errors = [];
         $inserts = $capabilities === null || in_array(Capability::ContentInsert->value, $capabilities, true) || in_array(Capability::PagesInsert->value, $capabilities, true) || in_array(Capability::SiteScripts->value, $capabilities, true);
@@ -436,11 +437,11 @@ final class ContributionsValidator implements ContributionsCheck
         }
 
         if (array_key_exists('editorPanels', $contributes)) {
-            $errors = [...$errors, ...app(PanelValidator::class)->errors($contributes['editorPanels'], $contributes, $capabilities)];
+            $errors = [...$errors, ...app(PanelValidator::class)->errors($contributes['editorPanels'], $contributes, $capabilities, $ownTypes)];
         }
 
         // What it declares for search engines (docs/guides/developers/plugins/seo.md).
-        $errors = [...$errors, ...app(SeoValidator::class)->errors($contributes, $capabilities)];
+        $errors = [...$errors, ...app(SeoValidator::class)->errors($contributes, $capabilities, $ownTypes)];
 
         // Its files in the site's export (docs/guides/developers/plugins/exports.md).
         $errors = [...$errors, ...DeclaredExports::errors($contributes)];

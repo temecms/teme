@@ -35,7 +35,7 @@ use ValueError;
 
 /**
  * @phpstan-type Reading array{plugin: bool, parameters: list<array{name: string, type: string|null, named: bool}>, unreadable: array{0: string, 1: string}|null, handlers?: array<string, array{plugin: bool, parameters: list<array{name: string, type: string|null, named: bool}>, unreadable: array{0: string, 1: string}|null}|null>, verifiers?: array<string, bool>}
- * @phpstan-type Entry array{path: string, package: string|null, identity: string, manifest: array<string, mixed>|null, composer: array<string, mixed>|null, reading: Reading|null, code: list<string>, migrations: list<string>, types: array{version: string|null, problems: list<string>}}
+ * @phpstan-type Entry array{path: string, package: string|null, identity: string, manifest: array<string, mixed>|null, composer: array<string, mixed>|null, reading: Reading|null, code: list<string>, migrations: list<string>, types: array{version: string|null, problems: list<string>, keys: list<string>}}
  */
 final class PluginRegistry
 {
@@ -46,7 +46,7 @@ final class PluginRegistry
      * hooks are checked on every read anyway. A deployment that changes Teme
      * runs `teme:plugins:cache` again, as `optimize` does.
      */
-    private const int FORMAT = 6;
+    private const int FORMAT = 7;
 
     /** @var array<string, array<string, FoundPlugin>> each discovery, by the settings it was made from */
     private array $memo = [];
@@ -305,13 +305,13 @@ final class PluginRegistry
                 'reading' => $raw === null ? null : $this->validator->classReading($raw, $path, $composer),
                 'code' => $read['problems'],
                 'migrations' => $this->migrationNames($path),
-                'types' => $raw === null ? ['version' => null, 'problems' => []] : PluginTypesFile::inspect($path, $raw),
+                'types' => $raw === null ? PluginTypesFile::NONE : PluginTypesFile::inspect($path, $raw),
             ], $read['worker']];
         } catch (Throwable $failure) {
             // A folder or file that can't be read stops this plugin, never the others, and is read again next time.
             Context::scope(fn () => report($failure), ['plugin' => $package ?? $path]);
 
-            return [['path' => $path, 'package' => $package, 'identity' => '', 'manifest' => null, 'composer' => null, 'reading' => null, 'code' => [$this->unreadable($failure)], 'migrations' => [], 'types' => ['version' => null, 'problems' => []]], new WorkerScan];
+            return [['path' => $path, 'package' => $package, 'identity' => '', 'manifest' => null, 'composer' => null, 'reading' => null, 'code' => [$this->unreadable($failure)], 'migrations' => [], 'types' => PluginTypesFile::NONE], new WorkerScan];
         }
     }
 
@@ -420,7 +420,7 @@ final class PluginRegistry
                 || ! array_key_exists('reading', $entry) || ! (is_array($entry['reading']) || $entry['reading'] === null)
                 || ! is_array($entry['code'] ?? null) || ! array_is_list($entry['code'])
                 || ! is_array($entry['migrations'] ?? null) || ! array_is_list($entry['migrations'])
-                || ! is_array($entry['types'] ?? null) || ! is_array($entry['types']['problems'] ?? null) || ! array_key_exists('version', $entry['types'])) {
+                || ! is_array($entry['types'] ?? null) || ! is_array($entry['types']['problems'] ?? null) || ! array_key_exists('version', $entry['types']) || ! is_array($entry['types']['keys'] ?? null)) {
                 return null;
             }
 
@@ -507,7 +507,7 @@ final class PluginRegistry
             $manifest->code() !== '' ? $manifest->code() : basename($path),
             $path,
             $manifest,
-            [...$this->problems($raw, $composer, $entry['reading']), ...$entry['types']['problems'], ...$entry['code']],
+            [...$this->problems($raw, $composer, $entry['reading'], $entry['types']['keys']), ...$entry['types']['problems'], ...$entry['code']],
             $entry['migrations'],
             $entry['types']['version'],
         );
@@ -520,13 +520,14 @@ final class PluginRegistry
      * @param  array<string, mixed>  $manifest
      * @param  array<string, mixed>|null  $composer
      * @param  array<string, mixed>|null  $reading
+     * @param  list<string>  $ownTypes
      *
      * @return list<string>
      */
-    private function problems(array $manifest, ?array $composer, ?array $reading): array
+    private function problems(array $manifest, ?array $composer, ?array $reading, array $ownTypes): array
     {
         try {
-            return $this->validator->errorsGiven($manifest, $composer, $reading);
+            return $this->validator->errorsGiven($manifest, $composer, $reading, $ownTypes);
         } catch (Throwable $failure) {
             report($failure);
 

@@ -20,8 +20,9 @@ interface ContributionsCheck
      *
      * @param  array<string, mixed>  $contributes
      * @param  list<string>|null  $capabilities  what the manifest asks for, which some surfaces need; null where that was checked already
+     * @param  list<string>  $ownTypes  the content types the plugin's types file brings
      *
      * @return list<string>
      */
-    public function errors(array $contributes, string $version, ?array $capabilities = null): array;
+    public function errors(array $contributes, string $version, ?array $capabilities = null, array $ownTypes = []): array;
 }

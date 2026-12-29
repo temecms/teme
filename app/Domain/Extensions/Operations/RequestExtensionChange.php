@@ -148,7 +148,7 @@ final class RequestExtensionChange extends BaseOperation implements RequiresElev
 
         return match ($input->action) {
             ExtensionAction::Install => $this->installRefusal($input, $package),
-            ExtensionAction::Update => $this->changeRefusal($input, $package) ?? $this->sourceRefusal($input, $package),
+            ExtensionAction::Update => $this->changeRefusal($input, $package) ?? $this->sourceRefusal($input, $package) ?? ($behindOpen ? null : $this->sameRefusal($input, $package)),
             ExtensionAction::Remove => $this->changeRefusal($input, $package) ?? $this->removeRefusal($input, $package),
             default => $this->rollbackRefusal(),
         };
@@ -207,6 +207,39 @@ final class RequestExtensionChange extends BaseOperation implements RequiresElev
         }
 
         return null;
+    }
+
+    /**
+     * Why an update of $package would change nothing: the version asked for is the one installed, or
+     * none is named and the last look for updates, made since it was installed, found nothing newer
+     * (issue 1837). An uploaded archive may hold another build of the same version, so it is let through.
+     */
+    private function sameRefusal(RequestExtensionChangeInput $input, string $package): ?string
+    {
+        if ($this->sourceKind($input) === self::UPLOAD) {
+            return null;
+        }
+
+        $version = ltrim((string) ($this->extensions->folderPackages()[$package]['version'] ?? ''), 'v');
+        $asked = trim((string) $input->constraint);
+
+        if ($version === '') {
+            return null;
+        }
+
+        if ($asked !== '') {
+            return ltrim($asked, 'v=') === $version ? __(':name is already at :version.', ['name' => $package, 'version' => $version]) : null;
+        }
+
+        $check = DB::table('extension_update_checks')->where('id', 1)->whereNull('error')->value('checked_at');
+
+        if ($check === null
+            || DB::table('extension_requests')->where('package', $package)->where('status', RequestStatus::Done->value)->where('finished_at', '>', $check)->exists()
+            || array_key_exists($package, $this->extensions->updates()['updates'])) {
+            return null;
+        }
+
+        return __(':name is already at :version, the newest version Teme has found. To look again, choose Check for updates now on Plugins.', ['name' => $package, 'version' => $version]);
     }
 
     /**

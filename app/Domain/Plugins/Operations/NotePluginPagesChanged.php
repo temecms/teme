@@ -118,18 +118,17 @@ final class NotePluginPagesChanged extends BaseOperation
         }
 
         // The read and the write of the waiting tags under one lock, which the purge takes too, so no tags are lost between them.
-        Cache::lock(PurgeDeferredPages::LOCK, 10)->block(5, function () use ($tags): void {
+        $first = Cache::lock(PurgeDeferredPages::LOCK, 10)->block(5, function () use ($tags): bool {
             $pending = Cache::get(PurgeDeferredPages::PENDING);
+            Cache::put(PurgeDeferredPages::PENDING, is_array($pending) ? array_values(array_unique([...$pending, ...$tags])) : $tags, self::PENDING_SECONDS);
 
-            if (! is_array($pending)) {
-                Cache::put(PurgeDeferredPages::PENDING, $tags, self::PENDING_SECONDS);
-                PurgeDeferredPages::dispatch()->delay(now()->addSeconds(60));
-
-                return;
-            }
-
-            Cache::put(PurgeDeferredPages::PENDING, array_values(array_unique([...$pending, ...$tags])), self::PENDING_SECONDS);
+            return ! is_array($pending);
         });
+
+        // Once the lock is free: a sync queue runs the purge here and now, and it takes the lock itself (issue 1864).
+        if ($first) {
+            PurgeDeferredPages::dispatch()->delay(now()->addSeconds(60));
+        }
     }
 
     /**

@@ -70,9 +70,11 @@ final readonly class PublishedItems
         $more = $rows->count() > $query->limit;
         $page = $rows->take($query->limit)->values();
         $last = $page->last();
+        // Their addresses and robots fields in two queries, however many they are (issue 1551).
+        $refs = Payloads::items($page);
 
         return new ItemPage(
-            $page->map(fn (Content $item): ItemRef => self::ref($item))->all(),
+            $page->map(fn (Content $item): ItemRef => self::ref($item, $refs[(string) $item->id]))->all(),
             $more && $last instanceof Content ? self::encode($last) : null,
         );
     }
@@ -116,10 +118,8 @@ final readonly class PublishedItems
      * never a saved, unpublished draft's (issue 819; same as ItemCards).
      * Live::apply already requires a published revision, so the join finds one.
      */
-    private static function ref(Content $item): ItemRef
+    private static function ref(Content $item, ItemRef $ref): ItemRef
     {
-        $ref = Payloads::item($item);
-
         return new ItemRef(
             $ref->id,
             $ref->type,

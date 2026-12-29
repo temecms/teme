@@ -84,10 +84,7 @@ final readonly class Consent
             return false;
         }
 
-        // A larger file limit than the one agreed to asks again (docs/guides/developers/plugins/outbound-files.md).
-        $wanted = DeclaredDownloads::declared($manifest);
-
-        if ($wanted !== null && $wanted > (int) ($consent['downloads']['maxBytes'] ?? DeclaredDownloads::DEFAULT_BYTES)) {
+        if (self::downloadsAdded($consent, $manifest)) {
             return false;
         }
 
@@ -158,6 +155,21 @@ final readonly class Consent
     public static function hostsFromAdded(array $consent, Manifest $manifest): array
     {
         return array_values(array_diff(SettingHosts::declared($manifest), (array) ($consent['hostsFrom'] ?? [])));
+    }
+
+    /**
+     * Whether the manifest asks to download larger files than were agreed to
+     * (docs/guides/developers/plugins/outbound-files.md).
+     *
+     * @param  array{downloads?: array{maxBytes: int}}  $consent
+     *
+     * @since 4.12.4
+     */
+    public static function downloadsAdded(array $consent, Manifest $manifest): bool
+    {
+        $wanted = DeclaredDownloads::declared($manifest);
+
+        return $wanted !== null && $wanted > (int) ($consent['downloads']['maxBytes'] ?? DeclaredDownloads::DEFAULT_BYTES);
     }
 
     /**
@@ -279,8 +291,8 @@ final readonly class Consent
 
         $capabilities = array_values(array_diff($manifest->capabilities(), $consent['capabilities'] ?? []));
 
-        // Hosts from another setting are more of http, so the screen asks again under it.
-        if (self::hostsFromAdded($consent, $manifest) !== [] && ! in_array('http', $capabilities, true)) {
+        // Hosts from another setting, and larger files, are more of http, so the screen asks again under it (issue 1496).
+        if ((self::hostsFromAdded($consent, $manifest) !== [] || self::downloadsAdded($consent, $manifest)) && ! in_array('http', $capabilities, true)) {
             $capabilities[] = 'http';
         }
 

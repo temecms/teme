@@ -186,6 +186,39 @@ it('records an update and a removal of a package installed from the admin', func
         ->and($row->source_kind)->toBeNull();
 });
 
+it('starts nothing for the version already installed, named or found to be the newest (issue 1837)', function (): void {
+    extFolder(['acme/hello' => ['type' => 'teme-plugin', 'version' => '1.3.0']]);
+    $newest = 'acme/hello is already at 1.3.0, the newest version Teme has found. To look again, choose Check for updates now on Plugins.';
+
+    expect(($this->ask)(ExtensionAction::Update, more: ['constraint' => '1.3.0']))->toThrow(ValidationException::class, 'acme/hello is already at 1.3.0.');
+
+    DB::table('extension_update_checks')->updateOrInsert(['id' => 1], ['checked_at' => now(), 'error' => null]);
+    expect(($this->ask)(ExtensionAction::Update))->toThrow(ValidationException::class, $newest);
+    expect(DB::table('extension_requests')->count())->toBe(0);
+
+    // A newer one was found: the update goes ahead, and so does another version by name.
+    DB::table('extension_updates')->insert(['package' => 'acme/hello', 'kind' => 'plugin', 'installed' => '1.3.0', 'latest' => '1.4.0', 'core' => 'x', 'found_at' => now()]);
+    $update = (($this->ask)(ExtensionAction::Update))();
+    DB::table('extension_requests')->where('id', $update)->update(['status' => 'cancelled', 'finished_at' => now()]);
+    $older = (($this->ask)(ExtensionAction::Update, more: ['constraint' => '1.2.0']))();
+
+    expect(DB::table('extension_requests')->where('id', $older)->value('constraint'))->toBe('1.2.0');
+});
+
+it('lets an update with no version through while Teme can’t say which is the newest', function (?string $checked, ?string $error): void {
+    extFolder(['acme/hello' => ['type' => 'teme-plugin', 'version' => '1.3.0']]);
+    // Installed an hour ago.
+    extRequestRow('done', ['package' => 'acme/hello', 'finished_at' => now()->subHour()]);
+
+    if ($checked !== null) {
+        DB::table('extension_update_checks')->updateOrInsert(['id' => 1], ['checked_at' => now()->modify($checked), 'error' => $error]);
+    }
+
+    (($this->ask)(ExtensionAction::Update))();
+
+    expect(DB::table('extension_requests')->where('status', 'requested')->count())->toBe(1);
+})->with(['it never looked' => [null, null], 'it looked before the install' => ['-2 hours', null], 'its look failed' => ['now', 'No answer.']]);
+
 it('refuses to remove an enabled plugin, and records the removal once it is disabled', function (): void {
     extFolder(['acme/hello' => ['type' => 'teme-plugin']]);
     $record = PluginRecord::query()->forceCreate(['name' => 'acme/hello', 'code' => 'hello', 'version' => '1.0.0', 'state' => PluginRecord::ENABLED, 'consent' => [], 'consented_at' => now()]);

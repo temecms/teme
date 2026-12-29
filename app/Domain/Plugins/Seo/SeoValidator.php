@@ -80,16 +80,17 @@ final class SeoValidator
      *
      * @param  array<array-key, mixed>  $contributes
      * @param  list<string>|null  $capabilities
+     * @param  list<string>  $ownTypes  the content types the plugin brings itself, not here until it is enabled (issue 1498)
      *
      * @return list<string>
      */
-    public function errors(array $contributes, ?array $capabilities): array
+    public function errors(array $contributes, ?array $capabilities, array $ownTypes = []): array
     {
         $errors = [];
-        $checkTypes = $capabilities !== null;
+        $ownTypes = $capabilities === null ? null : $ownTypes;
 
         if (array_key_exists('editorChecks', $contributes)) {
-            $errors = [...$errors, ...$this->checkErrors($contributes['editorChecks'], $checkTypes)];
+            $errors = [...$errors, ...$this->checkErrors($contributes['editorChecks'], $ownTypes)];
 
             if ($capabilities !== null && $contributes['editorChecks'] !== [] && ! in_array(Capability::ContentRead->value, $capabilities, true)) {
                 $errors[] = __('It adds editor checks, but the plugin doesn’t ask for :capability.', ['capability' => Capability::ContentRead->value]);
@@ -97,7 +98,7 @@ final class SeoValidator
         }
 
         if (array_key_exists('searchSection', $contributes)) {
-            $errors = [...$errors, ...$this->sectionErrors($contributes['searchSection'], $checkTypes)];
+            $errors = [...$errors, ...$this->sectionErrors($contributes['searchSection'], $ownTypes)];
         }
 
         if (array_key_exists('sitemaps', $contributes)) {
@@ -234,9 +235,11 @@ final class SeoValidator
     }
 
     /**
+     * @param  list<string>|null  $ownTypes  null when types aren't checked
+     *
      * @return list<string>
      */
-    private function checkErrors(mixed $entries, bool $checkTypes): array
+    private function checkErrors(mixed $entries, ?array $ownTypes): array
     {
         if (! is_array($entries) || ! array_is_list($entries)) {
             return [__('Its editor checks must be a list.')];
@@ -268,16 +271,18 @@ final class SeoValidator
                 $errors[] = __('An editor check’s label must be 1 to 60 characters.');
             }
 
-            $errors = [...$errors, ...$this->typeErrors($entry['types'] ?? null, __('An editor check'), $checkTypes)];
+            $errors = [...$errors, ...$this->typeErrors($entry['types'] ?? null, __('An editor check'), $ownTypes)];
         }
 
         return $errors;
     }
 
     /**
+     * @param  list<string>|null  $ownTypes  null when types aren't checked
+     *
      * @return list<string>
      */
-    private function sectionErrors(mixed $section, bool $checkTypes): array
+    private function sectionErrors(mixed $section, ?array $ownTypes): array
     {
         if (! is_array($section) || array_is_list($section)) {
             return [__('Its Search and social section must be an object.')];
@@ -312,7 +317,7 @@ final class SeoValidator
             $errors[] = __('A Search and social section’s placement must be tab or side.');
         }
 
-        $errors = [...$errors, ...$this->typeErrors($section['types'] ?? null, $say(__('A Search and social section'), __('A side panel section')), $checkTypes, everyType: true)];
+        $errors = [...$errors, ...$this->typeErrors($section['types'] ?? null, $say(__('A Search and social section'), __('A side panel section')), $ownTypes, everyType: true)];
         $fields = $section['fields'] ?? null;
 
         if (! is_array($fields) || $fields === [] || ! array_is_list($fields)) {
@@ -492,11 +497,12 @@ final class SeoValidator
     }
 
     /**
+     * @param  list<string>|null  $ownTypes  null when types aren't checked
      * @param  bool  $everyType  whether `["*"]` may name every content type
      *
      * @return list<string>
      */
-    private function typeErrors(mixed $types, string $what, bool $checkTypes, bool $everyType = false): array
+    private function typeErrors(mixed $types, string $what, ?array $ownTypes, bool $everyType = false): array
     {
         if (! is_array($types) || $types === [] || ! array_is_list($types)) {
             return [__(':what must name at least one content type.', ['what' => $what])];
@@ -511,7 +517,7 @@ final class SeoValidator
         foreach ($types as $type) {
             if (! is_string($type) || preg_match(ContributionsValidator::TYPE_KEY, $type) !== 1) {
                 $errors[] = __(':what’s type must be a lower-case content type key.', ['what' => $what]);
-            } elseif ($checkTypes && ! app(ContentTypeRegistry::class)->has($type)) {
+            } elseif ($ownTypes !== null && ! in_array($type, $ownTypes, true) && ! app(ContentTypeRegistry::class)->has($type)) {
                 $errors[] = __(':what names :type, which isn’t a content type here.', ['what' => $what, 'type' => $type]);
             }
         }

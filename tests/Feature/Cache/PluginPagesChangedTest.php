@@ -125,6 +125,18 @@ it('purges a whole-site call once a minute, and coalesces the rest into one purg
     expect(cacheEntry('/'))->toBeNull();
 });
 
+it('takes two whole-site calls in a minute on a site whose queue runs at once, purging for both (issue 1864)', function (): void {
+    config(['queue.default' => 'sync']);
+    ($this->asJob)(fn () => insertionsDoor()->notify());
+    addrGet('/')->assertOk();
+    $started = microtime(true);
+
+    ($this->asJob)(fn () => insertionsDoor()->notify());
+
+    expect(cacheEntry('/'))->toBeNull()
+        ->and(microtime(true) - $started)->toBeLessThan(4.0);
+});
+
 it('writes nothing and purges nothing when the call comes from outside a job', function (): void {
     addrGet('/harbour-story/')->assertOk();
 

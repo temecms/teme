@@ -165,7 +165,7 @@ final readonly class PluginDoors implements PluginServices
         }
 
         if (in_array(Capability::MediaWrite->value, $capabilities, true)) {
-            $offered[MediaWriter::class] = new PluginMediaWriter($hosts, $this->resolver);
+            $offered[MediaWriter::class] = new PluginMediaWriter($hosts, $this->resolver, fn (): array => $this->settingHosts->reachable($name));
         }
 
         if (in_array(Capability::Http->value, $capabilities, true)) {

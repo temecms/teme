@@ -47,5 +47,8 @@ it('asks again when a plugin raises the file limit its downloads may hold', func
 
     expect(Consent::covers($agreed, $manifest(16_777_216)))->toBeTrue()
         ->and(Consent::covers($agreed, $manifest(8_388_608)))->toBeTrue()
-        ->and(Consent::covers($agreed, $manifest(52_428_800)))->toBeFalse();
+        ->and(Consent::covers($agreed, $manifest(52_428_800)))->toBeFalse()
+        // And says so, so Plugins offers to review the access, not to run database changes (issue 1496).
+        ->and(Consent::added($agreed, $manifest(52_428_800))['capabilities'])->toBe(['http'])
+        ->and(Consent::added($agreed, $manifest(16_777_216))['capabilities'])->toBe([]);
 });

@@ -102,6 +102,32 @@ it('lists published items newest first, in pages whose cursors chain to the end'
         ->and(crAll(($this->reader)(), new ItemQuery(limit: 2)))->toBe(['titles' => ['Five', 'Four', 'Three', 'Two', 'One'], 'pages' => 3]);
 });
 
+it('makes no more queries for a longer page of items (issue 1551)', function (): void {
+    $author = User::factory()->create()->assignRole('editor');
+
+    foreach (range(1, 6) as $number) {
+        crPublished($author, "Item {$number}", $number);
+    }
+
+    $asked = function (int $limit): int {
+        $count = 0;
+        $listening = true;
+        DB::listen(function () use (&$count, &$listening): void {
+            $count += $listening ? 1 : 0;
+        });
+        $items = ($this->reader)()->published(new ItemQuery(limit: $limit))->items;
+        $listening = false;
+        expect($items)->toHaveCount($limit)
+            ->and($items[0]->title)->toBe('Item 1')
+            ->and($items[0]->url)->toContain('/item-1');
+
+        return $count;
+    };
+    $asked(1);
+
+    expect($asked(6))->toBe($asked(2));
+});
+
 it('filters by type, terms and the moment published since', function (): void {
     $author = User::factory()->create()->assignRole('editor');
     $news = taxonomyTerm('category', 'News');

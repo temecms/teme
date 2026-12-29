@@ -19,6 +19,7 @@ use App\Domain\Media\Operations\Input\UpdateMediaDetailsInput;
 use App\Domain\Media\Operations\Input\UploadMediaInput;
 use App\Domain\Media\Operations\UpdateMediaDetails;
 use App\Domain\Media\Operations\UploadMedia;
+use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -35,10 +36,12 @@ final readonly class PluginMediaWriter implements MediaWriter
 {
     /**
      * @param  list<string>  $hosts  the hosts this plugin's consent covers
+     * @param  (Closure(): list<string>)|null  $settingHosts  the hosts agreed in its settings, read at each call as the http door reads them (issue 1505)
      */
     public function __construct(
         private array $hosts,
         private HostResolver $resolver,
+        private ?Closure $settingHosts = null,
     ) {}
 
     public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null, ?string $caption = null, ?string $credit = null, ?string $licence = null): MediaRef
@@ -68,7 +71,7 @@ final readonly class PluginMediaWriter implements MediaWriter
         }
 
         $maxBytes = app(SettingsReader::class)->int('media', 'max_upload_mb') * 1024 * 1024;
-        $http = new PluginHttp($this->hosts, $this->resolver, $maxBytes, followsRedirects: true);
+        $http = new PluginHttp($this->hosts, $this->resolver, $maxBytes, settingHosts: $this->settingHosts, followsRedirects: true);
         $temp = tempnam(sys_get_temp_dir(), 'teme-plugin-media-');
 
         if ($temp === false) {

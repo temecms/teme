@@ -94,6 +94,28 @@ beforeEach(function (): void {
 
 afterEach(fn () => PluginFixtures::forget());
 
+it('may name the type it brings in its own editor fields and panels, and no type nobody has (issue 1498)', function (string $type, array $problems): void {
+    $manifest = [
+        'capabilities' => ['content.read', 'jobs'],
+        'contributes' => [
+            'types' => 'types/teme-types.json',
+            'editorChecks' => [['id' => 'steps', 'label' => 'Steps', 'types' => [$type]]],
+            'searchSection' => ['label' => 'Recipes', 'types' => [$type], 'fields' => [['key' => 'yield', 'type' => 'text', 'label' => 'Yield']]],
+            'editorPanels' => [['id' => 'costs', 'label' => 'Costs', 'types' => [$type]]],
+        ],
+    ];
+    ($this->copy)(($this->file)(), manifest: $manifest);
+
+    expect(app(PluginRegistry::class)->find('tests/recipes')?->problems)->toBe($problems);
+})->with([
+    'its own type' => ['recipe', []],
+    'a type nobody has' => ['stew', [
+        'Its editor panel names stew, which isn’t a content type here.',
+        'An editor check names stew, which isn’t a content type here.',
+        'A Search and social section names stew, which isn’t a content type here.',
+    ]],
+]);
+
 it('brings the plugin’s type, taxonomy and fields when it is enabled, into the menu, the editor and the site', function (): void {
     ($this->enable)();
 
