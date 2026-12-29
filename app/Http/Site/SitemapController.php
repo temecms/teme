@@ -46,7 +46,18 @@ final class SitemapController extends Controller
 
     public function child(Request $request, string $file): BaseResponse
     {
-        $page = Sitemaps::on() ? $this->sitemaps->page($file) : null;
+        if (! Sitemaps::on()) {
+            return $this->public->handle($request);
+        }
+
+        // A later page's address before 4.12.5, which search engines know (issue 1928).
+        $moved = $this->sitemaps->movedTo($file);
+
+        if ($moved !== null) {
+            return new RedirectResponse($moved, 301);
+        }
+
+        $page = $this->sitemaps->page($file);
 
         return $page === null ? $this->public->handle($request) : new Response(SitemapXml::urlset($page), 200, self::XML);
     }

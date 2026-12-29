@@ -44,7 +44,7 @@ final class Footprints
     }
 
     /**
-     * Each item's footprint, keyed by ID, read in three statements however
+     * Each item's footprint, keyed by ID, read in four statements however
      * many there are.
      *
      * @param  iterable<Content>  $contents
@@ -107,21 +107,55 @@ final class Footprints
             $footprints[$id] = $tags;
         }
 
-        foreach (DB::table('content_terms')
+        $filed = DB::table('content_terms')
             ->join('terms', 'terms.id', '=', 'content_terms.term_id')
             ->whereIn('content_terms.content_id', $ids)
             ->where('content_terms.scope', 'published')
-            ->get(['content_terms.content_id', 'terms.id', 'terms.taxonomy']) as $term) {
-            $footprints[(string) $term->content_id][] = PageTags::filedUnder((string) $term->taxonomy, (string) $term->id);
+            ->get(['content_terms.content_id', 'terms.id', 'terms.taxonomy'])->all();
+        $above = self::above($filed);
+
+        foreach ($filed as $term) {
+            $id = (string) $term->content_id;
+            array_push($footprints[$id], PageTags::filedUnder((string) $term->taxonomy, (string) $term->id), ...($above[(string) $term->id] ?? []));
         }
 
-        return $footprints;
+        // An item in two subcategories of one category names that category's list once.
+        return array_map(fn (array $tags): array => array_values(array_unique($tags)), $footprints);
+    }
+
+    /**
+     * The lists of the terms above each of these terms, by the term's ID: a
+     * term's page lists what is filed beneath it too (issue 1891). One
+     * statement, and none where no taxonomy among them nests.
+     *
+     * @param  array<object{id: string, taxonomy: string}>  $terms
+     *
+     * @return array<string, list<string>>
+     */
+    private static function above(array $terms): array
+    {
+        $tree = app(TermTree::class);
+        $taxonomies = [];
+
+        foreach ($terms as $term) {
+            if ($tree->nests((string) $term->taxonomy)) {
+                $taxonomies[(string) $term->id] = (string) $term->taxonomy;
+            }
+        }
+
+        $above = [];
+
+        foreach ($tree->ancestorIds(array_map(strval(...), array_keys($taxonomies))) as $id => $ancestors) {
+            $above[$id] = array_map(fn (string $ancestor): string => PageTags::filedUnder($taxonomies[$id], $ancestor), $ancestors);
+        }
+
+        return $above;
     }
 
     /**
      * Each term's: the term as pages show it (its name and address), the
-     * list of what is filed under it, and its address; none for a term that
-     * no longer exists.
+     * list of what is filed under it and each term above it, and its address;
+     * none for a term that no longer exists.
      *
      * @param  list<string>  $ids
      *
@@ -137,9 +171,12 @@ final class Footprints
 
         $paths = DB::table('paths')->where('target_type', 'term')->whereIn('target_id', $ids)->where('is_current', true)->pluck('path', 'target_id');
 
-        foreach (DB::table('terms')->whereIn('id', $ids)->get(['id', 'taxonomy']) as $term) {
+        $terms = DB::table('terms')->whereIn('id', $ids)->get(['id', 'taxonomy'])->all();
+        $above = self::above($terms);
+
+        foreach ($terms as $term) {
             $id = (string) $term->id;
-            $footprints[$id] = [PageTags::term($id), PageTags::filedUnder((string) $term->taxonomy, $id), PageTags::termsOf((string) $term->taxonomy)];
+            $footprints[$id] = [PageTags::term($id), PageTags::filedUnder((string) $term->taxonomy, $id), PageTags::termsOf((string) $term->taxonomy), ...($above[$id] ?? [])];
 
             if (isset($paths[$id])) {
                 $footprints[$id][] = PageTags::url((string) $paths[$id]);

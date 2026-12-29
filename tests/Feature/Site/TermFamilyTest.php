@@ -8,11 +8,16 @@ use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Contents\Operations\UnpublishContent;
+use App\Domain\Regions\FeaturedPosts;
 use App\Domain\Site\ListingViews;
+use App\Domain\Site\ViewModels\ListingItem;
 use App\Domain\Site\ViewModels\TermLink;
+use App\Domain\Sitemaps\SitemapAddress;
+use App\Domain\Sitemaps\Sitemaps;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\Operations\CreateTerm;
 use App\Domain\Taxonomy\Operations\Input\SaveTermInput;
+use App\Domain\Taxonomy\Operations\UpdateTerm;
 use App\Domain\Types\ContentTypeRegistry;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,6 +142,64 @@ it('lists a child on its parent’s cached page once its first item is published
 
     expect(cacheEntry('/category/world/africa/'))->toBeNull()
         ->and($children())->toBe(['Ghana', 'Nigeria']);
+});
+
+it('lists a category’s subcategories’ items on its page, each once, and counts what it lists (issue 1891)', function (): void {
+    pageArticle($this->admin, 'Border towns', categories: [$this->ghana, $this->nigeria]);
+    $views = app(ListingViews::class);
+    $titles = fn (Term $term): array => array_map(fn (ListingItem $item): string => $item->title, $views->forTerm($term->refresh(), 1)->items);
+
+    expect($titles($this->world))->toEqualCanonicalizing(['Across the continent', 'Lagos traffic', 'Accra markets', 'Border towns'])
+        ->and($views->forTerm($this->world, 1)->total)->toBe(4)
+        ->and($views->term($this->world->id)?->count())->toBe(4)
+        ->and($titles($this->ghana))->toEqualCanonicalizing(['Accra markets', 'Border towns'])
+        ->and($views->forTerm($this->ghana, 1)->total)->toBe(2)
+        ->and($titles($this->togo))->toBe([]);
+});
+
+it('gives the pages of a category’s list by what it and its subcategories hold', function (): void {
+    cmSettings(['posts_per_page' => 2], 'reading');
+
+    addrGet('/category/world/page/2/')->assertOk();
+    addrGet('/category/world/page/3/')->assertNotFound();
+});
+
+it('links a child that holds items only beneath it, and lists it in the sitemap', function (): void {
+    expect(tfNames(app(ListingViews::class)->forTerm($this->world->refresh(), 1)->subject->children))->toBe(['Africa']);
+
+    $asia = tfTerm('category', 'Asia', $this->world);
+    pageArticle($this->admin, 'Kyoto in snow', categories: [tfTerm('category', 'Japan', $asia)]);
+
+    expect(tfNames(app(ListingViews::class)->forTerm($this->world->refresh(), 1)->subject->children))->toBe(['Africa', 'Asia'])
+        ->and(array_map(fn (SitemapAddress $address): string => (string) parse_url($address->loc, PHP_URL_PATH), app(Sitemaps::class)->page('terms-category')?->addresses ?? []))
+        ->toEqualCanonicalizing(['/category/world/', '/category/world/africa/', '/category/world/africa/ghana/', '/category/world/africa/nigeria/', '/category/world/asia/', '/category/world/asia/japan/']);
+});
+
+it('fills a Featured posts card and a feed for a category from its subcategories too', function (): void {
+    $titles = array_map(fn (ListingItem $item): string => $item->title, app(FeaturedPosts::class)->items(['source' => 'latest', 'type' => 'post', 'termId' => $this->world->id, 'count' => 5]));
+
+    expect($titles)->toEqualCanonicalizing(['Across the continent', 'Lagos traffic', 'Accra markets']);
+    addrGet('/category/world/feed/')->assertOk()->assertSee('Lagos traffic')->assertSee('Accra markets');
+});
+
+it('changes a category’s cached page when an item is published in a subcategory, and when a subcategory moves in or out', function (): void {
+    $this->freezeSecond();
+    $this->folder = cacheOn();
+    $total = fn (string $address): int => addrGet($address)->assertOk()->assertHeader('X-Teme-Cache', 'MISS')->viewData('page')->total;
+    $sport = tfTerm('category', 'Sport');
+    $move = fn (?string $parent): Term => app(UpdateTerm::class)->execute(new SaveTermInput('category', 'Ghana', $this->ghana->refresh()->slug, $parent, null, (string) $this->admin->id, $this->ghana->id));
+
+    expect($total('/category/world/'))->toBe(3)->and($total('/category/sport/'))->toBe(0);
+
+    pageArticle($this->admin, 'Lomé at dawn', categories: [$this->togo]);
+    expect(cacheEntry('/category/world/'))->toBeNull()
+        ->and($total('/category/world/'))->toBe(4);
+
+    $move($sport->id);
+    expect(cacheEntry('/category/world/'))->toBeNull()
+        ->and(cacheEntry('/category/sport/'))->toBeNull()
+        ->and($total('/category/world/'))->toBe(3)
+        ->and($total('/category/sport/'))->toBe(1);
 });
 
 it('works for a site’s own hierarchical taxonomy', function (): void {

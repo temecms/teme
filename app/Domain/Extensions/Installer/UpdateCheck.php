@@ -24,6 +24,8 @@ use App\Domain\Extensions\Operations\Input\RecordExtensionUpdatesInput;
 use App\Domain\Extensions\Operations\RecordExtensionUpdates;
 use App\Domain\Extensions\Queries\DirectoryPackages;
 use App\Domain\Extensions\Sources\DirectorySource;
+use App\Domain\Extensions\Sources\GitHubList;
+use App\Domain\Extensions\Sources\GitHubRefused;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -103,6 +105,7 @@ final readonly class UpdateCheck
     {
         $release = $this->store->path((string) $this->store->current());
         $this->freshDirectory();
+        $release = $this->withGitHubList($release, $auth);
         $result = $this->composer->newer($release, $auth);
 
         if ($result === null) {
@@ -199,6 +202,49 @@ final readonly class UpdateCheck
         $words = trim($found[2]);
 
         return $words === '' ? null : mb_substr($words, 0, 4000);
+    }
+
+    /**
+     * The folder Composer looks in: the release, or, while a package comes
+     * from GitHub without a token, a copy of its composer.json and lock that
+     * reads Teme's own list of those (GitHubList, issue 1835). The release
+     * that runs is never written to.
+     *
+     * @param  array<string, mixed>  $auth
+     */
+    private function withGitHubList(string $release, array $auth): string
+    {
+        $files = new ProjectFile;
+        $project = $files->read($release);
+        $list = app(GitHubList::class);
+
+        if ($project === null || ! $list->concerns($project) || isset($auth['github-oauth']['github.com'])) {
+            return $release;
+        }
+
+        try {
+            $project = $list->fit($project, $release, $this->store->root(), $auth, every: true);
+        } catch (GitHubRefused $refused) {
+            throw new InstallerFailed($refused->getMessage(), previous: $refused);
+        }
+
+        $copy = $this->store->root().'/'.GitHubList::FOLDER.'/check';
+
+        if (! is_dir($copy) && ! @mkdir($copy, 0755, true) && ! is_dir($copy)) {
+            throw new InstallerFailed(__('Teme couldn’t look for newer versions. The server’s log has the details.'));
+        }
+
+        // Read back from JSON, an empty object is an empty list, which Composer refuses.
+        foreach (['require', 'provide'] as $key) {
+            if (($project[$key] ?? null) === []) {
+                $project[$key] = (object) [];
+            }
+        }
+
+        $files->write($copy, $project);
+        copy("{$release}/composer.lock", "{$copy}/composer.lock");
+
+        return $copy;
     }
 
     /** Teme's directory as it is now, for Composer to read; its last list stands when it can't be asked. */

@@ -7,8 +7,10 @@ use App\Domain\Extensions\Queries\GitHubPackage;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Tests\Fixtures\Extensions\GitHubAnswers;
 
 uses(RefreshDatabase::class);
 
@@ -33,7 +35,7 @@ it('reads an address however it was copied, and no other host', function (string
 
 it('takes the newest stable version, and what its files say', function (): void {
     Http::fake([
-        'api.github.com/*' => Http::response([['name' => 'latest'], ['name' => 'v2.0.0-beta1'], ['name' => 'v1.9.0'], ['name' => 'v1.10.0']]),
+        'github.com/*' => Http::response(GitHubAnswers::tags(['latest', 'v2.0.0-beta1', 'v1.9.0', 'v1.10.0'])),
         'raw.githubusercontent.com/acme/tips/v1.10.0/composer.json' => Http::response(['name' => 'acme/tips', 'type' => 'teme-plugin']),
         'raw.githubusercontent.com/acme/tips/v1.10.0/teme-plugin.json' => Http::response(['label' => 'Tip Jar', 'author' => ['name' => 'Acme'], 'capabilities' => ['content.read', 'not.known']]),
     ]);
@@ -43,11 +45,13 @@ it('takes the newest stable version, and what its files say', function (): void 
     expect($read['error'])->toBeNull()
         ->and($read['package'])->toMatchArray(['name' => 'acme/tips', 'label' => 'Tip Jar', 'author' => 'Acme', 'version' => '1.10.0'])
         ->and($read['package']['permissions'])->toHaveCount(1);
+    // Its API answers 60 questions an hour without a token (issue 1835).
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'api.github.com'));
 });
 
 it('says what a plugin uses AI for and reads from an import, and ends no sentence early', function (array $manifest, array $said): void {
     Http::fake([
-        'api.github.com/*' => Http::response([['name' => 'v1.0.0']]),
+        'github.com/*' => Http::response(GitHubAnswers::tags(['v1.0.0'])),
         '*/composer.json' => Http::response(['name' => 'acme/tips', 'type' => 'teme-plugin']),
         '*/teme-plugin.json' => Http::response(['label' => 'Tip Jar', 'capabilities' => ['ai', 'import.wordpress'], ...$manifest]),
     ]);
@@ -70,8 +74,10 @@ it('says why an address gives nothing to install', function (array $answers, str
     expect(app(GitHubPackage::class)->read('https://github.com/acme/tips', ExtensionKind::Plugin))->toBe(['package' => null, 'error' => $why]);
 })->with([
     'private or gone' => [[], 'Teme can’t read that address. Check it, or if it is private, add it under Advanced.'],
-    'never released' => [['api.github.com/*' => fn () => Http::response([])], 'It has no released version yet, so there is nothing to install.'],
-    'something else' => [['api.github.com/*' => fn () => Http::response([['name' => '1.0.0']]), 'raw.githubusercontent.com/*/composer.json' => fn () => Http::response(['name' => 'acme/tips', 'type' => 'library'])], 'That isn’t a plugin made for Teme.'],
+    'private, as Git is told' => [['github.com/*' => fn () => Http::response('Repository not found.', 401)], 'Teme can’t read that address. Check it, or if it is private, add it under Advanced.'],
+    'GitHub has had too many questions' => [['github.com/*' => fn () => Http::response('', 429, ['Retry-After' => '600'])], 'GitHub has had too many questions from this server and answers no more for now. Try again in 10 minutes.'],
+    'never released' => [['github.com/*' => fn () => Http::response(GitHubAnswers::tags([]))], 'It has no released version yet, so there is nothing to install.'],
+    'something else' => [['github.com/*' => fn () => Http::response(GitHubAnswers::tags(['1.0.0'])), 'raw.githubusercontent.com/*/composer.json' => fn () => Http::response(['name' => 'acme/tips', 'type' => 'library'])], 'That isn’t a plugin made for Teme.'],
 ]);
 
 it('is only for someone who may install', function (): void {

@@ -147,7 +147,7 @@ final readonly class ArticleViews
             template: self::text($fields[BuiltInFields::TEMPLATE] ?? null),
             standfirst: self::text($fields[BuiltInFields::EXCERPT] ?? null),
             kicker: $kicker,
-            authors: $this->listings->people($credits),
+            authors: $this->listings->people($credits, language: $content->language === null ? null : (string) $content->language),
             published: SiteDates::forView($published),
             updated: $updated === null ? null : SiteDates::forView($updated),
             publishedText: SiteDates::show($published, $language),

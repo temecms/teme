@@ -23,6 +23,7 @@ use App\Domain\Languages\SiteLanguages;
 use App\Domain\Seo\TitlesAndListing;
 use App\Domain\Site\ListingViews;
 use App\Domain\Sitemaps\Queries\ListedItems;
+use App\Domain\Taxonomy\Queries\TermTree;
 use App\Domain\Types\TaxonomyRegistry;
 use Illuminate\Support\Facades\DB;
 
@@ -38,20 +39,25 @@ final readonly class TermsSitemap implements HidesFromSearch, MayAppear, Sitemap
      * taxonomy that isn't translated has every language's items under one
      * term, so its terms are asked of the default language's items instead
      * of term_counts, which counts them all (ListingViews::countsInDefault()).
+     * In a taxonomy that nests, a term holds what the terms beneath it hold
+     * (issue 1891).
      */
     private static function listed(int $types, string $taxonomy): string
     {
         $in = implode(', ', array_fill(0, $types, '?'));
         $default = app(SiteLanguages::class)->defaultOnlySql('term.language');
+        $nests = app(TermTree::class)->nests($taxonomy);
+        $beneath = $nests ? 'WITH RECURSIVE beneath AS (SELECT term.id UNION SELECT below.id FROM terms below JOIN beneath ON below.parent_id = beneath.id)' : '';
+        $within = $nests ? 'IN (SELECT id FROM beneath)' : '= term.id';
         $holds = ListingViews::countsInDefault($taxonomy)
             ? <<<SQL
-                SELECT 1 FROM content_terms filed JOIN contents item ON item.id = filed.content_id
-                WHERE filed.term_id = term.id AND filed.scope = 'published' AND item.type IN ({$in}) AND item.language IS NULL
+                {$beneath} SELECT 1 FROM content_terms filed JOIN contents item ON item.id = filed.content_id
+                WHERE filed.term_id {$within} AND filed.scope = 'published' AND item.type IN ({$in}) AND item.language IS NULL
                     AND item.status = 'published' AND item.deleted_at IS NULL AND item.published_at <= now() AND item.visibility <> 'private'
                 SQL
             : <<<SQL
-                SELECT 1 FROM term_counts counted
-                WHERE counted.term_id = term.id AND counted.type IN ({$in}) AND counted.published > 0
+                {$beneath} SELECT 1 FROM term_counts counted
+                WHERE counted.term_id {$within} AND counted.type IN ({$in}) AND counted.published > 0
                 SQL;
 
         return <<<SQL
@@ -152,7 +158,11 @@ final readonly class TermsSitemap implements HidesFromSearch, MayAppear, Sitemap
 
     public function tags(string $name): array
     {
-        return array_map(PageTags::listOf(...), ListingTypes::usingTaxonomy(self::taxonomy($name)));
+        $taxonomy = self::taxonomy($name);
+        $lists = array_map(PageTags::listOf(...), ListingTypes::usingTaxonomy($taxonomy));
+
+        // A term that moves under another may give it its first item, or take its last.
+        return app(TermTree::class)->nests($taxonomy) ? [...$lists, PageTags::termsOf($taxonomy)] : $lists;
     }
 
     private static function taxonomy(string $name): string

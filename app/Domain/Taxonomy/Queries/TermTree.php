@@ -50,6 +50,57 @@ final class TermTree
     }
 
     /**
+     * The terms whose items this term's page lists: itself and, where its
+     * taxonomy nests, every descendant (issue 1891).
+     *
+     * @return list<string>
+     *
+     * @since 4.12.5
+     */
+    public function within(string $taxonomy, string $termId): array
+    {
+        // A term just deleted has no row, and lists nothing.
+        return $this->nests($taxonomy) ? ($this->descendantIds($termId) ?: [$termId]) : [$termId];
+    }
+
+    /**
+     * Every ancestor of each of these terms, keyed by the term's ID; a term
+     * with none isn't there. One statement.
+     *
+     * @param  list<string>  $termIds
+     *
+     * @return array<string, list<string>>
+     *
+     * @since 4.12.5
+     */
+    public function ancestorIds(array $termIds): array
+    {
+        if ($termIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($termIds), '?'));
+        $ancestors = [];
+
+        foreach (DB::select(<<<SQL
+            WITH RECURSIVE up AS (
+                SELECT id AS start_id, parent_id FROM terms WHERE id IN ({$placeholders}) AND parent_id IS NOT NULL
+                -- UNION, not UNION ALL: a term reached twice ends the walk.
+                UNION
+                SELECT up.start_id, t.parent_id
+                -- LIMIT 1 as in paths(): each step is one primary-key lookup.
+                FROM up CROSS JOIN LATERAL (SELECT parent_id FROM terms WHERE terms.id = up.parent_id LIMIT 1) t
+                WHERE t.parent_id IS NOT NULL
+            )
+            SELECT start_id, parent_id FROM up
+            SQL, $termIds) as $row) {
+            $ancestors[(string) $row->start_id][] = (string) $row->parent_id;
+        }
+
+        return $ancestors;
+    }
+
+    /**
      * Each term's name with its ancestors, as "Parent › Child", for display.
      *
      * @param  list<string>  $termIds

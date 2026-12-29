@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use App\Domain\Addresses\PathProjection;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Languages\PageLanguage;
 use App\Domain\Site\Breadcrumbs;
 use App\Domain\Site\ListingViews;
 use App\Domain\Site\RelatedPosts;
 use App\Domain\Site\ViewModels\Crumb;
+use App\View\Components\Teme\SearchOverlay;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +36,42 @@ it('lists only the default language\'s items on the default home page, archives 
             ->assertDontSee('Hola');
     }
 });
+
+it('links a writer to what they wrote in the item’s language, on the item and on its card (issue 1992)', function (): void {
+    app(PathProjection::class)->syncUser($this->site->editor);
+    $writer = addrCurrent('user', (string) $this->site->editor->id);
+    $card = fn (string $id): string => app(ListingViews::class)->items([$id])[0]->authors[0]->url;
+    $byline = fn (string $id): string => addrGet('/'.addrCurrent('content', $id).'/')->assertOk()->viewData('page')->authors[0]->url;
+
+    expect($card($this->site->postFr))->toBe("/fr/{$writer}/")
+        ->and($card($this->site->post))->toBe("/{$writer}/")
+        ->and($byline($this->site->postFr))->toBe("/fr/{$writer}/")
+        ->and($byline($this->site->post))->toBe("/{$writer}/");
+    addrGet("/fr/{$writer}/")->assertOk()->assertSee('Bonjour')->assertDontSee('Hello');
+});
+
+it('leads home, and searches, in the page’s language with the default theme (issue 1991)', function (string $address, int $status): void {
+    config(['teme.theme_paths' => []]);
+    themeActivate('default');
+
+    $page = dtDom((string) addrGet($address === '' ? '/'.addrCurrent('content', $this->site->postFr).'/' : $address)->assertStatus($status)->getContent());
+
+    expect($page->query('//header//a[@href="http://localhost/fr/"]')->length)->toBeGreaterThan(0)
+        ->and($page->query('//a[@href="http://localhost" or @href="http://localhost/"][not(@hreflang)]')->length)->toBe(0)
+        ->and($page->query('//form[@role="search"]')->length)->toBeGreaterThan(0)
+        ->and($page->query('//form[@role="search"][not(@action="http://localhost/fr/")]')->length)->toBe(0);
+})->with([
+    'an article' => ['', 200],
+    'a search' => ['/fr/?s=bonjour', 200],
+    'a missing page' => ['/fr/nulle-part/', 404],
+]);
+
+it('sends the search block to the home page of the page’s language, unless told where (issue 1991)', function (string $tag, string $home): void {
+    app(PageLanguage::class)->use($tag);
+
+    expect((new SearchOverlay)->action)->toBe($home)
+        ->and((new SearchOverlay('/find/'))->action)->toBe('/find/');
+})->with([['fr', '/fr/'], ['en-GB', '/']]);
 
 it('relates a post only to posts in its own language', function (): void {
     DB::table('content_terms')->insert(['content_id' => $this->site->postFr, 'term_id' => $this->site->news, 'scope' => 'published', 'position' => 1]);

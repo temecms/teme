@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.12.5] — 2026-12-29
+
+### Fixed
+
+- **A category's page** lists its subcategories' articles too, newest first, each once. So do its feed, its count and a Featured posts card for that category. They showed only what was filed directly under it (#1891).
+- **On a page in another language**, the default theme's links home and its search stay in that language. They led to the site's main language, where a search found nothing in the reader's own (#1991).
+- **A writer's name on an article** in another language leads to what they wrote in that language (#1992).
+- **Installing from GitHub** no longer fails after two or three plugins or themes in an hour. Teme reads the versions it needs without using GitHub's hourly limit. If GitHub does refuse, it says so and when to try again (#1835).
+- **Large sitemaps** number their later files, such as `sitemap-items-post-2.xml`, where a long ID stood. The old addresses lead to the new ones (#1928).
+- **For theme developers:** `teme:theme:check` reads only what a theme ships, never a draft kept beside it, and names the file it found each sign in (#1982). It also names ids that a heading in an article could take too (#1996). The starter theme and `<x-teme::search-overlay>` use the page's language for the way home and the search (#1991).
+
+### Theme view data
+
+- `<x-teme::search-overlay> action`: may be left out or `null`, which now means the home page of the page's language in place of `/`. A theme that passes its own address changes nothing (#1991).
+
 ## [4.12.4] — 2026-12-29
 
 ### Fixed

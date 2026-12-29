@@ -19,8 +19,8 @@ namespace App\Domain\Feeds;
 use App\Domain\Addresses\ListingTypes;
 use App\Domain\People\Credits;
 use App\Domain\Site\ListingViews;
+use App\Domain\Taxonomy\Queries\TermTree;
 use App\Domain\Types\TaxonomyRegistry;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class FeedItems
@@ -63,11 +63,8 @@ final class FeedItems
         $items = ListingViews::inLanguage(ListingViews::archive($types)->where('contents.visibility', 'public'), $subject->language);
 
         if ($subject->kind === FeedSubject::TERM) {
-            $items->whereExists(fn (Builder $sub) => $sub->selectRaw('1')
-                ->from('content_terms')
-                ->whereColumn('content_terms.content_id', 'contents.id')
-                ->where('content_terms.scope', 'published')
-                ->where('content_terms.term_id', $subject->termId));
+            // The items its page lists, those of the terms beneath it among them (issue 1891).
+            ListingViews::filedUnder($items, app(TermTree::class)->within((string) $subject->taxonomy, (string) $subject->termId));
         } elseif ($subject->kind === FeedSubject::AUTHOR && $subject->credit !== null) {
             // Every item that credits them, by a byline or as its owner with none (I-3366).
             [$sql, $bindings] = app(Credits::class)->itemIdsSql($subject->credit);

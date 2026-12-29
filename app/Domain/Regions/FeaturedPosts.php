@@ -24,9 +24,9 @@ use App\Domain\Languages\PageLanguage;
 use App\Domain\Site\ListingViews;
 use App\Domain\Site\SiteDates;
 use App\Domain\Site\ViewModels\ListingItem;
+use App\Domain\Taxonomy\Queries\TermTree;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final readonly class FeaturedPosts
@@ -95,11 +95,8 @@ final readonly class FeaturedPosts
             }
 
             $this->record->tag(PageTags::filedUnder($taxonomy, $termId), PageTags::term($termId));
-            $query->whereExists(fn (Builder $filed) => $filed->selectRaw('1')
-                ->from('content_terms')
-                ->whereColumn('content_terms.content_id', 'contents.id')
-                ->where('content_terms.scope', 'published')
-                ->where('content_terms.term_id', $termId));
+            // A category's subcategories too, as its own page lists them (issue 1891).
+            $query = ListingViews::filedUnder($query, app(TermTree::class)->within($taxonomy, $termId));
         }
 
         $count = max(1, min(FeaturedPostsCard::MOST, (int) ($attrs['count'] ?? 5)));

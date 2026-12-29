@@ -35,6 +35,9 @@ use App\Domain\Extensions\RestoredExtensionQueue;
 use App\Domain\Extensions\Sources\DirectorySource;
 use App\Domain\Extensions\Sources\ExtensionRequest;
 use App\Domain\Extensions\Sources\ExtensionSource;
+use App\Domain\Extensions\Sources\GitHubList;
+use App\Domain\Extensions\Sources\GitHubRefused;
+use App\Domain\Extensions\Sources\GitSource;
 use App\Domain\Extensions\Sources\SafeAddress;
 use App\Domain\Extensions\Sources\SourceKind;
 use App\Domain\Extensions\Sources\SourceKinds;
@@ -333,22 +336,52 @@ final class InstallerRunner
         [$kind, $source] = $this->source($request);
         $sources = $request->package !== null && $request->sourceKind !== null && $request->action !== ExtensionAction::Remove ? [$request->package => $request->sourceKind] : [];
 
-        $this->project->write($release, $this->project->compose(
+        $project = $this->project->compose(
             $previous === null ? null : $this->project->read($previous),
             $this->pins,
             $kind?->repositories($source, $this->store->root()) ?? [],
             $this->packagist,
             $sources,
-        ));
+        );
+        $this->project->write($release, $project);
 
         try {
             $kind?->prepare($request, $release, $this->store->root());
+            $this->project->write($release, app(GitHubList::class)->fit(
+                $project,
+                $release,
+                $this->store->root(),
+                $this->auth(),
+                $this->onGitHub($request, $source, $release),
+                $request->constraint,
+                // A rebuild may have to move any of them.
+                $request->action === ExtensionAction::Rebuild,
+            ));
         } catch (RuntimeException $refused) {
             // A source refuses in words people read (an unsafe archive, a private address, a removed source).
             throw $refused instanceof InstallerFailed ? $refused : new InstallerFailed($refused->getMessage(), previous: $refused);
         }
 
         return true;
+    }
+
+    /**
+     * The address of the package a request installs or updates, when it comes
+     * from a Git source: the saved source's, else the one it was installed from.
+     */
+    private function onGitHub(ExtensionRequest $request, ?ExtensionSource $source, string $release): ?string
+    {
+        if (! in_array($request->action, [ExtensionAction::Install, ExtensionAction::Update], true) || ! in_array($request->sourceKind, [null, GitSource::KEY], true)) {
+            return null;
+        }
+
+        if ($source?->url !== null) {
+            return $source->url;
+        }
+
+        $package = array_find(StageValidator::locked($release), fn (array $package): bool => $package['name'] === $request->package);
+
+        return $package === null ? null : GitHubList::addressOf($package);
     }
 
     private function fetching(ExtensionRequest $request): bool
@@ -361,6 +394,11 @@ final class InstallerRunner
         $this->checkAddresses($stage);
         $blocking = $request->action === ExtensionAction::Rebuild ? $this->compatibility->blocking($stage, $this->pins) : [];
         $result = $this->composer->change($request, $stage, $this->auth(), $blocking);
+
+        // What Composer says of it asks for a token, which Teme's admin has another place for (issue 1835).
+        if (! $result->ok() && preg_match('/GitHub API limit \(\d+ calls|API rate limit exceeded/i', $result->output) === 1) {
+            throw new InstallerFailed(GitHubRefused::busy()->getMessage());
+        }
 
         if (! $result->ok()) {
             throw new InstallerFailed("Composer couldn’t install the packages:\n".$result->lastLines());
@@ -384,8 +422,8 @@ final class InstallerRunner
                 continue;
             }
 
-            // The directory's package list, written here by its source after its hash was checked: Composer reads a file, fetches nothing.
-            if ($url === DirectorySource::repositoryUrl($this->store->root())) {
+            // Lists written here, the directory's after its hash was checked: Composer reads a file, fetches nothing.
+            if (in_array($url, [DirectorySource::repositoryUrl($this->store->root()), GitHubList::repositoryUrl($this->store->root())], true)) {
                 continue;
             }
 

@@ -17,23 +17,18 @@ namespace App\Domain\Extensions\Queries;
 
 use App\Domain\Extensions\ExtensionKind;
 use App\Domain\Extensions\Operations\RequestExtensionChange;
-use App\Domain\Updates\GitHubReleases;
-use Composer\Semver\Semver;
-use Composer\Semver\VersionParser;
-use Illuminate\Http\Client\ConnectionException;
+use App\Domain\Extensions\Sources\GitHubRefused;
+use App\Domain\Extensions\Sources\GitHubTags;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use UnexpectedValueException;
 
 final readonly class GitHubPackage
 {
     /** A repository's address: its owner and its name. */
     private const string ADDRESS = '{^(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9._-]{1,100}?)(?:\.git)?(?:[/?\#].*)?$}';
 
-    /** The most of a manifest that is read, in bytes. */
-    private const int MOST_BYTES = 262144;
-
     private const int MINUTES = 5;
+
+    public function __construct(private GitHubTags $tags) {}
 
     /**
      * Returns the address as it is saved, or null when it isn't a repository on GitHub.
@@ -69,21 +64,22 @@ final readonly class GitHubPackage
         }
 
         $path = substr($address, strlen('https://github.com/'));
-        $tags = $this->json("https://api.github.com/repos/{$path}/tags?per_page=100");
 
-        if ($tags === null) {
-            return self::refused(__('Teme can’t read that address. Check it, or if it is private, add it under Advanced.'));
+        try {
+            $tag = GitHubTags::newest(array_map(strval(...), array_keys($this->tags->of($path))))[0] ?? null;
+
+            if ($tag === null) {
+                return self::refused(__('It has no released version yet, so there is nothing to install.'));
+            }
+
+            $composer = $this->tags->file($path, $tag, 'composer.json');
+            $manifest = $this->tags->file($path, $tag, $kind->packageType().'.json');
+        } catch (GitHubRefused $refused) {
+            return self::refused($refused->missing
+                ? __('Teme can’t read that address. Check it, or if it is private, add it under Advanced.')
+                : $refused->getMessage());
         }
 
-        $tag = self::newest($tags);
-
-        if ($tag === null) {
-            return self::refused(__('It has no released version yet, so there is nothing to install.'));
-        }
-
-        $files = "https://raw.githubusercontent.com/{$path}/".rawurlencode($tag).'/';
-        $composer = $this->json($files.'composer.json');
-        $manifest = $this->json($files.$kind->packageType().'.json');
         $name = $composer['name'] ?? null;
 
         if (! is_string($name) || preg_match(RequestExtensionChange::PACKAGE_NAME, $name) !== 1 || $manifest === null || ($composer['type'] ?? null) !== $kind->packageType()) {
@@ -94,49 +90,6 @@ final readonly class GitHubPackage
         Cache::put($key, $package, now()->addMinutes(self::MINUTES));
 
         return ['package' => $package, 'error' => null];
-    }
-
-    /**
-     * The newest stable version among the tags, as its tag is written.
-     *
-     * @param  array<mixed>  $tags
-     */
-    private static function newest(array $tags): ?string
-    {
-        $versions = [];
-
-        foreach ($tags as $tag) {
-            $name = is_array($tag) ? ($tag['name'] ?? null) : null;
-
-            if (! is_string($name) || VersionParser::parseStability($name) !== 'stable') {
-                continue;
-            }
-
-            try {
-                (new VersionParser)->normalize($name);
-                $versions[] = $name;
-            } catch (UnexpectedValueException) {
-                // A tag that is no version, such as a date or a word.
-            }
-        }
-
-        return $versions === [] ? null : Semver::rsort($versions)[0];
-    }
-
-    /**
-     * @return array<mixed>|null
-     */
-    private function json(string $url): ?array
-    {
-        try {
-            $response = Http::withUserAgent(GitHubReleases::USER_AGENT)->withoutRedirecting()->timeout(8)->get($url);
-        } catch (ConnectionException) {
-            return null;
-        }
-
-        $body = $response->successful() && strlen($response->body()) <= self::MOST_BYTES ? json_decode($response->body(), true) : null;
-
-        return is_array($body) ? $body : null;
     }
 
     /**

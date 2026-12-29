@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Fixtures\Extensions\GitHubAnswers;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
 // Installing a plugin from Teme's directory, from the Add sheet.
@@ -107,7 +108,7 @@ it('opens Add a plugin on the directory, shows one plugin’s page, and follows 
 it('reads a plugin from its address on GitHub, and says why when it can’t', function (): void {
     dirServe([
         ...app('teme.test.directory-files'),
-        'https://api.github.com/repos/acme/tips/tags?per_page=100' => (string) json_encode([['name' => 'v1.1.0'], ['name' => 'v1.0.0']]),
+        GitHubAnswers::address('acme/tips') => GitHubAnswers::tags(['v1.1.0', 'v1.0.0']),
         'https://raw.githubusercontent.com/acme/tips/v1.1.0/composer.json' => (string) json_encode(['name' => 'acme/tips', 'type' => 'teme-plugin']),
         'https://raw.githubusercontent.com/acme/tips/v1.1.0/teme-plugin.json' => (string) json_encode(['label' => 'Tip Jar', 'description' => 'A button for readers to support the site.', 'capabilities' => ['content.read']]),
     ]);

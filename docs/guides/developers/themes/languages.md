@@ -22,6 +22,10 @@ Three values join the ones every template already gets:
 - `$direction`, `ltr`, or `rtl` for a language written right to left. Use it for any layout that must flip; the document's `dir` is already set.
 - `$alternates`, every language version of this page a reader can open, this page included, the default language first. Each has its tag, its language's own name, its absolute address, and whether it is this page or in the default language. It is empty when the page has no other version. See [Alternate](../../../reference/theme.md#alternate).
 
+Link home, and send a search form, to `{{ $language->home }}`, never to `{{ $site->url }}`: that is the site's root address, which is always the default language's home, and a search there finds the default language's items only. `<x-teme::search-overlay>` does this by itself.
+
+A writer's `url`, on a byline or a card, is in the page's language too, so it leads to what they wrote in it.
+
 On the home page and the first page of a type's archive, `$alternates` leaves out languages with nothing published.
 
 ## The language switcher
