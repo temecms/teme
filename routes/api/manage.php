@@ -52,3 +52,20 @@ Route::middleware(RequireApiAbility::class.':media.write')->group(function (): v
 Route::post('items', [ItemsController::class, 'store'])
     ->middleware(RequireApiAbility::class.':content.write')
     ->name('api.manage.items.store');
+
+// Items that exist (issues 1878, 1880): SiteItems and ItemActions ask for
+// each ability, since some depend on whether the item is live.
+Route::get('items', [ItemsController::class, 'index'])->name('api.manage.items.index');
+Route::prefix('items/{item}')->where(['item' => '[0-9A-Za-z]{26}'])->name('api.manage.items.')->group(function (): void {
+    Route::get('/', [ItemsController::class, 'show'])->name('show');
+    Route::patch('/', [ItemsController::class, 'update'])->name('update');
+    Route::delete('/', [ItemsController::class, 'destroy'])->name('destroy');
+    Route::get('revisions', [ItemsController::class, 'revisions'])->name('revisions');
+    Route::get('revisions/{revision}', [ItemsController::class, 'revision'])->where('revision', '[0-9A-Za-z]{26}')->name('revision');
+    Route::post('revisions/{revision}/restore', [ItemsController::class, 'restoreRevision'])->where('revision', '[0-9A-Za-z]{26}')->name('restore-revision');
+    Route::post('publish', [ItemsController::class, 'publish'])->name('publish');
+    Route::post('unpublish', [ItemsController::class, 'unpublish'])->name('unpublish');
+    Route::post('unschedule', [ItemsController::class, 'unschedule'])->name('unschedule');
+    Route::post('trash', [ItemsController::class, 'trash'])->name('trash');
+    Route::post('restore', [ItemsController::class, 'untrash'])->name('restore');
+});

@@ -27,13 +27,7 @@ use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\SchedulePublication;
 use App\Domain\Contents\Operations\UpdateContentDetails;
-use App\Domain\Fields\BuiltInFields;
-use App\Domain\Fields\FieldRegistry;
 use App\Domain\ManageApi\Queries\CreditablePeople;
-use App\Domain\Media\Models\Media;
-use App\Domain\Taxonomy\Models\Term;
-use App\Domain\Types\ContentTypeRegistry;
-use App\Domain\Types\TaxonomyRegistry;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -52,9 +46,7 @@ final readonly class ApiItems
     }
 
     public function __construct(
-        private ContentTypeRegistry $types,
-        private TaxonomyRegistry $taxonomies,
-        private FieldRegistry $fields,
+        private ItemParts $parts,
         private CreditablePeople $people,
     ) {}
 
@@ -72,8 +64,8 @@ final readonly class ApiItems
             throw ManageApiProblem::missingAbility(ApiAbility::ContentPublish);
         }
 
-        $fields = $this->fieldsFor($request);
-        $terms = $this->terms($request->terms);
+        $fields = $this->parts->fields($request->type, $request->fields, $request->featuredMedia);
+        $terms = $this->parts->terms($request->terms);
 
         if ($request->authorId !== null && ! $this->people->has($request->authorId)) {
             throw ManageApiProblem::invalid(['author' => __('author must be the ID of a person from /people.')]);
@@ -90,7 +82,7 @@ final readonly class ApiItems
                 via: $caller->via(),
             ));
         } catch (ValidationException $refusal) {
-            throw ManageApiProblem::invalid($this->namedAsSent($request->type, $refusal));
+            throw ManageApiProblem::invalid($this->parts->namedAsSent($request->type, $refusal));
         } catch (Throwable $refusal) {
             throw ManageApiProblem::fromRefusal($refusal);
         }
@@ -164,118 +156,5 @@ final readonly class ApiItems
             'title' => (string) $content->title,
             'url' => $content->status === 'published' ? Addresses::urlFor($content) : null,
         ];
-    }
-
-    /**
-     * Field values keyed as CreateDraft stores them, from the handles sent,
-     * with the featured media folded into its built-in field.
-     *
-     * @return array<string, mixed>
-     */
-    private function fieldsFor(ApiItemRequest $request): array
-    {
-        if (! $this->types->has($request->type)) {
-            throw ManageApiProblem::invalid(['type' => __('type must be a content type of this site: :types.', ['types' => implode(', ', $this->types->keys())])]);
-        }
-
-        $keys = [];
-
-        foreach ($this->fields->forType($request->type) as $field) {
-            $keys[$field->handle] = $field->key;
-        }
-
-        $fields = [];
-        $refused = [];
-
-        foreach ($request->fields as $handle => $value) {
-            if (! isset($keys[$handle])) {
-                $refused["fields.{$handle}"] = __('A :type has no field :handle.', ['type' => $request->type, 'handle' => $handle]);
-
-                continue;
-            }
-
-            $fields[$keys[$handle]] = $value;
-        }
-
-        if ($request->featuredMedia !== null) {
-            if (preg_match('/^[0-9a-hjkmnp-tv-z]{26}$/i', $request->featuredMedia) !== 1 || ! Media::query()->whereKey($request->featuredMedia)->exists()) {
-                $refused['featured_media'] = __('featured_media must be the ID of a media item.');
-            } else {
-                $fields[BuiltInFields::FEATURED_IMAGE] = ['id' => $request->featuredMedia, 'alt' => null, 'decorative' => false];
-            }
-        }
-
-        if ($refused !== []) {
-            throw ManageApiProblem::invalid($refused);
-        }
-
-        return $fields;
-    }
-
-    /**
-     * The term IDs sent, each checked to be a term of the taxonomy it was sent under.
-     *
-     * @param  array<string, list<string>>  $byTaxonomy
-     *
-     * @return list<string>
-     */
-    private function terms(array $byTaxonomy): array
-    {
-        $ids = [];
-        $refused = [];
-
-        foreach ($byTaxonomy as $taxonomy => $termIds) {
-            if (! $this->taxonomies->has($taxonomy)) {
-                $refused["terms.{$taxonomy}"] = ManageApiWords::noTaxonomy($taxonomy);
-
-                continue;
-            }
-
-            $found = Term::query()->where('taxonomy', $taxonomy)->whereIn('id', $termIds)->pluck('id')->map(fn (mixed $id): string => (string) $id)->all();
-
-            if (count(array_unique($termIds)) !== count($found)) {
-                $refused["terms.{$taxonomy}"] = __('Each ID under terms.:taxonomy must be a :taxonomy term, from /taxonomies/:taxonomy/terms.', ['taxonomy' => $taxonomy]);
-
-                continue;
-            }
-
-            array_push($ids, ...array_values(array_unique($termIds)));
-        }
-
-        if ($refused !== []) {
-            throw ManageApiProblem::invalid($refused);
-        }
-
-        return $ids;
-    }
-
-    /**
-     * CreateDraft's refusal, each field named as the request sent it: the
-     * document as body, a field by its handle.
-     *
-     * @return array<string, string>
-     */
-    private function namedAsSent(string $type, ValidationException $refusal): array
-    {
-        $handles = [];
-
-        foreach ($this->fields->forType($type) as $field) {
-            $handles[$field->key] = $field->handle;
-        }
-
-        $errors = [];
-
-        foreach ($refusal->errors() as $key => $messages) {
-            $key = (string) $key;
-            $name = match (true) {
-                str_starts_with($key, 'document') => 'body',
-                str_starts_with($key, 'fields.') => 'fields.'.($handles[substr($key, 7)] ?? substr($key, 7)),
-                str_starts_with($key, 'terms') => 'terms',
-                default => $key,
-            };
-            $errors[$name] ??= (string) ($messages[0] ?? '');
-        }
-
-        return $errors;
     }
 }

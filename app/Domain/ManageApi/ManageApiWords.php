@@ -80,6 +80,30 @@ final class ManageApiWords
     }
 
     /**
+     * not_found's detail for an item, one the person may not read alike.
+     */
+    public static function noItem(string $id): string
+    {
+        return __('No item has the ID :id.', ['id' => $id]);
+    }
+
+    /**
+     * not_found's detail for one of an item's revisions.
+     */
+    public static function noRevision(string $id): string
+    {
+        return __('This item has no revision :id.', ['id' => $id]);
+    }
+
+    /**
+     * changed's detail: someone saved the item after the caller read it.
+     */
+    public static function changed(): string
+    {
+        return __('This item was changed after you read it. Read it again, then make your change from the revision it has now. Nothing was saved.');
+    }
+
+    /**
      * not_supported_yet's detail for an HTML body.
      */
     public static function htmlNotSupported(): string

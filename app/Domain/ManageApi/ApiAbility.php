@@ -17,9 +17,23 @@ namespace App\Domain\ManageApi;
 enum ApiAbility: string
 {
     case SiteRead = 'site.read';
+
+    /** Find and read items with their drafts and revisions (issue 1880). A key made before 5.0 has it only when it is given. */
+    case ContentRead = 'content.read';
     case MediaWrite = 'media.write';
+
+    /** Create items. It never changed one that exists, and for a key made before 5.0 it still doesn't. */
     case ContentWrite = 'content.write';
+
+    /** Change items that exist (issue 1878). */
+    case ContentChange = 'content.change';
     case ContentPublish = 'content.publish';
+
+    /** Move items to the trash and bring them back. */
+    case ContentTrash = 'content.trash';
+
+    /** Delete for good what is in the trash. */
+    case ContentDelete = 'content.delete';
 
     /** Run plugins' tools, with a preview first (issue 785). */
     case ToolsRun = 'tools.run';
@@ -41,9 +55,13 @@ enum ApiAbility: string
     {
         return match ($this) {
             self::SiteRead => __('Read the site: whose token it is, terms and people'),
+            self::ContentRead => __('Find and read everything, drafts and older versions too'),
             self::MediaWrite => __('Upload media and change its details'),
             self::ContentWrite => __('Create drafts'),
+            self::ContentChange => __('Change drafts'),
             self::ContentPublish => __('Publish and schedule'),
+            self::ContentTrash => __('Move to the trash and bring back'),
+            self::ContentDelete => __('Delete for good'),
             self::ToolsRun => __('Run plugin tools'),
         };
     }
@@ -55,6 +73,8 @@ enum ApiAbility: string
     {
         return match ($this) {
             self::ToolsRun => __('This token may run plugin tools, with a preview first.'),
+            self::ContentChange => __('With Publish and schedule, it may also change what is live.'),
+            self::ContentDelete => __('Only what is in the trash already. This can’t be undone.'),
             default => null,
         };
     }
