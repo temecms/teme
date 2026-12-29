@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Plugins\Adminpage;
 
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Teme\Contracts\Admin\HasPluginPages;
 use Teme\Contracts\Admin\PageRequest;
@@ -40,6 +41,9 @@ final class Adminpage implements HasPluginPages, Plugin
         self::$acts++;
 
         if ($action === 'boom') {
+            // Half its work first, which must not stay (issue 1497).
+            DB::table('settings')->insert(['group_key' => 'plugin.adminpage', 'values' => '{}', 'version' => 1]);
+
             throw new RuntimeException('It broke.');
         }
 

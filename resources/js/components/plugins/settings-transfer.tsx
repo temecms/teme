@@ -109,6 +109,7 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
     const [busy, setBusy] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const chooser = useRef<HTMLInputElement>(null);
+    const choice = useRef(0);
 
     useEffect(() => {
         if (opened) {
@@ -120,6 +121,15 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
         setText(null);
         setPreview(null);
         setProblem(null);
+        setConfirming(false);
+        // An answer still on its way for an earlier file is no longer wanted.
+        choice.current++;
+    };
+
+    /** However the sheet is closed, the file goes with it (issue 1700). */
+    const close = () => {
+        setOpen(false);
+        reset();
     };
 
     const choose = async (file: File | undefined) => {
@@ -129,11 +139,16 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
             return;
         }
 
+        const mine = choice.current;
         const content = await file.text();
         setBusy(true);
 
         try {
             const answer = await post(transfer.preview, { json: content });
+
+            if (mine !== choice.current) {
+                return;
+            }
 
             if (answer.status === 200) {
                 setText(content);
@@ -181,8 +196,7 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                     toast.success(__('Settings imported.'));
                 }
 
-                setOpen(false);
-                reset();
+                close();
                 router.reload();
 
                 return;
@@ -247,13 +261,7 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
             )}
             <Sheet
                 open={open}
-                onOpenChange={(next) => {
-                    setOpen(next);
-
-                    if (!next) {
-                        reset();
-                    }
-                }}
+                onOpenChange={(next) => (next ? setOpen(true) : close())}
             >
                 <ResponsiveSheetContent data-test="settings-import-sheet">
                     <SheetHeader>
@@ -461,11 +469,7 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                         )}
                     </SheetBody>
                     <SheetFooter>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => setOpen(false)}
-                        >
+                        <Button type="button" variant="ghost" onClick={close}>
                             {__('Cancel')}
                         </Button>
                         <Button

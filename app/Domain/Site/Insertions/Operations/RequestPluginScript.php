@@ -3,8 +3,9 @@
 /**
  * Asks, for a person, that one of an enabled plugin's inline scripts be
  * approved by its exact text (docs/plans/plugin-sockets-2.md, B4): a new
- * text waits; one already waiting, approved or refused changes nothing. At
- * most MOST_WAITING wait for a plugin at once. Asking never approves.
+ * text waits; one already waiting, approved or refused keeps its state, and
+ * only a script that ran always may now wait for a reader's consent. At most
+ * MOST_WAITING wait for a plugin at once. Asking never approves.
  *
  * @package Teme
  * @since   1.0.0
@@ -15,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\Insertions\Operations;
 
+use App\Domain\Cache\PageTags;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Site\Insertions\Operations\Input\RequestPluginScriptInput;
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
@@ -24,6 +26,8 @@ use App\Domain\Users\Actors;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
+use Teme\Contracts\Cache\CacheKeysFor;
+use Teme\Contracts\Insertions\ConsentKind;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Plugins\Capability;
 
@@ -78,6 +82,13 @@ final class RequestPluginScript extends BaseOperation
         $known = PluginScript::query()->where('plugin_code', $input->pluginCode)->where('hash', $hash)->first();
 
         if ($known !== null) {
+            // Only from running always to waiting for a reader's yes, which needs no new approval; never back (issue 1501).
+            if ($known->consent === ConsentKind::Necessary->value && $input->consent !== ConsentKind::Necessary->value) {
+                $known->consent = $input->consent;
+                $known->save();
+                $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SETTINGS, 'plugin-scripts', [PageTags::INSERTIONS, PageTags::PAGE_INSERTIONS, 'plugin:'.$input->pluginCode]));
+            }
+
             /** @var 'waiting'|'approved'|'refused' */
             return $known->state;
         }
@@ -98,5 +109,14 @@ final class RequestPluginScript extends BaseOperation
         ]);
 
         return PluginScript::WAITING;
+    }
+
+    /**
+     * Run by BaseOperation after commit, before the page cache's purge, so a
+     * page drawn again reads each script's kind as it now is.
+     */
+    protected function invalidateCache(mixed $result): void
+    {
+        ApprovedScripts::forget();
     }
 }

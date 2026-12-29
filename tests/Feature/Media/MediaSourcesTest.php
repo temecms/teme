@@ -12,9 +12,11 @@ use App\Domain\Plugins\Columns\ColumnClock;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\Doors\HostResolver;
 use App\Domain\Plugins\LoadedPlugins;
+use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\PluginLoader;
+use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\PluginWords;
 use App\Domain\Plugins\Seo\SeoPlugins;
@@ -242,6 +244,30 @@ it('brings the chosen item into the library with its credit, licence and caption
         ->and($item->uploaded_by)->toBe($this->editor->id)
         ->and($item->source_url)->toBe('https://stock.example.com/f/a1.jpg')
         ->and(Stockroom::$asked)->toBe(['pick:a1']);
+});
+
+it('brings in a file from a photo server entered and agreed in the plugin’s settings, as it shows its pictures (issue 1505)', function (): void {
+    stockroomEnabled();
+    $manifest = PluginFixtures::manifest('stockroom');
+    PluginFixtures::use(PluginFixtures::copy('stockroom', [
+        'hostsFrom' => ['server'],
+        'contributes' => [...$manifest['contributes'], 'settings' => [['key' => 'server', 'type' => 'url', 'label' => 'Photo server', 'description' => 'Your own.', 'default' => 'https://other.example.com/']]],
+    ]));
+    $record = PluginRecord::query()->where('name', 'tests/stockroom')->sole();
+    $record->update(['consent' => [...$record->consent, 'hostsFrom' => ['server'], 'settingHosts' => ['other.example.com']]]);
+    app(PluginRecords::class)->changed();
+    app()->instance(LoadedPlugins::class, new LoadedPlugins);
+    app(PluginLoader::class)->load();
+    app()->forgetInstance(MediaSources::class);
+    app()->forgetInstance(SeoPlugins::class);
+    Http::fake(['https://other.example.com/f.jpg' => Http::response(dlJpeg(), 200, ['Content-Type' => 'image/jpeg'])]);
+    Stockroom::$pick = fn (string $id) => new MediaSourcePick('https://other.example.com/f.jpg', 'Elsewhere');
+
+    $this->actingAs($this->editor)
+        ->postJson(route('media.sources.pick', ['plugin' => 'stockroom', 'source' => 'openstock']), ['id' => 'a1'])
+        ->assertOk();
+
+    expect(Media::query()->sole()->source_url)->toBe('https://other.example.com/f.jpg');
 });
 
 it('refuses a pick whose file is on a host the plugin was not agreed to reach, and writes nothing', function (): void {

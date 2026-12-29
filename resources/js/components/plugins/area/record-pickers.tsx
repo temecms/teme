@@ -309,9 +309,14 @@ export function TermsPicker({
 }) {
     const [query, setQuery] = useState('');
     const chosen = list(value);
-    const names = Object.fromEntries(
-        field.chips.map((chip) => [chip.value, chip.label]),
-    ) as Record<string, string | null>;
+    // Each term's name by what is stored for it: those found by a search, so one just picked has its name before the save (issue 1540), then the saved ones.
+    const found = useRef<Record<string, string>>({});
+    const names: Record<string, string | null> = {
+        ...Object.fromEntries(
+            field.chips.map((chip) => [chip.value, chip.label]),
+        ),
+        ...found.current,
+    };
     const taxonomy = field.taxonomy ?? '';
 
     const search = useSearch(query, async (typed) => {
@@ -337,6 +342,7 @@ export function TermsPicker({
                 options: terms.map((term) => {
                     const value =
                         field.storeAs === 'slug' ? term.slug : term.id;
+                    found.current[value] = term.name;
 
                     return {
                         value,

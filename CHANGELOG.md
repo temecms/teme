@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.12.4] — 2026-12-29
+
+### Fixed
+
+- **An article made private** leaves a search plugin's index at once, where its full text stayed. One restored from the trash, or made public again, is back in site search (#1712).
+- **A plugin's script approved before** waits for a reader's consent once the plugin asks for that. It went on running for everyone (#1501).
+- **A plugin that brings its own content type** can be turned on when its editor fields, checks or panels are for that type (#1498).
+- **A plugin update that only raises its download limit** can be approved on Plugins. The button offered database changes, which always failed (#1496).
+- **Another version…** starts nothing when the version asked for is the one installed, and says so (#1837).
+- **A plugin's button that fails halfway** leaves nothing behind, so pressing it again can't do its work twice (#1497).
+- **Pictures from a photo server of your own**, entered in a plugin's settings, can be chosen as well as seen (#1505).
+- **A category or tag just picked** in a plugin's form shows its name at once, in place of "Not found" or a long ID (#1540).
+- **Import settings:** **Cancel** lets the chosen file go. It stayed ready to apply (#1700).
+- **Two icons a plugin may use in the menu**, layout and grid, are drawn. They came out as a circle (#1867).
+- **Plugins that read many published articles** at once are quicker on large sites (#1551).
+- **A plugin is told** when a value in its card changes from 0012 to 12 (#1730).
+- **On a site without a separate queue**, a plugin's job can ask twice in a minute for the site's pages to be drawn again. The second time failed (#1864).
+
 ## [4.12.3] — 2026-12-29
 
 ### Fixed

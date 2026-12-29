@@ -308,6 +308,13 @@ it('reaches the end of a settings import’s preview and Apply in a short window
     $page->script('() => { const box = new DataTransfer(); box.items.add(new File(['.json_encode($file).'], "librarian-settings.json", { type: "application/json" })); const input = document.querySelector("[data-test=settings-import-file]"); input.files = box.files; input.dispatchEvent(new Event("change", { bubbles: true })); }');
     cmWaitUntil($page, "document.querySelector('[data-test=\"settings-import-preview\"]') !== null");
     $reached = panelReached($page, '[data-test="settings-import-fields"]', '[data-test="settings-import-preview"] section:last-of-type', '[data-test="settings-import-apply"]');
+
+    // Cancel lets the file go: opened again, there is nothing to apply (issue 1700).
+    $page->click('[data-test="settings-import-sheet"] button:text-is("Cancel")');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"settings-import-sheet\"]') === null");
+    $page->click('text="Import settings"');
+    shellSettled($page, '[data-test="settings-import-sheet"]');
+    $page->assertScript("document.querySelector('[data-test=\"settings-import-preview\"]') === null && document.querySelector('[data-test=\"settings-import-apply\"]').disabled", true);
     PluginFixtures::forget();
 
     expect($reached)->toBeTrue();

@@ -3,8 +3,8 @@
 /**
  * Runs an action a person ran from one of a plugin's own admin pages (issue 821). The
  * person must be allowed the page's permission; only then is the plugin's pageAct called,
- * and the answer returned. A plugin that throws is contained: the person gets a refusal
- * with a sentence, and the failure is reported.
+ * and the answer returned. A plugin that throws is contained: what it changed is undone,
+ * the person gets a refusal with a sentence, and the failure is reported.
  *
  * @package Teme
  * @since   1.21.0
@@ -21,6 +21,7 @@ use App\Domain\Plugins\Pages\PluginPages;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Actors;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Admin\HasPluginPages;
 use Teme\Contracts\Admin\PageRequest;
@@ -88,7 +89,8 @@ final class RunPluginPageAction extends BaseOperation
         $request = new PageRequest(personId: $input->actorId, locale: app()->getLocale(), query: array_filter(['item' => $input->itemId, 'media' => $input->mediaId], fn (?string $id): bool => $id !== null));
 
         try {
-            return $plugin->pageAct($input->page, $input->action, $input->input, $request);
+            // In a transaction of its own, so an action that throws leaves nothing half done: the refusal below commits the outer one (issue 1497).
+            return DB::transaction(fn (): ActionAnswer => $plugin->pageAct($input->page, $input->action, $input->input, $request));
         } catch (Throwable $failure) {
             report($failure);
 

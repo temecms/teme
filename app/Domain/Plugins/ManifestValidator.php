@@ -29,6 +29,7 @@ use App\Domain\Plugins\Pages\DeclaredPages;
 use App\Domain\Plugins\Seams\ContributionsCheck;
 use App\Domain\Plugins\Seams\PluginServices;
 use App\Domain\Plugins\Stages\StageDeclarations;
+use App\Domain\Plugins\Types\PluginTypesFile;
 use App\Domain\PublicRoutes\RootFile;
 use App\Domain\PublicRoutes\RouteCollisions;
 use App\Domain\Themes\ManifestValidator as ThemeManifestValidator;
@@ -93,7 +94,7 @@ final readonly class ManifestValidator
      */
     public function errors(array $manifest, string $path, ?array $composer): array
     {
-        return $this->errorsGiven($manifest, $composer, $this->classReading($manifest, $path, $composer));
+        return $this->errorsGiven($manifest, $composer, $this->classReading($manifest, $path, $composer), PluginTypesFile::inspect($path, $manifest)['keys']);
     }
 
     /**
@@ -150,10 +151,11 @@ final readonly class ManifestValidator
      * @param  array<string, mixed>  $manifest
      * @param  array<string, mixed>|null  $composer
      * @param  array{plugin: bool, parameters: list<array{name: string, type: string|null, named: bool}>, unreadable: array{0: string, 1: string}|null, handlers?: array<string, array{plugin: bool, parameters: list<array{name: string, type: string|null, named: bool}>, unreadable: array{0: string, 1: string}|null}|null>, verifiers?: array<string, bool>}|null  $reading
+     * @param  list<string>  $ownTypes  the content types its types file brings, which it may name before they are applied
      *
      * @return list<string>
      */
-    public function errorsGiven(array $manifest, ?array $composer, ?array $reading): array
+    public function errorsGiven(array $manifest, ?array $composer, ?array $reading, array $ownTypes = []): array
     {
         $errors = [];
 
@@ -194,7 +196,7 @@ final readonly class ManifestValidator
         array_push($errors, ...$this->hosts($manifest, $read));
         array_push($errors, ...$this->hostsFrom($manifest, $read));
         array_push($errors, ...$this->hooks($manifest, $read));
-        array_push($errors, ...$this->contributions->errors($read->contributes(), $read->version(), $read->capabilities()));
+        array_push($errors, ...$this->contributions->errors($read->contributes(), $read->version(), $read->capabilities(), $ownTypes));
         // Its own admin pages and the admin interface version they need (issue 821).
         array_push($errors, ...DeclaredPages::errors($read->contributes(), $read->capabilities()));
         $adminApi = DeclaredPages::adminApiError($manifest);

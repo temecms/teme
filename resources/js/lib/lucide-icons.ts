@@ -47,15 +47,29 @@ const CARD_ICONS: Record<string, string> = {
 };
 
 /**
+ * Names a plugin may give (PanelValidator::MORE_ICONS) that Lucide has since
+ * renamed, and what it calls them now (issue 1867).
+ */
+const RENAMED: Record<string, string> = {
+    grid: 'grid-3x3',
+    layout: 'panels-top-left',
+};
+
+/**
  * The Lucide icon a stored name names, or undefined when it names none.
  * Both `arrow-down01` and Lucide's own `arrow-down-0-1` find the same icon,
- * and a core card's own icon name finds the one its insert menu shows.
+ * a core card's own icon name finds the one its insert menu shows, and a name
+ * Lucide has changed finds the icon under its new one.
  */
 export function lucideIcon(name: string): LucideIcon | undefined {
+    const other = Object.hasOwn(CARD_ICONS, name)
+        ? CARD_ICONS[name]
+        : Object.hasOwn(RENAMED, name)
+          ? RENAMED[name]
+          : undefined;
+
     return (
         byName.get(squashedName(name)) ??
-        (Object.hasOwn(CARD_ICONS, name)
-            ? byName.get(squashedName(CARD_ICONS[name]))
-            : undefined)
+        (other === undefined ? undefined : byName.get(squashedName(other)))
     );
 }

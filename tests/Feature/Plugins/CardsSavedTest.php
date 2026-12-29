@@ -66,6 +66,17 @@ it('tells it of an article’s cards while the article is a draft, and only when
         ->and($this->heard[1]->removed)->toBe([$one['attrs']['id']]);
 });
 
+it('tells it of a value changed between two texts PHP counts as one number (issue 1730)', function (): void {
+    $card = ($this->card)('0012');
+    $draft = lifecycleDraft($this->editor, 'A review');
+
+    docSave($draft, $this->editor, docWith($card));
+    docSave($draft, $this->editor, docWith(($this->card)('12', $card['attrs']['id'])));
+
+    expect($this->heard)->toHaveCount(2)
+        ->and(($this->said)($this->heard[1]))->toBe([[$card['attrs']['id'], 'listing', '12']]);
+});
+
 it('tells no one but the plugin whose cards they are', function (): void {
     $core = hkHear(CardsSaved::class);
 

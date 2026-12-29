@@ -88,6 +88,23 @@ it('marks a saved slug that no term has with Not found and the warning tone, so 
     cmNoJavaScriptErrors($page);
 });
 
+it('shows a term just picked by its name, before the form is saved (issue 1540)', function (): void {
+    taxonomyTerm('category', 'Harbour');
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), '/admin/plugin/placard/ads');
+    $page->click('[data-test="area-table"] tbody tr:has-text("Stale ad") [data-action="edit"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="terms-picker-terms"] [data-slot="combobox-trigger"]\') !== null');
+    $page->click('[data-test="terms-picker-terms"] [data-slot="combobox-trigger"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-slot="combobox-input"]\') !== null');
+    $page->type('[data-slot="combobox-input"]', 'Harb');
+    cmWaitUntil($page, 'document.querySelector(\'[role="option"]\')?.textContent.includes("Harbour") === true');
+    $page->click('[role="option"]:has-text("Harbour")');
+
+    $chips = '[...document.querySelectorAll(\'[data-test="terms-picker-terms"] [data-slot="combobox-chosen"]\')].map((chip) => chip.textContent).join("|")';
+    cmWaitUntil($page, "{$chips}.includes('Harbour')");
+    $page->assertScript("{$chips}.split('Not found').length", 2);
+    cmNoJavaScriptErrors($page);
+});
+
 it('shows a saved slug that a term has as the term’s name, with the slug in quiet monospace', function (): void {
     taxonomyTerm('category', 'News');
     DB::table('placard_ads')->where('name', 'Stale ad')->update(['data' => json_encode(['location' => 'between_items', 'versions' => [['label' => 'Wide', 'code' => '<div>Ad</div>', 'weight' => 1]], 'types' => [], 'terms' => ['news']])]);

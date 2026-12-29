@@ -149,7 +149,7 @@ final class MediaSources
         }
 
         $hosts = $offer->plugin->record === null ? [] : Consent::hosts((array) $offer->plugin->record->consent, $offer->plugin->manifest);
-        $writer = new PluginMediaWriter($hosts, $this->resolver);
+        $writer = new PluginMediaWriter($hosts, $this->resolver, fn (): array => $this->settingHosts->reachable($offer->plugin->name));
 
         try {
             $media = $writer->fromAddress(
