@@ -2281,7 +2281,7 @@ A hook: its parameters are in the [hooks reference](hooks.md#mediarestored).
 
 `Teme\Contracts\Media\MediaSource`, interface. Since 1.20.0.
 
-A source of media a plugin offers as a tab in the media picker, such as a stock library. Teme draws the tab, fetches the thumbnails itself and brings the chosen file into the library: the editor's browser never contacts the outside service. Search has 3 seconds and pick has 10.
+A source of media a plugin offers as a tab in the media picker, such as a stock library. Teme draws the tab, fetches the thumbnails itself and brings the chosen file into the library: the editor's browser never contacts the outside service. Search has 8 seconds and pick has 10.
 
 - `search(string $query, int $page): MediaSourcePage` — One page of what matches the words, counting pages from 1. Since 1.20.0.
 - `pick(string $id): MediaSourcePick` — The file behind one of the items search gave, and the details to keep with it. Since 1.20.0.

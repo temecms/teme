@@ -16,6 +16,15 @@ function numberFor(typed: string, whole: boolean): number | null {
     return text !== '' && Number.isFinite(Number(text)) ? Number(text) : null;
 }
 
+/** A stored value as its number, also when it is kept as text; null for anything else. */
+export function numberOf(value: unknown): number | null {
+    return typeof value === 'number'
+        ? value
+        : typeof value === 'string'
+          ? numberFor(value, false)
+          : null;
+}
+
 /**
  * The text of a number box, and what to call with each change of it, which
  * gives the number it stands for. What the person types stays as typed, so

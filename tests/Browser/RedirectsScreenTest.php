@@ -73,6 +73,35 @@ it('passes axe on Tools › Redirects, its drawer and its 404 log, every target 
         ->and($log['checked'])->toBeGreaterThan(0);
 })->with(['light', 'dark']);
 
+it('keeps the space and the letters typed in the search while its answers come, and doesn\'t come back once left (issue 1716)', function (): void {
+    rdSaved('/old-page', '/new-page');
+    rdSaved('/podcast', '/listen');
+    $field = 'input[aria-label="Search redirects"]';
+    $page = cmSignIn($this->editor)->navigate('/admin/tools/redirects');
+
+    foreach (['o', 'l', 'd', 'Space'] as $key) {
+        $page->page()->locator($field)->press($key);
+    }
+
+    // The answer for "old" is in, and the space after it still stands.
+    cmWaitUntil($page, "new URLSearchParams(location.search).get('search') === 'old' && !document.body.innerText.includes('/podcast')");
+    cmSettled($page);
+    $page->assertScript("document.querySelector('{$field}').value", 'old ');
+
+    foreach (['p', 'a', 'g', 'e'] as $key) {
+        $page->page()->locator($field)->press($key);
+    }
+
+    cmWaitUntil($page, "new URLSearchParams(location.search).get('search') === 'old page'");
+    $page->assertScript("document.querySelector('{$field}').value", 'old page');
+
+    // Left before the search has gone, nothing brings the person back.
+    $page->page()->locator($field)->press('s');
+    $page->script("document.querySelector('nav[aria-label=\"Breadcrumb\"] a[href$=\"/admin/tools\"], nav a[href$=\"/admin/tools\"]').click()");
+    cmWaitUntil($page, "location.pathname === '/admin/tools'");
+    $page->wait(0.6)->assertPathIs('/admin/tools');
+});
+
 it('adds a redirect to a post found by its title, and lists it with the post\'s address (I-872)', function (): void {
     $item = addrPublished($this->editor, 'Ferry fares to Bonny Island rise');
 

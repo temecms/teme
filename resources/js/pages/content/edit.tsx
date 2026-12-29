@@ -1152,6 +1152,7 @@ export default function ContentEdit(page: ContentEditPage) {
     });
 
     // The rail's writing checks, and how many of Search and social's want a look.
+    const hasMetaDescription = search.description.from === 'meta';
     const writing = useMemo(
         () =>
             writingChecks({
@@ -1160,10 +1161,21 @@ export default function ContentEdit(page: ContentEditPage) {
                 checks,
                 featuredMissingAlt: featuredMissingAlt(values, media),
                 hasExcerptField: excerpt !== undefined,
+                hasMetaDescription,
                 hasFeaturedImageField: featured !== undefined,
                 noun,
             }),
-        [title, body, checks, values, media, excerpt, featured, noun],
+        [
+            title,
+            body,
+            checks,
+            values,
+            media,
+            excerpt,
+            hasMetaDescription,
+            featured,
+            noun,
+        ],
     );
     const searchCount = searchToCheck(search.checks);
 

@@ -204,7 +204,8 @@ final readonly class PluginJobs implements Jobs
             return JobActor::person($id);
         }
 
-        if (Operator::isPresent()) {
+        // Scheduled publications go live as the operator, but the job is the administrator's (issue 1916).
+        if (Operator::isPresent() && ! app(ScheduledPass::class)->isRunning()) {
             return JobActor::operator();
         }
 
@@ -212,6 +213,11 @@ final readonly class PluginJobs implements Jobs
 
         if ($record?->consented_by !== null && app(ScheduleRunner::class)->mayManage((string) $record->consented_by)) {
             return JobActor::person((string) $record->consented_by);
+        }
+
+        // With no such administrator left, the pass still queues it, as the operator.
+        if (Operator::isPresent()) {
+            return JobActor::operator();
         }
 
         throw new InvalidArgumentException('Only a person or the operator queues a plugin job.');

@@ -29,7 +29,7 @@
 
             <div class="{{ ($themeSettings['feed_layout'] ?? 'list') === 'grid' ? 'feed-grid' : 'feed-list' }}">
                 @if (($themeSettings['latest_header'] ?? 'lead') === 'none' && $page->lead !== null)
-                    @include('theme::partials.card', ['item' => $page->lead, 'context' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' ? 'card' : 'thumb', 'showImage' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' || ($themeSettings['feed_images'] ?? true), 'showMeta' => true, 'priority' => true])
+                    @include('theme::partials.card', ['item' => $page->lead, 'context' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' ? 'card' : 'thumb', 'showImage' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' || ($themeSettings['feed_images'] ?? true), 'showMeta' => $themeSettings['show_card_meta'] ?? true, 'priority' => true])
                 @endif
                 @if (($themeSettings['latest_header'] ?? 'lead') === 'none' || ! ($themeSettings['show_featured'] ?? true))
                     @foreach ($page->featured as $item)

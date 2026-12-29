@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { post, refusalLine } from '@/components/editor/editor-http';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -45,7 +46,7 @@ function FreshPasswordFields({
     Footer,
     Text,
 }: Omit<FreshPasswordProps, 'title'> & {
-    Footer: typeof DialogFooter;
+    Footer: ComponentType<{ children: ReactNode }>;
     Text: typeof DialogDescription | 'p';
 }) {
     const id = useId();
@@ -190,6 +191,18 @@ export function FreshPasswordDialog({
 }
 
 /**
+ * The inline prompt's own row of buttons, on the prompt's ground: a
+ * DialogFooter would be drawn as the foot of the dialog around it (issue 1927).
+ */
+function InlineFooter({ children }: { children: ReactNode }) {
+    return (
+        <div className="flex min-w-0 flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+            {children}
+        </div>
+    );
+}
+
+/**
  * The same prompt drawn inside a dialog that is already open, so nothing
  * typed there is lost while the password is asked for.
  */
@@ -217,7 +230,7 @@ export function FreshPasswordInline({
             <FreshPasswordFields
                 open={open}
                 onOpenChange={onOpenChange}
-                Footer={DialogFooter}
+                Footer={InlineFooter}
                 Text="p"
                 {...props}
             />

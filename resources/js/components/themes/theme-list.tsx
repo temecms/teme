@@ -108,6 +108,66 @@ function VersionLine({ version }: { version: string }) {
     );
 }
 
+/**
+ * Who made a theme, and its own website, with a dot between them (issue
+ * 1932). A space that can't break holds the dot to the author, so when the
+ * line wraps it ends a row and never starts one.
+ */
+function MakerLine({
+    theme,
+    className,
+}: {
+    theme: DesignTheme;
+    className: string;
+}) {
+    if (theme.author === '' && theme.homepage === '') {
+        return null;
+    }
+
+    return (
+        <p className={cn('text-ink-3', className)} data-test="theme-maker">
+            {theme.author !== '' &&
+                (theme.authorUrl !== '' ? (
+                    <>
+                        {__('By')}{' '}
+                        <TextButton asChild className="inline">
+                            <a
+                                href={theme.authorUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-test="theme-author-link"
+                            >
+                                {theme.author}
+                            </a>
+                        </TextButton>
+                    </>
+                ) : (
+                    __('By :author', { author: theme.author })
+                ))}
+            {theme.author !== '' && theme.homepage !== '' && (
+                <>
+                    {' '}
+                    <span aria-hidden="true" data-test="theme-maker-dot">
+                        ·
+                    </span>{' '}
+                </>
+            )}
+            {theme.homepage !== '' && (
+                <TextButton asChild className="inline">
+                    <a
+                        href={theme.homepage}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-test="theme-homepage-link"
+                    >
+                        {__('Theme’s website')}
+                    </a>
+                </TextButton>
+            )}
+        </p>
+    );
+}
+
 /** Screenshot flush to the top of a card, 3:2. */
 function ThemePicture({
     theme,
@@ -231,44 +291,7 @@ function OtherCard({
                     </p>
                     <VersionLine version={theme.version} />
                     {theme.description !== '' && <p>{theme.description}</p>}
-                    {(theme.author !== '' || theme.homepage !== '') && (
-                        <p className="text-caption text-ink-3 flex flex-wrap gap-x-2">
-                            {theme.author !== '' &&
-                                (theme.authorUrl !== '' ? (
-                                    <span>
-                                        {__('By')}{' '}
-                                        <TextButton asChild>
-                                            <a
-                                                href={theme.authorUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                data-test="theme-author-link"
-                                            >
-                                                {theme.author}
-                                            </a>
-                                        </TextButton>
-                                    </span>
-                                ) : (
-                                    <span>
-                                        {__('By :author', {
-                                            author: theme.author,
-                                        })}
-                                    </span>
-                                ))}
-                            {theme.homepage !== '' && (
-                                <TextButton asChild>
-                                    <a
-                                        href={theme.homepage}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        data-test="theme-homepage-link"
-                                    >
-                                        {__('Homepage')}
-                                    </a>
-                                </TextButton>
-                            )}
-                        </p>
-                    )}
+                    <MakerLine theme={theme} className="text-caption" />
                     {theme.live && !theme.usable && (
                         <p>
                             {__(
@@ -436,47 +459,10 @@ export function ThemeList({
                                             )}
                                     </div>
                                     <VersionLine version={active.version} />
-                                    {(active.author !== '' ||
-                                        active.homepage !== '') && (
-                                        <p className="text-small text-ink-3 flex flex-wrap gap-x-2">
-                                            {active.author !== '' &&
-                                                (active.authorUrl !== '' ? (
-                                                    <span>
-                                                        {__('By')}{' '}
-                                                        <TextButton asChild>
-                                                            <a
-                                                                href={
-                                                                    active.authorUrl
-                                                                }
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                data-test="theme-author-link"
-                                                            >
-                                                                {active.author}
-                                                            </a>
-                                                        </TextButton>
-                                                    </span>
-                                                ) : (
-                                                    <span>
-                                                        {__('By :author', {
-                                                            author: active.author,
-                                                        })}
-                                                    </span>
-                                                ))}
-                                            {active.homepage !== '' && (
-                                                <TextButton asChild>
-                                                    <a
-                                                        href={active.homepage}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        data-test="theme-homepage-link"
-                                                    >
-                                                        {__('Homepage')}
-                                                    </a>
-                                                </TextButton>
-                                            )}
-                                        </p>
-                                    )}
+                                    <MakerLine
+                                        theme={active}
+                                        className="text-small"
+                                    />
                                     {active.description !== '' && (
                                         <p className="text-body text-ink-2">
                                             {active.description}

@@ -40,7 +40,7 @@ enum ApiAbility: string
     public function label(): string
     {
         return match ($this) {
-            self::SiteRead => __('Read the site: who the key is, terms and people'),
+            self::SiteRead => __('Read the site: whose token it is, terms and people'),
             self::MediaWrite => __('Upload media and change its details'),
             self::ContentWrite => __('Create drafts'),
             self::ContentPublish => __('Publish and schedule'),
@@ -54,7 +54,7 @@ enum ApiAbility: string
     public function hint(): ?string
     {
         return match ($this) {
-            self::ToolsRun => __('This key may run plugin tools, with a preview first.'),
+            self::ToolsRun => __('This token may run plugin tools, with a preview first.'),
             default => null,
         };
     }

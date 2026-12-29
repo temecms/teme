@@ -1,3 +1,4 @@
+import { DecimalInput } from '@/components/editor/decimal-input';
 import { DesignTermField } from '@/components/themes/design-term-field';
 import { RepeaterField } from '@/components/fields/repeater-field';
 import { MediaSetting } from '@/components/fields/media-setting';
@@ -7,6 +8,7 @@ import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { SelectField } from '@/components/ui/select-field';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { numberOf } from '@/hooks/use-typed-number';
 import { __ } from '@/lib/i18n';
 import type { CardMedia, DesignField } from '@/types';
 import type { FieldDefinition } from '@/types/settings';
@@ -192,21 +194,15 @@ export function DesignFieldInput({
                 />
             ) : field.type === 'number' ? (
                 <div className="flex items-center gap-2">
-                    <Input
+                    <DecimalInput
                         id={id}
-                        type="number"
                         className="w-32 tabular-nums"
-                        value={text(value)}
+                        value={numberOf(value)}
                         min={field.min ?? undefined}
                         max={field.max ?? undefined}
-                        step={field.step ?? undefined}
-                        onChange={(event) =>
-                            onChange(
-                                event.target.value === ''
-                                    ? ''
-                                    : Number(event.target.value),
-                            )
-                        }
+                        // A theme's numbers are whole ones (ManifestValidator).
+                        step={field.step ?? 1}
+                        onChange={(next) => onChange(next ?? '')}
                     />
                     {field.unit !== null && field.unit !== '' && (
                         <span className="text-body text-ink-2">

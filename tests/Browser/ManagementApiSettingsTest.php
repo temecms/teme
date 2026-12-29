@@ -95,6 +95,32 @@ it('turns the API on, makes a key whose secret is shown once with Copy, and revo
     expect(DB::table('api_keys')->whereNotNull('revoked_at')->count())->toBe(1);
 });
 
+it('asks for the password on one ground, its buttons included, and passes axe (issue 1927)', function (string $scheme, int $width): void {
+    ManageApiFixture::on();
+    lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
+    $page = cmNavigate(cmSignIn($this->admin)->resize($width, 800), '/admin/settings/management_api');
+    ($this->seen)($page, 'Tokens');
+    $page->click('[data-test="api-key-add"]');
+    shellSettled($page, '[data-test="api-key-dialog"]')->type('#api-key-name', 'Importer')
+        ->assertSee('Read the site: whose token it is, terms and people')
+        ->click('#api-ability-site\\.read')
+        ->click('[data-test="api-key-create"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-slot="fresh-password"]\') !== null');
+
+    // Nothing between a button and the panel has a ground of its own, and the buttons stay inside it.
+    $page->assertScript(<<<'JS'
+        (() => {
+            const panel = document.querySelector('[data-slot="fresh-password"]');
+            const button = panel.querySelector('[data-test="fresh-password-confirm"]');
+            const grounds = [];
+            for (let part = button.parentElement; part !== panel; part = part.parentElement) grounds.push(getComputedStyle(part).backgroundColor);
+            return grounds.every((ground) => ground === 'rgba(0, 0, 0, 0)') && button.getBoundingClientRect().bottom < panel.getBoundingClientRect().bottom;
+        })()
+        JS, true);
+    cmNoAccessibilityIssues($page, 3);
+    $page->screenshot(false, "fresh-password-inline-{$scheme}-{$width}");
+})->with(['light', 'dark'])->with([1280, 390]);
+
 it('passes axe on Settings › API tokens, every target 24 pixels or more, at 1280 and 375 pixels, in both schemes', function (string $scheme, int $width): void {
     ManageApiFixture::key($this->writer, ['site.read'], 'Importer');
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);

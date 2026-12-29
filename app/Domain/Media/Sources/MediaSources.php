@@ -47,8 +47,8 @@ final class MediaSources
     /** The socket's name in a recorded fault. */
     public const string SOCKET = 'media-source';
 
-    /** The time a search has, in milliseconds. */
-    public const int SEARCH_BUDGET_MS = 3000;
+    /** The time a search has, in milliseconds: the person waits for it alone, and large free sources need about 3 seconds (issue 1937). */
+    public const int SEARCH_BUDGET_MS = 8000;
 
     /** The time a pick has, in milliseconds. */
     public const int PICK_BUDGET_MS = 10_000;

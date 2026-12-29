@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Addresses\AddressSettings;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Fields\BuiltInFields;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use Database\Seeders\RoleSeeder;
@@ -67,6 +68,40 @@ it('lists the latest French items at the posts page\'s French version', function
     addrGet('/blog/')->assertOk()
         ->assertSee('Hello')
         ->assertDontSee('Bonjour');
+});
+
+it('gives the home page\'s French version its own canonical and social address (issue 1499)', function (): void {
+    addrChange($this->site->admin, ['patterns' => ['page' => '/{parent}/{slug}/'], 'frontShows' => AddressSettings::FRONT_PAGE, 'frontPageId' => $this->site->page]);
+    listsPublish(Content::query()->findOrFail($this->site->pageFr), $this->site->editor);
+
+    foreach (['/', '/fr/'] as $address) {
+        $dom = dtDom((string) addrGet($address)->assertOk()->getContent());
+
+        expect(parse_url((string) $dom->query('//link[@rel="canonical"]/@href')->item(0)?->textContent, PHP_URL_PATH))->toBe($address)
+            ->and(parse_url((string) $dom->query('//meta[@property="og:url"]/@content')->item(0)?->textContent, PHP_URL_PATH))->toBe($address);
+    }
+});
+
+it('gives the posts page\'s French version its own search title and description (issue 1500)', function (): void {
+    $versions = [];
+
+    foreach ([['Blog', null], ['Journal', 'fr']] as [$title, $language]) {
+        $id = LanguageSite::version($this->site->editor, $title, $language, null, [], publish: true, type: 'page');
+        $page = Content::query()->findOrFail($id);
+        docSave($page, $this->site->editor, docWith(docText($title)), [BuiltInFields::SEO_TITLE => "{$title} for searchers", BuiltInFields::META_DESCRIPTION => "{$title}, described."]);
+        listsPublish($page, $this->site->editor);
+        $versions[] = $id;
+    }
+
+    DB::table('contents')->whereIn('id', $versions)->update(['translation_group' => strtolower((string) Str::ulid())]);
+    addrChange($this->site->admin, ['patterns' => ['page' => '/{parent}/{slug}/'], 'frontShows' => AddressSettings::FRONT_PAGE, 'frontPageId' => $this->site->page, 'postsPageId' => $versions[0]]);
+
+    foreach (['/blog/' => 'Blog', '/fr/journal/' => 'Journal'] as $address => $title) {
+        $dom = dtDom((string) addrGet($address)->assertOk()->getContent());
+
+        expect($dom->query('//title')->item(0)?->textContent)->toContain("{$title} for searchers")
+            ->and($dom->query('//meta[@name="description"]/@content')->item(0)?->textContent)->toBe("{$title}, described.");
+    }
 });
 
 it('serves /fr/page/2/ and redirects /fr/page/1/ to /fr/', function (): void {

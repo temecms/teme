@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cache\Jobs\PurgePages;
 use App\Domain\Extensions\Installer\ComposerResult;
 use App\Domain\Extensions\Installer\ComposerRunner;
 use App\Domain\Extensions\Installer\InstallerFailed;
@@ -31,6 +32,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Teme\Contracts\Operations\OperationInput;
 use Tests\Fixtures\Extensions\ExtensionsFolder;
@@ -299,6 +301,34 @@ describe('the installer’s Operations', function (): void {
 
             $end(['hello-extension']);
             expect(cacheKept('/'))->toBe([]);
+        } finally {
+            cacheOff($folder);
+        }
+    });
+
+    it('leaves the purge to the worker, whose folder holds the pages, not to the installer’s own empty one (issue 1444)', function (): void {
+        Queue::fake([PurgePages::class]);
+        $folder = cacheOnStatic();
+
+        try {
+            DB::table('plugins')->insert(['id' => strtolower((string) Str::ulid()), 'name' => 'fixtures/hello-extension', 'code' => 'hello-extension', 'state' => 'enabled', 'version' => '1.0.0', 'consent' => '{}', 'consented_at' => now()]);
+            ($this->ask)('update', 'fixtures/hello-extension', '1.1.0');
+            cachePage('/');
+
+            // The installer's container has no stored pages in its folder.
+            config(['page_cache.stores.file.path' => $folder.'-installer', 'page_cache.stores.static.path' => $folder.'-installer/static']);
+            app()->forgetScopedInstances();
+            app()->instance(Elevation::class, new OperatorElevation);
+            app(EndExtensionRequest::class)->execute(new EndExtensionRequestInput(DB::table('extension_requests')->value('id'), RequestStatus::Done, plugins: ['hello-extension']));
+
+            // The worker's has, and the rows that name them are still there.
+            config(['page_cache.stores.file.path' => $folder, 'page_cache.stores.static.path' => $folder.'/static']);
+            app()->forgetScopedInstances();
+            expect(cacheKept('/'))->toBe(['/']);
+            $job = Queue::pushed(PurgePages::class)->sole();
+            app()->call([$job, 'handle']);
+            expect(cacheKept('/'))->toBe([])
+                ->and(glob($folder.'/*/*/*') ?: [])->toBe([]);
         } finally {
             cacheOff($folder);
         }

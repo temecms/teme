@@ -1,7 +1,7 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import { Form } from '@/components/form';
 import { ChevronDown, Download, Ellipsis, Plus, Upload } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import RedirectController from '@/actions/App/Http/Admin/Tools/RedirectController';
 import { ConfirmAction } from '@/components/confirm-action';
 import { BulkBar } from '@/components/list/bulk-bar';
@@ -307,27 +307,40 @@ export default function Redirects(page: RedirectsPage) {
         return index({ query }).url;
     };
 
-    // The search runs as it is typed, a moment after the last key.
+    // The search runs as it is typed, a moment after the last key, as Users' does.
     const [typed, setTyped] = useState(search);
-    const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // The search the page last came with, and the one the field last asked for.
+    const [came, setCame] = useState(search);
+    const [asked, setAsked] = useState(search);
 
-    useEffect(() => setTyped(search), [search]);
+    if (came !== search) {
+        setCame(search);
+        setAsked(search);
 
-    const searchFor = (value: string) => {
-        setTyped(value);
+        // Changed by something other than the field: what is typed stays as typed (issue 1716).
+        if (search !== asked) {
+            setTyped(search);
+        }
+    }
 
-        if (typing.current !== null) {
-            clearTimeout(typing.current);
+    useEffect(() => {
+        const wanted = typed.trim();
+
+        if (wanted === search) {
+            return;
         }
 
-        typing.current = setTimeout(() => {
+        const timer = window.setTimeout(() => {
+            setAsked(wanted);
             router.get(
-                address({ search: value.trim() }),
+                address({ search: wanted }),
                 {},
                 { preserveState: true, preserveScroll: true, replace: true },
             );
         }, 300);
-    };
+
+        return () => window.clearTimeout(timer);
+    });
 
     const columns: Column<RedirectRow>[] = [
         {
@@ -666,7 +679,7 @@ export default function Redirects(page: RedirectsPage) {
                     <SearchField
                         name="search"
                         value={typed}
-                        onChange={(event) => searchFor(event.target.value)}
+                        onChange={(event) => setTyped(event.target.value)}
                         placeholder={__('Address or note')}
                         aria-label={__('Search redirects')}
                         className="w-72"

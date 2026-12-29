@@ -1,6 +1,7 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import PluginsController from '@/actions/App/Http/Admin/PluginsController';
 import { AddExtension } from '@/components/extensions/add-extension';
 import { useAsk } from '@/components/extensions/use-ask';
@@ -35,7 +36,12 @@ export default function AddPlugin({
     });
 
     /** Installed: offer to turn it on, or show it where it now is. */
-    const finished = (name: string, close: () => void) =>
+    const finished = (
+        { name, label }: { name: string; label: string },
+        close: () => void,
+    ) => {
+        // A copy of Plugins loaded ahead, from before the install, lacks the new plugin (issue 1931).
+        router.flushAll();
         router.reload({
             only: ['plugins', 'extensions', 'settingHosts'],
             onSuccess: (page) => {
@@ -47,10 +53,17 @@ export default function AddPlugin({
                 if (row?.action === 'enable') {
                     setReady(row);
                 } else {
-                    router.visit(pluginsIndex.url());
+                    router.visit(pluginsIndex.url(), {
+                        onSuccess: () => {
+                            toast.success(
+                                __(':name is installed.', { name: label }),
+                            );
+                        },
+                    });
                 }
             },
         });
+    };
 
     return (
         <ListPage

@@ -149,12 +149,21 @@ it('edits Featured posts in a window that keeps its words, its place and its cha
     cmNoAccessibilityIssues($page, 3);
     $page->screenshot(false, "edit-card-{$scheme}-{$width}");
 
-    // Selected words keep a colour that shows on the box, in it and after leaving it.
-    $colour = "getComputedStyle({$heading}, '::selection').color";
-    $page->script("(() => { document.querySelector('[data-test=\"region-card-editor\"] .ProseMirror').classList.add('ProseMirror-hideselection'); {$heading}.focus(); {$heading}.select(); })()");
-    $page->assertScript("getComputedStyle({$heading}, '::selection').backgroundColor !== 'rgba(0, 0, 0, 0)'", true)
-        ->script("{$heading}.blur()");
-    $page->assertScript("{$colour} === getComputedStyle({$heading}).color", true);
+    // Selected words keep a colour that shows on the box, in it and after leaving it. Read in one go: the
+    // editor takes its own class off again as the selection changes, a moment later (issue 1926).
+    $page->assertScript(<<<JS
+        (() => {
+            const heading = {$heading};
+            heading.closest('.ProseMirror').classList.add('ProseMirror-hideselection');
+            heading.focus();
+            heading.select();
+            const ground = getComputedStyle(heading, '::selection').backgroundColor;
+            heading.blur();
+            heading.closest('.ProseMirror').classList.add('ProseMirror-hideselection');
+
+            return ground !== 'rgba(0, 0, 0, 0)' && getComputedStyle(heading, '::selection').color === getComputedStyle(heading).color;
+        })()
+        JS, true);
 
     // Changed: a click outside keeps it open, and Escape asks.
     if ($width > 860) {

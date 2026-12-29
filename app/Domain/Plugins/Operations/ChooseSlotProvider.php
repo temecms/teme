@@ -102,6 +102,11 @@ final class ChooseSlotProvider extends BaseOperation
             $codes[] = PageTags::DISCUSSION;
         }
 
+        // Pages drawn while no service was chosen hold core's own addresses, and nothing marks them: every page goes (issue 1598).
+        if ($input->slot === PluginSlots::IMAGE_SERVICE) {
+            $codes = [PageTags::EVERYTHING];
+        }
+
         if ($input->slot === PluginSlots::SEARCH) {
             $codes = [...$codes, ...array_map(PageTags::listOf(...), app(PostgresSiteSearch::class)->searchable(null))];
         }

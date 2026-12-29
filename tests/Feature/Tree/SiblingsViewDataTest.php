@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cache\PageTags;
+use App\Domain\Cache\RenderRecord;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Site\ArticleViews;
+use App\Domain\Site\PageFamily;
 use App\Domain\Site\ViewModels\ArticleView;
 use App\Domain\Site\ViewModels\ItemLink;
 use Database\Seeders\RoleSeeder;
@@ -36,6 +39,19 @@ it('lists a page\'s siblings, itself among them, in menu order, leaving out thos
     expect(siblingTitles(siblingView($this->tree->team)->siblings))->toBe(['Team', 'History'])
         ->and(siblingTitles(siblingView($this->tree->history)->siblings))->toBe(['Team', 'History'])
         ->and(siblingView($this->tree->team)->siblings[1]->url)->toBe('/about/history/');
+});
+
+it('records the list a neighbour comes from, so a page added between two sets both aside (issue 1603)', function (): void {
+    $record = app(RenderRecord::class);
+    $record->start(0);
+    app(PageFamily::class)->neighbour($this->tree->team->refresh(), false);
+
+    expect($record->tags())->toContain(PageTags::childrenOf($this->tree->about->id));
+
+    $record->start(0);
+    app(PageFamily::class)->neighbour($this->tree->about->refresh(), true);
+
+    expect($record->tags())->toContain(PageTags::listOf('page'));
 });
 
 it('gives the sibling before and the one after, null at the ends', function (): void {

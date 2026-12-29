@@ -507,7 +507,7 @@ final class PathResolver
 
         return $page > 1 && $view->feed->items === []
             ? self::notFound($language)
-            : [...self::page($address, $view, new ViewIntent('latest', isFront: $isFront), $page), 'language' => $language];
+            : [...self::page($address, $view, new ViewIntent('latest', isFront: $isFront, item: $postsPage === null ? null : (string) $postsPage->id), $page), 'language' => $language];
     }
 
     /**

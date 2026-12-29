@@ -189,16 +189,18 @@ it('tells the person in a sentence when the source fails, and records nothing as
         ->assertJsonPath('message', 'Openstock didn’t answer in time. Try again in a moment.');
 });
 
-it('tells the person when the source answers over its time', function (): void {
+it('waits for a source that needs a few seconds, and tells the person when it answers over its time (issue 1937)', function (int $seconds, ?string $said): void {
     stockroomEnabled();
-    $clock = new class implements ColumnClock
+    $clock = new class($seconds) implements ColumnClock
     {
         private int $calls = 0;
 
+        public function __construct(private int $seconds) {}
+
         public function nanoseconds(): int
         {
-            // Each reading is 5 seconds after the last: a search over its 3.
-            return $this->calls++ * 5_000_000_000;
+            // Each reading is this many seconds after the last.
+            return $this->calls++ * $this->seconds * 1_000_000_000;
         }
     };
     app()->instance(ColumnClock::class, $clock);
@@ -208,8 +210,11 @@ it('tells the person when the source answers over its time', function (): void {
     $this->actingAs($this->editor)
         ->getJson(route('media.sources.search', ['plugin' => 'stockroom', 'source' => 'openstock']))
         ->assertOk()
-        ->assertJsonPath('message', 'Openstock didn’t answer in time. Try again in a moment.');
-});
+        ->assertJsonPath('message', $said);
+})->with([
+    'five seconds' => [5, null],
+    'nine seconds' => [9, 'Openstock didn’t answer in time. Try again in a moment.'],
+]);
 
 it('answers 404 for a plugin or source that is not on offer', function (): void {
     $this->actingAs($this->editor)->getJson(route('media.sources.search', ['plugin' => 'stockroom', 'source' => 'openstock']))->assertNotFound();

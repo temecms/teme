@@ -48,7 +48,7 @@ Three buttons, Light, Dark and System, with `aria-pressed` on the chosen one. Th
 <x-teme::load-more list="posts" :next="$page->feed->pagination->next" />
 ```
 
-A real link to the listing's next page, drawn only when there is one. With script, a click fetches that page as JSON (see [any listing's page as data](archive-pages.md)), adds its items to the list named by `list`, moves the focus to the first new item, says in a status line how many were added, and points the link at the page after, or removes the block on the last. If the fetch fails, the link is followed as an ordinary link.
+A real link to the listing's next page, drawn only when there is one. With script, a click fetches that page as JSON (see [any listing's page as data](archive-pages.md)), adds its items to the list named by `list`, moves the focus to the first new item, says in a status line how many were added, and points the link at the page after, or removes the link on the last, leaving the status line so its count is still announced. If the fetch fails, the link is followed as an ordinary link.
 
 Core cannot know your cards, so you may put one `<template>` inside the block. Core copies its first element for each item and fills the marks it finds: `data-teme-field="title"`, `"standfirst"` and `"published"` set the text, `"url"` sets `href`, and `"image"` receives the item's image markup.
 

@@ -13,8 +13,10 @@ use App\Domain\Plugins\Images\ImageServiceDeclaration;
 use App\Domain\Plugins\Images\ImageServices;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\ChooseSlotProvider;
+use App\Domain\Plugins\Operations\DisablePlugin;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\ChooseSlotProviderInput;
+use App\Domain\Plugins\Operations\Input\DisablePluginInput;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
@@ -273,4 +275,26 @@ it('uses core’s addresses while two image services are enabled and none is cho
     app()->forgetInstance(ImageServices::class);
 
     expect(imageryPage('/harbour-picture/'))->toContain('https://images.example.com/');
+});
+
+it('empties the page cache when an image service is enabled, chosen or disabled, as no stored page is marked with it (issue 1598)', function (): void {
+    $folder = cacheOn();
+    $kept = function (Closure $change): array {
+        cachePage('/harbour-picture/', '<p>Stored</p>', 60, ['content:harbour']);
+        $change();
+
+        return cacheKept('/harbour-picture/');
+    };
+
+    try {
+        expect($kept(fn () => null))->toBe(['/harbour-picture/'])
+            ->and($kept(fn () => imageryEnabled()))->toBe([]);
+
+        app()->instance(Elevation::class, new OperatorElevation);
+
+        expect($kept(fn () => app(ChooseSlotProvider::class)->execute(new ChooseSlotProviderInput(slot: PluginSlots::IMAGE_SERVICE, plugin: 'tests/imagery', actorId: null))))->toBe([])
+            ->and($kept(fn () => app(DisablePlugin::class)->execute(new DisablePluginInput('tests/imagery', null))))->toBe([]);
+    } finally {
+        cacheOff($folder);
+    }
 });

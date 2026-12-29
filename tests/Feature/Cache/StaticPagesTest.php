@@ -140,6 +140,35 @@ it('keeps the file of a page stored again when its old row\'s time is up', funct
         ->and(DB::table('page_cache_files')->count())->toBe(1);
 });
 
+it('keeps the row of a file it couldn\'t delete, and deletes both once it can (issue 1606)', function (bool $driverOff): void {
+    Exceptions::fake();
+    cacheFiled(['/ferry/' => ['content:ferry'], '/tides/' => ['content:tides']]);
+    $folder = config('page_cache.stores.static.path').'/ferry';
+    chmod($folder, 0555);
+
+    if ($driverOff) {
+        config(['page_cache.driver' => 'file']);
+    } else {
+        $this->travel(3600)->seconds();
+    }
+
+    try {
+        $this->artisan('teme:cache:prune')->assertSuccessful();
+
+        expect(cacheStaticFile('/ferry/'))->not->toBeNull()
+            ->and(cacheStaticFile('/tides/'))->toBeNull()
+            ->and(DB::table('page_cache_files')->pluck('path')->all())->toBe(['/ferry/']);
+    } finally {
+        chmod($folder, 0755);
+    }
+
+    $this->travel(StaticPages::AGAIN)->seconds();
+    $this->artisan('teme:cache:prune')->assertSuccessful();
+
+    expect(cacheStaticFile('/ferry/'))->toBeNull()
+        ->and(DB::table('page_cache_files')->count())->toBe(0);
+})->with(['its time is up' => [false], 'the static-file driver is off' => [true]]);
+
 it('removes every file within a minute of the static-file driver being switched off, and purges the site at the CDN once (D12)', function (): void {
     cacheCdnOn();
     cacheFiled(['/ferry/' => ['content:ferry']]);

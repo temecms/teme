@@ -22,9 +22,11 @@ namespace App\Domain\Cache;
 use App\Domain\Addresses\Paths;
 use App\Domain\Site\Policy\PagePolicy;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
+use stdClass;
 use Throwable;
 
 final readonly class StaticPages
@@ -39,6 +41,9 @@ final readonly class StaticPages
      * serves the last two minutes of every page.
      */
     public const int EARLY = 120;
+
+    /** Seconds before a file that couldn't be deleted is tried again. */
+    public const int AGAIN = 300;
 
     /** What a file's name adds to its address: `/about/` is `about/index.html`. */
     public const string INDEX = 'index.html';
@@ -305,7 +310,9 @@ final readonly class StaticPages
     /**
      * Deletes the files whose rows' time is up, BATCH at a time, then those
      * rows still up: a page stored again meanwhile keeps its new row, and at
-     * worst loses its file, which its next reader's page writes again.
+     * worst loses its file, which its next reader's page writes again. A file
+     * that couldn't be deleted keeps its row, and is tried again AGAIN seconds
+     * later: without it nothing would know the file (issue 1606).
      */
     public function prune(int $now): void
     {
@@ -320,11 +327,13 @@ final readonly class StaticPages
             }
 
             $this->discardAll($rows->map(fn (object $row): string => (string) $row->path)->values()->all());
+            [$stuck, $gone] = $this->sorted($rows);
 
-            DB::table('page_cache_files')
-                ->whereIn('entry', $rows->map(fn (object $row): string => (string) $row->entry)->values()->all())
-                ->where('expires_at', '<=', $at)
-                ->delete();
+            if ($stuck !== []) {
+                DB::table('page_cache_files')->whereIn('entry', $stuck)->where('expires_at', '<=', $at)->update(['expires_at' => self::at($now + self::AGAIN)]);
+            }
+
+            DB::table('page_cache_files')->whereIn('entry', $gone)->where('expires_at', '<=', $at)->delete();
         } while ($rows->count() === self::BATCH);
     }
 
@@ -332,14 +341,16 @@ final readonly class StaticPages
      * Deletes every file the table knows, and its row, BATCH at a time, and
      * returns how many files there were: the static-file driver is off, so
      * nothing writes a file, and nothing else would remove one the web server
-     * may still serve (D12).
+     * may still serve (D12). One that couldn't be deleted keeps its row for
+     * the next minute (issue 1606).
      */
     public function retire(): int
     {
         $retired = 0;
+        $after = '';
 
         do {
-            $rows = DB::table('page_cache_files')->orderBy('entry')->limit(self::BATCH)->get(['entry', 'path']);
+            $rows = DB::table('page_cache_files')->where('entry', '>', $after)->orderBy('entry')->limit(self::BATCH)->get(['entry', 'path']);
 
             // Nothing left, as every minute once it is done: one statement.
             if ($rows->isEmpty()) {
@@ -348,12 +359,29 @@ final readonly class StaticPages
 
             foreach ($rows as $row) {
                 $retired += $this->discard((string) $row->path) ? 1 : 0;
+                $after = (string) $row->entry;
             }
 
-            DB::table('page_cache_files')->whereIn('entry', $rows->map(fn (object $row): string => (string) $row->entry)->values()->all())->delete();
+            DB::table('page_cache_files')->whereIn('entry', $this->sorted($rows)[1])->delete();
         } while ($rows->count() === self::BATCH);
 
         return $retired;
+    }
+
+    /**
+     * These rows' entries, after their files were deleted: those whose file
+     * is still there, then those whose file is gone.
+     *
+     * @param  Collection<int, stdClass>  $rows
+     *
+     * @return array{0: list<string>, 1: list<string>}
+     */
+    private function sorted(Collection $rows): array
+    {
+        [$stuck, $gone] = $rows->partition(fn (stdClass $row): bool => ($name = self::nameFor((string) $row->path)) !== null && is_file($this->root.'/'.$name));
+        $entries = fn (Collection $some): array => $some->map(fn (stdClass $row): string => (string) $row->entry)->values()->all();
+
+        return [$entries($stuck), $entries($gone)];
     }
 
     /**

@@ -23,6 +23,7 @@ use App\Domain\Contents\Operations\Input\ClaimDuePublicationsInput;
 use App\Domain\Contents\Operations\Input\ScheduledPublicationInput;
 use App\Domain\Contents\Operations\Input\ScheduledPublicationOutcomeInput;
 use App\Domain\Contents\Operations\RunScheduledPublication;
+use App\Domain\Plugins\Jobs\ScheduledPass;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Domain\Users\Actors;
@@ -44,6 +45,7 @@ final class RunDuePublications extends Command
         HoldScheduledPublication $hold,
         FailScheduledPublication $fail,
         Actors $actors,
+        ScheduledPass $pass,
     ): int {
         $this->laravel->instance(Elevation::class, new OperatorElevation);
 
@@ -57,7 +59,7 @@ final class RunDuePublications extends Command
         try {
             foreach ($rows as $row) {
                 try {
-                    $result = $run->execute(new ScheduledPublicationInput($row['id'], $row['createdBy']));
+                    $result = $pass->during(fn (): array => $run->execute(new ScheduledPublicationInput($row['id'], $row['createdBy'])));
                 } catch (SchedulerCannotPublishException $refused) {
                     $hold->execute(new ScheduledPublicationOutcomeInput($row['id'], $refused->reason));
                     Log::warning('A scheduled publication is held.', ['scheduled_publication' => $row['id'], 'reason' => $refused->reason]);

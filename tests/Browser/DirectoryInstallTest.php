@@ -150,6 +150,18 @@ it('opens Add a theme on the directory’s themes, and installs one from its car
     $page->keys('[data-test="package-sheet"]', 'Escape');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="package-sheet"]\') === null');
 
+    // How often Themes is read from the server; a pointer over its link in the sidebar reads it ahead.
+    $reads = 0;
+    Event::listen(RequestHandled::class, function (RequestHandled $handled) use (&$reads): void {
+        $reads += $handled->request->path() === 'admin/themes' ? 1 : 0;
+    });
+
+    if ($width > 768) {
+        $page->hover('[data-slot="sidebar-menu-button"][href="/admin/themes"]');
+        cmWaitUntil($page, "performance.getEntriesByType('resource').some((entry) => new URL(entry.name).pathname === '/admin/themes' && entry.responseEnd > 0)");
+        expect($reads)->toBe(1);
+    }
+
     app(Heartbeats::class)->beat(Heartbeats::INSTALLER);
     $page->click('[data-test="directory-install"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
@@ -159,9 +171,12 @@ it('opens Add a theme on the directory’s themes, and installs one from its car
     $row = DB::table('extension_requests')->where('package', 'acme/quiet')->first();
     expect($row->kind)->toBe('theme')->and($row->source_kind)->toBe('directory')->and($row->constraint)->toBe('^1.2.0');
 
-    // The installer ends: Themes opens, where the new theme is activated or previewed.
+    // The installer ends: Themes opens, read afresh, where the new theme is activated or previewed (issue 1931).
+    $before = $reads;
     DB::table('extension_requests')->where('id', $row->id)->update(['status' => 'done', 'finished_at' => now()]);
     cmWaitUntil($page, 'location.pathname === "/admin/themes"');
+    cmWaitUntil($page, 'document.body.innerText.includes("Quiet is installed.")');
+    expect($reads)->toBeGreaterThan($before);
 })->with([390, 1280]);
 
 it('shows twelve at a time, and topics to choose from, once the directory is long', function (): void {

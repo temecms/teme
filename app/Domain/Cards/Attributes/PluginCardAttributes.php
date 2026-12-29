@@ -200,8 +200,8 @@ final readonly class PluginCardAttributes
             return $html;
         }
 
-        // The first tag of the card is its outer element.
-        return (string) preg_replace('/^(\s*<[a-zA-Z][a-zA-Z0-9-]*)/', '$1'.str_replace('$', '\\$', $written), $html, 1);
+        // The first tag of the card is its outer element. The text is put in as it is: a backslash means nothing here (issue 1731).
+        return (string) preg_replace_callback('/^\s*<[a-zA-Z][a-zA-Z0-9-]*/', fn (array $tag): string => $tag[0].$written, $html, 1);
     }
 
     /**

@@ -1,5 +1,6 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
+import { toast } from 'sonner';
 import { AddExtension } from '@/components/extensions/add-extension';
 import { ListPage } from '@/components/patterns/list-page';
 import { Button } from '@/components/ui/button';
@@ -52,7 +53,17 @@ export default function AddTheme({
                 title={title}
                 installed={themes}
                 extensions={extensions}
-                onInstalled={() => router.visit(themesIndex.url())}
+                onInstalled={({ label }) => {
+                    // A copy of Themes loaded ahead, from before the install, lacks the new theme (issue 1931).
+                    router.flushAll();
+                    router.visit(themesIndex.url(), {
+                        onSuccess: () => {
+                            toast.success(
+                                __(':name is installed.', { name: label }),
+                            );
+                        },
+                    });
+                }}
             />
         </ListPage>
     );

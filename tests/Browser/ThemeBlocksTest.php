@@ -76,9 +76,53 @@ it('adds the next page in place, with the focus on the first new item and the co
     cmWaitUntil($page, "document.querySelectorAll('#posts li').length > 2");
 
     $page->assertScript("document.activeElement === document.querySelectorAll('#posts li')[2]")
-        ->assertScript("/\\d+ more loaded/.test(document.querySelector('[data-teme-load-more] [role=status]')?.textContent ?? 'gone') || document.querySelector('[data-teme-load-more]') === null");
+        // It was the last page: its count is announced too, and only the link goes (issue 1743).
+        ->assertScript("document.querySelector('[data-teme-load-more] a') === null && document.querySelector('[data-teme-load-more] [role=status]').textContent === '2 more loaded'");
     cmNoAccessibilityIssues($page, 3);
 });
+
+it('adds the next page once, however often its link is clicked while it is on its way (issue 1742)', function (): void {
+    $page = visit('/')->assertScript("document.querySelectorAll('#posts li').length === 2");
+
+    $page->script("(() => { const link = document.querySelector('[data-teme-load-more] a'); link.click(); link.click(); link.click(); })()");
+    cmWaitUntil($page, "document.querySelectorAll('#posts li').length > 2 && document.querySelector('[data-teme-load-more] [role=status]').textContent !== ''");
+    $page->wait(0.5)->assertScript("[...document.querySelectorAll('#posts li a')].map((link) => link.href).filter((href, index, all) => all.indexOf(href) !== index).length", 0)
+        ->assertScript("document.querySelectorAll('#posts li').length", 4)
+        ->assertPathIs('/');
+});
+
+it('closes the suggestions when the reader leaves the search, and draws no late answer (issue 1744)', function (string $way): void {
+    $page = visit('/')->type('#teme-search', 'Heron');
+    cmWaitUntil($page, "document.querySelectorAll('#teme-search-list [role=option]').length > 0");
+
+    // The next answer is held back until the reader has left.
+    $page->script(<<<'JS'
+        (() => {
+            const real = window.fetch;
+            window.__asked = 0;
+            window.fetch = async (...args) => {
+                window.__asked++;
+                await new Promise((resolve) => { window.__answer = resolve; });
+                return real(...args);
+            };
+            const field = document.querySelector('#teme-search');
+            field.focus();
+            field.value = 'Heron t';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        })()
+        JS);
+    cmWaitUntil($page, 'window.__asked === 1');
+
+    if ($way === 'Escape') {
+        blocksKey($page, 'Escape');
+    } else {
+        $page->script("document.querySelector('[data-teme-menu-toggle]').focus()");
+    }
+
+    $page->assertScript("document.querySelector('#teme-search-list').hidden", true);
+    $page->script('window.__answer()');
+    $page->wait(0.5)->assertScript("document.querySelector('#teme-search-list').hidden && document.querySelector('#teme-search').getAttribute('aria-expanded') === 'false'", true);
+})->with(['Escape', 'Tab']);
 
 it('swaps the share link for a button', function (): void {
     visit('/')
