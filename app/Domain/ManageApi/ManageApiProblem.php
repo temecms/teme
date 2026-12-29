@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\ManageApi;
 
 use App\Domain\Api\Problems;
+use App\Domain\Contents\Exceptions\StaleRevisionException;
 use App\Domain\Media\Exceptions\DuplicateMediaException;
 use App\Domain\Plugins\Tools\ToolRefusal;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -122,8 +123,22 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
             $refusal instanceof AuthorizationException => self::notPermitted(),
             $refusal instanceof ValidationException => self::fromValidation($refusal),
             $refusal instanceof DuplicateMediaException => self::duplicate($refusal->existingId),
+            $refusal instanceof StaleRevisionException => self::changed(null),
             default => $refusal,
         };
+    }
+
+    /**
+     * The item was saved by someone else after the caller read it (issue
+     * 1878): nothing is written over their work.
+     *
+     * @param  string|null  $now  the item's working revision now, when it is known
+     *
+     * @since next
+     */
+    public static function changed(?string $now): self
+    {
+        return new self(409, 'changed', ManageApiWords::changed(), extra: $now === null ? [] : ['revision' => $now]);
     }
 
     /**

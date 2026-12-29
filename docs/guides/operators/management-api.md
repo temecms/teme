@@ -35,9 +35,16 @@ Making and revoking a key are written to the security log.
 | Ability | What it allows |
 |---|---|
 | `site.read` | Reading the lists a tool needs to fill in a request: the terms of a taxonomy, and the people an item can be credited to. |
+| `content.read` | Finding and reading what its person may read, with drafts and older versions. |
+| `media.read` | Finding what is in the media library. |
 | `media.write` | Uploading media and changing its title, alt text, caption and credit. |
 | `content.write` | Creating items as drafts. |
-| `content.publish` | Publishing or scheduling the items it creates. It needs `content.write` too. |
+| `content.change` | Changing items that exist. Readers see nothing of a change until it is published. |
+| `content.publish` | Publishing or scheduling. It needs `content.write` for new items, and `content.change` for items that exist. |
+| `content.trash` | Moving items and media to the trash and bringing them back. A live item needs `content.publish` too. |
+| `content.delete` | Deleting for good what is in the trash already. This can't be undone. |
+| `terms.write` | Adding, renaming and removing categories, tags and other terms. |
+| `structure.write` | Changing how the site is built: content types, their fields and taxonomies. Give it only to a tool you trust with that. |
 | `tools.run` | Running plugins' tools, with a preview first. On the settings page it is **Run plugin tools**. |
 
 A request that needs an ability the key lacks answers `403` with the problem `forbidden`, before anything is written.
@@ -121,6 +128,16 @@ curl -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
   -d '{"type": "post", "title": "Harbour notes", "html": "<p>The boats came in late.</p>", "status": "draft"}' \
   https://example.com/api/manage/v1/items
 ```
+
+### Items that exist
+
+`GET /items` finds items and `GET /items/{id}` reads one, with its draft where the key's person may edit it. `PATCH /items/{id}` changes only what it names. Each change says which version it was made from, so it is refused, and nothing is saved, when someone has changed the item since. Every change is a revision marked with the key's name, so a person can go back to the one before.
+
+```sh
+curl -H "Authorization: Bearer $KEY" 'https://example.com/api/manage/v1/items?search=harbour&status=draft'
+```
+
+Publishing, unpublishing, the trash and older versions have addresses of their own, listed for developers in [The management API](../developers/outside/management-api.md).
 
 ### Plugin tools
 

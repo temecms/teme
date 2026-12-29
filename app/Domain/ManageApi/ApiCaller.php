@@ -46,6 +46,20 @@ final readonly class ApiCaller
     }
 
     /**
+     * Refuses the call unless the key was given every one of these abilities.
+     *
+     * @throws ManageApiProblem
+     */
+    public function need(ApiAbility ...$abilities): void
+    {
+        foreach ($abilities as $ability) {
+            if (! $this->may($ability)) {
+                throw ManageApiProblem::missingAbility($ability);
+            }
+        }
+    }
+
+    /**
      * What a revision this key writes records as its `via`.
      */
     public function via(): string
