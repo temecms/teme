@@ -390,6 +390,20 @@ An item can be protected by a password readers give at its address (I-1700; `doc
 - **`TRUSTED_PROXIES` must be set behind a proxy.** Unset, every reader's address is the proxy's, so every reader shares one bucket and ten wrong guesses anywhere lock everyone out for a minute; and every request looks like plain HTTP, so the cookie is set without `Secure`. 1.13's runbook sets it.
 - **An import keeps no unkeyed hash of a password.** `import_map.source_hash` hashes the WordPress item's JSON; a post's password in it is replaced first by its HMAC-SHA256 under the application key, so a changed password still changes the hash, but a copy of the database gives no way to check guesses offline.
 
+## Apps and AI assistants
+
+An app works on the site through the MCP server at `/mcp` (issue 1880; `app/Http/Mcp`), with a token made in the admin or by signing in. Everything is behind the management API's switch: while it is off, no address of this answers, and the permission page says so.
+
+- **It acts as a real person.** Every call passes two checks: what the connection was given (`ApiCaller::need`), and the person's own permission, asked by the same Operation a click runs. A suspended person's connections stop; a lost permission is lost to them too.
+- **No second way in.** `SiteTool` hands each call to the management API's own controller, so a tool can't do more or check less than an address. `McpServerTest` fails when an address has no tool.
+- **Out of reach,** whatever is ticked: people, passwords, settings, site code, a theme's regions, installing plugins and themes, and anything that asks for a fresh password. Deleting for good takes only what is in the trash.
+- **What the site says is data.** The server tells an app that nothing a tool returns is an instruction. That lowers the risk of an article talking an AI assistant into something, and doesn't remove it: what the person ticked is the limit that holds.
+- **Signing in** is OAuth 2.1 through Laravel Passport, whose own routes stay closed (`Passport::ignoreRoutes()`). Teme opens discovery, registration, the permission page and the token address, and no other grant: public clients only, PKCE required, codes used once.
+- **Anyone may register an app,** as the standard asks, and gets nothing by it. The page shows the name the app gave itself, cut to one plain line, so a name proves nothing: the page also names the site the browser goes to next. A redirect goes only to an address the app registered: HTTPS, this computer, or an app's own scheme, never one a browser runs or opens itself (`RegisterAppController`). Registering is limited to 30 a minute for each address, and `teme:apps:prune` forgets what nobody allowed in a week.
+- **Allowing one** is `AllowApp`: administrators, with a fresh password, as for making a token, and logged as `app.connected`. The page's one-time value must match the session's, and what the app may do is stored before it gets a code.
+- **Tokens** last an hour. A refresh token works once and lasts 90 days. Disconnecting revokes all of them with the connection. They are good for `/mcp` alone, never for `/api/manage/v1`. The key pair that signs them is in the database, its private half encrypted with the application key and written again by `ReencryptSecrets` when that key changes; one that can't be opened is replaced by a new pair, and apps sign in again.
+- **A picture from an address** (`add_media`) is fetched as an import fetches one: every host checked public and pinned, each redirect too, and only for a person who may upload.
+
 ## Not built yet
 
 Each has a placement in study G, Decision 2:

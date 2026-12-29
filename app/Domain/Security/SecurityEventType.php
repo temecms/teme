@@ -80,7 +80,9 @@ enum SecurityEventType: string
     case SiteMadeReal = 'site.made_real';
 
     case ApiKeyCreated = 'api_key.created';
+    case ApiKeyChanged = 'api_key.changed';
     case ApiKeyRevoked = 'api_key.revoked';
+    case AppConnected = 'app.connected';
     case PluginScriptApproved = 'plugin_script.approved';
     case PluginScriptRefused = 'plugin_script.refused';
     case PluginScriptRevoked = 'plugin_script.revoked';

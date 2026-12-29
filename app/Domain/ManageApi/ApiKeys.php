@@ -73,7 +73,7 @@ final class ApiKeys
         $hash = self::hash($secret);
         $key = ApiKey::query()->where('token_hash', $hash)->first();
 
-        if ($key === null || ! hash_equals($key->token_hash, $hash) || ! $key->isLive()) {
+        if ($key === null || ! hash_equals((string) $key->token_hash, $hash) || ! $key->isLive()) {
             return null;
         }
 

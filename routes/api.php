@@ -18,10 +18,13 @@ use App\Http\Api\Manage\Middleware\ThrottleManageKey;
 use App\Http\Api\Middleware\AnswerAsApi;
 use App\Http\Api\Middleware\EnsureApiOn;
 use App\Http\Api\V1\NotFoundController;
+use App\Http\Mcp\Middleware\AuthenticateApp;
+use App\Http\Mcp\RegisterAppController;
 use App\Http\Mcp\SiteServer;
 use App\Http\Site\Middleware\MarkCacheable;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
+use Laravel\Passport\Http\Controllers\AccessTokenController;
 
 // The API (I-3324): loaded in the api group, before routes/public.php, so
 // every address under /api is answered here and never by the public site.
@@ -50,7 +53,12 @@ Route::prefix('api/manage/v1')
 Route::middleware([AnswerManageApi::class, ThrottleManageAddress::class, EnsureManageApiOn::class])
     ->withoutMiddleware([AnswerAsApi::class, MarkCacheable::class])
     ->group(function (): void {
-        Mcp::web('mcp', SiteServer::class)->middleware([AuthenticateApiKey::class, ThrottleManageKey::class])->name('mcp.server');
+        Mcp::web('mcp', SiteServer::class)->middleware([AuthenticateApp::class, ThrottleManageKey::class])->name('mcp.server');
+        // How an app without a token connects: it learns where to sign in, registers itself, sends its
+        // person to routes/admin/apps.php and trades the code it gets for a token.
+        Mcp::oauthRoutes('mcp/oauth', registration: false);
+        Route::post('mcp/oauth/register', RegisterAppController::class)->middleware('throttle:30,1')->name('mcp.oauth.register');
+        Route::post('mcp/oauth/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:60,1')->name('passport.token');
     });
 
 // Anything else under /api, in any case: a problem, never the public site,
