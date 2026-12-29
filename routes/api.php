@@ -18,8 +18,10 @@ use App\Http\Api\Manage\Middleware\ThrottleManageKey;
 use App\Http\Api\Middleware\AnswerAsApi;
 use App\Http\Api\Middleware\EnsureApiOn;
 use App\Http\Api\V1\NotFoundController;
+use App\Http\Mcp\SiteServer;
 use App\Http\Site\Middleware\MarkCacheable;
 use Illuminate\Support\Facades\Route;
+use Laravel\Mcp\Facades\Mcp;
 
 // The API (I-3324): loaded in the api group, before routes/public.php, so
 // every address under /api is answered here and never by the public site.
@@ -41,6 +43,15 @@ Route::prefix('api/manage/v1')
     ->middleware([AnswerManageApi::class, ThrottleManageAddress::class, EnsureManageApiOn::class, AuthenticateApiKey::class, ThrottleManageKey::class])
     ->withoutMiddleware([AnswerAsApi::class, MarkCacheable::class])
     ->group(base_path('routes/api/manage.php'));
+
+// The site as an MCP server (issue 1880), behind the management API's switch,
+// signed in and limited as it is. A GET is routes/public.php's: a page of the
+// site's own may have this address.
+Route::middleware([AnswerManageApi::class, ThrottleManageAddress::class, EnsureManageApiOn::class])
+    ->withoutMiddleware([AnswerAsApi::class, MarkCacheable::class])
+    ->group(function (): void {
+        Mcp::web('mcp', SiteServer::class)->middleware([AuthenticateApiKey::class, ThrottleManageKey::class])->name('mcp.server');
+    });
 
 // Anything else under /api, in any case: a problem, never the public site,
 // whatever the switch says. The public site reads addresses in any case,

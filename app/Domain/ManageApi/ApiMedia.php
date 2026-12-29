@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace App\Domain\ManageApi;
 
+use App\Domain\Media\Downloads\DownloadRefused;
+use App\Domain\Media\Downloads\FileDownloader;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
@@ -36,7 +38,7 @@ final readonly class ApiMedia
     /** The most media items one answer lists. */
     public const int MOST = 50;
 
-    public function __construct(private SettingsReader $settings) {}
+    public function __construct(private SettingsReader $settings, private FileDownloader $downloader) {}
 
     /**
      * The largest file the media settings allow, in bytes.
@@ -203,6 +205,38 @@ final readonly class ApiMedia
             $media = app(UploadMedia::class)->execute(new UploadMediaInput($path, $filename, $caller->personId, $allowDuplicate));
         } catch (Throwable $refusal) {
             throw ManageApiProblem::fromRefusal($refusal);
+        }
+
+        return self::shape($media);
+    }
+
+    /**
+     * Stores the file at a public web address, downloaded as an import
+     * downloads one, for a caller that can't send the file itself.
+     *
+     * @return array<string, mixed> the media item as the API answers it
+     *
+     * @since next
+     */
+    public function uploadFrom(ApiCaller $caller, string $address, bool $allowDuplicate): array
+    {
+        // Asked before Teme calls another site for someone who may not store what it finds.
+        if ($caller->person()?->can('media.upload') !== true) {
+            throw ManageApiProblem::notPermitted();
+        }
+
+        try {
+            $file = $this->downloader->download($address);
+        } catch (DownloadRefused $refusal) {
+            throw ManageApiProblem::invalid(['url' => $refusal->sentence()]);
+        }
+
+        try {
+            $media = app(UploadMedia::class)->execute(new UploadMediaInput($file->path, $file->name, $caller->personId, $allowDuplicate, $file->sourceUrl));
+        } catch (Throwable $refusal) {
+            throw ManageApiProblem::fromRefusal($refusal);
+        } finally {
+            $file->release();
         }
 
         return self::shape($media);

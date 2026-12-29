@@ -179,7 +179,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         // Every error under /api is a problem (RFC 9457), never the theme's page
         // or Laravel's JSON; nothing an exception says reaches it (I-091).
-        $exceptions->render(fn (Throwable $exception, Request $request) => ApiPaths::is($request->getPathInfo())
+        $exceptions->render(fn (Throwable $exception, Request $request) => ApiPaths::is($request->getPathInfo()) || ApiPaths::isConnection($request->getMethod(), $request->getPathInfo())
             ? Problems::response($exception, $request)
             : null);
 

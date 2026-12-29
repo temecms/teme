@@ -2,8 +2,8 @@
 
 /**
  * POST /api/manage/v1/media stores a file, sent as multipart (`file`) or
- * as the raw body named by its Content-Disposition; PATCH changes its alt
- * text, caption, title and credit. Both need media.write, and the key's
+ * as the raw body named by its Content-Disposition, or fetched from the
+ * public address JSON names in `url`; PATCH changes its alt text, caption, title and credit. Both need media.write, and the key's
  * person's own permission through the Operations. The rest finds, reads,
  * trashes and deletes them (issue 1880); ApiMedia asks for each ability.
  *
@@ -98,8 +98,12 @@ final class MediaController
 
         $filename = self::filename((string) $request->headers->get('Content-Disposition'));
 
+        if ($filename === null && $request->isJson() && is_string($request->input('url'))) {
+            return ManageAnswer::data($media->uploadFrom($caller, $request->input('url'), $allowDuplicate), 201);
+        }
+
         if ($filename === null) {
-            throw ManageApiProblem::invalid(['file' => __('Send the file as multipart form data in file, or as the body with a Content-Disposition header naming it.')]);
+            throw ManageApiProblem::invalid(['file' => __('Send the file as multipart form data in file, as the body with a Content-Disposition header naming it, or its public address as JSON in url.')]);
         }
 
         if ((int) $request->headers->get('Content-Length') > $media->maxBytes()) {
