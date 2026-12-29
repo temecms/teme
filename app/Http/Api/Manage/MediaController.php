@@ -4,7 +4,8 @@
  * POST /api/manage/v1/media stores a file, sent as multipart (`file`) or
  * as the raw body named by its Content-Disposition; PATCH changes its alt
  * text, caption, title and credit. Both need media.write, and the key's
- * person's own permission through the Operations.
+ * person's own permission through the Operations. The rest finds, reads,
+ * trashes and deletes them (issue 1880); ApiMedia asks for each ability.
  *
  * @package Teme
  * @since   1.0.0
@@ -17,6 +18,7 @@ namespace App\Http\Api\Manage;
 
 use App\Domain\ManageApi\ApiMedia;
 use App\Domain\ManageApi\ManageApiProblem;
+use App\Domain\Media\Queries\MediaLibraryRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -25,6 +27,60 @@ final class MediaController
 {
     /** The details PATCH may change. */
     private const array DETAILS = ['title', 'alt', 'caption', 'credit'];
+
+    public function index(Request $request, ApiMedia $media): JsonResponse
+    {
+        $refused = [];
+        $wanted = [];
+
+        foreach (['search', 'kind', 'after'] as $name) {
+            $value = $request->query($name);
+
+            if ($value !== null && ! is_string($value)) {
+                $refused[$name] = __(':name must be text.', ['name' => $name]);
+            } elseif ($value !== null && $value !== '' && $name !== 'after') {
+                $wanted[$name] = $value;
+            }
+        }
+
+        if (isset($wanted['kind']) && ! in_array($wanted['kind'], MediaLibraryRequest::TYPES, true)) {
+            $refused['kind'] = __('kind must be one of :kinds.', ['kinds' => implode(', ', MediaLibraryRequest::TYPES)]);
+        }
+
+        $limit = $request->query('limit', '20');
+
+        if (! is_string($limit) || preg_match('/^[1-9]\d{0,2}$/D', $limit) !== 1 || (int) $limit > ApiMedia::MOST) {
+            $refused['limit'] = __('limit must be a number from 1 to :most.', ['most' => ApiMedia::MOST]);
+        }
+
+        if ($refused !== []) {
+            throw ManageApiProblem::invalid($refused);
+        }
+
+        $found = $media->find(ManageRequest::caller($request), [...$wanted, 'trashed' => $request->boolean('trashed')], (int) $limit, $request->query('after'));
+
+        return ManageAnswer::data($found['media'], links: $found['next'] === null ? [] : ['next' => $found['next']]);
+    }
+
+    public function show(Request $request, string $media, ApiMedia $files): JsonResponse
+    {
+        return ManageAnswer::data($files->read(ManageRequest::caller($request), $media));
+    }
+
+    public function trash(Request $request, string $media, ApiMedia $files): JsonResponse
+    {
+        return ManageAnswer::data($files->trash(ManageRequest::caller($request), $media));
+    }
+
+    public function untrash(Request $request, string $media, ApiMedia $files): JsonResponse
+    {
+        return ManageAnswer::data($files->untrash(ManageRequest::caller($request), $media));
+    }
+
+    public function destroy(Request $request, string $media, ApiMedia $files): JsonResponse
+    {
+        return ManageAnswer::data($files->delete(ManageRequest::caller($request), $media));
+    }
 
     public function store(Request $request, ApiMedia $media): JsonResponse
     {

@@ -36,12 +36,14 @@ Making and revoking a key are written to the security log.
 |---|---|
 | `site.read` | Reading the lists a tool needs to fill in a request: the terms of a taxonomy, and the people an item can be credited to. |
 | `content.read` | Finding and reading what its person may read, with drafts and older versions. |
+| `media.read` | Finding what is in the media library. |
 | `media.write` | Uploading media and changing its title, alt text, caption and credit. |
 | `content.write` | Creating items as drafts. |
 | `content.change` | Changing items that exist. Readers see nothing of a change until it is published. |
 | `content.publish` | Publishing or scheduling. It needs `content.write` for new items, and `content.change` for items that exist. |
-| `content.trash` | Moving items to the trash and bringing them back. A live item needs `content.publish` too. |
+| `content.trash` | Moving items and media to the trash and bringing them back. A live item needs `content.publish` too. |
 | `content.delete` | Deleting for good what is in the trash already. This can't be undone. |
+| `terms.write` | Adding, renaming and removing categories, tags and other terms. |
 | `tools.run` | Running plugins' tools, with a preview first. On the settings page it is **Run plugin tools**. |
 
 A request that needs an ability the key lacks answers `403` with the problem `forbidden`, before anything is written.

@@ -15,6 +15,7 @@ use App\Http\Api\Manage\LookupController;
 use App\Http\Api\Manage\MeController;
 use App\Http\Api\Manage\MediaController;
 use App\Http\Api\Manage\Middleware\RequireApiAbility;
+use App\Http\Api\Manage\TermsController;
 use App\Http\Api\Manage\ToolsController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,19 @@ Route::middleware(RequireApiAbility::class.':media.write')->group(function (): v
     Route::post('media', [MediaController::class, 'store'])->name('api.manage.media.store');
     Route::patch('media/{media}', [MediaController::class, 'update'])->where('media', '[0-9A-Za-z]{26}')->name('api.manage.media.update');
 });
+
+// ApiMedia and TermActions ask for the rest's abilities (issue 1880).
+Route::get('media', [MediaController::class, 'index'])->name('api.manage.media.index');
+Route::get('media/{media}', [MediaController::class, 'show'])->where('media', '[0-9A-Za-z]{26}')->name('api.manage.media.show');
+Route::post('media/{media}/trash', [MediaController::class, 'trash'])->where('media', '[0-9A-Za-z]{26}')->name('api.manage.media.trash');
+Route::post('media/{media}/restore', [MediaController::class, 'untrash'])->where('media', '[0-9A-Za-z]{26}')->name('api.manage.media.restore');
+Route::delete('media/{media}', [MediaController::class, 'destroy'])->where('media', '[0-9A-Za-z]{26}')->name('api.manage.media.destroy');
+
+Route::post('taxonomies/{taxonomy}/terms', [TermsController::class, 'store'])->where('taxonomy', '[a-z][a-z0-9_-]*')->name('api.manage.terms.store');
+Route::patch('taxonomies/{taxonomy}/terms/{term}', [TermsController::class, 'update'])
+    ->where(['taxonomy' => '[a-z][a-z0-9_-]*', 'term' => '[0-9A-Za-z]{26}'])->name('api.manage.terms.update');
+Route::delete('taxonomies/{taxonomy}/terms/{term}', [TermsController::class, 'destroy'])
+    ->where(['taxonomy' => '[a-z][a-z0-9_-]*', 'term' => '[0-9A-Za-z]{26}'])->name('api.manage.terms.destroy');
 
 // content.publish too, to publish or schedule: ApiItems asks for it then.
 Route::post('items', [ItemsController::class, 'store'])

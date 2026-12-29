@@ -22,12 +22,14 @@ A key acts as one person of the site. Everything it does is checked twice: the k
 |---|---|
 | `site.read` | Reading the terms of a taxonomy and the people an item can be credited to |
 | `content.read` | Finding and reading items, with their drafts and older revisions |
+| `media.read` | Finding what is in the media library |
 | `media.write` | Uploading media, and changing its title, alt text, caption and credit |
 | `content.write` | Creating items as drafts |
 | `content.change` | Changing items that exist, as a draft |
 | `content.publish` | Publishing or scheduling: the items it creates, with `content.write`, and items that exist, with `content.change` |
-| `content.trash` | Moving items to the trash and bringing them back; a live one needs `content.publish` too |
+| `content.trash` | Moving items and media to the trash and bringing them back; a live item needs `content.publish` too |
 | `content.delete` | Deleting for good what is in the trash |
+| `terms.write` | Adding, renaming, moving and removing terms, such as categories and tags |
 | `tools.run` | Previewing and running plugins' tools |
 
 A key made before Teme 5.0 keeps exactly what it could do: `content.write` still only creates.
@@ -47,6 +49,12 @@ curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/me
 | `GET /people` | `site.read` | Answers the people an item can be credited to, each with an ID, a name and a slug |
 | `POST /media` | `media.write` | Uploads a file, as multipart form data in `file`, or as the whole body with a `Content-Disposition` header naming it |
 | `PATCH /media/{id}` | `media.write` | Changes a media item's `title`, `alt`, `caption` or `credit` |
+| `GET /media`, `GET /media/{id}` | `media.read` | Finds media by `search`, `kind` (`image`, `video`, `audio` or `document`) and `trashed=1`, the newest first; answers one |
+| `POST /media/{id}/trash`, `POST /media/{id}/restore` | `content.trash` | Moves a media item to the trash; brings it back |
+| `DELETE /media/{id}` | `content.delete` | Deletes for good a media item that is in the trash |
+| `POST /taxonomies/{taxonomy}/terms` | `terms.write` | Adds a term: `name` and, optionally, `slug`, `parent`, `description` and `language` |
+| `PATCH /taxonomies/{taxonomy}/terms/{id}` | `terms.write` | Changes what is sent; a new `name` keeps the address unless `slug` is sent too |
+| `DELETE /taxonomies/{taxonomy}/terms/{id}` | `terms.write` | Removes the term from the site and from every item filed under it, for good |
 | `POST /items` | `content.write` | Creates an item as the key's person |
 | `GET /items` | `content.read` | Finds items, the last changed first |
 | `GET /items/{id}` | `content.read` | Answers one item whole |

@@ -20,6 +20,9 @@ enum ApiAbility: string
 
     /** Find and read items with their drafts and revisions (issue 1880). A key made before 5.0 has it only when it is given. */
     case ContentRead = 'content.read';
+
+    /** Find what is in the media library already. */
+    case MediaRead = 'media.read';
     case MediaWrite = 'media.write';
 
     /** Create items. It never changed one that exists, and for a key made before 5.0 it still doesn't. */
@@ -34,6 +37,9 @@ enum ApiAbility: string
 
     /** Delete for good what is in the trash. */
     case ContentDelete = 'content.delete';
+
+    /** Add, rename and remove categories, tags and other terms. */
+    case TermsWrite = 'terms.write';
 
     /** Run plugins' tools, with a preview first (issue 785). */
     case ToolsRun = 'tools.run';
@@ -56,12 +62,14 @@ enum ApiAbility: string
         return match ($this) {
             self::SiteRead => __('Read the site: whose token it is, terms and people'),
             self::ContentRead => __('Find and read everything, drafts and older versions too'),
+            self::MediaRead => __('Find what is in Media'),
             self::MediaWrite => __('Upload media and change its details'),
             self::ContentWrite => __('Create drafts'),
             self::ContentChange => __('Change drafts'),
             self::ContentPublish => __('Publish and schedule'),
             self::ContentTrash => __('Move to the trash and bring back'),
             self::ContentDelete => __('Delete for good'),
+            self::TermsWrite => __('Add, rename and remove categories and tags'),
             self::ToolsRun => __('Run plugin tools'),
         };
     }
@@ -74,6 +82,7 @@ enum ApiAbility: string
         return match ($this) {
             self::ToolsRun => __('This token may run plugin tools, with a preview first.'),
             self::ContentChange => __('With Publish and schedule, it may also change what is live.'),
+            self::ContentTrash => __('Posts, pages and what is in Media.'),
             self::ContentDelete => __('Only what is in the trash already. This can’t be undone.'),
             default => null,
         };

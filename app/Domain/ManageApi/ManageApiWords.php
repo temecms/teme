@@ -72,6 +72,14 @@ final class ManageApiWords
     }
 
     /**
+     * not_found's detail for a term.
+     */
+    public static function noTerm(string $taxonomy, string $id): string
+    {
+        return __('No :taxonomy has the ID :id.', ['taxonomy' => $taxonomy, 'id' => $id]);
+    }
+
+    /**
      * not_found's detail for a media item.
      */
     public static function noMedia(string $id): string
