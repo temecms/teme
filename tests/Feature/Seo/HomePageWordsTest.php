@@ -70,7 +70,7 @@ it('leaves all of it to a page chosen as the home page, and leads there', functi
         ->and(json_encode(($this->says)('/news/')))->not->toContain('What the latest posts say.');
 
     $this->actingAs($this->admin)->get('/admin/settings/seo')->assertInertia(fn (Assert $page) => $page
-        ->where('home.page', ['title' => 'Welcome', 'edit' => route('content.edit', $home->id)])
+        ->where('home.front', ['title' => 'Welcome', 'edit' => route('content.edit', $home->id)])
         ->where('home.languages', [])
         ->where('values.home_description', 'What the latest posts say.'));
 });
@@ -93,7 +93,7 @@ it('has words of its own in each language, and never shows another language’s 
         ->and(($this->says)('/')['description'])->toBe('All about the harbour.');
 
     $this->actingAs($site->admin)->get('/admin/settings/seo')->assertInertia(fn (Assert $page) => $page
-        ->where('home.page', null)
+        ->where('home.front', null)
         ->where('home.languages', fn ($languages): bool => collect($languages)->map(fn ($one): array => [$one['tag'], $one['isDefault'], $one['address'], $one['words'][HomePageWords::DESCRIPTION]])->all() === [
             ['en-GB', true, 'http://localhost', 'All about the harbour.'],
             ['fr', false, 'http://localhost/fr', 'Tout sur le port.'],

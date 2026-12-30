@@ -406,7 +406,7 @@ export type SearchAndSocialPage = {
 
 /** The home page's part of Search and social (issue 2014): the page it is, or each language's words while it shows the latest posts. */
 export type HomePageScreen = {
-    page: { title: string; edit: string | null } | null;
+    front: { title: string; edit: string | null } | null;
     languages: HomePageLanguage[];
 };
 

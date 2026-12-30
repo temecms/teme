@@ -353,7 +353,7 @@ function SearchAndSocialSections({
 
                     // The home page's is with the rest of what it says, while it shows the latest posts.
                     return field === undefined ||
-                        (row === homeRow && home.page === null)
+                        (row === homeRow && home.front === null)
                         ? null
                         : generic(field);
                 })}
@@ -442,7 +442,7 @@ function SearchAndSocialSections({
                                 id={`section-${section.key}`}
                                 title={section.label}
                                 description={
-                                    home.page === null
+                                    home.front === null
                                         ? __(
                                               'What search engines and social sites say about your site’s first page. It shows your latest posts.',
                                           )

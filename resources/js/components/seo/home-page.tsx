@@ -74,19 +74,19 @@ export function HomePageSection({
         ),
     );
 
-    if (home.page !== null) {
+    if (home.front !== null) {
         return (
             <>
                 <p className="text-body text-ink text-pretty">
                     {__(
                         'Your home page is the page “:title”. Its title, description and picture are in its own Search and social box, in the editor.',
-                        { title: home.page.title },
+                        { title: home.front.title },
                     )}
                 </p>
-                {home.page.edit !== null && (
+                {home.front.edit !== null && (
                     <Button asChild variant="outline" className="w-fit">
-                        <a href={home.page.edit} data-test="home-page-edit">
-                            {__('Edit “:title”', { title: home.page.title })}
+                        <a href={home.front.edit} data-test="home-page-edit">
+                            {__('Edit “:title”', { title: home.front.title })}
                         </a>
                     </Button>
                 )}

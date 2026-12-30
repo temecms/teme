@@ -85,7 +85,7 @@ final readonly class SearchAndSocialScreen
      *     values: array<string, mixed>,
      *     media: array<string, mixed>,
      *     publisher: array{kinds: list<array{value: string, label: string, group: string|null}>, siteTitle: string, personGone: bool},
-     *     home: array{page: array{title: string, edit: string|null}|null, languages: list<array<string, mixed>>},
+     *     home: array{front:array{title: string, edit: string|null}|null, languages: list<array<string, mixed>>},
      *     version: int
      * }
      */

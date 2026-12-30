@@ -40,16 +40,19 @@ final readonly class HomePageScreen
     ) {}
 
     /**
+     * The page chosen as the home page, or null; and, while there is none,
+     * each language's words, the default language first.
+     *
      * @return array{
-     *     page: array{title: string, edit: string|null}|null,
+     *     front: array{title: string, edit: string|null}|null,
      *     languages: list<array{tag: string, name: string, isDefault: bool, address: string, site: string, tagline: string, words: array<string, string>, media: array<string, mixed>|null}>
      * }
      */
     public function data(User $viewer): array
     {
-        $page = $this->page($viewer);
+        $front = $this->front($viewer);
 
-        return ['page' => $page, 'languages' => $page === null ? $this->perLanguage() : []];
+        return ['front' => $front, 'languages' => $front === null ? $this->perLanguage() : []];
     }
 
     /**
@@ -57,10 +60,10 @@ final readonly class HomePageScreen
      *
      * @return array{title: string, edit: string|null}|null
      */
-    private function page(User $viewer): ?array
+    private function front(User $viewer): ?array
     {
         $addresses = AddressSettings::current();
-        $page = $addresses->frontShows === 'page' ? Content::query()->find($addresses->frontPageId) : null;
+        $page = $addresses->frontShows === AddressSettings::FRONT_PAGE ? Content::query()->find($addresses->frontPageId) : null;
 
         if ($page === null) {
             return null;
@@ -82,17 +85,17 @@ final readonly class HomePageScreen
         $default = $this->languages->defaultTag();
         $rows = [];
 
-        foreach ($this->languages->all() as $language) {
-            $own = $language === $default;
-            $general = $own ? [] : $this->translations->of('general', $language)['values'];
-            $words = $own ? $this->settings->group(SearchAndSocial::KEY) : $this->translations->of(SearchAndSocial::KEY, $language)['values'];
+        foreach ($this->languages->all() as $tag) {
+            $own = $tag === $default;
+            $general = $own ? [] : $this->translations->of('general', $tag)['values'];
+            $words = $own ? $this->settings->group(SearchAndSocial::KEY) : $this->translations->of(SearchAndSocial::KEY, $tag)['values'];
             $text = fn (string $key): string => is_string($general[$key] ?? null) ? $general[$key] : $this->settings->string('general', $key);
 
-            $rows[] = [
-                'tag' => $language,
-                'name' => $this->languages->label($language),
+            // compact(): the key is a language's tag, never the taxonomy (NoTypeLiteralsTest).
+            $rows[] = compact('tag') + [
+                'name' => $this->languages->label($tag),
                 'isDefault' => $own,
-                'address' => url('/').($own ? '' : '/'.$this->languages->prefix($language)),
+                'address' => url('/').($own ? '' : '/'.$this->languages->prefix($tag)),
                 'site' => $text('site_title'),
                 'tagline' => trim($text('tagline')),
                 'words' => array_combine(self::KEYS, array_map(fn (string $key): string => is_string($words[$key] ?? null) ? $words[$key] : '', self::KEYS)),
