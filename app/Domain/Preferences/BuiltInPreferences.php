@@ -107,6 +107,8 @@ final class BuiltInPreferences
             fn (string $key): array => array_map(fn (string $size): string => "{$key}:{$size}", DashboardPanel::SIZES),
             $panelKeys(),
         ))));
+        // Whether that arrangement was made on the two-column Home (issue 1900); one made before it keeps its grid.
+        $registry->register(new PreferenceDefinition('dashboard.columns', 'boolean', false, 'Home in two columns'));
     }
 
     /**

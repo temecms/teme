@@ -4,10 +4,11 @@
  * The admin's Home screen for one person: their panels, each one bounded
  * query on its own index, and the site's figures. A panel is asked only for
  * the types on which the viewer holds all its actions, read once per type
- * through ContentAbilities (B-178), so the dashboard restates no policy rule
+ * through HomeViewer (B-178), so the dashboard restates no policy rule
  * of its own; a panel no type grants is not sent. Empty rows panels stay out
  * of `panels` outside Customize (I-161); the person's arrangement is their
- * preferences (I-210). It reads only.
+ * preferences (I-210), over a default that follows what they may do (issue
+ * 1900). It reads only.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -18,10 +19,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Dashboard\Queries;
 
-use App\Domain\Contents\Queries\ContentAbilities;
 use App\Domain\Dashboard\DashboardPanel;
+use App\Domain\Dashboard\DashboardPanelData;
 use App\Domain\Dashboard\DashboardPanelQuery;
 use App\Domain\Dashboard\DashboardRegistry;
+use App\Domain\Dashboard\HomeViewer;
 use App\Domain\Dashboard\MainType;
 use App\Domain\Figures\Queries\FiguresReport;
 use App\Domain\Plugins\Area\HomePanelDeclaration;
@@ -43,6 +45,9 @@ final readonly class Dashboard
     /** At most this many rows in any panel. */
     private const int ROWS = 5;
 
+    /** Core's panels that Home had before issue 1900: what a Home arranged before it shows, until the person adds another. */
+    private const array EARLIER = ['this_week', 'site_status', 'waiting_for_my_review', 'returned_to_me', 'my_items_in_review', 'my_drafts', 'scheduled', 'my_recent_edits', 'quick_draft'];
+
     public function __construct(
         private DashboardRegistry $registry,
         private ContentTypeRegistry $types,
@@ -59,13 +64,15 @@ final readonly class Dashboard
 
     /**
      * The viewer's panels, in their order, without hidden ones; every panel
-     * they may see in the catalogue; their layout; the site's figures; and
-     * the main type, with whether they may create one or upload media.
+     * they may see in the catalogue; their layout, and whether it stands in
+     * two columns or in the grid of a Home arranged before them; the site's
+     * figures; and the main type, with whether they may create one or upload
+     * media.
      *
      * @return array{
      *   panels: list<array{key: string, label: string, rows: list<array{id: string, title: string, subtitle: string, url: string, at: string}>, seeAll: string|null, failed: bool, blocks: list<array<string, mixed>>}>,
-     *   catalogue: list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: 'rows'|'quick-draft'|'site-status'|'plugin'|'figures'|'part', owner: string, ownerName: string|null}>,
-     *   layout: array{order: list<string>, hidden: list<string>, sizes: array<string, 'small'|'medium'|'large'|'full'>},
+     *   catalogue: list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: string, owner: string, ownerName: string|null}>,
+     *   layout: array{order: list<string>, hidden: list<string>, sizes: array<string, 'small'|'medium'|'large'|'full'>, columns: bool},
      *   figures: list<array{key: string, label: string, dot: string, value: int, url: string|null}>,
      *   mainType: array{singular: string, segment: string, canCreate: bool},
      *   create: list<array{singular: string, segment: string}>,
@@ -78,12 +85,12 @@ final readonly class Dashboard
      */
     public function forUser(User $viewer): array
     {
-        $held = $this->heldActions($viewer);
+        $home = HomeViewer::of($viewer, $this->types);
         $main = MainType::get();
-        $canCreate = in_array('create', $held[$main->key] ?? [], true);
+        $canCreate = $home->may($main->key, 'create');
         $parts = $this->parts($viewer);
-        $catalogue = $this->catalogue($viewer, $held, $canCreate, array_keys($parts));
-        $layout = $this->layout($viewer, $catalogue);
+        $catalogue = $this->catalogue($home, $canCreate, array_keys($parts));
+        $layout = $this->layout($home, $catalogue);
         $byKey = [];
 
         foreach ($this->registry->all() as $panel) {
@@ -131,8 +138,14 @@ final readonly class Dashboard
                     'seeAll' => null,
                     'failed' => false,
                     'blocks' => [],
-                    'figures' => $this->week($viewer, $main),
+                    'figures' => $this->readers($viewer, 7),
                 ];
+
+                continue;
+            }
+
+            if ($entry !== null && $byKey[$key]->data !== null) {
+                $panels[] = $this->withData($home, $byKey[$key]);
 
                 continue;
             }
@@ -141,12 +154,8 @@ final readonly class Dashboard
                 continue;
             }
 
-            /** @var DashboardPanel $panel */
             $panel = $byKey[$key];
-            $types = array_values(array_filter(
-                $this->listed(),
-                fn (ContentType $type): bool => array_diff($panel->actions, $held[$type->key]) === [],
-            ));
+            $types = $home->types(...$panel->actions);
 
             try {
                 /** @var DashboardPanelQuery $query */
@@ -166,7 +175,8 @@ final readonly class Dashboard
                 continue;
             }
 
-            if ($rows !== []) {
+            // Coming up says when nothing is, on the Home that has it by default.
+            if ($rows !== [] || ($layout['columns'] && $key === 'scheduled')) {
                 $panels[] = [
                     'key' => $panel->key,
                     'label' => $panel->label,
@@ -188,7 +198,7 @@ final readonly class Dashboard
                 'segment' => $main->segment,
                 'canCreate' => $canCreate,
             ],
-            'create' => $this->createActions($held),
+            'create' => $this->createActions($home),
             'gettingStarted' => $this->gettingStarted->forUser($viewer),
             'canQuickDraft' => $canCreate,
             'canUpload' => $viewer->can('media.upload'),
@@ -214,42 +224,61 @@ final readonly class Dashboard
     }
 
     /**
-     * The This week panel's figures, and the buttons the viewer may use when there is no source or it is failing: only a person who manages plugins gets them (issue 609).
+     * The Readers panel's figures over 7 or 28 days, and the buttons the viewer may use when there is no source or it is failing: only a person who manages plugins gets them (issue 609).
+     *
+     * @param  7|28  $span
      *
      * @return array<string, mixed>
      */
-    private function week(User $viewer, ContentType $main): array
+    public function readers(User $viewer, int $span): array
     {
         $manages = $viewer->can(PluginAccess::MANAGE);
-        $week = $this->figuresReport->week();
+        $figures = $this->figuresReport->over($span);
 
         return [
-            ...$week,
-            'postsUrl' => route('content.index', ['type' => $main->segment, 'sort' => 'views']),
+            ...$figures,
+            'postsUrl' => route('content.index', ['type' => MainType::get()->segment, 'sort' => 'views']),
             'actions' => $manages ? [
                 'plugins' => route('plugins.index', [], false),
                 'choices' => route('plugins.slots', [], false),
-                'retry' => $week['state'] === 'failing' ? route('plugins.slots.figures-sync', [], false) : null,
+                'retry' => $figures['state'] === 'failing' ? route('plugins.slots.figures-sync', [], false) : null,
             ] : null,
         ];
+    }
+
+    /**
+     * One of core's panels that draws more than rows. One that can't be read says so, and the rest of Home stands.
+     *
+     * @return array<string, mixed>
+     */
+    private function withData(HomeViewer $home, DashboardPanel $panel): array
+    {
+        try {
+            /** @var DashboardPanelData $source */
+            $source = app((string) $panel->data);
+            $data = $source->data($home);
+        } catch (Throwable $e) {
+            report($e);
+            $data = null;
+        }
+
+        return ['key' => $panel->key, 'label' => $panel->label, 'rows' => [], 'seeAll' => null, 'failed' => $data === null, 'blocks' => [], 'data' => $data];
     }
 
     /**
      * The create actions the viewer may use from Home's header, for the
      * first two types the admin lists, which are core's own, registered first.
      *
-     * @param  array<string, list<string>>  $held
-     *
      * @return list<array{singular: string, segment: string}>
      */
-    private function createActions(array $held): array
+    private function createActions(HomeViewer $home): array
     {
         $create = [];
 
-        $first = array_slice(array_values(array_filter($this->listed(), fn (ContentType $type): bool => ! $type->stored)), 0, 2);
+        $first = array_slice(array_values(array_filter($home->listed, fn (ContentType $type): bool => ! $type->stored)), 0, 2);
 
         foreach ($first as $type) {
-            if (! in_array('create', $held[$type->key] ?? [], true)) {
+            if (! $home->may($type->key, 'create')) {
                 continue;
             }
 
@@ -265,12 +294,11 @@ final readonly class Dashboard
     /**
      * Every panel the viewer may see, empty or not, in registry order.
      *
-     * @param  array<string, list<string>>  $held
      * @param  list<string>  $parts  the parts plugins draw themselves that this person may see
      *
-     * @return list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: 'rows'|'quick-draft'|'site-status'|'plugin'|'figures'|'part', owner: string, ownerName: string|null}>
+     * @return list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: string, owner: string, ownerName: string|null}>
      */
-    private function catalogue(User $viewer, array $held, bool $canQuickDraft, array $parts): array
+    private function catalogue(HomeViewer $home, bool $canQuickDraft, array $parts): array
     {
         $catalogue = [];
 
@@ -279,10 +307,15 @@ final readonly class Dashboard
                 if (! $canQuickDraft) {
                     continue;
                 }
-            } elseif ($panel->kind === 'site-status') {
-                // Everyone who opens Home may see the site status summary.
+            } elseif ($panel->data !== null) {
+                /** @var DashboardPanelData $source */
+                $source = app($panel->data);
+
+                if (! $source->isFor($home)) {
+                    continue;
+                }
             } elseif ($panel->kind === 'figures') {
-                // Everyone who opens Home sees the week's figures; what they may do about a missing source differs (week()).
+                // Everyone who opens Home may have the readers' figures; what they may do about a missing source differs (readers()).
             } elseif ($panel->kind === 'part') {
                 if (! in_array($panel->key, $parts, true)) {
                     continue;
@@ -291,18 +324,11 @@ final readonly class Dashboard
                 // A plugin's panel is for the people who may open its area.
                 $declared = $this->homePanels->find($panel->key);
 
-                if ($declared === null || ! $viewer->can($declared->plugin->ability())) {
+                if ($declared === null || ! $home->user->can($declared->plugin->ability())) {
                     continue;
                 }
-            } else {
-                $types = array_values(array_filter(
-                    $this->listed(),
-                    fn (ContentType $type): bool => array_diff($panel->actions, $held[$type->key]) === [],
-                ));
-
-                if ($types === []) {
-                    continue;
-                }
+            } elseif ($home->types(...$panel->actions) === []) {
+                continue;
             }
 
             $catalogue[] = [
@@ -319,22 +345,46 @@ final readonly class Dashboard
     }
 
     /**
-     * The person's arrangement, cleaned against the catalogue.
+     * The panels Home shows this person until they arrange it, in order: the
+     * whole site's for whoever works on everyone's, and their own work for
+     * whoever writes. The rest of core's wait in Add a panel.
      *
-     * @param  list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: 'rows'|'quick-draft'|'site-status', owner: string, ownerName: string|null}>  $catalogue
+     * @param  list<string>  $keys  the catalogue's
      *
-     * @return array{order: list<string>, hidden: list<string>, sizes: array<string, 'small'|'medium'|'large'|'full'>}
+     * @return list<string>
      */
-    private function layout(User $viewer, array $catalogue): array
+    private function defaults(HomeViewer $home, array $keys): array
+    {
+        $panels = $home->everyones()
+            ? ['needs_you', 'this_week', 'latest_posts', 'recent_work', 'publishing', 'scheduled', 'new_comments', ...($home->user->can('settings.general.manage') ? ['site_status'] : []), 'quick_draft']
+            : ['needs_you', 'recent_work', 'latest_posts', 'quick_draft', 'scheduled'];
+
+        return array_values(array_intersect($panels, $keys));
+    }
+
+    /**
+     * The person's arrangement, cleaned against the catalogue. One made
+     * before issue 1900 keeps its grid and its panels until they reset it.
+     *
+     * @param  list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: string, owner: string, ownerName: string|null}>  $catalogue
+     *
+     * @return array{order: list<string>, hidden: list<string>, sizes: array<string, 'small'|'medium'|'large'|'full'>, columns: bool}
+     */
+    private function layout(HomeViewer $home, array $catalogue): array
     {
         $keys = array_column($catalogue, 'key');
         $declared = [];
+        $core = [];
 
         foreach ($catalogue as $entry) {
             $declared[$entry['key']] = $entry['size'];
+
+            if ($entry['owner'] === 'core') {
+                $core[] = $entry['key'];
+            }
         }
 
-        $preferences = PreferencesFor::user($viewer);
+        $preferences = PreferencesFor::user($home->user);
         /** @var list<string> $storedOrder */
         $storedOrder = $preferences['dashboard.order'];
         /** @var list<string> $storedHidden */
@@ -342,15 +392,25 @@ final readonly class Dashboard
         /** @var list<string> $storedSizes */
         $storedSizes = $preferences['dashboard.sizes'];
 
-        $order = array_values(array_filter($storedOrder, fn (string $key): bool => in_array($key, $keys, true)));
+        $columns = $preferences['dashboard.columns'] === true || [...$storedOrder, ...$storedHidden, ...$storedSizes] === [];
+        $defaults = $this->defaults($home, $keys);
+        $shown = $columns ? $defaults : self::EARLIER;
 
-        foreach ($keys as $key) {
-            if (! in_array($key, $order, true)) {
-                $order[] = $key;
+        $order = array_values(array_filter($storedOrder, fn (string $key): bool => in_array($key, $keys, true)));
+        $hidden = array_values(array_filter($storedHidden, fn (string $key): bool => in_array($key, $keys, true)));
+
+        // What the person never placed comes last: a plugin's panel shows, and core's only when it is one of those Home starts with.
+        foreach ($columns ? [...$defaults, ...array_diff($keys, $defaults)] : $keys as $key) {
+            if (in_array($key, $order, true)) {
+                continue;
+            }
+
+            $order[] = $key;
+
+            if (in_array($key, $core, true) && ! in_array($key, $shown, true) && ! in_array($key, $hidden, true)) {
+                $hidden[] = $key;
             }
         }
-
-        $hidden = array_values(array_filter($storedHidden, fn (string $key): bool => in_array($key, $keys, true)));
 
         $sizes = $declared;
         $sized = [];
@@ -374,6 +434,7 @@ final readonly class Dashboard
             'order' => $order,
             'hidden' => $hidden,
             'sizes' => $sizes,
+            'columns' => $columns,
         ];
     }
 
@@ -442,41 +503,6 @@ final readonly class Dashboard
         $plugin = $this->plugins->find($owner);
 
         return $plugin?->manifest?->label() ?? $owner;
-    }
-
-    /**
-     * The types the panels show, as the lists do: listed ones only. A type
-     * that isn't listed, such as a region, has its own screen.
-     *
-     * @return list<ContentType>
-     */
-    private function listed(): array
-    {
-        return array_values(array_filter($this->types->all(), fn (ContentType $type): bool => $type->listed));
-    }
-
-    /**
-     * The actions the viewer holds on each type: ContentType::ACTIONS keys,
-     * never ability names.
-     *
-     * @return array<string, list<string>>
-     */
-    private function heldActions(User $viewer): array
-    {
-        $held = [];
-
-        foreach ($this->listed() as $type) {
-            $abilities = ContentAbilities::forUser($viewer, $type->key);
-
-            $held[$type->key] = array_keys(array_filter([
-                'edit.any' => $abilities->editAny,
-                'edit.own' => $abilities->editOwn,
-                'publish' => $abilities->publish,
-                'create' => $viewer->can($type->ability('create')),
-            ]));
-        }
-
-        return $held;
     }
 
     /**

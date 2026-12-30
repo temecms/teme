@@ -29,9 +29,13 @@ afterEach(fn () => PluginFixtures::forget());
 it('sends every panel the person may see in the catalogue, empty ones too, with its declared size and kind', function (): void {
     $page = app(Dashboard::class)->forUser($this->author);
 
-    expect(array_column($page['catalogue'], 'key'))->toBe([
+    // No Site health for someone who may act on no check, no New comments while nobody can leave one.
+    expect(array_values(array_diff(array_column($page['catalogue'], 'key'), ['new_comments', 'site_status'])))->toBe([
+        'needs_you',
         'this_week',
-        'site_status',
+        'latest_posts',
+        'recent_work',
+        'publishing',
         'returned_to_me',
         'my_items_in_review',
         'my_drafts',
@@ -45,16 +49,54 @@ it('sends every panel the person may see in the catalogue, empty ones too, with 
             'owner' => 'core',
             'ownerName' => null,
         ])
-        ->and(collect($page['catalogue'])->firstWhere('key', 'site_status'))->toMatchArray([
-            'kind' => 'site-status',
-            'size' => 'small',
+        ->and(collect($page['catalogue'])->firstWhere('key', 'needs_you'))->toMatchArray([
+            'kind' => 'needs',
+            'size' => 'large',
             'owner' => 'core',
             'ownerName' => null,
         ])
         ->and(collect($page['catalogue'])->firstWhere('key', 'my_drafts')['size'])->toBe('medium')
         ->and(collect($page['catalogue'])->firstWhere('key', 'scheduled')['size'])->toBe('small')
-        // This week is always sent: it says what it lacks (issue 609).
-        ->and(array_column($page['panels'], 'key'))->toBe(['this_week']);
+        // Every panel Home starts with says what it has or lacks; Quick draft needs nothing from the server.
+        ->and(array_column($page['panels'], 'key'))->toBe(['needs_you', 'recent_work', 'latest_posts', 'scheduled']);
+});
+
+it('starts each person’s Home by what they may do, not by their role’s name (issue 1900)', function (): void {
+    $shown = function (User $person): array {
+        $layout = app(Dashboard::class)->forUser($person)['layout'];
+
+        return array_values(array_diff($layout['order'], $layout['hidden']));
+    };
+    $admin = User::factory()->create()->assignRole('administrator');
+    $writers = ['needs_you', 'recent_work', 'latest_posts', 'quick_draft', 'scheduled'];
+    $everyones = ['needs_you', 'this_week', 'latest_posts', 'recent_work', 'publishing', 'scheduled', 'new_comments', 'quick_draft'];
+
+    expect($shown($this->author))->toBe($writers)
+        ->and($shown($this->contributor))->toBe($writers)
+        ->and($shown($this->editor))->toBe($everyones)
+        ->and($shown($admin))->toBe([...array_slice($everyones, 0, 7), 'site_status', 'quick_draft'])
+        ->and(app(Dashboard::class)->forUser($this->author)['layout']['columns'])->toBeTrue();
+
+    // A writer allowed to edit everyone's posts gets the Home of those who do.
+    $this->author->givePermissionTo('content.edit.any');
+    expect($shown($this->author->refresh()))->toBe($everyones);
+});
+
+it('keeps the grid and the panels of a Home arranged before the two columns, and offers it the new ones (issue 1900)', function (): void {
+    lscrPrefer($this->editor, ['dashboard.order' => ['my_drafts', 'this_week'], 'dashboard.hidden' => ['scheduled']]);
+    $layout = app(Dashboard::class)->forUser($this->editor)['layout'];
+
+    expect($layout['columns'])->toBeFalse()
+        ->and(array_slice($layout['order'], 0, 2))->toBe(['my_drafts', 'this_week'])
+        ->and($layout['hidden'])->toEqualCanonicalizing(['scheduled', 'needs_you', 'latest_posts', 'recent_work', 'publishing', 'new_comments']);
+
+    // Arranged again on the two columns, it keeps those.
+    lscrPrefer($this->editor, ['dashboard.order' => ['recent_work', 'needs_you'], 'dashboard.hidden' => [], 'dashboard.columns' => true]);
+    $layout = app(Dashboard::class)->forUser($this->editor)['layout'];
+
+    expect($layout['columns'])->toBeTrue()
+        ->and(array_slice($layout['order'], 0, 2))->toBe(['recent_work', 'needs_you'])
+        ->and($layout['hidden'])->toContain('my_drafts')->not->toContain('publishing');
 });
 
 it('sends the panels in the person\'s order and leaves hidden ones out', function (): void {
@@ -72,6 +114,7 @@ it('sends the panels in the person\'s order and leaves hidden ones out', functio
 });
 
 it('doesn\'t run a hidden panel\'s query', function (): void {
+    homeArranged($this->author);
     lifecycleDraft($this->author, 'Night market');
 
     $dashboard = fn (): array => app(Dashboard::class)->forUser($this->author);
@@ -115,6 +158,7 @@ it('keeps the rest of Home when one panel\'s query fails', function (): void {
         size: 'small',
         kind: 'rows',
     ));
+    homeArranged($this->author, 'broken_panel');
 
     $page = app(Dashboard::class)->forUser($this->author);
     $broken = collect($page['panels'])->firstWhere('key', 'broken_panel');
@@ -170,6 +214,8 @@ it('refuses a panel with a size or kind it doesn\'t know, or a rows panel with n
         ->and(fn () => $registry->register(new DashboardPanel('bad_kind', 'Bad', 901, HomeLayoutEmptyQuery::class, kind: 'chart')))
         ->toThrow(InvalidArgumentException::class)
         ->and(fn () => $registry->register(new DashboardPanel('no_query', 'Bad', 902, null, kind: 'rows')))
+        ->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $registry->register(new DashboardPanel('no_data', 'Bad', 903, null, kind: 'needs')))
         ->toThrow(InvalidArgumentException::class);
 });
 

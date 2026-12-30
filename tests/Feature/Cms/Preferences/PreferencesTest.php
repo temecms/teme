@@ -56,6 +56,7 @@ it('gives a person the declared defaults before they change anything', function 
         'dashboard.order' => [],
         'dashboard.hidden' => [],
         'dashboard.sizes' => [],
+        'dashboard.columns' => false,
     ])->and($this->author->refresh()->preferences)->toBe([]);
 });
 

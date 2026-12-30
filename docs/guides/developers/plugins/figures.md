@@ -8,7 +8,7 @@ rests_on: [app/Domain/Figures, packages/teme-contracts/src/Figures/HasFigures.ph
 
 # Views and visitors figures
 
-Core shows how often pages are read: a Views column in the content lists, a Views row in the editor, a This week panel on Home, and a Most read sort on the site's lists. It counts nothing itself. A plugin that fills the `figures` slot supplies the numbers, and the administrator chooses it in Plugins › Provider choices as "Figures (views and visitors)". With no plugin chosen the site is not collecting, and those screens say so.
+Core shows how often pages are read: a Views column in the content lists, a Views row in the editor, a Readers panel on Home for 7 or 28 days, the views of the latest posts there, and a Most read sort on the site's lists. It counts nothing itself. A plugin that fills the `figures` slot supplies the numbers, and the administrator chooses it in Plugins › Provider choices as "Figures (views and visitors)". With no plugin chosen the site is not collecting, and those screens say so.
 
 ## Declaring it
 

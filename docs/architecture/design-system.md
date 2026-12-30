@@ -687,7 +687,9 @@ One look, two meanings. Look: a row of 36px items, radius `md`, padding 0 12, ga
 
 ### 4.29 Dashboard panel
 
-A Panel in Home's 12-column grid (gap 16).
+A Panel in one of Home's two columns (issue 1900), gap 16, each as tall as what it holds: the wide one and, from 1100, 320px at the side. `s` stands at the side; `m` takes half of the wide column from 768, `l` all of it. Narrower than 1100 the side's panels come after the others, two across from 768. What a panel offers for the whole of itself, such as 7 or 28 days, stands at the end of its head. A panel with nothing to show is one line, never an empty box.
+
+A Home arranged before the two columns keeps its 12-column grid until it is reset:
 
 | Size | Columns at ≥1024 | 768–1023 | <768 |
 |---|---|---|---|
@@ -696,7 +698,7 @@ A Panel in Home's 12-column grid (gap 16).
 | `l` | 8 | 12 | 12 |
 | `full` | 12 | 12 | 12 |
 
-Head: title, count, and for a plugin's panel the **plugin mark** (plug icon and the plugin's name, `text-caption` 500 `--ink-3`). Core draws the frame, the loading skeleton (3 to 5 bars), the failed state (4.25, naming the plugin) and the empty line; the plugin supplies data or its own body inside the frame. **Customise mode**: a bar at the top (`--accent-soft`: "Customising your Home. Move, resize or hide panels. Only you see this." then Add a panel, Reset (ghost), Done (primary)); each panel gets a 2px `--accent-soft-2` outline and, in its head, Move earlier and Move later (icon buttons), a segmented size control (S M L F) and Hide; the plugin mark hides while customising to make room. Core panels are in "Your work"; plugins' in "From plugins", a section with its own heading and a one-line hint.
+Head: title, count, and for a plugin's panel the **plugin mark** (plug icon and the plugin's name, `text-caption` 500 `--ink-3`). Core draws the frame, the loading skeleton (3 to 5 bars), the failed state (4.25, naming the plugin) and the empty line; the plugin supplies data or its own body inside the frame. **Customise mode**: a bar at the top (`--accent-soft`: "Customising your Home. Move, resize or hide panels. Only you see this." then Add a panel, Reset (ghost), Done (primary)); each panel gets a 2px `--accent-soft-2` outline and, in its head, Move earlier and Move later (icon buttons), a segmented size control (S M L, and F in the grid) and Hide; the plugin mark hides while customising to make room. Core panels are in "Your work"; plugins' in "From plugins", a section with its own heading and a one-line hint.
 
 ### 4.30 Page header
 
@@ -917,7 +919,7 @@ No page sets its own padding, width or header: it renders one **Page** pattern, 
 | **Form (edit)** | `FormPage` | 1280 container; the form column 760, left-aligned | Page header (title is the item's name or "New category") | Save, in the form footer (4.12) | "Delete {thing}" as a danger-quiet sm button at the foot of the last panel, confirmed |
 | **Settings** | `SettingsPage` in the Settings frame | 1280; header across the width, then the 200px side column and the form column 760 (4.42) | Page header; the crumb "Settings ⇅" switches between settings pages; the side column with "Find a setting", the pages and the current page's sections (4.42) | Save, in the form footer | As Form |
 | **Hub** | `HubPage` | 1280 | Page header; a grid of clickable cards (`auto-fill, minmax(300px, 1fr)`, gap 16) | None | None |
-| **Dashboard** (Home) | `DashboardPage` | 1280 | Page header (greeting, date, quick actions: + Post primary, + Page, Upload media, Customise); figure tiles (5 across, gap 12; 3 then 2 on narrower screens); "Your work" panels; "From plugins" panels | "+ Post" | None |
+| **Dashboard** (Home) | `DashboardPage` | 1280 | Page header (greeting, date, quick actions: + Post primary, + Page, Upload media, Customise); two columns of panels, what needs the person first, plugins' under "From plugins" at the foot of each (4.29). A Home arranged before them: figure tiles (5 across, gap 12; 3 then 2 on narrower screens), "Your work" panels, "From plugins" panels | "+ Post" | None |
 | **Detail with side panel** | `DetailPage` | 1280; grid `minmax(0, 1fr) 360px`, gap 24; the panel sticky | Page header | Header's end (Upload; Save on Edit image) | In the side panel's actions (Trash) |
 | **Editor** | `EditorPage` | Full height: grid writing column \| rail 344; no page padding; the sidebar folded | The editor's top bar (4.39) instead of a page header; the `h1` is the post title field | The rail's Publish | Move to trash at the rail's foot |
 | **A plugin's own area** | `PluginAreaPage` | As List | Page header with the plugin's icon, the area's description, and the plugin mark only when the area isn't named after the plugin; InPageNav under it (first five pages, the rest under More), or, when the area asks for it, SideNav: the pages in a 192px list at the side from 1024px, under their headings | As its pages need, under these rules | As its pages need |

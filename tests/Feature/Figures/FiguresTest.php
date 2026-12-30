@@ -102,7 +102,7 @@ function figuresSync(?string $actor = null): mixed
 
 it('has no source until one is chosen, and shows not collecting', function (): void {
     expect(app(FiguresSource::class)->collecting())->toBeFalse()
-        ->and(app(FiguresReport::class)->week()['state'])->toBe('off')
+        ->and(app(FiguresReport::class)->over(7)['state'])->toBe('off')
         ->and(app(FiguresReport::class)->lineFor('x'))->toBeNull()
         ->and(figuresSync())->toBeNull()
         ->and(DB::table('item_figures')->count())->toBe(0);
@@ -155,11 +155,45 @@ it('reads the views for the lists, the editor line and Home from the cache only'
     expect($report->viewsFor([$post->id], 7))->toBe([$post->id => 5])
         ->and($report->viewsFor([$post->id], 30))->toBe([$post->id => 12])
         ->and($report->lineFor($post->id))->toBe(['week' => 5, 'month' => 12])
-        ->and($report->week()['views'])->toBe(50)
-        ->and($report->week()['visitors'])->toBe(25)
-        ->and($report->week()['top'][0]['id'])->toBe($post->id)
-        ->and($report->week()['state'])->toBe('ok')
+        ->and($report->over(7)['views'])->toBe(50)
+        ->and($report->over(7)['visitors'])->toBe(25)
+        ->and($report->over(7)['top'][0]['id'])->toBe($post->id)
+        ->and($report->over(7)['state'])->toBe('ok')
         ->and(Figurer::$asked)->toBe([]);
+});
+
+it('adds 28 days up by the week, with those of the 28 before, and what was read most in them (issue 1900)', function (): void {
+    $old = cmItem($this->author, 'Heron count');
+    $new = cmItem($this->author, 'Ferry fares');
+    figurerChosen();
+    DB::table('figures_sources')->updateOrInsert(['plugin' => 'tests/figurer'], ['last_ok_at' => now()]);
+    $row = fn (?string $item, int $back, int $views) => DB::table('item_figures')->insert(['item_id' => $item, 'day' => figuresToday($back), 'views' => $views, 'visitors' => $item === null ? $views - 1 : null, 'fetched_at' => now()]);
+
+    foreach ([0 => 10, 6 => 20, 7 => 40, 27 => 80, 28 => 5, 55 => 6] as $back => $views) {
+        $row(null, $back, $views);
+    }
+    $row($new->id, 1, 3);
+    $row($old->id, 20, 9);
+    $row($old->id, 30, 100);
+
+    $month = app(FiguresReport::class)->over(28);
+
+    expect(array_column($month['days'], 'views'))->toBe([80, 0, 40, 30])
+        ->and([$month['days'][0]['day'], $month['days'][0]['until']])->toBe([figuresToday(27), figuresToday(21)])
+        ->and(array_column($month['days'], 'today'))->toBe([false, false, false, true])
+        ->and([$month['views'], $month['previousViews'], $month['visitors'], $month['previousVisitors']])->toBe([150, 11, 146, 9])
+        ->and(array_column($month['top'], 'views', 'id'))->toBe([$old->id => 9, $new->id => 3]);
+});
+
+it('compares with the days before only when they were all counted', function (): void {
+    figurerChosen();
+
+    foreach ([0, 20, 30] as $back) {
+        DB::table('item_figures')->insert(['item_id' => null, 'day' => figuresToday($back), 'views' => 10, 'visitors' => 4, 'fetched_at' => now()]);
+    }
+
+    // Counting began 30 days ago, so the 28 days before these weren't counted in full.
+    expect(app(FiguresReport::class)->over(28))->toMatchArray(['views' => 20, 'previousViews' => 0, 'previousVisitors' => null]);
 });
 
 it('keeps the last figures and says when the provider didn’t answer', function (): void {
@@ -170,7 +204,7 @@ it('keeps the last figures and says when the provider didn’t answer', function
 
     Figurer::$fail = true;
     $result = figuresSync();
-    $week = app(FiguresReport::class)->week();
+    $week = app(FiguresReport::class)->over(7);
 
     expect($result['failed'])->toBeTrue()
         ->and($week['state'])->toBe('failing')
@@ -183,7 +217,7 @@ it('keeps the last figures and says when the provider didn’t answer', function
 it('is just installed until a first answer arrives', function (): void {
     figurerChosen();
 
-    expect(app(FiguresReport::class)->week()['state'])->toBe('new');
+    expect(app(FiguresReport::class)->over(7)['state'])->toBe('new');
 });
 
 it('refuses a sync by someone who may not manage plugins, and writes nothing', function (): void {

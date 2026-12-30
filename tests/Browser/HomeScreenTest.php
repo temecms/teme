@@ -35,6 +35,9 @@ beforeEach(function (): void {
     schedSubmit(lifecycleDraft($this->contributor, 'Harbour festival'), $this->contributor);
     schedFor(lifecycleDraft($this->editor, 'Ferry fares'), $this->editor, now()->addDay()->toIso8601String());
 
+    // The grid of a Home arranged before the two columns, which HomeColumnsTest covers (issue 1900).
+    homeArranged($this->editor);
+
     $this->actingAs($this->editor)->get(route('dashboard'))->assertOk();
 });
 
@@ -65,34 +68,28 @@ it('greets the person and offers + Post, + Page, Upload media and Customise', fu
     $contributor->assertDontSee('Upload media');
 });
 
-it('shows the Site status panel summary for someone who can act, and a quiet line for an author', function (): void {
+it('lists the site’s problems in Site health on a Home without Needs you, and leaves the panel out for an author', function (): void {
     HealthyBackups::seed();
     $admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
     $author = User::factory()->create(['name' => 'Chidi Author'])->assignRole('author');
+    homeArranged($admin);
+    homeArranged($author);
     $this->actingAs($admin)->get(route('dashboard'))->assertOk();
     $this->actingAs($author)->get(route('dashboard'))->assertOk();
 
     $adminPage = cmSignIn($admin)->resize(1440, 900);
-    shellSettled($adminPage, '[data-test="home-site-status"]');
-    // Three summary rows; each is a tick or a problem+link from siteStatus keys.
-    $adminPage->assertVisible('[data-test="home-site-status-all"]')
-        ->assertVisible('[data-test="home-site-status-backups"]')
-        ->assertVisible('[data-test="home-site-status-cache"]')
-        ->assertScript(<<<'JS'
-            () => {
-                const text = (key) => document.querySelector(`[data-test="home-site-status-${key}"]`)?.innerText ?? '';
-                return text('backups').includes('Backups are current')
-                    && (text('cache').includes('Page cache is on') || text('cache').includes('Page cache is off'))
-                    // "All checks pass" only while every row does.
-                    && (!text('cache').includes('Page cache is off') || !text('all').includes('All checks pass'));
-            }
-            JS);
+    shellSettled($adminPage, '[data-test="home-site-health"]');
+    // The fixtures' site has no menu chosen, and its backups are current.
+    $adminPage->assertSeeIn('[data-test="home-site-health"]', 'No menu is chosen for')
+        ->assertSeeIn('[data-test="home-site-health"]', 'The rest of the site is well')
+        ->assertDontSeeIn('[data-test="home-site-health"]', 'All is well')
+        ->click('Show the checks')
+        ->assertSeeIn('[data-test="home-site-checks"]', 'Backups');
     cmNoAccessibilityIssues($adminPage, 3);
 
     $authorPage = cmSignIn($author)->resize(1440, 900);
-    shellSettled($authorPage, '[data-test="home-site-status"]');
-    $authorPage->assertSeeIn('[data-test="home-site-status"]', 'Nothing here for you to act on')
-        ->assertDontSee('All checks pass');
+    shellSettled($authorPage, '[data-test="home-your-work"]');
+    $authorPage->assertMissing('[data-panel="site_status"]');
 });
 
 it('greets the person with their whole name, not only the first word', function (): void {
@@ -234,17 +231,20 @@ it('shows a failed panel\'s own error and Try again, with the rest of Home drawn
         kind: 'rows',
     ));
 
+    homeArranged($this->editor, 'broken_panel');
+
     $page = cmSignIn($this->editor)->resize(1280, 900);
     shellSettled($page, '[data-panel="broken_panel"]');
 
     $page->assertSee('This panel couldn\'t load. The rest of Home is unaffected.')
         ->assertSee('Try again')
         ->assertSee('Your drafts')
-        ->assertSee('Scheduled');
+        ->assertSee('Coming up');
 });
 
 it('says Nothing needs you right now to a person with nothing waiting', function (): void {
     $author = User::factory()->create(['name' => 'Chidi Author'])->assignRole('author');
+    homeArranged($author);
     $this->actingAs($author)->get(route('dashboard'))->assertOk();
 
     $page = cmSignIn($author)->resize(1280, 900);
@@ -391,7 +391,7 @@ it('resizes a panel and saves only a size that differs', function (): void {
     expect(PreferencesFor::user($this->editor)['dashboard.sizes'])->toBe(['scheduled:full']);
 
     $page->click('[data-panel="scheduled"] [data-control="size"] [aria-label="Small"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="home-announce"]\')?.textContent?.includes("Scheduled is now") === true');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="home-announce"]\')?.textContent?.includes("Coming up is now") === true');
     $this->editor->refresh();
     expect(PreferencesFor::user($this->editor)['dashboard.sizes'])->toBe([]);
 });
@@ -413,7 +413,7 @@ it('hides a panel with Undo, and adds it back from Add a panel', function (): vo
     $page->click('[data-test="home-customize-bar"] >> text="Add a panel"');
     cmWaitUntil($page, 'document.querySelector(\'[role="menu"]\') !== null');
     $page->assertSee('Teme')
-        ->click('[role="menuitem"]');
+        ->click('[role="menuitem"]:has-text("Add Your drafts")');
     cmWaitUntil($page, 'document.querySelector(\'[data-panel="my_drafts"]\') !== null');
 });
 
@@ -614,6 +614,7 @@ it('never drops a core panel among plugins\' panels', function (): void {
         kind: 'rows',
     ));
 
+    $arranged = PreferencesFor::user($this->editor)['dashboard.order'];
     $page = cmSignIn($this->editor)->resize(1280, 1800);
     shellSettled($page, '[data-test="home-customize"]');
     $page->click('[data-test="home-customize"]');
@@ -698,8 +699,9 @@ it('never drops a core panel among plugins\' panels', function (): void {
 
     expect($edges)->toBe([])
         ->and($after)->toBe($before);
+    // Nothing was saved: the order is the one the person had.
     $this->editor->refresh();
-    expect(PreferencesFor::user($this->editor)['dashboard.order'])->toBe([]);
+    expect(PreferencesFor::user($this->editor)['dashboard.order'])->toBe($arranged);
 });
 
 it('doesn\'t drag outside Customize', function (): void {

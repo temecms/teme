@@ -1,16 +1,20 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import type { Edge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
 import { ChevronLeft, ChevronRight, EyeOff, GripVertical } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { DashboardPanelRows } from '@/components/dashboard/dashboard-panel';
 import type { Section } from '@/components/dashboard/home-layout';
+import { NeedsYou, needsCount } from '@/components/dashboard/needs-you';
+import { PanelAsidePlace } from '@/components/dashboard/panel-aside';
+import {
+    HomePanelBody,
+    type HomeShared,
+} from '@/components/dashboard/panel-body';
+import {
+    columnSpanClass,
+    panelSpanClass,
+} from '@/components/dashboard/panel-grid';
 import { PluginPanelBlocks } from '@/components/dashboard/plugin-panel-blocks';
-import { PluginSpot } from '@/components/plugins/plugin-spot';
-import { spotFailure } from '@/components/plugins/plugin-spots';
-import { panelSpanClass } from '@/components/dashboard/panel-grid';
-import { QuickDraft } from '@/components/dashboard/quick-draft';
-import { SiteStatusPanel } from '@/components/dashboard/site-status-panel';
-import { WeekFiguresPanel } from '@/components/dashboard/week-figures-panel';
+import { ReadersOff } from '@/components/dashboard/readers-panel';
 import { usePanelDrag } from '@/components/dashboard/use-panel-drag';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
@@ -30,7 +34,10 @@ import { cn } from '@/lib/utils';
 import type {
     DashboardCatalogueEntry,
     DashboardPanelData,
+    LatestData,
+    NeedsData,
     PanelSize,
+    WorkData,
 } from '@/types';
 
 type HomePanelProps = {
@@ -45,6 +52,9 @@ type HomePanelProps = {
     onMoveLater: () => void;
     onResize: (size: PanelSize) => void;
     onHide: () => void;
+    /** Whether Home stands in two columns, where a small panel is at the side and each is as tall as what it holds. */
+    columns: boolean;
+    shared: HomeShared;
 };
 
 const SIZE_LABELS: Record<PanelSize, string> = {
@@ -54,9 +64,40 @@ const SIZE_LABELS: Record<PanelSize, string> = {
     full: 'Full width',
 };
 
+/** The sizes Customise offers, each by its letter; two columns have no wider than large. */
+const SIZES: [PanelSize, string][] = [
+    ['small', 'S'],
+    ['medium', 'M'],
+    ['large', 'L'],
+    ['full', 'Full'],
+];
+
+/** The panel's name: someone who sees only their own posts is told so. */
+function panelName(
+    entry: DashboardCatalogueEntry,
+    panel: DashboardPanelData | null,
+): string {
+    if (
+        entry.kind === 'latest' &&
+        (panel?.data as LatestData | null | undefined)?.everyones === false
+    ) {
+        return __('Your latest posts');
+    }
+
+    if (
+        entry.kind === 'work' &&
+        (panel?.data as WorkData | null | undefined)?.everyones === null
+    ) {
+        return __('Your recent work');
+    }
+
+    return __(entry.label);
+}
+
 /**
  * One Home panel frame: its name, count, plugin mark, Customise controls, and
- * body by kind — rows, quick draft, site status, failed, or empty while customising.
+ * its body, or that it failed. Nothing waiting, or nothing counting readers,
+ * is one line with no heading.
  */
 export function HomePanel({
     entry,
@@ -70,9 +111,15 @@ export function HomePanel({
     onMoveLater,
     onResize,
     onHide,
+    columns,
+    shared,
 }: HomePanelProps) {
+    const { siteStatus } = usePage().props;
     const labelId = `panel-${entry.key}`;
-    const name = __(entry.label);
+    const name = panelName(entry, panel);
+    // Where a body puts what belongs at the end of its heading (PanelAside).
+    const [aside, setAside] = useState<HTMLElement | null>(null);
+    const sizes = columns ? SIZES.slice(0, 3) : SIZES;
     const [retrying, setRetrying] = useState(false);
     const [dropEdge, setDropEdge] = useState<Edge | null>(null);
     const [dragging, setDragging] = useState(false);
@@ -82,14 +129,29 @@ export function HomePanel({
     usePanelDrag(
         panelRef,
         gripRef,
-        { key: entry.key, section },
+        { key: entry.key, section, stacked: columns },
         customizing,
         setDropEdge,
         setDragging,
     );
 
     const failed = panel?.failed === true;
-    const rows = panel?.rows ?? [];
+    const needs =
+        entry.kind === 'needs' && panel?.data != null
+            ? (panel.data as NeedsData)
+            : null;
+    const count =
+        needs !== null
+            ? needsCount(needs, siteStatus)
+            : entry.kind === 'rows'
+              ? (panel?.rows.length ?? 0)
+              : 0;
+    // Nothing waits, or nothing counts readers: one line in place of a heading and an empty box.
+    const line = customizing ? null : needs !== null && count === 0 ? (
+        <NeedsYou data={needs} labelId={labelId} />
+    ) : panel?.figures?.state === 'off' ? (
+        <ReadersOff figures={panel.figures} labelId={labelId} />
+    ) : null;
 
     const retry = () => {
         setRetrying(true);
@@ -99,6 +161,21 @@ export function HomePanel({
         });
     };
 
+    if (line !== null) {
+        return (
+            <div
+                data-panel={entry.key}
+                className={
+                    columns ? columnSpanClass(size) : panelSpanClass(size)
+                }
+            >
+                <Panel aria-labelledby={labelId}>
+                    <PanelBody className="pt-4 pb-4">{line}</PanelBody>
+                </Panel>
+            </div>
+        );
+    }
+
     return (
         <div
             ref={panelRef}
@@ -107,7 +184,7 @@ export function HomePanel({
             data-drop-edge={dropEdge ?? undefined}
             data-dragging={dragging || undefined}
             className={cn(
-                panelSpanClass(size),
+                columns ? columnSpanClass(size) : panelSpanClass(size),
                 'relative',
                 dropEdge === 'left' &&
                     'before:bg-accent before:absolute before:inset-y-2 before:left-0 before:z-(--z-sticky) before:w-0.5 before:-translate-x-1/2',
@@ -122,7 +199,7 @@ export function HomePanel({
             <Panel
                 aria-labelledby={labelId}
                 className={cn(
-                    'h-full',
+                    !columns && 'h-full',
                     customizing && 'ring-accent-soft-2 ring-2',
                     dragging && 'opacity-50',
                 )}
@@ -150,9 +227,9 @@ export function HomePanel({
                     <h3 id={labelId} className="text-body font-semibold">
                         {name}
                     </h3>
-                    {entry.kind === 'rows' && rows.length > 0 && !failed && (
+                    {count > 0 && !failed && (
                         <span className="text-small text-ink-3 font-normal tabular-nums">
-                            {rows.length}
+                            {count}
                         </span>
                     )}
                     {/* A panel named after its plugin says it once (issue 1192). */}
@@ -163,6 +240,9 @@ export function HomePanel({
                         />
                     )}
                     <span className="flex-1" />
+                    {!customizing && (
+                        <span ref={setAside} className="flex items-center" />
+                    )}
                     {customizing && (
                         <div
                             role="group"
@@ -226,21 +306,16 @@ export function HomePanel({
                             </TooltipProvider>
                             <Segmented
                                 aria-label={__('Size of :name', { name })}
-                                value={size}
+                                value={
+                                    columns && size === 'full' ? 'large' : size
+                                }
                                 onValueChange={(next) =>
                                     onResize(next as PanelSize)
                                 }
                                 className="max-md:hidden"
                                 data-control="size"
                             >
-                                {(
-                                    [
-                                        ['small', 'S'],
-                                        ['medium', 'M'],
-                                        ['large', 'L'],
-                                        ['full', 'Full'],
-                                    ] as const
-                                ).map(([value, short]) => (
+                                {sizes.map(([value, short]) => (
                                     <SegmentedItem
                                         key={value}
                                         value={value}
@@ -265,25 +340,7 @@ export function HomePanel({
                     )}
                 </PanelHeader>
                 <PanelBody>
-                    {entry.kind === 'quick-draft' ? (
-                        <QuickDraft />
-                    ) : entry.kind === 'site-status' ? (
-                        <SiteStatusPanel />
-                    ) : entry.kind === 'figures' ? (
-                        panel?.figures !== undefined ? (
-                            <WeekFiguresPanel figures={panel.figures} />
-                        ) : (
-                            <Skeleton className="h-24 w-full" />
-                        )
-                    ) : entry.kind === 'part' ? (
-                        panel?.part !== undefined && (
-                            <PluginSpot<object>
-                                spot={panel.part}
-                                given={{}}
-                                failure={spotFailure(panel.part)}
-                            />
-                        )
-                    ) : retrying ? (
+                    {retrying ? (
                         <div className="grid gap-2">
                             <Skeleton className="h-4 w-3/4" />
                             <Skeleton className="h-4 w-1/2" />
@@ -307,17 +364,14 @@ export function HomePanel({
                                 />
                             )}
                         </>
-                    ) : entry.kind === 'plugin' ? (
-                        <PluginPanelBlocks
-                            blocks={panel?.blocks ?? []}
-                            label={name}
-                        />
                     ) : (
-                        <DashboardPanelRows
-                            rows={rows}
-                            seeAll={panel?.seeAll ?? null}
-                            label={name}
-                        />
+                        <PanelAsidePlace value={customizing ? null : aside}>
+                            <HomePanelBody
+                                entry={entry}
+                                panel={panel}
+                                shared={shared}
+                            />
+                        </PanelAsidePlace>
                     )}
                 </PanelBody>
             </Panel>

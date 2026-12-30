@@ -26,6 +26,8 @@ it('sends the person\'s panels and the site figures, and nothing of the models',
     $author = User::factory()->create()->assignRole('author');
     $draft = lifecycleDraft($author, 'Night market');
 
+    homeArranged($author);
+
     // Creating the draft wrote its first revision, so it is also a recent edit.
     $this->actingAs($author)->get('/admin')
         ->assertInertia(fn (Assert $page) => $page
@@ -64,11 +66,12 @@ it('hides Page from create actions when the person cannot create pages', functio
 it('greets a person with nothing waiting once, rather than with empty panels', function (): void {
     $this->seed(RoleSeeder::class);
     $author = User::factory()->create()->assignRole('author');
+    homeArranged($author);
 
     // The page itself shows the one message.
     $this->actingAs($author)->get('/admin')
         ->assertInertia(fn (Assert $page) => $page
             ->component('dashboard')
-            // Only This week, which says what it lacks (issue 609).
+            // Only Readers, which says what it lacks (issue 609).
             ->where('panels', fn ($panels): bool => collect($panels)->pluck('key')->all() === ['this_week']));
 });

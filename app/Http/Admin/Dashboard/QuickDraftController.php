@@ -31,7 +31,7 @@ final class QuickDraftController extends Controller
         $valid = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'body' => ['nullable', 'string', 'max:5000'],
-        ]);
+        ], ['title.required' => __('Write a few words first.')]);
 
         $paragraphs = array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', (string) ($valid['body'] ?? '')) ?: [])));
         $document = ['type' => 'doc', 'content' => $paragraphs === []

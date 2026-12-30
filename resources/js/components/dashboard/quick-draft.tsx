@@ -3,11 +3,10 @@ import QuickDraftController from '@/actions/App/Http/Admin/Dashboard/QuickDraftC
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { __ } from '@/lib/i18n';
 
 /**
- * Quick draft (I-240): a title and a few lines, saved as a draft without
+ * Quick draft (I-240): one line, saved as a draft with that title without
  * opening the editor. HomePanel wraps it in the panel frame.
  */
 export function QuickDraft() {
@@ -16,41 +15,29 @@ export function QuickDraft() {
             {...QuickDraftController.form()}
             options={{ preserveScroll: true }}
             resetOnSuccess
-            className="grid gap-3"
+            className="flex items-start gap-2"
         >
             {({ processing, errors }) => (
                 <>
                     <Field
                         htmlFor="quick-draft-title"
-                        label={__('Title')}
+                        label={__('An idea to write later')}
                         error={errors.title}
-                        required
+                        className="min-w-0 flex-1"
                     >
                         <Input
                             id="quick-draft-title"
                             name="title"
-                            required
+                            autoComplete="off"
                             maxLength={200}
-                        />
-                    </Field>
-                    <Field
-                        htmlFor="quick-draft-body"
-                        label={__("What's it about?")}
-                        error={errors.body}
-                    >
-                        <Textarea
-                            id="quick-draft-body"
-                            name="body"
-                            rows={4}
-                            maxLength={5000}
                         />
                     </Field>
                     <Button
                         variant="neutral"
                         disabled={processing}
-                        className="justify-self-start"
+                        className="mt-6"
                     >
-                        {__('Save draft')}
+                        {__('Save')}
                     </Button>
                 </>
             )}

@@ -32,7 +32,7 @@ The area must exist, and so must its permission, because a panel is for the peop
 
 A panel is shown only to people who hold the plugin area's permission, such as `plugin.placard.manage`. Everyone else doesn't see it in Home or in its list of panels to add. Disabling the plugin removes its panels at once.
 
-Panels appear in a section of their own, From plugins, under Home's own panels, and each names its plugin.
+Panels appear under a heading of their own, From plugins, below Home's own panels, and each names its plugin. A `small` one stands in the narrow column at the side, 320 pixels wide; `medium` takes half of the wide column, and `large` and `full` all of it. A person who arranged their Home before Teme 5.0 keeps its grid, where the four sizes are a third, a half, two thirds and the whole of the width.
 
 ## When a block can't be read
 

@@ -26,10 +26,100 @@ export type PanelKind =
     | 'site-status'
     | 'plugin'
     | 'figures'
-    | 'part';
+    | 'part'
+    | 'needs'
+    | 'latest'
+    | 'work'
+    | 'publishing'
+    | 'comments';
 
-/** What the This week panel draws, from the figures cache (issue 609). */
-export type WeekFigures = {
+/** What Needs you draws beside the site status's problems, which every page has (issue 1900). */
+export type NeedsData = {
+    returned: DashboardRow[];
+    reviews: {
+        count: number;
+        oldest: string;
+        url: string;
+        first: {
+            id: string;
+            title: string;
+            by: string | null;
+            at: string;
+            url: string;
+        }[];
+    } | null;
+    comments: {
+        count: number;
+        newest: string | null;
+        /** False for someone who looks after the comments on their own posts only. */
+        everyones: boolean;
+        url: string;
+    } | null;
+    updates: { plugins: string[]; themes: string[]; url: string } | null;
+};
+
+/** The posts published last, each with how it does. */
+export type LatestData = {
+    everyones: boolean;
+    /** Whether something counts views. */
+    counting: boolean;
+    seeAll: string;
+    items: {
+        id: string;
+        title: string;
+        by: string | null;
+        at: string;
+        url: string;
+        /** Views over 30 days; null while nothing counts them. */
+        views: number | null;
+        /** Approved comments; null while comments are off. */
+        comments: number | null;
+    }[];
+};
+
+/** What a person worked on last, and what happened last across the site. */
+export type WorkData = {
+    mine: {
+        id: string;
+        title: string;
+        url: string;
+        state:
+            | 'returned'
+            | 'review'
+            | 'scheduled'
+            | 'published'
+            | 'changed'
+            | 'draft';
+        at: string;
+    }[];
+    /** Null for someone who works on their own posts only. */
+    everyones:
+        | {
+              id: string;
+              title: string;
+              url: string;
+              did: 'published' | 'changed' | 'submitted';
+              by: string | null;
+              at: string;
+          }[]
+        | null;
+};
+
+/** How many were published in each of eight weeks, this one last. */
+export type PublishingData = { weeks: number[] };
+
+/** The newest comments that wait. */
+export type NewCommentsData = {
+    comments: { id: string; by: string | null; on: string; text: string }[];
+    seeAll: string;
+};
+
+/** The site status checks a person may act on, by what each is about. */
+export type SiteHealthData = { checks: { label: string; keys: string[] }[] };
+
+/** What the Readers panel draws, from the figures cache (issue 609). */
+export type ReaderFigures = {
+    span: 7 | 28;
     /** off: no source chosen; new: chosen, nothing counted yet; failing: the last ask failed. */
     state: 'off' | 'new' | 'ok' | 'failing';
     source: { plugin: string; label: string } | null;
@@ -40,7 +130,9 @@ export type WeekFigures = {
     views: number;
     previousViews: number;
     visitors: number | null;
-    days: { day: string; views: number; today: boolean }[];
+    previousVisitors: number | null;
+    /** A bar each: a day of the 7, or a week of the 28, from `day` to `until`. */
+    days: { day: string; until: string; views: number; today: boolean }[];
     top: { id: string; title: string; views: number; url: string }[];
     zone: string;
     postsUrl: string;
@@ -59,8 +151,17 @@ export type DashboardPanelData = {
     failed: boolean;
     /** A plugin's panel: its blocks, each read for the person; empty for other panels. */
     blocks?: DashboardPluginBlock[];
-    /** The This week panel's figures; absent for other panels. */
-    figures?: WeekFigures;
+    /** The Readers panel's figures; absent for other panels. */
+    figures?: ReaderFigures;
+    /** What core's own panels with more than rows draw, by the panel's kind; null when it couldn't be read. */
+    data?:
+        | NeedsData
+        | LatestData
+        | WorkData
+        | PublishingData
+        | NewCommentsData
+        | SiteHealthData
+        | null;
     /** A panel its plugin draws itself (issue 1362); absent for other panels. */
     part?: PluginSpotEntry;
 };
@@ -88,6 +189,8 @@ export type DashboardLayout = {
     order: string[];
     hidden: string[];
     sizes: Record<string, PanelSize>;
+    /** Two columns, as Home starts; false for one arranged before them, which keeps its grid until it is reset (issue 1900). */
+    columns: boolean;
 };
 
 /** One of the site's figures, from the maintained counts. */
@@ -115,6 +218,8 @@ export type DashboardPage = {
     catalogue: DashboardCatalogueEntry[];
     layout: DashboardLayout;
     figures: SiteFigure[];
+    /** The Readers panel's 28 days, once its button has asked for them. */
+    month?: ReaderFigures;
     /** The type Home writes and links to; posts today. */
     mainType: { singular: string; segment: string; canCreate: boolean };
     /** Post and Page create actions for the header (+ Post, + Page). */

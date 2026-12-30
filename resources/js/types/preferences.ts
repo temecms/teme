@@ -23,6 +23,8 @@ export type Preferences = {
     'dashboard.order': string[];
     'dashboard.hidden': string[];
     'dashboard.sizes': string[];
+    /** Whether that arrangement was made on the two-column Home (issue 1900). */
+    'dashboard.columns': boolean;
     /** Screen options: the columns each type's list shows, by column id. */
     [key: `lists.${string}.columns`]: string[];
     /** The list as the person left it, and the filters they saved under a name (issue 1375). */

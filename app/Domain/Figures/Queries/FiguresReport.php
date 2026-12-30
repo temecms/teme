@@ -84,9 +84,12 @@ final readonly class FiguresReport
     }
 
     /**
-     * Home's This week panel: views with the change on last week, visitors, a bar for each of the last seven days, the five most read items, and where the numbers come from.
+     * Home's Readers panel: views and visitors over 7 or 28 days with those of as many days before, a bar for each day, or for each week of the 28, the five most read items, and where the numbers come from.
+     *
+     * @param  7|28  $span
      *
      * @return array{
+     *   span: 7|28,
      *   state: 'off'|'new'|'ok'|'failing',
      *   source: array{plugin: string, label: string}|null,
      *   freshness: 'live'|'minutes'|'hours'|null,
@@ -96,18 +99,19 @@ final readonly class FiguresReport
      *   views: int,
      *   previousViews: int,
      *   visitors: int|null,
-     *   days: list<array{day: string, views: int, today: bool}>,
+     *   previousVisitors: int|null,
+     *   days: list<array{day: string, until: string, views: int, today: bool}>,
      *   top: list<array{id: string, title: string, views: int, url: string}>,
      *   zone: string
      * }
      */
-    public function week(): array
+    public function over(int $span = 7): array
     {
         $zone = $this->settings->string('general', 'timezone');
         $chosen = $this->providers->chosenFor(PluginSlots::FIGURES);
         $empty = [
-            'state' => 'off', 'source' => null, 'freshness' => null, 'asOf' => null, 'failedAt' => null, 'lastOkAt' => null,
-            'views' => 0, 'previousViews' => 0, 'visitors' => null, 'days' => [], 'top' => [], 'zone' => $zone,
+            'span' => $span, 'state' => 'off', 'source' => null, 'freshness' => null, 'asOf' => null, 'failedAt' => null, 'lastOkAt' => null,
+            'views' => 0, 'previousViews' => 0, 'visitors' => null, 'previousVisitors' => null, 'days' => [], 'top' => [], 'zone' => $zone,
         ];
 
         if ($chosen === null) {
@@ -118,31 +122,40 @@ final readonly class FiguresReport
         $state = DB::table('figures_sources')->where('plugin', $chosen)->first();
         $rows = DB::table('item_figures')
             ->whereNull('item_id')
-            ->where('day', '>=', $today->subDays(13)->toDateString())
+            ->where('day', '>=', $today->subDays(2 * $span - 1)->toDateString())
             ->get(['day', 'views', 'visitors'])
             ->keyBy(fn (object $row): string => (string) $row->day);
 
-        $days = [];
-        $views = 0;
-        $visitors = null;
+        // The views and visitors from one day back to another, both included; null visitors when none of the days has any.
+        $sum = function (int $from, int $to) use ($rows, $today): array {
+            $views = 0;
+            $visitors = null;
 
-        for ($back = 6; $back >= 0; $back--) {
-            $day = $today->subDays($back)->toDateString();
-            $count = (int) ($rows[$day]->views ?? 0);
-            $views += $count;
-
-            if (isset($rows[$day]) && $rows[$day]->visitors !== null) {
-                $visitors = ($visitors ?? 0) + (int) $rows[$day]->visitors;
+            for ($back = $from; $back >= $to; $back--) {
+                $row = $rows[$today->subDays($back)->toDateString()] ?? null;
+                $views += (int) ($row->views ?? 0);
+                $visitors = $row?->visitors === null ? $visitors : ($visitors ?? 0) + (int) $row->visitors;
             }
 
-            $days[] = ['day' => $day, 'views' => $count, 'today' => $back === 0];
+            return [$views, $visitors];
+        };
+        $step = $span === 7 ? 1 : 7;
+        $days = [];
+
+        for ($back = $span - 1; $back >= 0; $back -= $step) {
+            $last = $back - $step + 1;
+            $days[] = [
+                'day' => $today->subDays($back)->toDateString(),
+                'until' => $today->subDays($last)->toDateString(),
+                'views' => $sum($back, $last)[0],
+                'today' => $last === 0,
+            ];
         }
 
-        $previous = 0;
-
-        for ($back = 7; $back <= 13; $back++) {
-            $previous += (int) ($rows[$today->subDays($back)->toDateString()]->views ?? 0);
-        }
+        [$views, $visitors] = $sum($span - 1, 0);
+        // Days before counting began can't be compared with, so a new source never shows a great rise.
+        $first = DB::table('item_figures')->whereNull('item_id')->min('day');
+        [$previous, $previousVisitors] = $first !== null && (string) $first <= $today->subDays(2 * $span - 1)->toDateString() ? $sum(2 * $span - 1, $span) : [0, null];
 
         $failedAt = $state?->last_failed_at;
         $okAt = $state?->last_ok_at;
@@ -150,6 +163,7 @@ final readonly class FiguresReport
         $failing = $failedAt !== null;
 
         return [
+            'span' => $span,
             'state' => $failing ? 'failing' : ($okAt === null ? 'new' : 'ok'),
             'source' => ['plugin' => $chosen, 'label' => $this->registry->find($chosen)?->manifest?->label() ?? $chosen],
             'freshness' => $state?->freshness,
@@ -159,23 +173,24 @@ final readonly class FiguresReport
             'views' => $views,
             'previousViews' => $previous,
             'visitors' => $visitors,
+            'previousVisitors' => $previousVisitors,
             'days' => $days,
-            'top' => $this->top($today),
+            'top' => $this->top($today, $span),
             'zone' => $zone,
         ];
     }
 
     /**
-     * The five published items with the most views in the last seven days.
+     * The five published items with the most views in the last $span days.
      *
      * @return list<array{id: string, title: string, views: int, url: string}>
      */
-    private function top(CarbonImmutable $today): array
+    private function top(CarbonImmutable $today, int $span): array
     {
         $rows = DB::table('item_figures')
             ->join('contents', 'contents.id', '=', 'item_figures.item_id')
             ->join('paths', fn ($join) => $join->on('paths.target_id', '=', 'contents.id')->where('paths.target_type', 'content')->where('paths.is_current', true))
-            ->where('item_figures.day', '>=', $today->subDays(6)->toDateString())
+            ->where('item_figures.day', '>=', $today->subDays($span - 1)->toDateString())
             ->whereNull('contents.deleted_at')
             ->where('contents.status', 'published')
             ->groupBy('contents.id', 'contents.title', 'contents.type', 'paths.path')
