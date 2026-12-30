@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Http\Admin\Contents;
 
 use App\Domain\Contents\BulkEditItem;
+use App\Domain\Contents\BulkEditUndo;
 use App\Domain\Contents\Operations\DeleteContentPermanently;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
@@ -35,13 +36,14 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use LogicException;
 use Throwable;
 
 final class BulkContentController extends Controller
 {
-    private const array ACTIONS = ['trash', 'restore', 'delete', 'publish', 'unpublish', 'author', 'add_term', 'remove_term', 'edit'];
+    private const array ACTIONS = ['trash', 'restore', 'delete', 'publish', 'unpublish', 'author', 'add_term', 'remove_term', 'edit', 'undo'];
 
     public function __invoke(Request $request, string $type, ContentPointers $pointers): RedirectResponse|JsonResponse
     {
@@ -57,6 +59,21 @@ final class BulkContentController extends Controller
             'remove_terms.*' => ['string'],
             'status' => ['required_if:action,edit', 'nullable', 'in:keep,draft,published'],
             'discussion' => ['nullable', 'in:keep,open,closed,hidden'],
+            // What each item was before an edit, as that edit's answer gave it: each part goes back through its own Operation, with this person's rights.
+            'was' => ['required_if:action,undo', 'array', 'max:100'],
+            'was.*.added' => ['array', 'max:50'],
+            'was.*.added.*' => ['string', 'max:26'],
+            'was.*.removed' => ['array', 'max:50'],
+            'was.*.removed.*' => ['string', 'max:26'],
+            'was.*.author' => ['integer'],
+            'was.*.discussion' => ['in:open,closed,hidden'],
+            'was.*.status' => ['array:from,to,working,live,revision,runAt'],
+            'was.*.status.from' => ['required_with:was.*.status', 'string', 'max:32'],
+            'was.*.status.to' => ['required_with:was.*.status', 'in:draft,published'],
+            'was.*.status.working' => ['required_with:was.*.status', 'string', 'max:26'],
+            'was.*.status.live' => ['nullable', 'string', 'max:26'],
+            'was.*.status.revision' => ['nullable', 'string', 'max:26'],
+            'was.*.status.runAt' => ['nullable', 'date'],
         ]);
 
         /** @var list<string> $ids */
@@ -69,6 +86,7 @@ final class BulkContentController extends Controller
         $applied = [];
         $changed = [];
         $skipped = [];
+        $was = [];
 
         // The person, with their roles and permissions, read once for the
         // batch (B-201), and forgotten whatever happens.
@@ -89,9 +107,14 @@ final class BulkContentController extends Controller
                 }
 
                 try {
+                    $before = $validated['action'] === 'edit' && isset($known[$id]) ? $this->before($validated, $id, $known[$id]) : [];
                     $line = $this->apply($validated, $id, $actor, $known[$id] ?? null);
                     $done++;
                     $applied[] = $id;
+
+                    if ($before !== []) {
+                        $was[$id] = $before;
+                    }
 
                     if ($line !== null) {
                         $changed[] = ['id' => $id, 'title' => (string) ($titles[$id] ?? $id), 'summary' => $line];
@@ -104,8 +127,8 @@ final class BulkContentController extends Controller
             $actors->forget();
         }
 
-        if ($validated['action'] === 'edit') {
-            return response()->json(['done' => $done, 'changed' => $changed, 'skipped' => $skipped]);
+        if (in_array($validated['action'], ['edit', 'undo'], true)) {
+            return response()->json(['done' => $done, 'changed' => $changed, 'skipped' => $skipped, 'was' => (object) $was]);
         }
 
         $request->session()->flash('bulk', ['done' => $done, 'skipped' => $skipped]);
@@ -139,6 +162,27 @@ final class BulkContentController extends Controller
     }
 
     /**
+     * What an edit is about to change on one item, as it is now, for its Undo (issue 2046).
+     *
+     * @param  array<string, mixed>  $validated
+     * @param  array{type: string, status: string, workingRevisionId: string|null, terms: list<string>}  $pointer
+     *
+     * @return array<string, mixed>
+     */
+    private function before(array $validated, string $id, array $pointer): array
+    {
+        return app(BulkEditUndo::class)->before(
+            $id,
+            $pointer,
+            array_values(array_map(strval(...), (array) ($validated['add_terms'] ?? []))),
+            array_values(array_map(strval(...), (array) ($validated['remove_terms'] ?? []))),
+            isset($validated['author_id']) ? (int) $validated['author_id'] : null,
+            (string) $validated['status'],
+            (string) ($validated['discussion'] ?? 'keep'),
+        );
+    }
+
+    /**
      * Applies the action to one item, and returns Bulk Edit's line for the
      * report; the other actions report only their skips, so return null.
      *
@@ -162,6 +206,14 @@ final class BulkContentController extends Controller
                 (string) $validated['status'],
                 (string) ($validated['discussion'] ?? 'keep'),
             );
+        }
+
+        if ($validated['action'] === 'undo') {
+            /** @var array<string, mixed>|null $was */
+            $was = $validated['was'][$id] ?? null;
+
+            // What was left out is said as a skip, beside what went back.
+            return $was === null ? null : (($left = app(BulkEditUndo::class)->putBack($id, $was, $actor)) === null ? null : throw ValidationException::withMessages(['content' => $left]));
         }
 
         $input = new ContentActionInput($id, $actor);

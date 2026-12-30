@@ -31,14 +31,17 @@ final readonly class BulkRunWords
 
     /**
      * A run's name in Tools › Jobs, the header and the inbox: its action, the
-     * list's tab, and whether a search or a filter narrows it.
+     * list's tab, and whether a search or a filter narrows it; for an undo,
+     * what the run it undoes did.
      */
-    public function label(ContentType $type, string $action, string $tab, string $tabLabel, bool $narrowed, bool $undo = false): string
+    public function label(ContentType $type, string $action, string $tab, string $tabLabel, bool $narrowed, ?string $undone = null): string
     {
         $plural = mb_strtolower($type->plural);
 
-        if ($undo) {
-            return __('Put the :plural just moved to the trash back', ['plural' => $plural]);
+        if ($undone !== null) {
+            return $undone === 'edit'
+                ? __('Put the :plural just edited back as they were', ['plural' => $plural])
+                : __('Put the :plural just moved to the trash back', ['plural' => $plural]);
         }
 
         return match ($action) {

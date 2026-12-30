@@ -19,6 +19,7 @@ use App\Domain\Comments\Discussion;
 use App\Domain\Comments\Operations\Input\SetDiscussionInput;
 use App\Domain\Comments\Operations\SetDiscussion;
 use App\Domain\Contents\Exceptions\StaleRevisionException;
+use App\Domain\Contents\Operations\CancelScheduledPublication;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
@@ -117,6 +118,13 @@ final readonly class BulkEditItem
                 app(PublishRevision::class)->execute(new PublishRevisionInput($contentId, $working, $actorId));
 
                 return ['line' => __('published'), 'moved' => true];
+            }
+
+            // A draft that waits for its time stops waiting (issue 2044).
+            if ($current === 'scheduled') {
+                app(CancelScheduledPublication::class)->execute(new ContentActionInput($contentId, $actorId));
+
+                return ['line' => __('taken off the schedule'), 'moved' => true];
             }
 
             app(UnpublishContent::class)->execute(new ContentActionInput($contentId, $actorId));

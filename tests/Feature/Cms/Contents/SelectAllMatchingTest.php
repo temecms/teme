@@ -414,7 +414,7 @@ it('puts back what a run moved to the trash, and nothing else, once', function (
     $ids = BulkRuns::drafts($this->editor, 101);
     $run = ($this->start)($this->editor)['runId'];
     expect(($this->trashed)($ids))->toBe(101)
-        ->and(UndoableRun::latest((string) $this->editor->id, 'post'))->toBe(['id' => $run, 'count' => 101])
+        ->and(UndoableRun::latest((string) $this->editor->id, 'post'))->toBe(['id' => $run, 'action' => 'trash', 'count' => 101, 'skipped' => 0, 'refusal' => null])
         // Only for whoever ran it, and only on that list.
         ->and(UndoableRun::latest((string) $this->admin->id, 'post'))->toBeNull()
         ->and(UndoableRun::latest((string) $this->editor->id, 'page'))->toBeNull();
