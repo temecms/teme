@@ -20,7 +20,7 @@ declare(strict_types=1);
 namespace App\Domain\Seo;
 
 use App\Domain\Languages\PageLanguage;
-use App\Domain\Settings\SettingsRepository;
+use App\Domain\Settings\SettingsTranslations;
 use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsReader;
 
@@ -71,7 +71,7 @@ final class HomePageWords implements SearchAndSocialSection
         $language = app(PageLanguage::class)->stored();
 
         // The settings show the default language's in the place of none.
-        if ($shown === '' || ($language !== null && ! array_key_exists($key, app(SettingsRepository::class)->translations(SearchAndSocial::KEY)[$language] ?? []))) {
+        if ($shown === '' || ($language !== null && ! array_key_exists($key, SettingsTranslations::stored(SearchAndSocial::KEY)[$language] ?? []))) {
             return null;
         }
 
@@ -96,7 +96,7 @@ final class HomePageWords implements SearchAndSocialSection
      */
     public static function images(): array
     {
-        $images = [self::image(), ...array_column(app(SettingsRepository::class)->translations(SearchAndSocial::KEY), self::IMAGE)];
+        $images = [self::image(), ...array_column(SettingsTranslations::stored(SearchAndSocial::KEY), self::IMAGE)];
 
         return array_values(array_unique(array_filter($images, fn (mixed $id): bool => is_string($id) && $id !== '')));
     }

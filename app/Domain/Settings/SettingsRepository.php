@@ -145,19 +145,13 @@ final class SettingsRepository implements SettingsReader
 
     /**
      * Each other language's words in this group, by language tag; read once
-     * a request at most, and only on a page in another language. For a part
-     * that must know a language's own words from the default's shown in their
-     * place, such as the home page's description.
+     * a request at most, and only on a page in another language.
      *
      * @return array<string, array<string, mixed>>
      */
-    public function translations(string $group): array
+    private function translations(string $group): array
     {
-        /** @var array<string, array<string, mixed>> */
-        return Cache::memo()->rememberForever(
-            self::cacheKey($group, translations: true),
-            fn (): array => SettingsGroupRecord::query()->find($group)->translations ?? [],
-        );
+        return SettingsTranslations::stored($group);
     }
 
     private function definition(string $group): SettingsGroup

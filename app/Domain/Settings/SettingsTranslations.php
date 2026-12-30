@@ -15,12 +15,33 @@ declare(strict_types=1);
 namespace App\Domain\Settings;
 
 use App\Domain\Settings\Models\SettingsGroupRecord;
+use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 use Teme\Contracts\Settings\SettingType;
 
 final readonly class SettingsTranslations
 {
     public function __construct(private SettingsRegistry $registry) {}
+
+    /**
+     * Each other language's words in this group, by language tag, from the
+     * settings' cache: what a page draws from. For a part that must know a
+     * language's own words from the default's shown in their place, such as
+     * the home page's description. Not on SettingsRepository, which plugins
+     * are given as their reader.
+     *
+     * @return array<string, array<string, mixed>>
+     *
+     * @since next
+     */
+    public static function stored(string $group): array
+    {
+        /** @var array<string, array<string, mixed>> */
+        return Cache::memo()->rememberForever(
+            SettingsRepository::cacheKey($group, translations: true),
+            fn (): array => SettingsGroupRecord::query()->find($group)->translations ?? [],
+        );
+    }
 
     /**
      * The group's words in this language, keyed by setting; the default
