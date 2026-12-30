@@ -48,6 +48,9 @@
         "<x-teme::comment-form> form": {
             "type": "CommentFormView"
         },
+        "<x-teme::faces> size": {
+            "type": "int"
+        },
         "<x-teme::icon> name": {
             "type": "?string"
         },
@@ -225,6 +228,9 @@
         "ArticleView::$parent": {
             "type": "?ItemLink"
         },
+        "ArticleView::$parts": {
+            "type": "list<Block>"
+        },
         "ArticleView::$previous": {
             "type": "?ItemLink"
         },
@@ -296,6 +302,9 @@
         },
         "Block::$html": {
             "type": "string"
+        },
+        "Block::$inserted": {
+            "type": "bool"
         },
         "Block::$type": {
             "type": "string"
@@ -621,6 +630,9 @@
         "Person::$coverage": {
             "type": "?string"
         },
+        "Person::$initials": {
+            "type": "string"
+        },
         "Person::$links": {
             "type": "list<ProfileLink>"
         },
@@ -788,6 +800,12 @@
         },
         "SiteView::$year": {
             "type": "int"
+        },
+        "SiteView::regionCards()": {
+            "type": "(string $name): list<Block>"
+        },
+        "SiteView::regionHasContent()": {
+            "type": "(string $name): bool"
         },
         "SocialLink::$name": {
             "type": "string"

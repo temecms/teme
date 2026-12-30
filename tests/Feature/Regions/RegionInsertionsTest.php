@@ -6,6 +6,8 @@ use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Regions\RegionDrawing;
+use App\Domain\Site\ViewModels\Block;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
@@ -64,6 +66,26 @@ it('draws what a plugin places at a region\'s start and end inside the region, a
     expect(strpos($html, 'data-test="billboard-start"'))->toBeGreaterThan(strpos($html, 'data-region="after-content"'))
         ->toBeLessThan(strpos($html, 'Region content'))
         ->and(strpos($html, 'Region content'))->toBeLessThan(strpos($html, 'data-test="billboard-end"'));
+});
+
+it('gives a region card by card, with what a plugin places in it and around it, and a value that says whether it has any (issue 1952)', function (): void {
+    ($this->place)('<div>Region content</div>', 'after-content');
+    ($this->place)('<div>Half page ad</div>', 'half-page');
+    Billboard::$gives = [
+        new PageInsertion('billboard.start', PagePosition::regionStart('after-content'), '<i>Start</i>'),
+        new PageInsertion('billboard.end', PagePosition::regionEnd('after-content'), '<i>End</i>'),
+    ];
+    $html = (string) addrGet('/a-story/')->assertOk()->getContent();
+    // What the page itself drew: asking again draws nothing twice.
+    $cards = app(RegionDrawing::class)->cards('after-content');
+
+    expect(array_map(fn (Block $card): array => [$card->type, $card->inserted], $cards))->toBe([['', true], ['site-code', false], ['', true]])
+        ->and($cards[1]->html)->toContain('Region content')
+        ->and($html)->toContain(implode('', array_map(fn (Block $card): string => $card->html, $cards)))
+        // One that waits for a width is loaded as one.
+        ->and(app(RegionDrawing::class)->cards('half-page'))->toBe([])
+        ->and(app(RegionDrawing::class)->hasContent('half-page'))->toBeTrue()
+        ->and(app(RegionDrawing::class)->cards('nowhere'))->toBe([]);
 });
 
 it('draws nothing inside a region that waits for a width, so nothing of it loads below that width', function (): void {

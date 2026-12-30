@@ -26,7 +26,7 @@ Link home, and send a search form, to `{{ $language->home }}`, never to `{{ $sit
 
 A writer's `url`, on a byline or a card, is in the page's language too, so it leads to what they wrote in it.
 
-On the home page and the first page of a type's archive, `$alternates` leaves out languages with nothing published.
+On the home page and the first page of a type's archive, `$alternates` leaves out languages with nothing published. A search page has the same words searched in each language, a page that isn't found has each language's home page, and a writer's page has the languages something credits them in. Search engines are told of a writer's versions, and not of the other two, which they don't list.
 
 ## The language switcher
 

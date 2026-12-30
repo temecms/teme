@@ -171,7 +171,7 @@ final readonly class ArticleViews
             ancestors: $ancestors,
             children: $children,
             headings: $headingIds->outline(),
-            later: $this->later($content, $document, $lead['nodeId'], $linkAttributes),
+            later: $this->later($content, $document, $lead['nodeId'], $linkAttributes, $plan),
         );
     }
 
@@ -317,7 +317,8 @@ final readonly class ArticleViews
 
     /**
      * The values a template pays for only when it reads them: the item's
-     * siblings, the one before and the one after it, and the body as blocks.
+     * siblings, the one before and the one after it, and the body as blocks,
+     * alone or with what plugins place among them.
      * Each runs, tags the page and records its cards, at its first read.
      *
      * @param  array<mixed>  $document
@@ -325,18 +326,20 @@ final readonly class ArticleViews
      *
      * @return array<string, Deferred>
      */
-    private function later(Content $content, array $document, ?string $leadNodeId, array $linkAttributes): array
+    private function later(Content $content, array $document, ?string $leadNodeId, array $linkAttributes, ?InsertionPlan $plan): array
     {
         $nests = $this->nests($content);
+        $blocks = fn (?InsertionPlan $placed): array => array_map(
+            fn (array $block): Block => new Block($block['type'], $block['attrs'], $block['html'], $block['inserted']),
+            $this->renderer->blocks($document, new RenderContext(app(LinkResolver::class), usage: app(CardUsage::class), leadNodeId: $leadNodeId, insertions: $placed, linkAttributes: $linkAttributes, headings: new HeadingIds)),
+        );
 
         return [
             'siblings' => new Deferred(fn (): array => $nests ? $this->family->siblings($content) : []),
             'previous' => new Deferred(fn (): ?ItemLink => $nests ? $this->family->neighbour($content, true) : null),
             'next' => new Deferred(fn (): ?ItemLink => $nests ? $this->family->neighbour($content, false) : null),
-            'blocks' => new Deferred(fn (): array => array_map(
-                fn (array $block): Block => new Block($block['type'], $block['attrs'], $block['html']),
-                $this->renderer->blocks($document, new RenderContext(app(LinkResolver::class), usage: app(CardUsage::class), leadNodeId: $leadNodeId, linkAttributes: $linkAttributes, headings: new HeadingIds)),
-            )),
+            'blocks' => new Deferred(fn (): array => $blocks(null)),
+            'parts' => new Deferred(fn (): array => $blocks($plan)),
         ];
     }
 

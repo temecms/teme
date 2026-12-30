@@ -66,6 +66,23 @@ The logo is read from the database only the first time a template reads it.
 
 Each of a person's `links` has its `label`, its `url`, its `network` and `icon()`, as the site's social links do. An author's own page has the same on `$page->subject`, with their `picture`.
 
+### The writer's picture beside their name
+
+`<x-teme::faces :people="$page->authors" :size="40" />` draws each person's picture, round, or their initials when they have none; of several, the first three. It says nothing to screen readers, so always draw it beside the names.
+
+Many sites want this and many don't, so let the site choose. Give the setting these names in `teme-theme.json`, as the theme that comes with Teme does, and people meet the same switch in every theme:
+
+```json
+{ "key": "show_writer_picture", "type": "boolean", "label": "Show the writer’s picture beside their name", "fieldset": "content", "default": false },
+{ "key": "show_writer_picture_on_cards", "type": "boolean", "label": "Show it on cards in lists too", "fieldset": "content", "default": false }
+```
+
+Then ask before you draw it:
+
+```blade
+@if ($themeSettings['show_writer_picture'])<x-teme::faces :people="$page->authors" />@endif
+```
+
 ## Who publishes the site
 
 `$site->publisher` is who Settings › Search and social says publishes the site: a `name` and a `url`, or `null` when it names nobody. `$site->publisherOwner` is the organization that owns it, the same way. Use them in a footer, so what readers see and what search engines are told is the same:
@@ -218,6 +235,16 @@ Begin every `id` your views write with your theme's code, such as `acme-menu`. C
 
 Block HTML is core's own, safe to print with `{!! !!}`.
 
+### With what plugins add, such as ads
+
+`$page->parts` is the same list with what plugins place in the body among the blocks, where readers see it. Each of those is a part of its own, with `inserted` true and an empty `type`. Every part joined is `$page->bodyHtml` exactly, so you can wrap a run of parts or put something of yours between two of them, and the ads stay where they belong. Leave a plugin's HTML as it is.
+
+```blade
+@foreach ($page->parts as $part)
+    @if ($part->inserted) <aside class="wide">{!! $part->html !!}</aside> @else {!! $part->html !!} @endif
+@endforeach
+```
+
 ## A line under a title when nobody wrote an excerpt
 
 `$item->standfirst` is only ever an excerpt someone wrote. When it is `null`, `$item->opening()` gives the article's own first words, as plain text of about 200 characters that ends at a sentence where it can. It is `null` for a protected item and for one with no text.
@@ -287,6 +314,19 @@ A view that draws a core card, such as your `views/cards/featured-posts.blade.ph
     <aside class="band"><h2>{{ __('Elsewhere') }}</h2><x-teme::region name="sidebar" /></aside>
 @endregionHasContent
 ```
+
+`$site->regionHasContent('sidebar')` is the same answer as a value, to join with others: a column that is there when any one of its parts has something asks `$site->regionHasContent('sidebar') || $page->related !== []`.
+
+## A region's cards one by one
+
+`$site->regionCards('wall')` gives a region as a list of its cards, for a design that stands them among its own parts, such as one beside the lead story and one lower down. Each has its `type`, `attrs` and `html`, as the body's blocks do, and what plugins place in or around the region is among them, marked `inserted`. The page keeps what its cards need, such as their styles, as it does for the component.
+
+```blade
+@php($wall = $site->regionCards('wall'))
+<div class="tiles">{!! ($wall[0] ?? null)?->html !!} @include('theme::partials.stories')</div>
+```
+
+Use it in place of `<x-teme::region name="wall" />`, never beside it, or the cards show twice. A region with a `minWidth` gives none: it is loaded as one when the screen is wide enough.
 
 ## Styling a card with ordinary CSS
 

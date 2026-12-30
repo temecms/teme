@@ -329,6 +329,8 @@ Changing these requires `settings.design.manage`. Since 0.1.0.
 | `theme.default.feed_layout` | select | `"list"` | Feed layout | 0.1.0 |
 | `theme.default.feed_images` | boolean | `true` | Images in the list | 0.1.0 |
 | `theme.default.featured_image_style` | select | `"wide"` | Featured image | 0.1.0 |
+| `theme.default.show_writer_picture` | boolean | `false` | On articles. Someone with no picture has their initials. | 0.1.0 |
+| `theme.default.show_writer_picture_on_cards` | boolean | `false` | Smaller, on the front page, categories and search. | 0.1.0 |
 | `theme.default.show_author_box` | boolean | `true` | Show the author box | 0.1.0 |
 | `theme.default.show_related` | boolean | `true` | Show related posts | 0.1.0 |
 | `theme.default.show_reading_time` | boolean | `true` | Show reading time | 0.1.0 |

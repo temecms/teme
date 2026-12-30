@@ -226,6 +226,22 @@
             "default": "wide"
         },
         {
+            "key": "show_writer_picture",
+            "type": "boolean",
+            "label": "Show the writer’s picture beside their name",
+            "description": "On articles. Someone with no picture has their initials.",
+            "fieldset": "content",
+            "default": false
+        },
+        {
+            "key": "show_writer_picture_on_cards",
+            "type": "boolean",
+            "label": "Show it on cards in lists too",
+            "description": "Smaller, on the front page, categories and search.",
+            "fieldset": "content",
+            "default": false
+        },
+        {
             "key": "show_author_box",
             "type": "boolean",
             "label": "Show the author box",

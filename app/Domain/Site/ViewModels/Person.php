@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
+use App\Domain\Comments\CommentPicture;
 use App\Domain\People\PublicProfiles;
 
 /**
@@ -33,6 +34,15 @@ final class Person
         public readonly ?array $picture = null,
         private readonly ?int $account = null,
     ) {}
+
+    /**
+     * Their initials, to draw where they have no picture, such as LB for Ludwig van Beethoven: the first letter of the first word and of the last, as beside a comment.
+     *
+     * @since next
+     */
+    public string $initials {
+        get => CommentPicture::initials($this->name);
+    }
 
     /**
      * Their role line, such as "Senior reporter", when they filled it; null otherwise, and for a person with no account. Read the first time a template asks for anyone's, for everyone the page credits at once.

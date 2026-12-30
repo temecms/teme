@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
+use App\Domain\Regions\RegionDrawing;
 use App\Domain\Site\PublishedCounts;
 use App\Domain\Site\SiteAddresses;
 use App\Domain\Site\SiteLogo;
@@ -50,7 +51,34 @@ final class SiteView
         private readonly ?PublishedCounts $counts = null,
         private readonly ?SocialLinks $links = null,
         private readonly ?SitePublisher $whoPublishes = null,
+        private readonly ?RegionDrawing $drawing = null,
     ) {}
+
+    /**
+     * One of the theme's regions card by card, in order, for a design that stands an editor's cards among its own parts: each with its `type`, `attrs` and `html`, safe to print unescaped. What plugins place in or around the region is among them, marked `inserted`. Use it in place of `<x-teme::region>`, never beside it, or its cards show twice. None for an empty region, one the theme doesn't declare, and one that waits for a width, which is loaded as one.
+     *
+     * @param  string  $name  the region's slug, as the theme's manifest declares it
+     *
+     * @return list<Block>
+     *
+     * @since next
+     */
+    public function regionCards(string $name): array
+    {
+        return $this->drawing?->cards($name) ?? [];
+    }
+
+    /**
+     * Whether a region has anything to draw: the same answer `@regionHasContent` gives, as a value to join with others.
+     *
+     * @param  string  $name  the region's slug, as the theme's manifest declares it
+     *
+     * @since next
+     */
+    public function regionHasContent(string $name): bool
+    {
+        return $this->drawing?->hasContent($name) ?? false;
+    }
 
     /**
      * Who publishes the site, as Settings › Search and social tells search engines, with a `name` and a `url`: an organization's name, or the site's while none is typed, and the home page; a person's name and their author page. Null while the setting names nobody. For a footer's copyright line, so the page and its structured data say the same. Read the first time a template asks, never otherwise.

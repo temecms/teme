@@ -620,6 +620,25 @@
         color: inherit;
     }
 
+    /* The writers' pictures beside the byline (Show the writer's picture beside their name), then its words. */
+    .with-faces {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .with-faces > :last-child {
+        min-inline-size: 0;
+    }
+
+    .card .with-faces {
+        gap: 0.5625rem;
+    }
+
+    .teme-face {
+        font-family: var(--teme-font-heading);
+    }
+
     .standfirst {
         font-size: var(--teme-step-2);
         line-height: 1.45;

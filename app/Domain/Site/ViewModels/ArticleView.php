@@ -90,7 +90,7 @@ final class ArticleView
         public readonly array $ancestors = [],
         public readonly array $children = [],
         public readonly array $headings = [],
-        /** @var array<string, Deferred> the values read only when a template asks: siblings, previous, next and blocks */
+        /** @var array<string, Deferred> the values read only when a template asks: siblings, previous, next, blocks and parts */
         private readonly array $later = [],
     ) {}
 
@@ -136,11 +136,22 @@ final class ArticleView
     }
 
     /**
+     * The body in parts, in the order readers see: its blocks, with what plugins place among them, such as ads, each a part of its own marked `inserted`. Every part's HTML joined is `bodyHtml` exactly, so a template can move, wrap or leave out parts without reading HTML. Drawn the first time a template asks, never otherwise.
+     *
+     * @var list<Block>
+     *
+     * @since next
+     */
+    public array $parts {
+        get => $this->read('parts') ?? [];
+    }
+
+    /**
      * The same article at another address. Its deferred values stay deferred.
      */
     public function withUrl(string $url): self
     {
-        return new self(...[...array_diff_key(get_object_vars($this), array_flip(['fullUrl', 'siblings', 'previous', 'next', 'blocks'])), 'url' => $url]);
+        return new self(...[...array_diff_key(get_object_vars($this), array_flip(['fullUrl', 'siblings', 'previous', 'next', 'blocks', 'parts'])), 'url' => $url]);
     }
 
     private function read(string $name): mixed
