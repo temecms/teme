@@ -147,7 +147,7 @@ it('draws each section of every other settings page as a panel under its built h
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
 })->with([
     'Sign-in' => ['/admin/settings/people', 'Passwords'],
-    'Search and social' => ['/admin/settings/seo', 'Titles in search results'],
+    'Search and social' => ['/admin/settings/seo', 'Home page'],
     'AI' => ['/admin/settings/ai', 'AI services'],
     'Site code' => ['/admin/settings/site-code', 'Code on every page'],
 ]);
