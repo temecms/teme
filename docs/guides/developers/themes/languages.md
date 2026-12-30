@@ -41,7 +41,7 @@ Menus and regions can differ by language as well. Editors choose a menu for each
 
 Every word your templates print goes through `__()`, so a reader sees it in the page's language: `{{ __('Next') }}`, never the bare word.
 
-Dates come ready in the page's language, as `$page->publishedText`. A number you print yourself goes through `@number`: `@number($page->total)` prints 14,000 on an English page and 14.000 on a German one, and `@number($share, 1)` keeps one decimal place. PHP's own `number_format()` always writes the English way. Inside a sentence, where a directive can't go, `\Illuminate\Support\Number::format($count, locale: app()->getLocale())` gives the same text.
+Dates come ready in the page's language, as `$page->publishedText`. A number you print yourself goes through `@number`: `@number($page->total)` prints 14,000 on an English page and 14.000 on a German one, and `@number($share, 1)` keeps one decimal place. PHP's own `number_format()` always writes the English way. Inside a sentence, where a directive can't go, Laravel's `Illuminate\Support\Number` gives the same text: call its `format()` with the number and `locale: app()->getLocale()`.
 
 Names in a row differ by language too: `<x-teme::people :people="$page->authors" />` prints "Ada, Mara and Tunde" in English and "Ada、Mara、Tunde" in Japanese, each name a link to that person's page. Add `:links="false"` for the names alone.
 
