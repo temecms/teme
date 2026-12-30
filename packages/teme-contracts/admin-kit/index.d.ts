@@ -106,6 +106,7 @@ declare module '@teme/kit' {
     export const PanelHeader: any;
     export const PluginMark: any;
     export const FullScreen: any;
+    export const SitePreview: any;
     export const openMediaPicker: any;
     export const Icon: any;
 }

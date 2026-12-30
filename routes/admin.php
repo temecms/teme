@@ -85,6 +85,7 @@ use App\Http\Admin\PluginPageActionController;
 use App\Http\Admin\PluginPageAssetController;
 use App\Http\Admin\PluginPageController;
 use App\Http\Admin\PluginsController;
+use App\Http\Admin\PluginSitePreviewController;
 use App\Http\Admin\PluginSlotsController;
 use App\Http\Admin\RegionsController;
 use App\Http\Admin\SearchController;
@@ -386,6 +387,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('{page}/press', [PluginAreaController::class, 'press'])->where('page', '[a-z][a-z0-9-]{1,39}')->middleware('throttle:60,1')->name('press');
                 // Before {page?}: the plugin's own icon for the area header.
                 Route::get('_icon', [PluginAreaController::class, 'icon'])->name('icon');
+                // Before {page?}: an empty page in the site's theme, which the kit's SitePreview fills (#1908).
+                Route::get('_site', PluginSitePreviewController::class)->name('site');
                 // Before {page?}: a plugin's shortcuts and settings, tabs of its one page (#707, #1758).
                 Route::get('_shortcuts', [PluginAreaController::class, 'shortcuts'])->name('shortcuts');
                 Route::get('settings', [PluginAreaController::class, 'settings'])->name('settings');

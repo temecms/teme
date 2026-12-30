@@ -109,6 +109,7 @@ export { PluginMark } from '@/components/ui/plugin-mark';
 export { usePluginPage } from './use-plugin-page';
 export type { PluginPage, PluginPageAnswer } from './use-plugin-page';
 export { FullScreen } from '@/components/plugins/full-screen';
+export { SitePreview } from '@/components/plugins/site-preview';
 export type {
     PluginEditor,
     EditorPartProps,

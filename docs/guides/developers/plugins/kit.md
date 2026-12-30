@@ -116,6 +116,7 @@ Never leave a person with a blank screen. Show a `Skeleton` while you load, an `
 |---|---|
 | `Panel`, `PanelHeader`, `PanelBody` | A raised box around things that belong together |
 | `PluginMark` | Your plugin's name beside something of its own on another screen. Needs `name` |
+| `SitePreview` | Your public markup in the site's own theme; see [below](#showing-what-readers-will-see) |
 | `Icon` | Draws an icon you give it in `iconNode` |
 
 ## Your data and actions
@@ -142,6 +143,19 @@ openMediaPicker({ caller: 'choose', action: 'Use this picture', multi: false, on
 ```
 
 `kinds` offers other files than images: `video`, `audio` or `document`.
+
+## Showing what readers will see
+
+`SitePreview` draws your plugin's public markup in the site's own theme: its colours, its fonts and its stylesheet, with yours. Use it beside settings that change how something looks to readers, on your own page or as a [preview beside a section](form-layout.md). It is in the kit from Teme 5.0.
+
+```jsx
+<SitePreview plugin="your-code" html={props.sample} title="The buttons in an article" />
+```
+
+- `html` is the markup readers get. Make it in PHP with the code that draws it on the site, and give it again when a setting changes: the preview follows at once.
+- Your sheets under `contributes.styles` are used, as [Stylesheets for a plugin's output](styles.md) says. `output` names one of them; without it, all are.
+- It stands between two lines of sample text. People switch between a phone's width and a computer's, and between light and dark when the theme follows the reader.
+- It is a picture. No script in your markup runs, and nothing in it can be pressed.
 
 ## What stays the same
 

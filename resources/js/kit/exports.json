@@ -177,6 +177,7 @@
         "PluginMark",
         "usePluginPage",
         "FullScreen",
+        "SitePreview",
         "openMediaPicker",
         "Icon"
     ]

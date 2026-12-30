@@ -34,11 +34,26 @@ final class AdminSecurityHeaders
      */
     public const string PREVIEW = 'teme.preview_policy';
 
+    /**
+     * The request attribute of a page made to stand in a frame of the
+     * admin's own (issue 1908): it brings its whole policy, which runs no
+     * script, and only the admin may frame it.
+     */
+    public const string FRAMED = 'teme.framed_policy';
+
     public function handle(Request $request, Closure $next): Response
     {
         $nonce = Vite::useCspNonce();
 
         $response = $next($request);
+
+        if ($request->attributes->get(self::FRAMED) === true && $response->headers->has('Content-Security-Policy')) {
+            $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+            $response->headers->set('X-Content-Type-Options', 'nosniff');
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+
+            return $response;
+        }
 
         // Read after the response: the preview's controller sets it while it runs.
         $preview = $request->attributes->get(self::PREVIEW) === true ? $this->previewSources($request) : null;
