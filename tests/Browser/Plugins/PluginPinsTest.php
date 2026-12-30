@@ -94,7 +94,7 @@ it('adds a plugin to the menu where it fits, with its pages there and no longer 
 
     $page->click('[data-test="add-to-menu"]');
     cmWaitUntil($page, "document.querySelector('{$line}') !== null");
-    // Listed under it, the open one marked; the tabs and the button are gone.
+    // Listed under it, the open one marked; the tabs are gone, and the button is now In your menu.
     $page->assertAttribute('[data-test="nav-plugin.workbench.settings"]', 'aria-current', 'page')
         ->assertNotPresent('[data-slot="in-page-nav"]')
         ->assertNotPresent('[data-test="add-to-menu"]')
@@ -120,6 +120,41 @@ it('adds a plugin to the menu where it fits, with its pages there and no longer 
         ->click('button[aria-label="Show or hide Manage"]')
         ->assertNotPresent('[data-slot="in-page-nav"]');
 });
+
+it('moves a plugin and takes it out from its own page, with Undo each time (issue 1934)', function (int $width, string $scheme): void {
+    lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
+    $held = fn (): array => array_filter(array_intersect_key($this->admin->refresh()->preferences, array_flip(['nav.pinned', 'nav.fitted', 'nav.pinned_under', 'nav.left_out'])));
+    $undo = '[data-test="flash-toast"] >> text="Undo"';
+    $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/plugin/workbench/settings');
+    shellSettled($page, '[data-test="add-to-menu"]');
+
+    // Added, and undone: as if it had never been put anywhere.
+    $page->click('[data-test="add-to-menu"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="in-your-menu"]\') !== null && document.activeElement?.dataset.test === "in-your-menu"');
+    $page->click($undo);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="add-to-menu"]\') !== null');
+    expect($held())->toBe([]);
+
+    $page->click('[data-test="add-to-menu"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="in-your-menu"]\') !== null');
+    cmNoAccessibilityIssues($page, 3);
+    $page->click('[data-test="in-your-menu"]');
+    shellSettled($page, '[role="menu"]')
+        ->assertAttribute('[data-test="place-fits"]', 'aria-checked', 'true')
+        ->assertSee('Take it out of the menu')
+        ->assertNotPresent('[data-test="place-everyone"]');
+    $page->click('[data-test="place-top"]');
+    cmWaitUntil($page, 'document.body.innerText.includes("is at the top of your menu.")');
+    expect($held())->toBe(['nav.pinned' => ['plugin.workbench']]);
+
+    // Taken out: the button is Add to menu again, with the focus on it.
+    $page->click('[data-test="in-your-menu"]')->click('[data-test="place-none"]');
+    cmWaitUntil($page, 'document.body.innerText.includes("is out of your menu. Open it from Plugins.") && document.activeElement?.dataset.test === "add-to-menu"');
+    expect($held())->toBe(['nav.left_out' => ['plugin.workbench']]);
+    $page->script('[...document.querySelectorAll(\'[data-test="flash-toast"]\')].find((toast) => toast.textContent.includes("is out of your menu")).querySelector("button").click()');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="in-your-menu"]\') !== null');
+    expect($held())->toBe(['nav.pinned' => ['plugin.workbench']]);
+})->with([[1280, 'light'], [375, 'dark']]);
 
 it('moves a plugin about the menu from its row in Plugins, one place at a time', function (): void {
     $line = '[data-test="nav-plugin.workbench"]';

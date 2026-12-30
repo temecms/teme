@@ -1580,7 +1580,7 @@
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["label", "types", "fields"],
-                    "description": "The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box or a section in its side panel: saved with each item's revision, under the plugin's key.",
+                    "description": "The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box, on its Search tab or as a section in its side panel: saved with each item's revision, under the plugin's key.",
                     "properties": {
                         "label": {
                             "type": "string",
@@ -1607,8 +1607,8 @@
                             "description": "Where the tab sits among core's; last when absent."
                         },
                         "placement": {
-                            "enum": ["tab", "side"],
-                            "description": "Where the editor draws the fields: a tab in Search and social, the default, or a section in the side panel."
+                            "enum": ["tab", "side", "search"],
+                            "description": "Where the editor draws the fields: a tab in Search and social, the default; a section in the side panel; or the Search tab itself, under the result preview, for at most two fields."
                         },
                         "fields": {
                             "type": "array",

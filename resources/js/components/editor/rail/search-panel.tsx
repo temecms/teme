@@ -41,7 +41,10 @@ import {
 import type { MetadataBinding } from '@/components/editor/rail/use-metadata';
 import { PluginChecks } from '@/components/editor/rail/plugin-checks';
 import { BoxRow } from '@/components/editor/search-social/box-row';
-import { PluginTab } from '@/components/editor/search-social/plugin-tab';
+import {
+    PluginRows,
+    PluginTab,
+} from '@/components/editor/search-social/plugin-tab';
 import { orderTabs } from '@/components/editor/search-social/tab-order';
 import type { CheckId } from '@/components/editor/rail/checks';
 import type { SearchPreview } from '@/components/editor/use-search-preview';
@@ -241,6 +244,9 @@ const FIXES: Partial<Record<CheckId, { tab: string; field: string }>> = {
 /** The search checks whose problem is outside the box, where the rail's Checks would go. */
 const OUTSIDE: CheckId[] = ['alt', 'internal-links'];
 
+/** A plugin's checks before they answer: one list, so it stays the same from render to render. */
+const NO_CHECKS: PluginCheckResult[] = [];
+
 /** The result's size a phone starts at: its own. */
 function startingSize(): ResultSize {
     return typeof window !== 'undefined' &&
@@ -280,7 +286,7 @@ export function SearchPanel({
     onGoToCheck,
     tab: shownTab,
     onTabChange,
-    pluginTabs = [],
+    pluginSections = [],
     pluginChecks = [],
     onGoToPlugin,
 }: {
@@ -306,13 +312,19 @@ export function SearchPanel({
     /** The tab shown, when the editor leads to a field; the box keeps its own otherwise. */
     tab?: string;
     onTabChange?: (tab: string) => void;
-    /** The plugins' tabs, each where its plugin declared it (docs/guides/developers/plugins/seo.md). */
-    pluginTabs?: PluginSearchTab[];
+    /** The plugins' fields in the box, each on a tab of its own where its plugin declared it, or on the Search tab (docs/guides/developers/plugins/seo.md). */
+    pluginSections?: PluginSearchTab[];
     /** The plugins' checks, after core's, each under its plugin's name. */
     pluginChecks?: PluginCheckGroup[];
     /** Puts the cursor on the field a plugin's check names. */
     onGoToPlugin?: (code: string, result: PluginCheckResult) => void;
 }) {
+    const pluginTabs = pluginSections.filter(
+        (each) => each.placement === 'tab',
+    );
+    const onSearch = pluginSections.filter(
+        (each) => each.placement === 'search',
+    );
     const tabs = orderTabs(
         pluginTabs.map((each) => ({
             id: each.key,
@@ -595,6 +607,32 @@ export function SearchPanel({
                                     size={size}
                                 />
                             </BoxRow>
+                            {/* Before the title and the description, which are written for what a plugin asks here (issue 1933). */}
+                            {onSearch.map((each) => (
+                                <PluginRows
+                                    key={each.key}
+                                    tab={each}
+                                    value={values[each.key]}
+                                    onChange={(next) =>
+                                        onChange(each.key, next)
+                                    }
+                                    checks={
+                                        pluginChecks.find(
+                                            (group) => group.code === each.code,
+                                        )?.checks ?? NO_CHECKS
+                                    }
+                                    onSeeChecks={() => {
+                                        flushSync(() => setChecksOpen(true));
+                                        const group = document.getElementById(
+                                            `search-checks-${each.code}`,
+                                        );
+                                        group?.focus({ preventScroll: true });
+                                        group?.scrollIntoView({
+                                            block: 'nearest',
+                                        });
+                                    }}
+                                />
+                            ))}
                             {seoTitle && (
                                 <BoxRow
                                     guide={
@@ -806,6 +844,7 @@ export function SearchPanel({
                                         groups={pluginChecks}
                                         onGoTo={onGoToPlugin}
                                         testId="search-plugin-checks"
+                                        idPrefix="search-checks-"
                                     />
                                     <p className="text-ink-2 text-small">
                                         {__(

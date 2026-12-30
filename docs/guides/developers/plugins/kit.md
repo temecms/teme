@@ -62,11 +62,9 @@ A column of `DataTable` has an `id`, an `owner` (your plugin's code), a `header`
 
 Say what a column holds with `holds`, so a long name never pushes a button out of sight:
 
-| `holds` | How its cells are laid out |
-|---|---|
-| `text` | Wraps, to two lines when the cell is only text. A column that says nothing is this |
-| `number`, `date`, `state` | On one line |
-| `actions` | Buttons, always in view at the end of the row |
+- `text` wraps, to two lines when the cell is only text. A column that says nothing is this.
+- `number`, `date` and `state` stay on one line.
+- `actions` are buttons, always in view at the end of the row.
 
 On a phone each row is a card, with no work of yours: the first column of text at the top, then a line for each other column, and the buttons at the foot.
 

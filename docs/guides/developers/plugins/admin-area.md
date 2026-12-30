@@ -39,7 +39,7 @@ Every plugin has one page, at `/admin/plugin/{code}`, which people open from **P
 
 ### Where people find it
 
-A person can put your plugin in one place of their own menu: at the top, in the part it fits, or under Plugins. **Add to menu** on its page puts it in the part it fits, which is what `menu` names.
+A person can put your plugin in one place of their own menu: at the top, in the part it fits, or under Plugins. **Add to menu** on its page puts it in the part it fits, which is what `menu` names; the button is then **In your menu**, which moves it or takes it out.
 
 With a line of its own, at the top or in its part, your pages are listed under that line and your page has no tabs. Under Plugins, or outside the menu, your pages are tabs. They are never both, and it is the same on a phone.
 

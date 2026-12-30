@@ -79,7 +79,8 @@ function mlsLanguages(mixed $test, int $width = 1280): mixed
 {
     $page = cmNavigate(cmSignIn($test->site->admin)->resize($width, 900), '/admin/settings/languages');
 
-    return cmWaitUntil($page, "document.querySelector('[data-test=\"languages-table\"] tr[data-language]') !== null");
+    // Rows, and cards on a phone (issue 2010).
+    return cmWaitUntil($page, "document.querySelector('[data-test=\"languages-table\"] [data-language]') !== null");
 }
 
 /** Opens an item's editor as the editor, and waits for the Translations section. */

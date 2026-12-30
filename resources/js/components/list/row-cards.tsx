@@ -73,14 +73,19 @@ export function RowCards<Row>({
                         }))
                         .filter(({ node }) => isDrawn(node));
 
+                    const extra = rowProps?.(row, index) as
+                        | HTMLAttributes<HTMLLIElement>
+                        | undefined;
+
                     return (
                         <li
                             key={key}
+                            {...extra}
                             data-slot="list-card"
                             data-selected={selectedKeys?.has(key) || undefined}
                             className={cn(
                                 'group/card bg-surface shadow-raised data-[selected]:bg-accent-soft grid grid-cols-1 gap-2 rounded-lg p-4 wrap-anywhere',
-                                rowProps?.(row, index).className,
+                                extra?.className,
                             )}
                         >
                             <div className="flex items-start gap-2">

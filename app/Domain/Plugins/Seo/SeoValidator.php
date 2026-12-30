@@ -61,8 +61,14 @@ final class SeoValidator
     /** Where a section's tab may sit among core's. */
     public const array POSITIONS = ['after-search', 'after-social', 'last'];
 
-    /** Where the editor draws a section: a tab in Search and social, or a section in the side panel. */
-    public const array PLACEMENTS = ['tab', 'side'];
+    /** Where the editor draws the fields: a tab in Search and social, a section in the side panel, or core's own Search tab (issue 1933). */
+    public const array PLACEMENTS = ['tab', 'side', self::ON_SEARCH];
+
+    /** The placement on core's Search tab, among the title and the description. */
+    public const string ON_SEARCH = 'search';
+
+    /** The most fields one plugin puts on the Search tab, so it never fills up; one with more keeps a tab. */
+    public const int MOST_ON_SEARCH = 2;
 
     /** The type a section names to be shown on every content type. */
     public const string EVERY_TYPE = '*';
@@ -314,7 +320,7 @@ final class SeoValidator
         }
 
         if (array_key_exists('placement', $section) && ! in_array($section['placement'], self::PLACEMENTS, true)) {
-            $errors[] = __('A Search and social section’s placement must be tab or side.');
+            $errors[] = __('A Search and social section’s placement must be tab, side or search.');
         }
 
         $errors = [...$errors, ...$this->typeErrors($section['types'] ?? null, $say(__('A Search and social section'), __('A side panel section')), $ownTypes, everyType: true)];
@@ -326,6 +332,10 @@ final class SeoValidator
 
         if (count($fields) > self::MOST_FIELDS) {
             $errors[] = $say(__('A Search and social section can hold at most :most fields.', ['most' => self::MOST_FIELDS]), __('A side panel section can hold at most :most fields.', ['most' => self::MOST_FIELDS]));
+        }
+
+        if (($section['placement'] ?? null) === self::ON_SEARCH && count($fields) > self::MOST_ON_SEARCH) {
+            $errors[] = __('A plugin can put at most :most fields on the Search tab. With more, give them a tab of their own.', ['most' => self::MOST_ON_SEARCH]);
         }
 
         $keys = [];

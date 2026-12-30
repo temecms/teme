@@ -4,7 +4,7 @@ import { InPageNav } from '@/components/patterns/in-page-nav';
 import { SideNav } from '@/components/patterns/side-nav';
 import { Page } from '@/components/patterns/page';
 import { PageHeader } from '@/components/patterns/page-header';
-import { AddToMenu } from '@/components/plugins/place-menu';
+import { MenuPlaceButton } from '@/components/plugins/place-menu';
 import { ErrorState } from '@/components/ui/error-state';
 import { Panel } from '@/components/ui/panel';
 import { PluginIcon } from '@/components/ui/plugin-icon';
@@ -128,7 +128,7 @@ export function PluginAreaPage({
                     ) : (
                         <>
                             {actions}
-                            <AddToMenu code={plugin.code} />
+                            <MenuPlaceButton code={plugin.code} />
                         </>
                     )
                 }

@@ -219,12 +219,12 @@
 | `contributes.editorChecks[].id` | string | yes | The check's id, which each result names. | ^[a-z][a-z0-9-]{1,23}$ |
 | `contributes.editorChecks[].label` | string | yes | The check's name in the editor, unless a result gives its own. |  |
 | `contributes.editorChecks[].types` | array | yes | The content types whose editor runs the check. |  |
-| `contributes.searchSection` | object | no | The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box or a section in its side panel: saved with each item's revision, under the plugin's key. |  |
+| `contributes.searchSection` | object | no | The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box, on its Search tab or as a section in its side panel: saved with each item's revision, under the plugin's key. |  |
 | `contributes.searchSection.label` | string | yes | The tab's name. |  |
 | `contributes.searchSection.description` | string | no | One line at the top of the tab. |  |
 | `contributes.searchSection.types` | array | yes | The content types whose editor shows the fields, or ["*"] alone for every content type. |  |
 | `contributes.searchSection.position` | enum | no | Where the tab sits among core's; last when absent. | "after-search", "after-social", "last" |
-| `contributes.searchSection.placement` | enum | no | Where the editor draws the fields: a tab in Search and social, the default, or a section in the side panel. | "tab", "side" |
+| `contributes.searchSection.placement` | enum | no | Where the editor draws the fields: a tab in Search and social, the default; a section in the side panel; or the Search tab itself, under the result preview, for at most two fields. | "tab", "side", "search" |
 | `contributes.searchSection.fields` | array | yes |  |  |
 | `contributes.searchSection.fields[].key` | string | yes | The value's key under the plugin's own. | ^[a-z][a-z0-9_]{0,31}$ |
 | `contributes.searchSection.fields[].type` | enum | yes | The kind of field. | "text", "textarea", "number", "boolean", "select", "url", "date", "email", "multiselect", "list" |

@@ -139,9 +139,11 @@ final class SeoDeclarations
 
         if ($section !== null) {
             $types = $section['types'] === [SeoValidator::EVERY_TYPE] ? [__('every content type')] : self::typeNames($section['types']);
-            $lines[] = $section['placement'] === 'side'
-                ? PluginWords::sideSection($words->text($section['label'], $locale), $types)
-                : PluginWords::searchSection($words->text($section['label'], $locale), $types);
+            $lines[] = match ($section['placement']) {
+                'side' => PluginWords::sideSection($words->text($section['label'], $locale), $types),
+                SeoValidator::ON_SEARCH => PluginWords::fieldsOnSearch(array_map(fn (array $field): string => $words->text((string) $field['label'], $locale), $section['fields']), $types),
+                default => PluginWords::searchSection($words->text($section['label'], $locale), $types),
+            };
             $searched = array_values(array_filter($section['fields'], fn (array $field): bool => ($field['search'] ?? false) === true));
 
             if ($searched !== []) {

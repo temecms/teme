@@ -1,12 +1,18 @@
+import { useState } from 'react';
 import { DecimalInput } from '@/components/editor/decimal-input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PluginMark } from '@/components/ui/plugin-mark';
 import { SelectField } from '@/components/ui/select-field';
+import { TextButton } from '@/components/ui/text-button';
 import { Textarea } from '@/components/ui/textarea';
 import { __ } from '@/lib/i18n';
-import type { PluginSearchField, PluginSearchTab } from '@/types/editor';
+import type {
+    PluginCheckResult,
+    PluginSearchField,
+    PluginSearchTab,
+} from '@/types/editor';
 import { OwnFieldControl } from '@/components/editor/spots/own-field-control';
 import { BoxRow } from './box-row';
 
@@ -98,22 +104,6 @@ export function PluginTab({
     value: unknown;
     onChange: (next: Values) => void;
 }) {
-    const values = tabValues(value);
-    const set = (key: string, next: unknown) => {
-        const changed: Values = { ...values, [key]: next };
-
-        if (
-            next === null ||
-            next === '' ||
-            next === false ||
-            (Array.isArray(next) && next.length === 0)
-        ) {
-            delete changed[key];
-        }
-
-        onChange(changed);
-    };
-
     return (
         <div
             className="divide-line grid grid-cols-1 divide-y"
@@ -131,10 +121,72 @@ export function PluginTab({
                     {tabSummary(tab, value)}
                 </p>
             </div>
+            <PluginRows tab={tab} value={value} onChange={onChange} />
+        </div>
+    );
+}
+
+/**
+ * A plugin's own fields as the box's rows: in its tab, or on the Search tab
+ * under the result preview (issue 1933), where each row carries the plugin's
+ * mark and, under the field, what the plugin's check of it says.
+ */
+export function PluginRows({
+    tab,
+    value,
+    onChange,
+    checks,
+    onSeeChecks,
+}: {
+    tab: PluginSearchTab;
+    value: unknown;
+    onChange: (next: Values) => void;
+    /** The plugin's checks, given on the Search tab, where the rows stand among core's. */
+    checks?: PluginCheckResult[];
+    /** Opens the checks at this plugin's. */
+    onSeeChecks?: () => void;
+}) {
+    const values = tabValues(value);
+    const set = (key: string, next: unknown) => {
+        const changed: Values = { ...values, [key]: next };
+
+        if (
+            next === null ||
+            next === '' ||
+            next === false ||
+            (Array.isArray(next) && next.length === 0)
+        ) {
+            delete changed[key];
+        }
+
+        onChange(changed);
+    };
+
+    // A check speaks of the version saved last, so it says nothing of what was typed since.
+    const [checked, setChecked] = useState({ checks, values });
+
+    if (checked.checks !== checks) {
+        setChecked({ checks, values });
+    }
+
+    const typedSince = (key: string) =>
+        JSON.stringify(checked.values[key]) !== JSON.stringify(values[key]);
+
+    return (
+        <>
             {tab.fields.map((field) => {
                 const id = pluginFieldId(tab.key, field.key);
                 const hint =
                     field.description !== '' ? `${id}-hint` : undefined;
+                const said = checks?.find(
+                    (check) => check.ownField === field.key,
+                );
+                const described = [
+                    hint,
+                    said === undefined ? undefined : `${id}-check`,
+                ]
+                    .filter((each) => each !== undefined)
+                    .join(' ');
 
                 return (
                     <BoxRow
@@ -152,6 +204,9 @@ export function PluginTab({
                                         {field.description}
                                     </p>
                                 )}
+                                {checks !== undefined && (
+                                    <PluginMark name={tab.plugin} />
+                                )}
                             </>
                         }
                     >
@@ -159,15 +214,39 @@ export function PluginTab({
                             code={tab.code}
                             plugin={tab.plugin}
                             id={id}
-                            hint={hint}
+                            hint={described === '' ? undefined : described}
                             field={field}
                             value={values[field.key]}
                             onChange={(next) => set(field.key, next)}
                         />
+                        {checks !== undefined && (
+                            <p
+                                role="status"
+                                data-test={`search-field-check-${tab.code}-${field.key}`}
+                                className="text-small text-ink-2"
+                            >
+                                {said !== undefined && (
+                                    <>
+                                        <span id={`${id}-check`}>
+                                            {typedSince(field.key)
+                                                ? __(
+                                                      'Checked again when you save.',
+                                                  )
+                                                : said.message}
+                                        </span>{' '}
+                                        {checks.length > 1 && (
+                                            <TextButton onClick={onSeeChecks}>
+                                                {__('See all')}
+                                            </TextButton>
+                                        )}
+                                    </>
+                                )}
+                            </p>
+                        )}
                     </BoxRow>
                 );
             })}
-        </div>
+        </>
     );
 }
 
