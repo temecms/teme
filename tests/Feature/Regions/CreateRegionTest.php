@@ -68,6 +68,13 @@ it('refuses a preview link for a region, which has no page of its own, and write
 it('keeps regions off the dashboard\'s panels, as off the lists', function (): void {
     regionCreate($this->editor);
     $post = lifecycleDraft($this->editor, 'A post draft');
+    $work = dashPanel($this->editor, 'recent_work')['data'];
+
+    expect(array_column($work['mine'], 'id'))->toBe([$post->id])
+        ->and(array_column($work['everyones'], 'id'))->toBe([$post->id]);
+
+    // And off the panels of a Home arranged before (issue 1900).
+    homeArranged($this->editor);
 
     expect(array_column(dashPanel($this->editor, 'my_drafts')['rows'], 'id'))->toBe([$post->id])
         ->and(array_column(dashPanel($this->editor, 'my_recent_edits')['rows'], 'id'))->toBe([$post->id]);
