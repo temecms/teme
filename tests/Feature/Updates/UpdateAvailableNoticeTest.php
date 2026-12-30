@@ -8,13 +8,16 @@ use App\Domain\Support\Security\Elevation;
 use App\Domain\Updates\CheckForUpdates;
 use App\Domain\Updates\Updater\PlatformCheck;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Fixtures\Updates\FakeUpdaterPlatform;
 
 uses(RefreshDatabase::class);
 
@@ -107,10 +110,39 @@ it('shows the banner on Tools › Updates when the updater recorded why it can�
     ($this->check)([updItem('0.1.0-rc.14'), updItem('0.1.0-rc.13')]);
     $this->actingAs($this->admin)->get('/admin/tools/updates')->assertInertia(fn (Assert $page) => $page->where('cannotRun', null));
 
-    cache()->put(PlatformCheck::KEY, ['refusal' => 'Teme has no Dokploy API key. Add it in Settings › Updates.', 'checkedAt' => now()->toIso8601String()], now()->addDay());
+    $said = 'Teme has no Dokploy API key. Add it in Settings › Updates.';
+    cache()->put(PlatformCheck::KEY, ['refusal' => $said, 'checkedAt' => now()->toIso8601String(), 'since' => now()->subHour()->toIso8601String()], now()->addDay());
+    $shows = fn (?array $refusal) => $this->actingAs($this->admin)->get('/admin/tools/updates')->assertInertia(fn (Assert $page) => $page->where('cannotRun', $refusal));
+    // A host may refuse the check and still take the update, so nothing is certain (issue 1919).
+    $shows(['words' => $said, 'certain' => false, 'checkedAt' => now()->toIso8601String(), 'updatedAt' => null]);
 
-    $this->actingAs($this->admin)->get('/admin/tools/updates')->assertInertia(fn (Assert $page) => $page
-        ->where('cannotRun', 'Teme has no Dokploy API key. Add it in Settings › Updates.'));
+    $done = fn (CarbonImmutable $at) => DB::table('teme_updates')->insert(['id' => strtolower((string) Str::ulid()), 'kind' => 'update', 'from_version' => '0.1.0-rc.12', 'to_version' => '0.1.0-rc.13', 'status' => 'done', 'steps' => '[]', 'requested_at' => $at, 'started_at' => $at, 'finished_at' => $at]);
+    $before = CarbonImmutable::now()->subHours(3)->startOfSecond();
+    $done($before);
+    $shows(['words' => $said, 'certain' => false, 'checkedAt' => now()->toIso8601String(), 'updatedAt' => $before->toIso8601String()]);
+
+    // One that went through while the host said so shows it wrong.
+    $done(CarbonImmutable::now()->subMinutes(5));
+    $shows(null);
+});
+
+it('keeps since when the host has said the same, and starts afresh when it says something else', function (): void {
+    $this->freezeSecond();
+    $platform = new FakeUpdaterPlatform;
+    $platform->checkSentence = 'The token is wrong.';
+    $check = new PlatformCheck($platform);
+    $began = CarbonImmutable::now();
+    $check->runIfDue();
+    $this->travel(5)->minutes();
+    $check->runIfDue();
+
+    expect($check->last()['since']->equalTo($began))->toBeTrue()->and($check->last()['checkedAt']->equalTo(CarbonImmutable::now()))->toBeTrue();
+
+    $this->travel(5)->minutes();
+    $platform->checkSentence = null;
+    $check->runIfDue();
+
+    expect($check->sentence())->toBeNull()->and($check->last()['since']->equalTo(CarbonImmutable::now()))->toBeTrue();
 });
 
 it('writes nothing when hiding is refused to someone suspended', function (): void {

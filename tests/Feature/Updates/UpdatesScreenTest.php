@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Updates\CheckForUpdates;
+use App\Domain\Updates\Operations\AskForReleaseCheck;
 use App\Domain\Updates\ReleaseNotes;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -46,7 +47,9 @@ it('shows administrators the version running, every newer release, the check and
             ->where('newer.0.version', '0.1.0-rc.15')
             ->where('newer.0.security', true)
             ->missing('newer.0.notes')
-            ->where('headlines', [])
+            ->where('newer.0.said', null)
+            ->where('newer.0.changes', ['intro' => 'Two.', 'groups' => [['heading' => 'Security', 'items' => [['title' => 'Sign-in says less', 'words' => '']]]]])
+            ->where('current', null)
             ->where('newer.1.version', '0.1.0-rc.14')
             ->has('newer', 2)
             ->where('newest.version', '0.1.0-rc.15')
@@ -85,14 +88,40 @@ it('turns a release’s notes into plain text in sections, whatever markup they 
         ->and(ReleaseNotes::outline(''))->toBe([]);
 });
 
-it('says what newer releases bring in the changelog’s own words, newest first, five at most (issue 1338)', function (): void {
-    $added = "Intro.\n\n### Added\n\n- **Use several at once.** In a panel, tick **some**.\n- **Change a `word`:** as [here](https://example.org).\n- No bold start.\n\n### Fixed\n\n- **A fix.** Mended.";
-    $fixed = "### Fixed\n\n- **Copy works,** and says so.";
+it('reads what a release brings from the changelog: its opening words, then each heading’s items, without the issues’ numbers (issue 1918)', function (): void {
+    expect(ReleaseNotes::changes("Intro (#1).\n\n### Added\n\n- **Use several at once.** In a panel, tick **some** (#12, #34 and #56).\n- **Change a `word`:** as [here](https://example.org).\n\n### Fixed\n\n- A fix (#7)."))->toBe([
+        'intro' => 'Intro.',
+        'groups' => [
+            ['heading' => 'Added', 'items' => [['title' => 'Use several at once', 'words' => 'In a panel, tick some.'], ['title' => 'Change a word: as here', 'words' => '']]],
+            ['heading' => 'Fixed', 'items' => [['title' => 'A fix', 'words' => '']]],
+        ],
+    ])
+        ->and(ReleaseNotes::changes(''))->toBe(['intro' => null, 'groups' => []])
+        ->and(ReleaseNotes::changes('Only words.'))->toBe(['intro' => 'Only words.', 'groups' => []]);
+});
 
-    expect(ReleaseNotes::headlines([$fixed, $added]))->toBe(['Use several at once', 'Change a word'])
-        ->and(ReleaseNotes::headlines([$fixed]))->toBe(['Copy works'])
-        ->and(ReleaseNotes::headlines([$added, $added], most: 1))->toBe(['Use several at once'])
-        ->and(ReleaseNotes::headlines(['', 'Only words.']))->toBe([]);
+it('asks the scheduler for a look at the releases, says that it waits, and has it looked once (issue 1920)', function (): void {
+    $asked = fn (bool $asked) => $this->actingAs($this->admin)->get('/admin/tools/updates')->assertInertia(fn (Assert $page) => $page->where('check.asked', $asked));
+    $asked(false);
+
+    $this->actingAs($this->admin)->post('/admin/tools/updates/check')->assertRedirect('/admin/tools/updates');
+    $asked(true);
+    // This server asks nothing itself: the scheduler does, which has the token.
+    Http::assertSentCount(1);
+
+    updOperator();
+    app(CheckForUpdates::class)->run();
+    app()->forgetInstance(Elevation::class);
+    $asked(false);
+});
+
+it('refuses Check now to anyone who may not update, and while checks are off', function (): void {
+    $this->actingAs(User::factory()->create()->assignRole('editor'))->post('/admin/tools/updates/check')->assertForbidden();
+    expect(AskForReleaseCheck::waiting())->toBeFalse();
+
+    config(['teme.updates.check' => false]);
+    $this->actingAs($this->admin)->post('/admin/tools/updates/check')->assertRedirect('/admin/tools/updates');
+    expect(AskForReleaseCheck::waiting())->toBeFalse();
 });
 
 it('loads before the first check, with nothing known', function (): void {

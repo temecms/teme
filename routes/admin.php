@@ -134,6 +134,7 @@ use App\Http\Admin\Tools\ToolsController;
 use App\Http\Admin\Tools\Updates\CancelUpdateController;
 use App\Http\Admin\Tools\Updates\CheckNowController;
 use App\Http\Admin\Tools\Updates\RequestUpdateController;
+use App\Http\Admin\Tools\Updates\WhatsNewPictureController;
 use App\Http\Admin\Tools\UpdatesController;
 use App\Http\Admin\TypeFieldsController;
 use App\Http\Admin\TypesController;
@@ -856,6 +857,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::middleware('can:updates.manage')->prefix('tools/updates')->name('tools.updates.')->group(function (): void {
             Route::get('/', UpdatesController::class)->name('index');
             Route::post('check', CheckNowController::class)->middleware('throttle:6,1')->name('check');
+            Route::get('whats-new/{version}/{at}', WhatsNewPictureController::class)->where(['version' => '[0-9A-Za-z.-]{1,40}', 'at' => '[0-2]'])->name('picture');
             Route::post('requests', RequestUpdateController::class)->middleware('throttle:6,1')->name('requests.store');
             Route::post('requests/{update}/cancel', CancelUpdateController::class)->where('update', '[0-9a-hjkmnp-tv-z]{26}')->name('requests.cancel');
         });

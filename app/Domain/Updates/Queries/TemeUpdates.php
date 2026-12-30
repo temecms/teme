@@ -43,6 +43,16 @@ final readonly class TemeUpdates
     }
 
     /**
+     * When the updater last carried an update or a way back through to its end, or null.
+     */
+    public function lastDone(): ?CarbonImmutable
+    {
+        $at = DB::table('teme_updates')->where('status', UpdateStatus::Done->value)->max('finished_at');
+
+        return $at === null ? null : CarbonImmutable::parse((string) $at);
+    }
+
+    /**
      * Returns the open request, else the newest that ended within seven days and wasn't cancelled, else null.
      */
     public function latestShown(): ?TemeUpdate

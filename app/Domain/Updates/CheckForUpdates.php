@@ -14,15 +14,23 @@ namespace App\Domain\Updates;
 
 use App\Domain\Updates\Operations\AskForReleaseCheck;
 use App\Domain\Updates\Operations\Input\RecordReleaseCheckInput;
+use App\Domain\Updates\Operations\Input\RecordReleaseWordsInput;
 use App\Domain\Updates\Operations\RecordReleaseCheck;
+use App\Domain\Updates\Operations\RecordReleaseWords;
 use App\Domain\Updates\Queries\UpdateState;
+use App\Domain\Updates\WhatsNew\WhatsNew;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 final readonly class CheckForUpdates
 {
+    /** The most newer releases whose own words are fetched, the newest first, as many as the page shows. */
+    public const int MOST_WORDS = 10;
+
     public function __construct(
         private GitHubReleases $github,
         private RecordReleaseCheck $record,
+        private RecordReleaseWords $words,
         private UpdateState $state,
         private AnnounceNewReleases $announce,
     ) {}
@@ -50,6 +58,24 @@ final readonly class CheckForUpdates
             $this->announce->send($appeared);
         }
 
+        $this->fetchWords();
+
         return $check;
+    }
+
+    /**
+     * What each newer release says of itself (issue 1918), once for each:
+     * kept here, so whoever opens the page asks this site alone.
+     */
+    private function fetchWords(): void
+    {
+        $versions = array_column($this->state->newerSummaries(), 'version');
+        $waiting = DB::table('teme_release_words')->whereIn('version', $versions)->whereNull('words')->where('tries', '<', WhatsNew::MOST_TRIES)->pluck('source', 'version');
+
+        foreach (array_slice($versions, 0, self::MOST_WORDS) as $version) {
+            if (isset($waiting[$version])) {
+                $this->words->execute(new RecordReleaseWordsInput($version, $this->github->words((string) $waiting[$version])));
+            }
+        }
     }
 }

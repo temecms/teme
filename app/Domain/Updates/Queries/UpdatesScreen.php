@@ -17,6 +17,7 @@ use App\Domain\Backups\BackupMode;
 use App\Domain\Deployment\BackupsSetUp;
 use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Deployment\Queries\DeployRuns;
+use App\Domain\Updates\CheckForUpdates;
 use App\Domain\Updates\Operations\AskForReleaseCheck;
 use App\Domain\Updates\Release;
 use App\Domain\Updates\ReleaseNotes;
@@ -27,13 +28,11 @@ use App\Domain\Updates\TemeVersion;
 use App\Domain\Updates\UpdateChannel;
 use App\Domain\Updates\UpdatePlan;
 use App\Domain\Updates\Updater\UpdaterPlatforms;
+use App\Domain\Updates\WhatsNew\WhatsNew;
 use Illuminate\Support\Facades\DB;
 
 final readonly class UpdatesScreen
 {
-    /** The most newer releases whose notes the page holds. */
-    private const int MOST_NOTES = 10;
-
     public function __construct(
         private UpdateState $state,
         private DeployRuns $deploys,
@@ -44,6 +43,7 @@ final readonly class UpdatesScreen
         private UpdaterRefusal $refusal,
         private BackupsSetUp $backups,
         private UpdaterPlatforms $platforms,
+        private WhatsNew $news,
     ) {}
 
     /**
@@ -59,6 +59,7 @@ final readonly class UpdatesScreen
         $previous = $this->plan->previous();
         $newer = $this->state->newer();
         $running = array_values(array_filter($this->state->releases(), fn (Release $release): bool => TemeVersion::tagged() && $release->version === TemeVersion::current()))[0] ?? null;
+        $said = $this->news->of(array_map(fn (Release $release): string => $release->version, array_slice($newer === [] && $running !== null ? [$running] : $newer, 0, CheckForUpdates::MOST_WORDS)));
         // The web container chooses no platform: the updater told it which one it runs.
         $this->platforms->learn();
 
@@ -70,10 +71,10 @@ final readonly class UpdatesScreen
                 'channel' => UpdateChannel::current(),
                 'channelSet' => UpdateChannel::isSet(),
             ],
-            // Each with what it brings, in the changelog's own words (issue 1918); the older of many only by name.
-            'newer' => array_map(fn (Release $release, int $at): array => [...$this->release($release), 'changes' => $at < self::MOST_NOTES ? ReleaseNotes::changes($release->notes) : null], $newer, array_keys($newer)),
+            // Each with what it says of itself, or the changelog's words when it says nothing (issue 1918); the older of many only by name.
+            'newer' => array_map(fn (Release $release, int $at): array => $this->withWords($release, $said, $at < CheckForUpdates::MOST_WORDS), $newer, array_keys($newer)),
             // What the version running brought, for a site with nothing to update to.
-            'current' => $running === null || $newer !== [] ? null : [...$this->release($running), 'changes' => ReleaseNotes::changes($running->notes)],
+            'current' => $running === null || $newer !== [] ? null : $this->withWords($running, $said, true),
             // The host the updater runs on, for the details copied for support.
             'platform' => $this->platforms->shown(),
             'newest' => $newest === null ? null : $this->release($newest),
@@ -98,10 +99,8 @@ final readonly class UpdatesScreen
             'update' => ($shown = $this->updates->latestShown()) === null ? null : $this->update($shown),
             'rollback' => $previous === null ? null : ['version' => $previous, 'refusal' => $this->plan->refusal(UpdateKind::Rollback, $previous)],
             'updaterSeenAt' => $this->heartbeats->lastBeat(Heartbeats::UPDATER)?->toIso8601String(),
-            // Why the updater can't run here, for the banner at the top (issue 1002); the sentence it recorded.
-            'cannotRun' => $this->refusal->sentence(),
-            // False when that is only what the host said to the last try, which an update may get past (issue 1919).
-            'cannotRunCertain' => $this->refusal->certain(),
+            // Why the updater can't run here, or what the host said to its last check (issues 1002 and 1919).
+            'cannotRun' => $this->refusal->shown(),
             'canUpdate' => $newest === null ? null : $this->plan->refusal(UpdateKind::Update, $newest->version),
             // Under TEME_BACKUPS=host the host keeps the restore point, so no backup runs before a migration.
             'hostKeepsRestorePoint' => BackupMode::isHost(),
@@ -158,6 +157,20 @@ final readonly class UpdatesScreen
             'publishedAt' => $release->publishedAt->toIso8601String(),
             'url' => $release->url,
         ];
+    }
+
+    /**
+     * The release with its own words, else the changelog's, else neither.
+     *
+     * @param  array<string, array<string, mixed>>  $said
+     *
+     * @return array<string, mixed>
+     */
+    private function withWords(Release $release, array $said, bool $shown): array
+    {
+        $words = $shown ? ($said[$release->version] ?? null) : null;
+
+        return [...$this->release($release), 'said' => $words, 'changes' => $shown && $words === null ? ReleaseNotes::changes($release->notes) : null];
     }
 
     /** Returns the name of the person who asked, or null for the operator. */
