@@ -29,14 +29,14 @@ export default function IconPicker({
     onOpenChange,
     value,
     onChoose,
-    description = 'Every Lucide icon, by name. It shows beside the type’s name in the menu.',
+    description,
     usual,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     value: string;
     onChoose: (name: string) => void;
-    /** Where the icon will show. */
+    /** Where the icon will show; beside a type's name when not given. */
     description?: string;
     /** The icons to show before anything is typed; every icon, from A, when not given. */
     usual?: string[];
@@ -80,12 +80,17 @@ export default function IconPicker({
                 }}
             >
                 <DialogHeader>
-                    <DialogTitle>Choose an icon</DialogTitle>
-                    <DialogDescription>{description}</DialogDescription>
+                    <DialogTitle>{__('Choose an icon')}</DialogTitle>
+                    <DialogDescription>
+                        {description ??
+                            __(
+                                'Every Lucide icon, by name. It shows beside the type’s name in the menu.',
+                            )}
+                    </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-2">
-                    <Label htmlFor="icon-search">Search icons</Label>
+                    <Label htmlFor="icon-search">{__('Search icons')}</Label>
                     <Input
                         id="icon-search"
                         value={search}

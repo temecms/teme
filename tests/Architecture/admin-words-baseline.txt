@@ -203,9 +203,6 @@ components/types/field-sheet.tsx	What templates use:
 components/types/field-sheet.tsx	field('{}')
 components/types/field-sheet.tsx	holds a value.
 components/types/field-sheet.tsx	{}’ editor shows it in Details as soon as it’s saved.
-components/types/icon-picker.tsx	Choose an icon
-components/types/icon-picker.tsx	Every Lucide icon, by name. It shows beside the type’s name in the menu.
-components/types/icon-picker.tsx	Search icons
 components/ui/sidebar.tsx	Main menu
 components/ui/sidebar.tsx	Main menu
 components/ui/sidebar.tsx	The menu for every admin screen.
