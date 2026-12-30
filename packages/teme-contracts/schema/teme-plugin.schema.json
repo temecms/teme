@@ -1684,6 +1684,10 @@
                                     "search": {
                                         "type": "boolean",
                                         "description": "Whether a text, textarea or list field's words join the item's search text while it is published."
+                                    },
+                                    "quickEdit": {
+                                        "type": "boolean",
+                                        "description": "Whether the field also shows in a list's Quick edit, for at most three fields; not a multiselect, a list, or a select whose choices the plugin lists."
                                     }
                                 }
                             }

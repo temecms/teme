@@ -46,6 +46,7 @@ use App\Domain\Fields\RequiredFields;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Media\MediaProjection;
 use App\Domain\Media\Models\Media;
+use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Taxonomy\TermProjection;
 use App\Domain\Taxonomy\TermRules;
@@ -193,9 +194,15 @@ final class UpdateContentDetails extends BaseOperation
             }
         }
 
+        $currentFields = $input->fields === null && $input->pluginValues === null
+            ? []
+            : (array) ContentRevision::query()->findOrFail($content->working_revision_id)->fields;
+
+        if ($input->pluginValues !== null || $input->fields !== null) {
+            app(FieldValidator::class)->validate($content->type, self::fieldsOf($input, $currentFields), $currentFields);
+        }
+
         if ($input->fields !== null) {
-            $currentFields = (array) ContentRevision::query()->findOrFail($content->working_revision_id)->fields;
-            app(FieldValidator::class)->validate($content->type, $input->fields, $currentFields);
             TemplateChoice::check($content->type, $input->fields, $currentFields);
 
             foreach (MediaProjection::refsFor($content->type) as $key) {
@@ -273,11 +280,13 @@ final class UpdateContentDetails extends BaseOperation
         $termsBefore = [];
         $termsAfter = [];
 
-        if ($input->title !== null || $input->terms !== null || $input->fields !== null) {
+        if ($input->title !== null || $input->terms !== null || $input->fields !== null || $input->pluginValues !== null) {
             $current = ContentRevision::findOrFail($content->working_revision_id);
-            $fields = $input->fields === null
+            $given = self::fieldsOf($input, (array) $current->fields);
+            // A plugin's values all taken out leave its key with nothing, so the old ones never stand in for them.
+            $fields = $given === []
                 ? $current->fields
-                : array_merge((array) $current->fields, app(FieldValidator::class)->validate($content->type, $input->fields, (array) $current->fields));
+                : array_merge(array_diff_key((array) $current->fields, array_filter($given, PluginSearchFields::isPluginKey(...), ARRAY_FILTER_USE_KEY)), app(FieldValidator::class)->validate($content->type, $given, (array) $current->fields));
 
             $revision = ContentRevision::create([
                 'content_id' => $content->id,
@@ -375,6 +384,18 @@ final class UpdateContentDetails extends BaseOperation
         $slug = Addresses::ownerSlug($content, $ownerId);
 
         return $slug === null || DB::table('content_bylines')->where('content_id', $content->id)->exists() ? null : $slug;
+    }
+
+    /**
+     * The fields to change, the plugins' own values among them.
+     *
+     * @param  array<array-key, mixed>  $current  the fields the item holds now
+     *
+     * @return array<string, mixed>
+     */
+    private static function fieldsOf(UpdateContentDetailsInput $input, array $current): array
+    {
+        return [...($input->fields ?? []), ...PluginSearchFields::among($input->pluginValues ?? [], $current)];
     }
 
     /**

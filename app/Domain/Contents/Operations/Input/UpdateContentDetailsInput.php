@@ -27,6 +27,7 @@ final readonly class UpdateContentDetailsInput implements OperationInput
      * @param  list<string>|null  $terms  the whole new list, in the editor's order
      * @param  array<string, mixed>|null  $fields  field key => new value, only the fields to change
      * @param  TreePlace|null  $place  where the item goes in its type's tree, or null to leave it (I-3363)
+     * @param  array<array-key, mixed>|null  $pluginValues  plugin's key => only the values of its own fields to change; the rest stay (issue 1841)
      */
     public function __construct(
         public string $contentId,
@@ -39,6 +40,7 @@ final readonly class UpdateContentDetailsInput implements OperationInput
         public ?string $publishedAt = null,
         public ?array $fields = null,
         public ?TreePlace $place = null,
+        public ?array $pluginValues = null,
     ) {
         $this->slug = $slug === null ? null : Slugs::normal($slug);
     }

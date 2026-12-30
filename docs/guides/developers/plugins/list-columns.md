@@ -118,3 +118,5 @@ Return plain text, a number or a badge label. Teme cleans control and direction-
 ## Off until someone turns it on
 
 A plugin column is offered in Columns with its plug mark, and shown only once a person ticks it — the same rule Featured image and Languages follow. When the plugin is disabled, its keys drop out of everyone's list and the rest of their choice is kept.
+
+A column only shows a value. To let people change one from the list, see [Fields in Quick edit](quick-edit.md).

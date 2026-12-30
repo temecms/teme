@@ -49,7 +49,7 @@ To choose how many items a page holds, type a number from 1 to 100 in **Rows on 
 
 ## To change an item's details without opening it
 
-Choose **Quick edit** under the item's title. A panel opens beside the list with the title, the **Address**, the author, the date it was **Published**, the **Discussion** setting, the categories and tags, and the **Featured image**. Choose **Save**, or **Cancel** to leave it alone.
+Choose **Quick edit** under the item's title. A panel opens beside the list with the title, the **Address**, the author, the date it was **Published**, the **Discussion** setting, the categories and tags, and the **Featured image**. A plugin may add a few fields of its own at the end, under its name. Choose **Save**, or **Cancel** to leave it alone.
 
 Changing a published address takes effect at once, and the old one stops working. See [redirects](redirects.md) to send it somewhere.
 

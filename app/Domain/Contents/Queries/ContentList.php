@@ -22,6 +22,7 @@ use App\Domain\Fields\BuiltInFields;
 use App\Domain\Figures\FiguresSource;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Media\MediaUrls;
+use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\Plugins\Stages\PluginStages;
 use App\Domain\Site\SiteLanguage;
 use App\Domain\Support\Queries\Cursor;
@@ -185,6 +186,7 @@ final class ContentList
         $revisionFields = $this->revisionFieldsFor($rows->pluck('id')->all());
         $images = $this->featuredImagesFor($revisionFields);
         $listFields = ListFields::of($request->type);
+        $quickEdit = app(PluginSearchFields::class)->quickEditFor($request->type);
         $templates = TemplateChoice::declared($request->type);
         $addresses = $this->addressesFor($rows, $request->type);
         // Every row, not only the scheduled ones, so every page of a list
@@ -225,6 +227,8 @@ final class ContentList
                 // The template's name as the active theme gives it; null for the theme's default.
                 'template' => $this->templateOf($revisionFields[(string) $row->id] ?? [], $templates),
                 'fields' => ListFields::cells($listFields, $revisionFields[(string) $row->id] ?? []),
+                // The plugins' values Quick edit shows (issue 1841), for whoever may open it on this row.
+                ...($quickEdit !== [] && $row->can_edit ? ['pluginValues' => PluginSearchFields::quickEditValues($quickEdit, $revisionFields[(string) $row->id] ?? [])] : []),
                 'viewUrl' => $addresses[(string) $row->id] ?? null,
                 'updatedAt' => $row->updated_at,
                 'publishedAt' => $row->published_at,

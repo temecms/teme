@@ -52,6 +52,7 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [The fediverse](plugins/fediverse.md): What core does on the fediverse by itself, and the sockets a plugin can use to hear activities, handle them, change what is sent, and send its own.
 - [List columns](plugins/list-columns.md): How a plugin adds a column to the admin's content lists.
 - [List filters](plugins/list-filters.md): How a plugin adds a filter to the admin's content lists, a select of options it declares.
+- [Fields in Quick edit](plugins/quick-edit.md): How a plugin shows some of its own fields on items in the Quick edit panel of Posts, Pages and the other content lists, under its own name, saved with the rest by one button.
 - [Card attributes](plugins/card-attributes.md): How a plugin adds its own switch, note or choice to the image, gallery, video and embed cards.
 - [Editorial stages](plugins/editorial-stages.md): How a plugin adds stages such as Pitch or Assigned to drafts, and maps imported statuses onto them.
 - [List actions](plugins/list-actions.md): How a plugin adds row and bulk actions to the admin's content lists.

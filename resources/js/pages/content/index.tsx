@@ -23,6 +23,10 @@ import ReviewController from '@/actions/App/Http/Admin/Contents/ReviewController
 import PluginListActionController from '@/actions/App/Http/Admin/PluginListActionController';
 import { CommentsCell } from '@/components/comments/comments-cell';
 import { ConfirmAction } from '@/components/confirm-action';
+import {
+    changedValues,
+    PluginQuickFields,
+} from '@/components/content/plugin-quick-fields';
 import InputError from '@/components/input-error';
 import { BulkBar } from '@/components/list/bulk-bar';
 import {
@@ -200,6 +204,8 @@ function QuickEdit({
             ? ''
             : zonedInput(row.publishedAt, page.siteTimezone);
     const [publishedAt, setPublishedAt] = useState(shownDate);
+    const own = row.pluginValues ?? {};
+    const [pluginValues, setPluginValues] = useState(own);
     const [day = '', time = ''] = publishedAt.split('T');
     const publishedIso =
         time === '' ? '' : zonedToIso(day, time, page.siteTimezone);
@@ -210,6 +216,18 @@ function QuickEdit({
                 type: page.type,
                 content: row.id,
             })}
+            // Only the plugins' values that changed, so a save never writes one over.
+            transform={(data) => {
+                const changed = changedValues(
+                    page.quickEditFields,
+                    own,
+                    pluginValues,
+                );
+
+                return Object.keys(changed).length === 0
+                    ? data
+                    : { ...data, plugin_values: changed };
+            }}
             onSuccess={onClose}
             className="flex min-h-0 flex-1 flex-col"
         >
@@ -516,6 +534,21 @@ function QuickEdit({
                         {page.typeTaxonomies.length > 0 && termCount === 0 && (
                             <input type="hidden" name="terms" value="" />
                         )}
+                        {page.quickEditFields.map((group) => (
+                            <PluginQuickFields
+                                key={group.key}
+                                group={group}
+                                item={row.id}
+                                values={pluginValues[group.key] ?? {}}
+                                errors={errors}
+                                onChange={(values) =>
+                                    setPluginValues((current) => ({
+                                        ...current,
+                                        [group.key]: values,
+                                    }))
+                                }
+                            />
+                        ))}
                     </SheetBody>
                     <SheetFooter data-test="quick-edit-actions">
                         <TextButton

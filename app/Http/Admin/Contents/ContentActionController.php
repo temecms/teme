@@ -80,6 +80,7 @@ final class ContentActionController extends Controller
                 terms: $terms,
                 publishedAt: $request->filled('published_at') ? $request->string('published_at')->toString() : null,
                 fields: $fields,
+                pluginValues: is_array($request->input('plugin_values')) ? $request->input('plugin_values') : null,
             ));
         } catch (StaleRevisionException) {
             throw ValidationException::withMessages([
