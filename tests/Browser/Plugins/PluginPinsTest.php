@@ -16,6 +16,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
+// The fixture's own classes first: loaded from the copy made below, a later file in the same worker couldn't load them.
+foreach (glob(dirname(__DIR__, 2).'/Fixtures/plugins/workbench/src/*.php') ?: [] as $file) {
+    require_once $file;
+}
+
 uses(RefreshDatabase::class);
 
 /*
