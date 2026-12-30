@@ -108,4 +108,5 @@ it('shows a plugin the same way in the menu, at the head of its page and in Go t
     shellSettled($page, '[data-slot="dialog-content"]');
     $page->type('[role="combobox"]', 'workbench');
     cmWaitUntil($page, 'document.querySelector(\'[role="group"][aria-label="Go to"] [role="option"]\')?.textContent.includes("Workbench") === true && '.$loaded);
-    expect(($this->mark)($page, '[role="group"][aria-label="Go to"] [role="option"]'))->toBe($expected);})->with([[true, 1280, 'light'], [true, 375, 'dark'], [false, 1280, 'dark'], [false, 375, 'light']]);
+    expect(($this->mark)($page, '[role="group"][aria-label="Go to"] [role="option"]'))->toBe($expected);
+})->with([[true, 1280, 'light'], [true, 375, 'dark'], [false, 1280, 'dark'], [false, 375, 'light']]);
