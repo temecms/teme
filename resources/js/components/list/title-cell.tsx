@@ -46,7 +46,10 @@ export function TitleCell({
     );
 
     return (
-        <div data-test="title-cell" className={cn('flex gap-3', className)}>
+        <div
+            data-test="title-cell"
+            className={cn('flex gap-3 wrap-anywhere', className)}
+        >
             {thumbnail !== undefined &&
                 (thumbnail !== null ? (
                     <img
@@ -85,7 +88,7 @@ export function TitleCell({
                                 </span>
                             )}
                         </TooltipTrigger>
-                        <TooltipContent className="max-w-100 whitespace-normal">
+                        <TooltipContent className="wrap-anywhere whitespace-normal sm:max-w-100">
                             {title}
                         </TooltipContent>
                     </Tooltip>

@@ -4,6 +4,7 @@ import { ConnectForm } from '@/components/import/connect-form';
 import { ImportWays, type ImportWay } from '@/components/import/ways';
 import { UploadForm } from '@/components/import/upload-form';
 import { DataTable } from '@/components/list/data-table';
+import { LongText } from '@/components/list/long-text';
 import { Button } from '@/components/ui/button';
 import type { Column } from '@/components/list/data-table';
 import { ListPage } from '@/components/patterns/list-page';
@@ -47,13 +48,14 @@ export default function ImportIndex({
             id: 'site',
             owner: 'core',
             header: __('Site'),
+            minWidth: 240,
             cell: (row) => (
-                <div className="grid justify-items-start gap-1">
+                <div className="grid grid-cols-1 justify-items-start gap-1">
                     <Link
                         href={row.href}
                         className="text-ink font-semibold hover:underline hover:underline-offset-4"
                     >
-                        {row.host}
+                        <LongText plain>{row.host}</LongText>
                     </Link>
                     <span className="text-small text-ink-3">
                         {sourceReaders[row.id] !== undefined
@@ -101,17 +103,17 @@ export default function ImportIndex({
             id: 'last',
             owner: 'core',
             header: __('Last import'),
+            holds: 'date',
             cell: (row) =>
-                row.lastImportAt === null ? (
-                    <span className="text-ink-2">{__('Never')}</span>
-                ) : (
-                    formatInZone(row.lastImportAt, siteTimezone)
-                ),
+                row.lastImportAt === null
+                    ? __('Never')
+                    : formatInZone(row.lastImportAt, siteTimezone),
         },
         {
             id: 'actions',
             owner: 'core',
             header: <span className="sr-only">{__('Actions')}</span>,
+            holds: 'actions',
             cell: (row) => (
                 <div className="flex justify-end gap-2">
                     {row.forgotten && (

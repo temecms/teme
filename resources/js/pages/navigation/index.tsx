@@ -8,6 +8,7 @@ import InputError from '@/components/input-error';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
+import { LongText } from '@/components/list/long-text';
 import type { RowAction } from '@/components/list/row-actions';
 import { RowLine } from '@/components/list/row-line';
 import { RowMenu } from '@/components/list/row-menu';
@@ -58,13 +59,14 @@ export default function NavigationIndex({ navigations }: NavigationIndexPage) {
             id: 'name',
             owner: 'core',
             header: __('Name'),
+            minWidth: 220,
             cell: (row) => (
                 <div className="grid min-w-0 gap-0.5">
                     <Link
                         href={NavigationController.edit({ id: row.id }).url}
                         className="text-ink focus-visible:outline-ring justify-self-start rounded-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
-                        {row.name}
+                        <LongText plain>{row.name}</LongText>
                     </Link>
                     <RowLine
                         title={row.name}
@@ -85,6 +87,7 @@ export default function NavigationIndex({ navigations }: NavigationIndexPage) {
             id: 'items',
             owner: 'core',
             header: __('Items'),
+            holds: 'number',
             className: 'w-24 text-end tabular-nums',
             cell: (row) => row.itemCount.toLocaleString(),
         },
@@ -94,16 +97,13 @@ export default function NavigationIndex({ navigations }: NavigationIndexPage) {
             header: __('Shown in'),
             className: 'w-48',
             cell: (row) =>
-                row.shownIn.length === 0 ? (
-                    <span className="text-ink-3">{__('Not shown')}</span>
-                ) : (
-                    places(row)
-                ),
+                row.shownIn.length === 0 ? __('Not shown') : places(row),
         },
         {
             id: 'menu',
             owner: 'core',
             width: 56,
+            holds: 'actions',
             header: <span className="sr-only">{__('Actions')}</span>,
             cell: (row) => (
                 <RowMenu title={row.name} items={menuActions(row)} />

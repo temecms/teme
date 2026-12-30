@@ -8,6 +8,7 @@ import { BulkBar } from '@/components/list/bulk-bar';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
+import { LongText } from '@/components/list/long-text';
 import InputError from '@/components/input-error';
 import { NumberedPager } from '@/components/list/numbered-pager';
 import { RowLinks } from '@/components/list/row-links';
@@ -72,12 +73,9 @@ function deleteLabel(count: number): string {
 function RedirectTarget({ row }: { row: RedirectRow }) {
     const beneath = (address: string | null) =>
         address !== null && (
-            <span
-                title={address}
-                className="text-ink-2 text-caption line-clamp-2 font-mono wrap-anywhere whitespace-normal"
-            >
+            <LongText className="text-ink-2 text-caption font-mono">
                 {address}
-            </span>
+            </LongText>
         );
 
     switch (row.to.kind) {
@@ -94,9 +92,9 @@ function RedirectTarget({ row }: { row: RedirectRow }) {
                 <>
                     <Link
                         href={edit(row.to.contentId)}
-                        className="wrap-anywhere whitespace-normal hover:underline"
+                        className="hover:underline"
                     >
-                        {shownTitle(row.to.title)}
+                        <LongText plain>{shownTitle(row.to.title)}</LongText>
                     </Link>
                     {beneath(row.to.address)}
                 </>
@@ -106,18 +104,18 @@ function RedirectTarget({ row }: { row: RedirectRow }) {
                 <span className="text-ink-2">{__('A deleted file')}</span>
             ) : (
                 <>
-                    <span className="wrap-anywhere whitespace-normal">
+                    <LongText>
                         {__('The file :name', { name: row.to.title })}
-                    </span>
+                    </LongText>
                     {beneath(row.to.address)}
                 </>
             );
         case 'outside':
             return (
                 <>
-                    <span className="font-mono wrap-anywhere whitespace-normal">
-                        {row.to.address}
-                    </span>
+                    <LongText className="font-mono">
+                        {row.to.address ?? ''}
+                    </LongText>
                     <span className="text-ink-2 text-caption block">
                         {__('Another site')}
                     </span>
@@ -125,9 +123,9 @@ function RedirectTarget({ row }: { row: RedirectRow }) {
             );
         default:
             return (
-                <span className="font-mono wrap-anywhere whitespace-normal">
-                    {row.to.address}
-                </span>
+                <LongText className="font-mono">
+                    {row.to.address ?? ''}
+                </LongText>
             );
     }
 }
@@ -346,7 +344,8 @@ export default function Redirects(page: RedirectsPage) {
         {
             id: 'select',
             owner: 'core',
-            className: 'w-10 pr-0',
+            width: 48,
+            className: 'pe-0',
             header: (
                 <Checkbox
                     aria-label={
@@ -386,22 +385,20 @@ export default function Redirects(page: RedirectsPage) {
             id: 'from',
             owner: 'core',
             header: __('From'),
-            // An address has no spaces: it wraps anywhere, so Hits and State stay in view (issue 1861).
-            minWidth: 220,
+            // The minimums together fit beside the sidebar at 1280px, so Hits and State stay in view (issue 1861).
+            minWidth: 190,
             cell: (row) => (
                 <>
-                    <span className="font-mono font-semibold wrap-anywhere whitespace-normal">
+                    <LongText className="font-mono font-semibold">
                         {row.from}
-                    </span>
+                    </LongText>
                     {row.pattern && (
-                        <StatusPill tone="neutral" className="ms-2">
-                            {__('Pattern')}
-                        </StatusPill>
+                        <StatusPill tone="neutral">{__('Pattern')}</StatusPill>
                     )}
                     {row.note !== '' && (
-                        <span className="text-ink-2 text-caption block">
+                        <LongText className="text-ink-2 text-caption">
                             {row.note}
-                        </span>
+                        </LongText>
                     )}
                     <RowLinks
                         label={__('Actions for the redirect from :from', {
@@ -442,17 +439,19 @@ export default function Redirects(page: RedirectsPage) {
             id: 'to',
             owner: 'core',
             header: __('To'),
-            minWidth: 200,
+            minWidth: 170,
             cell: (row) => <RedirectTarget row={row} />,
         },
         {
             id: 'status',
             owner: 'core',
             header: __('Status'),
+            holds: 'state',
+            minWidth: 116,
             cell: (row) => (
                 <>
                     <span className="font-mono">{row.status}</span>
-                    <span className="text-ink-2 text-caption block">
+                    <span className="text-ink-2 text-caption block whitespace-normal">
                         {row.statusLabel}
                     </span>
                 </>
@@ -462,6 +461,7 @@ export default function Redirects(page: RedirectsPage) {
             id: 'origin',
             owner: 'core',
             header: __('Origin'),
+            minWidth: 112,
             cell: (row) =>
                 row.origin === 'import'
                     ? __('Imported')
@@ -473,13 +473,15 @@ export default function Redirects(page: RedirectsPage) {
             id: 'hits',
             owner: 'core',
             header: __('Hits'),
-            className: 'whitespace-nowrap text-end',
+            holds: 'number',
+            minWidth: 112,
+            className: 'text-end',
             cell: (row) => (
-                <div className="grid justify-items-end gap-0.5">
+                <div className="grid gap-0.5 sm:justify-items-end">
                     <span className="tabular-nums">
                         {row.hits.toLocaleString()}
                     </span>
-                    <span className="text-ink-2 text-caption">
+                    <span className="text-ink-2 text-caption whitespace-normal">
                         {row.lastHitAt === null
                             ? __('Never')
                             : formatInZone(row.lastHitAt, siteTimezone)}
@@ -491,13 +493,15 @@ export default function Redirects(page: RedirectsPage) {
             id: 'state',
             owner: 'core',
             header: __('State'),
+            minWidth: 116,
             cell: (row) => <RedirectState row={row} />,
         },
         {
             id: 'more',
             owner: 'core',
             header: <span className="sr-only">{__('Actions')}</span>,
-            className: 'w-px text-right',
+            width: 64,
+            holds: 'actions',
             cell: (row) => (
                 <>
                     <DropdownMenu>

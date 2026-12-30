@@ -15,6 +15,7 @@ import { HoldValue, sent } from '@/components/fields/own-setting';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
+import { pluginHolds } from '@/components/list/holds';
 import { PluginCell } from '@/components/list/plugin-cell';
 import { AreaFieldInput } from '@/components/plugins/area/area-form';
 import { Button } from '@/components/ui/button';
@@ -512,6 +513,7 @@ export function PluginListsPanel({ lists }: { lists: PluginListShown[] }) {
                                         id: column.id,
                                         owner: 'plugin',
                                         header: column.label,
+                                        holds: pluginHolds(column.kind),
                                         className:
                                             column.kind === 'number'
                                                 ? 'text-right tabular-nums'

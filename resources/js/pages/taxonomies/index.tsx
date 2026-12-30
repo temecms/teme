@@ -5,6 +5,7 @@ import TypesController from '@/actions/App/Http/Admin/TypesController';
 import { ConfirmAction } from '@/components/confirm-action';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
+import { LongText } from '@/components/list/long-text';
 import type { RowAction } from '@/components/list/row-actions';
 import { RowLine } from '@/components/list/row-line';
 import { RowMenu } from '@/components/list/row-menu';
@@ -48,12 +49,14 @@ export default function TaxonomiesIndex({
             id: 'taxonomy',
             owner: 'core',
             header: __('Taxonomy'),
+            minWidth: 240,
             cell: (row) => <TaxonomyCell row={row} locked={locked} />,
         },
         {
             id: 'arranged',
             owner: 'core',
             header: __('Arranged'),
+            holds: 'state',
             className: 'hidden md:table-cell',
             cell: (row) => (row.hierarchical ? __('Nested') : __('Flat')),
         },
@@ -61,7 +64,6 @@ export default function TaxonomiesIndex({
             id: 'used-by',
             owner: 'core',
             header: __('Used by'),
-            className: 'hidden sm:table-cell',
             cell: (row) =>
                 row.usedBy.length === 0 ? __('None') : andList(row.usedBy),
         },
@@ -85,6 +87,7 @@ export default function TaxonomiesIndex({
             id: 'terms',
             owner: 'core',
             header: __('Terms'),
+            holds: 'number',
             className: 'text-end tabular-nums',
             cell: (row) => row.terms.toLocaleString(),
         },
@@ -92,13 +95,14 @@ export default function TaxonomiesIndex({
             id: 'source',
             owner: 'core',
             header: __('Source'),
-            className: 'hidden sm:table-cell',
+            holds: 'state',
             cell: (row) => <SourceBadge source={row.source} />,
         },
         {
             id: 'menu',
             owner: 'core',
             width: 56,
+            holds: 'actions',
             header: <span className="sr-only">{__('Actions')}</span>,
             cell: (row) =>
                 deletable(row, locked) ? (
@@ -174,16 +178,11 @@ function TaxonomyCell({ row, locked }: { row: TaxonomyRow; locked: boolean }) {
                     href={show.url(row.key)}
                     className="text-ink focus-visible:outline-ring justify-self-start rounded-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
-                    {row.plural}
+                    <LongText plain>{row.plural}</LongText>
                 </Link>
-                <div className="flex flex-wrap items-center gap-2">
-                    <code className="text-caption text-ink-2 font-mono break-all">
-                        {row.key}
-                    </code>
-                    <span className="sm:hidden">
-                        <SourceBadge source={row.source} />
-                    </span>
-                </div>
+                <code className="text-caption text-ink-2 font-mono break-all">
+                    {row.key}
+                </code>
                 {row.source === 'refused' && row.reason !== null && (
                     <p className="text-danger-ink text-caption flex items-start gap-1 text-pretty">
                         <span className="flex h-lh shrink-0 items-center">

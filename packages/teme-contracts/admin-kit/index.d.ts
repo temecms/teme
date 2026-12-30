@@ -91,6 +91,7 @@ declare module '@teme/kit' {
     export const SheetTitle: any;
     export const SheetTrigger: any;
     export const DataTable: any;
+    export const LongText: any;
     export const BulkBar: any;
     export const ColumnChooser: any;
     export const FilterRow: any;

@@ -8,6 +8,7 @@ import { JobProgress } from '@/components/jobs/job-progress';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
+import { LongText } from '@/components/list/long-text';
 import { NumberedPager } from '@/components/list/numbered-pager';
 import { InPageNav } from '@/components/patterns/in-page-nav';
 import { ListPage } from '@/components/patterns/list-page';
@@ -111,28 +112,37 @@ export default function Jobs({
             id: 'job',
             owner: 'core',
             header: __('Job'),
+            minWidth: 180,
             cell: (row) => <JobLabel job={row} />,
         },
         {
             id: 'progress',
             owner: 'core',
             header: __('Progress'),
+            holds: 'state',
             cell: (row) => <JobProgress job={row} />,
         },
         {
             id: 'state',
             owner: 'core',
             header: __('State'),
+            minWidth: 220,
             cell: (row) => (
-                <div className="grid justify-items-start gap-1">
+                <div className="grid grid-cols-1 justify-items-start gap-1">
                     <StatusPill tone={TONES[row.state]}>
                         {row.stateLabel}
                     </StatusPill>
-                    {row.message !== null && (
-                        <span className="text-small text-ink-3">
-                            {row.message}
-                        </span>
-                    )}
+                    {row.message !== null &&
+                        // Why it failed is what a person came to read, so it is never cut.
+                        (row.state === 'failed' ? (
+                            <span className="text-small text-ink-3">
+                                {row.message}
+                            </span>
+                        ) : (
+                            <LongText className="text-small text-ink-3">
+                                {row.message}
+                            </LongText>
+                        ))}
                 </div>
             ),
         },
@@ -140,6 +150,7 @@ export default function Jobs({
             id: 'started',
             owner: 'core',
             header: __('Started'),
+            holds: 'date',
             cell: (row) => (
                 <div className="text-small grid whitespace-nowrap">
                     <span>{formatInZone(row.startedAt, siteTimezone)}</span>
@@ -151,6 +162,7 @@ export default function Jobs({
             id: 'actions',
             owner: 'core',
             header: <span className="sr-only">{__('Actions')}</span>,
+            holds: 'actions',
             cell: (row) => (
                 <div className="flex justify-end gap-2">
                     {row.canRetry && (

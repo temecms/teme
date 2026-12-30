@@ -169,7 +169,7 @@ export function PanelActionForm({
     return (
         <form
             noValidate
-            className="grid gap-3"
+            className="grid grid-cols-1 gap-3"
             data-test={`panel-action-${action.id}`}
             onSubmit={(event) => {
                 event.preventDefault();
@@ -197,7 +197,7 @@ export function PanelActionForm({
                           }).format(new Date(savedAt));
 
                 return (
-                    <div key={field.key} className="grid gap-2">
+                    <div key={field.key} className="grid grid-cols-1 gap-2">
                         <PanelFieldControl
                             id={`${id}-${field.key}`}
                             field={field}

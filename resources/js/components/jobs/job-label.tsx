@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { LongText } from '@/components/list/long-text';
 import { PluginMark } from '@/components/ui/plugin-mark';
 import type { JobRow } from '@/types/jobs';
 
@@ -17,8 +18,8 @@ export function JobLabel({
     const context = job.context ?? null;
 
     return (
-        <div className="grid justify-items-start gap-1">
-            <span className="font-semibold">{job.label}</span>
+        <div className="grid grid-cols-1 justify-items-start gap-1">
+            <LongText className="font-semibold">{job.label}</LongText>
             {job.plugin !== null && <PluginMark name={job.plugin} />}
             {context !== null &&
                 (context.href !== null ? (
@@ -26,12 +27,12 @@ export function JobLabel({
                         href={context.href}
                         className="text-small text-ink-3 hover:text-ink underline underline-offset-2"
                     >
-                        {context.label}
+                        <LongText plain>{context.label}</LongText>
                     </Link>
                 ) : (
-                    <span className="text-small text-ink-3">
+                    <LongText className="text-small text-ink-3">
                         {context.label}
-                    </span>
+                    </LongText>
                 ))}
         </div>
     );

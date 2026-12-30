@@ -287,7 +287,7 @@ export default function CommentsIndex(page: CommentsIndexPage) {
             header: __('Author'),
             minWidth: 176,
             width: 320,
-            className: 'max-w-80 whitespace-normal',
+            className: 'max-w-80',
             cell: (row) => (
                 <Commenter
                     row={row}
@@ -342,7 +342,6 @@ export default function CommentsIndex(page: CommentsIndexPage) {
             // Shared TitleCell wraps a long title like Posts, so Submitted
             // and the row menu stay on screen (issue 807).
             minWidth: 240,
-            className: 'whitespace-normal',
             cell: (row) => (
                 <TitleCell
                     title={shownTitle(row.item.title)}
@@ -369,7 +368,7 @@ export default function CommentsIndex(page: CommentsIndexPage) {
             id: 'submitted',
             owner: 'core',
             header: __('Submitted'),
-            className: 'whitespace-nowrap',
+            holds: 'date',
             cell: (row) => (
                 <span className="grid">
                     <span>{formatDate(row.createdAt, siteTimezone)}</span>
@@ -383,6 +382,7 @@ export default function CommentsIndex(page: CommentsIndexPage) {
             id: 'menu',
             owner: 'core',
             width: 56,
+            holds: 'actions',
             className: 'px-2',
             header: <span className="sr-only">{__('Actions')}</span>,
             cell: (row) => (

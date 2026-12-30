@@ -93,6 +93,7 @@ export {
 } from '@/components/ui/sheet';
 
 export { DataTable } from '@/components/list/data-table';
+export { LongText } from '@/components/list/long-text';
 export { BulkBar } from '@/components/list/bulk-bar';
 export { ColumnChooser } from '@/components/list/column-chooser';
 export { FilterRow } from '@/components/list/filter-row';

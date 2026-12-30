@@ -299,6 +299,7 @@ export default function UsersIndex({
         id: 'name',
         owner: 'core',
         header: __('Name'),
+        minWidth: 280,
         cell: (user) => (
             <PersonCell
                 user={user}
@@ -318,6 +319,7 @@ export default function UsersIndex({
         owner: 'core',
         header: <span className="sr-only">{__('More actions')}</span>,
         label: __('More actions'),
+        holds: 'actions',
         cell: (user) => {
             const items = moreActions(user);
 
@@ -344,6 +346,7 @@ export default function UsersIndex({
             id: 'last-sign-in',
             owner: 'core',
             header: __('Last sign-in'),
+            holds: 'date',
             cell: (user) => (
                 <span className="text-ink-2">
                     {user.lastSignInAt

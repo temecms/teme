@@ -141,7 +141,11 @@ export function PluginPanel({
     }, [busy, read]);
 
     return (
-        <div className="text-small grid gap-5 p-4" data-test="plugin-panel">
+        // One column no wider than the sidebar, and text that breaks anywhere, so nothing a plugin sends can widen it (issue 2011).
+        <div
+            className="text-small grid grid-cols-1 gap-5 p-4 wrap-anywhere"
+            data-test="plugin-panel"
+        >
             {panel.description !== '' && (
                 <p className="text-ink-2">{panel.description}</p>
             )}
@@ -235,7 +239,7 @@ export function PluginPanel({
                 answer?.failed == null &&
                 (answer?.ai ?? null) === null && (
                     <section
-                        className="grid gap-3"
+                        className="grid grid-cols-1 gap-3"
                         aria-labelledby={`${panel.tool}-ask`}
                     >
                         <h3
@@ -268,7 +272,7 @@ export function PluginPanel({
 
             {answer !== null && answer.jobs.length > 0 && (
                 <section
-                    className="grid gap-3"
+                    className="grid grid-cols-1 gap-3"
                     aria-labelledby={`${panel.tool}-progress`}
                 >
                     <h3
@@ -277,7 +281,10 @@ export function PluginPanel({
                     >
                         {__('Progress')}
                     </h3>
-                    <ul className="grid gap-3" data-test="plugin-panel-jobs">
+                    <ul
+                        className="grid grid-cols-1 gap-3"
+                        data-test="plugin-panel-jobs"
+                    >
                         {answer.jobs.map((job) => (
                             <JobLine key={job.id} job={job} />
                         ))}
@@ -287,7 +294,7 @@ export function PluginPanel({
 
             {answer !== null && answer.suggestions.length > 0 && (
                 <section
-                    className="grid gap-3"
+                    className="grid grid-cols-1 gap-3"
                     aria-labelledby={`${panel.tool}-suggestions`}
                 >
                     <h3
@@ -332,7 +339,7 @@ function JobLine({ job }: { job: PanelJob }) {
 
     return (
         <li
-            className="grid gap-2"
+            className="grid grid-cols-1 gap-2"
             data-test="plugin-panel-job"
             data-state={job.state}
         >

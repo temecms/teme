@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react';
+import { LongText } from '@/components/list/long-text';
 import { PluginCellGroup } from '@/components/list/plugin-cell-group';
 import { StatusPill } from '@/components/ui/status-pill';
 import { formatAgo, formatDateTime } from '@/lib/dates';
@@ -14,8 +15,11 @@ import type { PluginCellValue } from '@/types/plugin-columns';
 export function PluginCell({
     value,
     emptyLabel,
+    inLink = false,
 }: {
     value: PluginCellValue | undefined;
+    /** Whether it is drawn inside a link, which has the focus and the tap already. */
+    inLink?: boolean;
     /** Empty link cell; core default is None when the column declared none. */
     emptyLabel?: string;
 }) {
@@ -50,14 +54,14 @@ export function PluginCell({
         }
 
         return (
-            <span className="grid gap-0.5">
+            <span className="grid grid-cols-1 gap-0.5">
                 <a
                     href={value.href}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-accent-ink inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
                 >
-                    <span className="truncate">{value.value}</span>
+                    <LongText plain>{value.value}</LongText>
                     <ExternalLink
                         aria-hidden="true"
                         className="size-3.5 shrink-0"
@@ -100,8 +104,8 @@ export function PluginCell({
 
     if (value.kind === 'code') {
         return (
-            <code className="bg-surface-2 text-small inline-block max-w-full truncate rounded-sm px-2 align-middle font-mono">
-                {value.value}
+            <code className="bg-surface-2 text-small inline-block max-w-full rounded-sm px-2 align-middle font-mono">
+                <LongText plain={inLink}>{value.value}</LongText>
             </code>
         );
     }
@@ -110,5 +114,5 @@ export function PluginCell({
         return <PluginCellGroup parts={value.parts} />;
     }
 
-    return <span className="block truncate">{value.value}</span>;
+    return <LongText plain={inLink}>{value.value}</LongText>;
 }

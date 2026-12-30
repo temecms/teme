@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { LongText } from '@/components/list/long-text';
 import { RowLinks } from '@/components/list/row-links';
 import type { RowAction } from '@/components/list/row-actions';
 import { PersonPicture } from '@/components/ui/person-picture';
@@ -44,8 +45,9 @@ export function PeopleCards({
                 return (
                     <li
                         key={user.id}
+                        data-slot="list-card"
                         data-test="person-card"
-                        className="group/row bg-surface shadow-raised grid gap-3 rounded-lg p-4"
+                        className="group/row bg-surface shadow-raised grid grid-cols-1 gap-3 rounded-lg p-4 wrap-anywhere"
                     >
                         <div className="flex items-start gap-3">
                             <PersonPicture
@@ -57,18 +59,18 @@ export function PeopleCards({
                             />
                             <div className="grid min-w-0 flex-1 gap-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-body text-ink font-semibold break-words">
+                                    <LongText className="text-body text-ink font-semibold">
                                         {user.name}
-                                    </span>
+                                    </LongText>
                                     {isYou && (
                                         <StatusPill tone="neutral" flat>
                                             {__('You')}
                                         </StatusPill>
                                     )}
                                 </div>
-                                <span className="text-small text-ink-2 break-all">
+                                <LongText className="text-small text-ink-2">
                                     {user.email}
-                                </span>
+                                </LongText>
                                 <span className="text-small text-ink-2">
                                     {roleLabel(user)}
                                 </span>

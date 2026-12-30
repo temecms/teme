@@ -161,6 +161,7 @@
         "SheetTitle",
         "SheetTrigger",
         "DataTable",
+        "LongText",
         "BulkBar",
         "ColumnChooser",
         "FilterRow",

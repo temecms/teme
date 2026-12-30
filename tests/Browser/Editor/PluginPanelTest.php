@@ -168,6 +168,36 @@ it('keeps the panel’s text off the rail’s edges, with the last word of a fin
         ->and($gaps['clipped'])->toBeFalse();
 });
 
+it('keeps long words of a plugin’s inside the panel, its buttons too (issue 2011)', function (): void {
+    $long = 'Read every published article about roses, then find the words that could lead to them, and also '.str_repeat('a', 100);
+    // Each as long as a plugin may make it: 200 characters, 120 and 500.
+    Linkfinder::$view = fn (): PanelView => new PanelView(status: $long, tone: 'ok', suggestions: [
+        new Suggestion('title', 'Read every article, '.str_repeat('b', 100), $long, SuggestedChange::title($long)),
+        new Suggestion('extra', 'Link “winter”', '', SuggestedChange::title('Winter pruning')),
+    ]);
+    // Which plugin tools may be pinned depends on who is signed in.
+    $this->actingAs($this->editor);
+    lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1440, 900), $this->edit));    $page->click('header button[aria-label="Link suggestions"]');
+    ($this->shown)($page, 'Read every published article', within: $this->panel);
+    $page->click('[data-test="panel-action-find"] button:text-is("Find links")');
+    ($this->shown)($page, 'Waiting for a free worker', within: $this->panel);
+    DB::table('tracked_jobs')->update(['label' => mb_substr($long, 0, 200), 'state' => JobState::Running->value, 'done' => 2, 'total' => 5]);
+    ($this->shown)($page, '2 of 5', within: $this->panel);
+
+    $outside = cmScriptArray($page, "(() => {
+        const panel = document.querySelector('{$this->panel}');
+        const pane = panel.getBoundingClientRect();
+
+        return [...panel.querySelectorAll('*')]
+            .filter((element) => element.closest('.sr-only') === null && element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().right > pane.right + 1)
+            .map((element) => element.tagName + ' ' + element.textContent.slice(0, 40));
+    })()");
+
+    expect($outside)->toBe([])->and(($this->sideways)($page))->toBe(0);
+});
+
 it('uses a title, a field, a link (and undoes it) and a whole article, and discards one', function (): void {
     // Which plugin tools may be pinned depends on who is signed in.
     $this->actingAs($this->editor);

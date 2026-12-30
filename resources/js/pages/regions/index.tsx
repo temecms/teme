@@ -339,12 +339,14 @@ export default function RegionsIndex(page: RegionsWorkspacePage) {
             id: 'state',
             owner: 'core',
             header: __('State'),
+            holds: 'state',
             cell: (row) => <StatePill state={row.state} />,
         },
         {
             id: 'edited',
             owner: 'core',
             header: 'Last edited',
+            holds: 'date',
             cell: (row) => (
                 <span className="text-ink-2">{edited(row.editedAt)}</span>
             ),

@@ -31,9 +31,10 @@ beforeEach(function (): void {
         app('cookie')->flushQueuedCookies();
     });
 
-    $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
-    $this->author = User::factory()->create(['name' => 'Bea Author'])->assignRole('author');
-    $this->editor = User::factory()->create(['name' => 'Eve Editor'])->assignRole('editor');
+    $this->admin = User::factory()->create(['name' => 'Ada Admin', 'email' => 'ada@example.com'])->assignRole('administrator');
+    // Addresses of their own: a made-up one may hold the name another test searches for, such as "ivy".
+    $this->author = User::factory()->create(['name' => 'Bea Author', 'email' => 'bea@example.com'])->assignRole('author');
+    $this->editor = User::factory()->create(['name' => 'Eve Editor', 'email' => 'eve@example.com'])->assignRole('editor');
 
     // Ivy is invited as the screen invites, with her link and Ada's name in the log.
     $this->withElevation();

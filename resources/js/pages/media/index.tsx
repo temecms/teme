@@ -13,6 +13,7 @@ import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
 import { LoadMore } from '@/components/list/load-more';
+import { LongText } from '@/components/list/long-text';
 import { NumberedPager } from '@/components/list/numbered-pager';
 import { mediaKind } from '@/components/media/attachment-fields';
 import { MediaFilters } from '@/components/media/media-filters';
@@ -333,22 +334,23 @@ export default function MediaIndex(page: MediaIndexPage) {
             id: 'file',
             owner: 'core',
             header: __('File'),
+            minWidth: 240,
             cell: (row) => (
                 <div className="flex items-start gap-3">
                     <span className="w-10 shrink-0">
                         <Thumb row={row} />
                     </span>
-                    <span className="grid min-w-0">
+                    <span className="grid min-w-0 grid-cols-1 justify-items-start">
                         <TextButton
                             data-media-name={row.id}
-                            className="text-ink truncate text-start"
+                            className="text-ink text-start"
                             onClick={() => setSelected(row.id)}
                         >
-                            {row.title}
+                            <LongText plain>{row.title}</LongText>
                         </TextButton>
-                        <span className="text-ink-3 text-small truncate">
+                        <LongText className="text-ink-3 text-small">
                             {row.filename}
-                        </span>
+                        </LongText>
                     </span>
                 </div>
             ),
@@ -357,6 +359,7 @@ export default function MediaIndex(page: MediaIndexPage) {
             id: 'type',
             owner: 'core',
             header: __('Type'),
+            holds: 'state',
             cell: (row) => (
                 <>
                     {mediaKind(row.kind)}
@@ -374,7 +377,7 @@ export default function MediaIndex(page: MediaIndexPage) {
                 row.kind !== 'image' ? (
                     <Nothing meaning={__('Not needed')} />
                 ) : row.alt ? (
-                    <span className="line-clamp-2">{row.alt}</span>
+                    <LongText>{row.alt}</LongText>
                 ) : (
                     <span className="text-warn-ink text-small inline-flex items-center gap-1">
                         <TriangleAlert
@@ -393,11 +396,11 @@ export default function MediaIndex(page: MediaIndexPage) {
             cell: (row) =>
                 row.credit || row.licence ? (
                     <>
-                        {row.credit}
+                        {row.credit && <LongText>{row.credit}</LongText>}
                         {row.licence && (
-                            <span className="text-ink-3 text-small block">
+                            <LongText className="text-ink-3 text-small">
                                 {row.licence}
-                            </span>
+                            </LongText>
                         )}
                     </>
                 ) : (
@@ -408,6 +411,7 @@ export default function MediaIndex(page: MediaIndexPage) {
             id: 'uses',
             owner: 'core',
             header: __('Used in'),
+            holds: 'number',
             className: 'text-end tabular-nums',
             cell: (row) =>
                 row.uses === 0 ? (

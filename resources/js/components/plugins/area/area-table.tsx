@@ -7,6 +7,7 @@ import { BulkBar } from '@/components/list/bulk-bar';
 import { ConfirmItems } from '@/components/list/confirm-items';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
+import { pluginHolds } from '@/components/list/holds';
 import { EmptyState } from '@/components/list/empty-state';
 import { numbersFor } from '@/components/list/numbered-pager';
 import { PluginCell } from '@/components/list/plugin-cell';
@@ -347,6 +348,9 @@ export function AreaTable({
             owner: plugin.name,
             header: column.label,
             label: column.label,
+            // The first names the row, with its actions under it, whatever its kind.
+            holds: index === 0 ? 'text' : pluginHolds(column.kind),
+            minWidth: index === 0 ? 220 : undefined,
             sort: column.sortable
                 ? {
                       key: column.id,
@@ -361,6 +365,9 @@ export function AreaTable({
                     <PluginCell
                         value={row.cells[column.id]}
                         emptyLabel={column.empty}
+                        inLink={
+                            index === 0 && block.rowActions.includes('edit')
+                        }
                     />
                 );
                 const line = lineOf(row);
@@ -445,6 +452,7 @@ export function AreaTable({
             header: <span className="sr-only">{__('Actions')}</span>,
             label: __('Actions'),
             width: 64,
+            holds: 'actions',
             cell: (row: Row) =>
                 menuOf(row).length > 0 ? (
                     <RowMenu
