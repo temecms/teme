@@ -92,6 +92,7 @@ it('shares the site title and the groups the user may manage', function (): void
     expect($shared['name'])->toBe('My Teme site')
         ->and($shared['settingsNav'])->toBe([
             $entry('general', 'General', 'Site'),
+            $entry('email', 'Email', 'Site'),
             $entry('reading', 'Home page and lists', 'Site'),
             $entry('languages', 'Languages', 'Site'),
             $entry('addresses', 'Addresses', 'Site'),

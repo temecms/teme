@@ -98,6 +98,22 @@ Changing these requires `settings.security.manage`. Since 1.22.0.
 |---|---|---|---|---|
 | `profiles.pictures` | select | `"initials"` | Initials draw a person’s initials on a plain circle. Gravatar shows the picture a person has set at Gravatar for their email address; Teme’s own server fetches it, so nobody’s browser contacts Gravatar. | 1.22.0 |
 
+## Email
+
+How the site sends email, and who it comes from.
+
+Changing these requires `settings.email.manage`. Since next.
+
+| Setting | Type | Default | Description | Since |
+|---|---|---|---|---|
+| `email.service` | select | `""` | The company that delivers the email. | next |
+| `email.host` | text | `""` | Your service calls it the SMTP server or host. | next |
+| `email.port` | number | `587` | Usually 587 or 465. The connection is always encrypted. | next |
+| `email.username` | text | `""` | From your account with the service, under SMTP. | next |
+| `email.password` | secret | — | Kept encrypted, and never shown again. | next |
+| `email.from_name` | text | `""` | Your site’s name, unless you change it. | next |
+| `email.from_address` | email | `""` | An address of your own site. Your email service asks you to confirm the domain once. | next |
+
 ## Addresses
 
 The public addresses of every public type, taxonomy and author, and what the home page shows.

@@ -34,6 +34,7 @@ final class SettingsSubjects
     private const array PAGES = [
         'Site' => [
             'general' => ['icon' => 'settings', 'line' => 'Name, contact address, time, language, social links and brand colour.', 'words' => 'title tagline clock'],
+            'email' => ['icon' => 'mail', 'line' => 'How the site sends email, and who it comes from.', 'words' => 'mail smtp sender password reset brevo mailgun postmark sendgrid zeptomail zoho gmail'],
             'reading' => ['icon' => 'eye', 'line' => 'What the home page shows, how lists are filled and sorted, and what feeds hold.', 'words' => 'reading front homepage rss archives'],
             'languages' => ['icon' => 'globe', 'line' => 'The languages the site publishes in.', 'words' => 'translation multilingual'],
             'addresses' => ['icon' => 'link', 'line' => 'The web addresses of posts, pages, your types and their archives.', 'words' => 'permalinks urls slugs'],

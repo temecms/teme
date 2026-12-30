@@ -9,10 +9,16 @@ use App\Domain\Extensions\Operations\AgreeToExtensionRequest;
 use App\Domain\Extensions\Operations\AskForUpdateCheck;
 use App\Domain\Extensions\Operations\Input\AgreeToExtensionRequestInput;
 use App\Domain\Extensions\Operations\Input\AskForUpdateCheckInput;
+use App\Domain\Extensions\Operations\Input\KeepAgreedAccessInput;
+use App\Domain\Extensions\Operations\KeepAgreedAccess;
 use App\Domain\Extensions\Queries\DirectoryPackages;
 use App\Domain\Extensions\Sources\DirectorySource;
+use App\Domain\Extensions\Sources\ExtensionRequest;
+use App\Domain\Plugins\Manifest;
+use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Queries\PluginsScreen;
 use App\Domain\Support\Security\Elevation;
@@ -139,11 +145,52 @@ it('asks for the new access while the old version runs, then keeps the yes with 
     expect(DB::table('extension_requests')->where('id', $id)->first())->status->toBe('done')
         ->and(json_decode((string) DB::table('extension_requests')->where('id', $id)->value('report'), true)['before'])->toBe('1.0.0');
 
-    ($this->row)('fixtures/asks-more');
+    // From the new version's first moment, before the settle: it runs, and nobody is asked again (issue 2040).
+    expect(($this->row)('fixtures/asks-more'))->toMatchArray(['version' => '1.1.0', 'state' => 'enabled', 'asksMore' => false]);
+    $record = PluginRecord::query()->where('name', 'fixtures/asks-more')->sole();
+    expect(app(PluginLoader::class)->skipReason($record, app(PluginRegistry::class)->find('fixtures/asks-more')))->toBeNull()
+        ->and($record->consent['before']['capabilities'])->toBe(['content.read']);
+
     $this->artisan('teme:plugins:settle')->assertExitCode(0);
 
     expect(($this->row)('fixtures/asks-more'))->toMatchArray(['version' => '1.1.0', 'state' => 'enabled', 'agreedVersion' => '1.1.0'])
-        ->and(DB::table('plugins')->value('consented_by'))->toBe($this->admin->id);
+        ->and(DB::table('plugins')->value('consented_by'))->toBe($this->admin->id)
+        ->and($record->refresh()->consent)->not->toHaveKey('before');
+})->group('composer');
+
+it('takes the yes back when the new version isn’t put in use, or can’t be turned on, and then says why (issue 2040)', function (): void {
+    $this->folder->install('fixtures/asks-more', '1.0.0');
+    ($this->row)('fixtures/asks-more');
+    app(EnablePlugin::class)->execute(new EnablePluginInput('fixtures/asks-more', '1.0.0', ['content.read'], [], [], (string) $this->admin->id));
+    $agreed = PluginRecord::query()->value('consent');
+    $access = ['package' => 'fixtures/asks-more', 'version' => '1.1.0', 'capabilities' => ['content.read', 'media.read'], 'hosts' => [], 'hooks' => []];
+    $id = ($this->update)('fixtures/asks-more', '1.1.0');
+    DB::table('extension_requests')->where('id', $id)->update(['status' => 'running', 'agreed' => json_encode(['access' => $access]), 'agreed_by' => $this->admin->id]);
+    $request = fn (): ExtensionRequest => ExtensionRequest::fromRow(DB::table('extension_requests')->where('id', $id)->first());
+    $manifest = fn (array $over = []): Manifest => new Manifest([...json_decode((string) file_get_contents(ExtensionsFolder::PACKAGES.'/asks-more-1.1.0/teme-plugin.json'), true), ...$over]);
+    $keep = fn (?Manifest $asks): bool => app(KeepAgreedAccess::class)->execute(new KeepAgreedAccessInput($request(), $asks));
+    $consent = fn (): array => PluginRecord::query()->sole()->consent;
+
+    // Only what was read: a version that asks for something else still waits.
+    expect($keep($manifest(['capabilities' => ['content.read', 'media.read', 'content.write']])))->toBeFalse()
+        ->and($keep($manifest(['version' => '1.2.0'])))->toBeFalse()
+        ->and($consent())->toBe($agreed)
+        ->and($keep($manifest()))->toBeTrue()
+        ->and($consent()['capabilities'])->toBe(['content.read', 'media.read'])
+        ->and($keep(null))->toBeTrue()
+        ->and($consent())->toEqual($agreed);
+
+    // Kept, in use, then refused as it is turned on.
+    $keep($manifest());
+    $this->folder->install('fixtures/asks-more', '1.1.0');
+    ($this->row)('fixtures/asks-more');
+    DB::table('extension_requests')->where('id', $id)->update(['status' => 'done', 'finished_at' => now(), 'agreed_by' => User::factory()->create()->assignRole('author')->id]);
+    $this->artisan('teme:plugins:settle')->assertExitCode(0);
+
+    $row = ($this->row)('fixtures/asks-more');
+    expect($consent())->toEqual($agreed)
+        ->and($row)->toMatchArray(['state' => 'waiting', 'asksMore' => true])
+        ->and($row['reason'])->toStartWith('You agreed to version 1.1.0, but Teme couldn’t turn it on: ');
 })->group('composer');
 
 it('updates several one after another, says so on the screen, and can go back', function (): void {

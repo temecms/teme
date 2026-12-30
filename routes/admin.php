@@ -93,6 +93,7 @@ use App\Http\Admin\Settings\AiSettingsController;
 use App\Http\Admin\Settings\BrandColourController;
 use App\Http\Admin\Settings\CheckAiKeyController;
 use App\Http\Admin\Settings\DiscussionSettingsController;
+use App\Http\Admin\Settings\EmailSettingsController;
 use App\Http\Admin\Settings\FediverseSettingsController;
 use App\Http\Admin\Settings\FindSettingsController;
 use App\Http\Admin\Settings\HomePageController;
@@ -501,6 +502,14 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             Route::post('settings/site-code/websites/{website}/remove', [PluginWebsitesController::class, 'remove'])
                 ->where('website', '[0-9a-z]{26}')
                 ->name('settings.site-code.websites.remove');
+        });
+
+        // Before settings/{group} too: Settings › Email (issue 646), with a
+        // test that signs in to the mail server, so only a few a minute.
+        Route::middleware('can:settings.email.manage')->group(function (): void {
+            Route::get('settings/email', [EmailSettingsController::class, 'show'])->name('settings.email');
+            Route::put('settings/email', [EmailSettingsController::class, 'update'])->name('settings.email.update');
+            Route::post('settings/email/test', [EmailSettingsController::class, 'test'])->middleware('throttle:10,1')->name('settings.email.test');
         });
 
         // Before settings/{group} too: Settings › Search and social draws its

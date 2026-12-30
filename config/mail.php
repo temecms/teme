@@ -22,9 +22,12 @@ return [
     | the message. All additional mailers can be configured within the
     | "mailers" array. Examples of each type of mailer are provided.
     |
+    | With none named, or the log, the site sends as Settings › Email says
+    | ("site", issue 646), and writes to the log until that is set up.
+    |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => in_array(env('MAIL_MAILER'), [null, '', 'log'], true) ? 'site' : env('MAIL_MAILER'),
 
     /*
     |--------------------------------------------------------------------------
@@ -46,6 +49,11 @@ return [
     */
 
     'mailers' => [
+
+        // As Settings › Email says (App\Domain\Mail\SiteTransport).
+        'site' => [
+            'transport' => 'site',
+        ],
 
         'smtp' => [
             'transport' => 'smtp',
@@ -122,7 +130,8 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        // The site's own name unless the server gives one (App\Domain\Mail\SiteEmail, issue 174).
+        'name' => env('MAIL_FROM_NAME'),
     ],
 
 ];
