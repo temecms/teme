@@ -22,18 +22,22 @@ function pluginInitials(name: string): string {
 
 /**
  * A plugin's own picture (docs/architecture/design-system.md, section 4.47),
- * contained at 60% of its square, or its initials on a neutral square,
- * never the accent. Decorative: the plugin's name is written beside it.
+ * contained at 60% of its square, and at 32 filling it as in the menu, or its
+ * initials on a neutral square, never the accent. Decorative: the plugin's
+ * name is written beside it.
  */
 function PluginIcon({
   name,
   src = null,
+  stand,
   size,
   className,
   ...props
 }: Omit<React.ComponentProps<"span">, "children"> & {
   name: string
   src?: string | null
+  /** Drawn in place of the initials: the icon the menu shows for a plugin with no picture (issue 1193). */
+  stand?: React.ReactNode
   size: keyof typeof SIZES
 }) {
   return (
@@ -49,9 +53,13 @@ function PluginIcon({
       {...props}
     >
       {src ? (
-        <img src={src} alt="" className="size-3/5 object-contain" />
+        <img
+          src={src}
+          alt=""
+          className={size === 32 ? "size-full object-cover" : "size-3/5 object-contain"}
+        />
       ) : (
-        pluginInitials(name)
+        (stand ?? pluginInitials(name))
       )}
     </span>
   )

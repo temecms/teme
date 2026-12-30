@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
+import { NavMark } from '@/components/nav-mark';
 import { InPageNav } from '@/components/patterns/in-page-nav';
 import { SideNav } from '@/components/patterns/side-nav';
 import { Page } from '@/components/patterns/page';
@@ -10,7 +11,7 @@ import { Panel } from '@/components/ui/panel';
 import { PluginIcon } from '@/components/ui/plugin-icon';
 import { PluginMark } from '@/components/ui/plugin-mark';
 import { __ } from '@/lib/i18n';
-import { useListedInMenu } from '@/lib/plugin-places';
+import { useListedInMenu, usePluginScreens } from '@/lib/plugin-places';
 import { sameName } from '@/lib/same-name';
 
 export type PluginAreaPageProps = {
@@ -97,6 +98,11 @@ export function PluginAreaPage({
     const marked = !sameName(plugin.name, areaLabel ?? title);
     // Its pages are in the menu or here, never in both (issue 1794).
     const listed = useListedInMenu(plugin.code);
+    // With no picture, the icon the menu shows for it, so the two look alike (issue 1193).
+    const symbol =
+        usePluginScreens().find(
+            (screen) => screen.key === `plugin.${plugin.code}`,
+        )?.icon ?? 'puzzle';
     const navigates = pages.length > 1 && !listed;
     const sidebar = navigation !== 'tabs' && navigates;
     // A new page of the area starts afresh, so a failure doesn't follow it.
@@ -140,6 +146,11 @@ export function PluginAreaPage({
                         size={32}
                         name={plugin.name}
                         src={plugin.icon ?? null}
+                        stand={
+                            plugin.code === undefined ? undefined : (
+                                <NavMark icon={symbol} className="size-5" />
+                            )
+                        }
                         className="shrink-0"
                     />
                 }

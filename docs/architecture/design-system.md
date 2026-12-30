@@ -883,7 +883,7 @@ Rules for what a section holds: one purpose per section; settings are never grou
 | 64 | `lg` (12) | `text-title` | The head of the plugin's own area and its settings |
 | 96 | `xl` (16) | `text-display` | A plugin's detail page, and later its card in a plugin directory |
 
-Sizes and radii are from the reference design's stylesheet. A 1px `--img-outline` inner outline; the file is shown contained at 60% of the square. **No icon file: the plugin's initials on a neutral square** (`--surface-3`, `--ink-2`, 600), **never the accent**. The reference design's tinted squares stand in for the pictures plugins will ship. The file is never trusted as code: an SVG is sanitised or rasterised at install and served by core (I-3405). It appears on the Plugins screen, in the plugin's dialogs, at the head of its own area, and later in the directory.
+Sizes and radii are from the reference design's stylesheet. A 1px `--img-outline` inner outline; the file is shown contained at 60% of the square, except at 32, where it fills the square. **No icon file: the plugin's initials on a neutral square** (`--surface-3`, `--ink-2`, 600), **never the accent**; at the head of its own area, the icon its menu entry shows stands there instead. The menu and Go to show the same picture at 20, in place of the entry's Lucide icon (#1193). The reference design's tinted squares stand in for the pictures plugins will ship. The file is never trusted as code: an SVG is sanitised or rasterised at install and served by core (I-3405). It appears on the Plugins screen, in the plugin's dialogs, at the head of its own area, and later in the directory.
 
 ### 4.48 Icon tile
 

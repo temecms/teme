@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { navIcon } from '@/lib/nav-icons';
+import { NavMark } from '@/components/nav-mark';
 import { cn } from '@/lib/utils';
 import {
     aiCommands,
@@ -64,6 +64,7 @@ type Row = {
     detail: string;
     kind: string;
     icon: string;
+    picture?: string;
     run: () => void;
 };
 
@@ -145,6 +146,7 @@ export function CommandPalette() {
             detail: command.description ?? '',
             kind: command.group,
             icon: command.icon ?? icon,
+            picture: command.picture,
             run: () => {
                 close();
                 command.run(context);
@@ -203,6 +205,7 @@ export function CommandPalette() {
                           detail: '',
                           kind: 'Go to',
                           icon: target.icon,
+                          picture: target.picture,
                           run: () => {
                               close();
                               router.visit(target.href);
@@ -361,7 +364,6 @@ export function CommandPalette() {
                             {section.rows.map((row) => {
                                 index += 1;
                                 const position = index;
-                                const Icon = navIcon(row.icon);
 
                                 return (
                                     <div
@@ -378,8 +380,9 @@ export function CommandPalette() {
                                                 'bg-surface-3',
                                         )}
                                     >
-                                        <Icon
-                                            aria-hidden="true"
+                                        <NavMark
+                                            icon={row.icon}
+                                            picture={row.picture}
                                             className="text-ink-2 size-5 shrink-0"
                                         />
                                         <span className="grid min-w-0 flex-1">

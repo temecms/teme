@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { showToast } from '@/components/flash-toast';
+import { NavMark } from '@/components/nav-mark';
 import {
     SidebarGroup,
     SidebarGroupFold,
@@ -19,7 +20,6 @@ import { Button } from '@/components/ui/button';
 import { SoonTag } from '@/components/ui/soon-tag';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { __ } from '@/lib/i18n';
-import { navIcon } from '@/lib/nav-icons';
 import { NAV_SECTIONS, navSectionLabel } from '@/lib/nav-sections';
 import {
     foldGroup,
@@ -118,14 +118,14 @@ function EntryButton({
     item: Pick<
         AdminNavChild,
         'key' | 'label' | 'icon' | 'href' | 'badge' | 'soon'
-    >;
+    > & { picture?: string };
     isActive: boolean;
     /** Marked as current on the rail alone, where a line under it isn't drawn. */
     railActive?: boolean;
     /** Room at the end for the arrow that stands there. */
     roomAfter?: boolean;
 }) {
-    const Icon = navIcon(item.icon);
+    const mark = <NavMark icon={item.icon} picture={item.picture} />;
     const { isMobile, state, overlayOpen } = useSidebar();
     const active =
         isActive ||
@@ -140,7 +140,7 @@ function EntryButton({
                 onClick={() => sayPlanned(item.label)}
                 className={cn(LINE, SOON)}
             >
-                <Icon />
+                {mark}
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 <SoonTag className="group-data-[collapsible=icon]:hidden" />
             </SidebarMenuButton>
@@ -161,7 +161,7 @@ function EntryButton({
                     prefetch
                     aria-current={active ? 'page' : undefined}
                 >
-                    <Icon />
+                    {mark}
                     <span className="min-w-0 flex-1 truncate">
                         {item.label}
                     </span>

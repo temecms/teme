@@ -34,7 +34,7 @@ use App\Models\User;
 /**
  * @phpstan-type HomeTab array{id: string, label: string, group: string|null, href: string, area: bool}
  * @phpstan-type Shortcut array{key: string, label: string, description: string, icon: string, href: string, external: bool}
- * @phpstan-type Home array{key: string, code: string, label: string, description: string, icon: string, href: string, navigation: string, tabs: list<HomeTab>, shortcuts: list<Shortcut>, fits: string, everyone: bool}
+ * @phpstan-type Home array{key: string, code: string, label: string, description: string, icon: string, picture: string|null, href: string, navigation: string, tabs: list<HomeTab>, shortcuts: list<Shortcut>, fits: string, everyone: bool}
  */
 final readonly class PluginHomes
 {
@@ -139,6 +139,8 @@ final readonly class PluginHomes
                 : $words->text($manifest->description(), $locale),
             // Never the plug of the Plugins entry itself, beside which a pin sits.
             'icon' => array_find([$area?->area->icon, $own[0]['icon'] ?? null], fn (?string $icon): bool => $icon !== null && $icon !== 'plug') ?? 'puzzle',
+            // The plugin's own picture, which comes before the icon wherever the plugin is named (issue 1193).
+            'picture' => $this->iconUrl($code),
             'href' => route('plugins.area.show', ['code' => $code], false),
             'navigation' => $area->area->navigation ?? 'tabs',
             'tabs' => $tabs,

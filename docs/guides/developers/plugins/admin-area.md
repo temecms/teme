@@ -29,7 +29,7 @@ Put the area under `contributes.area`:
 - `label` and `description`; the description stands under your plugin's name on its page;
 - `permission`, the id of one of your permissions;
 - `menu`, optional: the part of the menu your plugin fits, `content` for Content, `site` for Structure or `tools` for Manage. Manage when you leave it out. See [Where people find it](#where-people-find-it);
-- `icon`, optional: the Lucide name beside your plugin's name in the menu; the same set editor panels may use;
+- `icon`, optional: a Lucide name, the same set editor panels may use. It stands for your plugin only when it ships no picture. With one (the manifest's top-level `icon`), the menu, your page's heading and Go to all show the picture; with neither, a puzzle piece;
 - `purges`, the page-cache tags a write clears after it commits: `insertions`, `page-insertions`, or neither;
 - `pages`, one to eight, each with an `id`, a `label` and up to eight `blocks` (the ids `records` and `settings` are reserved);
 - `navigation` (optional, since `teme/contracts` 1.28.0): `tabs`, the default, or `sidebar`, which lists the pages at the side of the area from 1024 px wide and allows sixteen of them. There a page may have a `group`, the heading it is listed under; pages without one come first. On a narrower screen the pages are tabs. It may also be `menu`, eight pages at most, which Teme 4.0.0 and later draws as `sidebar`;

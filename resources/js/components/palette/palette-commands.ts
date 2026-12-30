@@ -12,6 +12,8 @@ export type GoToTarget = {
     id: string;
     label: string;
     icon: string;
+    /** A plugin's own picture, before its icon. */
+    picture?: string;
     href: string;
     /** Set for an entry the person hid from their menu, or one on another site. */
     description?: string;
@@ -60,6 +62,7 @@ export function goToTargets(nav: AdminNavEntry[]): GoToTarget[] {
                     id: `go.${entry.key}.${screen.key}`,
                     label: `${entry.label} › ${screen.label}`,
                     icon: screen.icon,
+                    picture: screen.picture,
                     href: screen.href,
                     order: index * 1000 + 500 + position,
                     keywords: [screen.key, entry.key],
@@ -69,6 +72,7 @@ export function goToTargets(nav: AdminNavEntry[]): GoToTarget[] {
                     id: `go.${entry.key}.${page.key}`,
                     label: `${screen.label} › ${page.label}`,
                     icon: screen.icon,
+                    picture: screen.picture,
                     href: page.href,
                     ...(page.external
                         ? { description: 'Opens in a new tab', external: true }
@@ -90,6 +94,7 @@ export function goToCommands(nav: AdminNavEntry[]): PaletteCommand[] {
             ? {}
             : { description: target.description }),
         icon: target.icon,
+        picture: target.picture,
         group: 'Go to',
         order: target.order,
         keywords: target.keywords,
