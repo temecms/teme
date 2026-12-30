@@ -13,14 +13,8 @@ A plugin that suggests a picture, or looks for pictures with no alt text, needs 
 ## List files
 
 ```php
-use Teme\Contracts\Media\MediaQuery;
-
 $page = $this->media->list(new MediaQuery(kind: 'image', search: 'harbour'), $personId);
-
-foreach ($page->items as $item) {
-    $item->file->id;   // what to give as a featured image
-    $item->alt;
-}
+$featured = $page->items[0]->file->id ?? null;
 ```
 
 `list()` answers a `MediaPage`: up to 200 files, the newest first. `MediaQuery` narrows it, each value optional:

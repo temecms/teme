@@ -54,7 +54,8 @@ final readonly class PluginAddressAnswers implements AddressAnswers
             return new AddressAnswer(AddressAnswer::REDIRECT, $answer->status, $answer->location);
         }
 
-        if ($answer->by === 'page') {
+        // With nowhere to go on to, only a page answers with 200.
+        if ($answer->status === 200) {
             return new AddressAnswer(AddressAnswer::PAGE, $answer->status);
         }
 

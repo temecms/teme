@@ -35,7 +35,6 @@ final readonly class PluginApprovalStates implements ApprovalStates
         return match (PluginWebsite::query()->where(['plugin_code' => $this->code, 'kind' => $kind, 'host' => $host])->value('state')) {
             PluginWebsite::WAITING => self::WAITING,
             PluginWebsite::REFUSED => self::REFUSED,
-            PluginWebsite::ALLOWED => self::ALLOWED,
             default => null,
         };
     }

@@ -30,6 +30,7 @@ it('says what became of a website the plugin asked for, by name or under an allo
     'allowed' => ['script', 'ads.example.com', ApprovalStates::ALLOWED],
     'allowed, in capitals' => ['script', 'ADS.Example.com', ApprovalStates::ALLOWED],
     'under a wildcard' => ['script', 'eu.adnet.example', ApprovalStates::ALLOWED],
+    'the wildcard itself, as it was asked for' => ['script', '*.adnet.example', ApprovalStates::ALLOWED],
     'waiting' => ['script', 'new.example.com', ApprovalStates::WAITING],
     'refused' => ['script', 'no.example.com', ApprovalStates::REFUSED],
     'another kind' => ['frame', 'ads.example.com', null],

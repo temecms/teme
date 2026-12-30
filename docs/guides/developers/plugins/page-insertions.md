@@ -133,9 +133,6 @@ Once approved, the script is kept byte for byte wherever your insertions carry i
 To say on your own screen why an ad stays blank, ask for `ApprovalStates`, given with `content.insert` or `pages.insert` since `teme/contracts` 1.42.0. It tells only of your own plugin's requests, and changes nothing:
 
 ```php
-use Teme\Contracts\Insertions\ApprovalStates;
-use Teme\Contracts\Insertions\WebsiteSuggestions;
-
 $waits = $this->approvals->website(WebsiteSuggestions::FRAME, 'frames.example.net') === ApprovalStates::WAITING;
 $script = $this->approvals->script('startAds();');
 ```

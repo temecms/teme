@@ -62,7 +62,7 @@ Both ends are always items any visitor can open; a draft, a private or protected
 
 ## Follow a link by ID
 
-A link in a document may name what it leads to instead of its address, such as `teme:content/` and an item's ID. `LinkAddresses`, given to the same plugins since `teme/contracts` 1.42.0, says where each leads now: `of($links)` takes up to 500 links as the document stores them, and answers the absolute address of each, by the link. It is null for a link no reader may follow, such as one to a draft or a private item, and for a link that isn't by ID. Ask again rather than keep the addresses.
+A link in a document may name the item, term, person or file it leads to by ID, in place of an address. `LinkAddresses`, given to the same plugins since `teme/contracts` 1.42.0, says where each leads now: `of($links)` takes up to 500 links as the document stores them, and answers the absolute address of each, by the link. It is null for a link no reader may follow, such as one to a draft or a private item, and for a link that isn't by ID. Ask again rather than keep the addresses.
 
 ## Read terms
 
