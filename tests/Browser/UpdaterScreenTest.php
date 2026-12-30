@@ -83,7 +83,7 @@ it('passes axe in the light and dark schemes, every target 24 pixels or more, in
     ($this->seen)($page, match ($state) {
         'requested' => 'Teme 0.1.0-rc.15 starts within a minute',
         'running' => 'Updating to Teme 0.1.0-rc.15',
-        'done' => 'You’re on Teme 0.1.0-rc.15',
+        'done' => 'You have the newest version',
         'switched back' => 'The site went back to Teme 0.1.0-rc.14',
         'failed' => 'The update to Teme 0.1.0-rc.15 didn’t work',
     });
@@ -237,7 +237,7 @@ it('goes on asking while the site is away, however it is away, and opens the res
     config(['teme.version' => '0.1.0-rc.15']);
     DB::table('teme_updates')->update(['status' => 'done', 'finished_at' => now()]);
     $page->script(updAway(null));
-    updWaitLong($page, 'document.body.innerText.includes("You’re on Teme 0.1.0-rc.15")');
+    updWaitLong($page, 'document.body.innerText.includes("You have the newest version")');
     $page->assertScript('document.querySelector(\'[data-test="update-waiting"]\') === null', true);
 })->with(['a question that hangs' => 'hangs', 'the proxy’s own 404' => 'proxy']);
 
@@ -268,17 +268,54 @@ it('says so when the site has been away for ten minutes, and asks again when tol
     ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
 });
 
+it('says how long the last update took here, and when this one takes longer (issue 2006)', function (): void {
+    ($this->row)('done', [], ['started_at' => now()->subDays(9)->subMinutes(6)->subSeconds(9), 'finished_at' => now()->subDays(9)]);
+    ($this->row)('running', ['done', 'started', 'pending', 'pending', 'pending', 'pending', 'pending']);
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'The last update took 7 minutes. Your site is away for part of it.');
+    $page->script('(() => { const now = Date.now; Date.now = () => now() + 8 * 60000; return true; })()');
+    updWaitLong($page, 'document.body.innerText.includes("It is taking longer than last time, and may still be working.")');
+    $page->assertSee('This page opens the result by itself.');
+});
+
 it('says no backup comes first while backups aren’t set up, and leads to them (issue 1917)', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'Teme backs up your site first');
+    ($this->seen)($page, 'Your site is backed up first if the update changes the database.');
     $page->assertMissing('[data-test="update-no-backup"]');
 
     DB::statement('TRUNCATE backup_destinations CASCADE');
     $page->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'Backups aren’t set up, so Teme won’t back up your site before this update.');
-    $page->assertDontSee('Teme backs up your site first')
+    ($this->seen)($page, 'Your site won’t be backed up first');
+    $page->assertDontSee('Your site is backed up first')
         ->assertScript("new URL(document.querySelector('[data-test=\"update-no-backup\"] a').href).pathname", '/admin/tools/backups');
     cmNoAccessibilityIssues($page, 3);
+
+    // The question says so once more, and so does its button.
+    $page->click('[data-test="update-now"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="update-confirm"]\')?.textContent === "Update without a backup"');
+    $page->assertSee('Your site won’t be backed up first. It restarts');
+});
+
+it('says what stopped an update and what the site runs, with the way to try again and the details for support (issue 1920)', function (): void {
+    ($this->row)('failed', ['done', 'failed', 'pending', 'pending', 'pending', 'pending', 'pending'], ['backup_run_id' => 'run-7']);
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'The update to Teme 0.1.0-rc.15 didn’t work');
+    $page->assertSee('The new release didn’t answer.')
+        ->assertSee('Your site runs Teme 0.1.0-rc.14.')
+        ->assertSee('A backup was taken just before: run-7.')
+        ->assertScript('document.querySelector(\'[data-test="update-now"]\').textContent', 'Try again')
+        ->assertScript('document.querySelectorAll(\'[data-test="update-copy-details"]\').length', 1);
+
+    $page->script('(() => { window.__copied = null; Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.__copied = text; } }, configurable: true }); return true; })()');
+    $page->click('[data-test="update-copy-details"]');
+    cmWaitUntil($page, 'window.__copied !== null');
+    $copied = (string) $page->script('() => window.__copied');
+
+    expect($copied)->toContain('Teme 0.1.0-rc.14', 'Build: 102fb4f937d0', 'Last update: 0.1.0-rc.14 to 0.1.0-rc.15, failed', '- web: failed', 'Why: The new release didn’t answer.', 'Deploys:')
+        // Nobody's name, and no address of the site.
+        ->not->toContain('Ada')->not->toContain('127.0.0.1');
 });
 
 it('links Settings › Updates where a stopped update says to paste the Dokploy key there (#534)', function (): void {

@@ -35,7 +35,7 @@ final readonly class SiteFingerprint
      * to match later: printed, never compared. Every table a backup keeps
      * as structure only, and every backups table, are among them too.
      */
-    public const array ACTIVITY = ['bulk_runs', 'deploy_runs', 'heartbeats', 'inbox_items', 'not_found_log', 'password_reset_tokens', 'security_events', 'teme_releases', 'teme_updates', 'tracked_jobs', 'update_checks'];
+    public const array ACTIVITY = ['bulk_runs', 'deploy_runs', 'heartbeats', 'inbox_items', 'not_found_log', 'password_reset_tokens', 'security_events', 'teme_release_words', 'teme_releases', 'teme_updates', 'tracked_jobs', 'update_checks'];
 
     /** The statuses that send a reader on. */
     private const array ONWARD = [301, 302, 303, 307, 308];

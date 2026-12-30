@@ -130,7 +130,7 @@ The banner says a taxonomy saved on this site can't be used: its key or admin ad
 
 <!-- banner: UpdateAvailable -->
 
-The banner says a newer Teme release exists and which version the site runs. It says so with security fixes when any newer release carries them. Choose **See the update** to read what changed and how to update the server. The link is not shown on **Tools › Updates** itself, since you are already there. Administrators see it. It is the least urgent banner, unless it mentions security fixes.
+The banner says a newer Teme release exists and which version the site runs. It says so with security fixes when any newer release carries them. Choose **See the update** to read what is new and what updating means for the site. The link is not shown on **Tools › Updates** itself, since you are already there. Administrators see it. It is the least urgent banner, unless it mentions security fixes.
 
 ## What to do when the banner says a plugin can't run
 

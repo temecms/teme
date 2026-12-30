@@ -168,6 +168,8 @@ return [
         'repository' => 'temecms/teme',
         'token' => env('TEME_GITHUB_TOKEN'),
         'channel' => env('TEME_UPDATES_CHANNEL'),
+        // What each release says of itself (issue 1918), a folder for each version; part of Teme, no setting of a server's.
+        'whats_new' => resource_path('whats-new'),
     ],
 
     /*

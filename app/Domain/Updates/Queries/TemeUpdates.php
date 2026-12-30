@@ -43,6 +43,26 @@ final readonly class TemeUpdates
     }
 
     /**
+     * When the updater last carried an update or a way back through to its end, or null.
+     */
+    public function lastDone(): ?CarbonImmutable
+    {
+        $at = DB::table('teme_updates')->where('status', UpdateStatus::Done->value)->max('finished_at');
+
+        return $at === null ? null : CarbonImmutable::parse((string) $at);
+    }
+
+    /**
+     * How many minutes the last update or way back that went through took on this site, rounded up, or null before the first (issue 2006).
+     */
+    public function lastTook(): ?int
+    {
+        $row = DB::table('teme_updates')->where('status', UpdateStatus::Done->value)->whereNotNull('started_at')->whereNotNull('finished_at')->orderByDesc('finished_at')->first(['started_at', 'finished_at']);
+
+        return $row === null ? null : max(1, (int) ceil(CarbonImmutable::parse((string) $row->started_at)->diffInSeconds(CarbonImmutable::parse((string) $row->finished_at)) / 60));
+    }
+
+    /**
      * Returns the open request, else the newest that ended within seven days and wasn't cancelled, else null.
      */
     public function latestShown(): ?TemeUpdate

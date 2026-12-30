@@ -78,6 +78,7 @@ final class RecordReleaseCheck extends BaseOperation
                 'published_at' => $release->publishedAt,
                 'seen_at' => $at,
             ], $check->releases), ['version'], ['prerelease', 'security', 'maintenance', 'notes', 'url', 'published_at', 'seen_at']);
+            $this->recordWords($check->releases);
             DB::table('update_checks')->upsert([$row], ['id'], ['checked_at', 'succeeded_at', 'error', 'etag', 'token_set']);
         } elseif ($check->outcome === ReleaseCheck::UNCHANGED) {
             DB::table('update_checks')->upsert([$row], ['id'], ['checked_at', 'succeeded_at', 'error', 'token_set']);
@@ -86,5 +87,23 @@ final class RecordReleaseCheck extends BaseOperation
         }
 
         return $check->outcome;
+    }
+
+    /**
+     * Where each newer release's own words are, for CheckForUpdates to fetch
+     * (issue 1918). What was read stays while its address does; a file put in
+     * its place is read afresh, and what no longer waits is forgotten.
+     *
+     * @param  list<Release>  $releases
+     */
+    private function recordWords(array $releases): void
+    {
+        $waiting = array_values(array_filter($releases, fn (Release $release): bool => $release->words !== null && TemeVersion::tagged() && TemeVersion::compare($release->version, TemeVersion::current()) > 0));
+        DB::table('teme_release_words')->whereNotIn('version', array_map(fn (Release $release): string => $release->version, $waiting))->delete();
+
+        foreach ($waiting as $release) {
+            DB::table('teme_release_words')->where('version', $release->version)->where('source', '<>', $release->words)->delete();
+            DB::table('teme_release_words')->insertOrIgnore(['version' => $release->version, 'source' => $release->words]);
+        }
     }
 }

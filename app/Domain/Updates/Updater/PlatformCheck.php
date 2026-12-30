@@ -53,7 +53,10 @@ final readonly class PlatformCheck
         }
 
         try {
-            Cache::put(self::KEY, ['refusal' => $refusal, 'checkedAt' => CarbonImmutable::now()->toIso8601String()], CarbonImmutable::now()->addDay());
+            $now = CarbonImmutable::now();
+            // Since when the host has said the same: an update that went through after that shows it wrong (issue 1919).
+            $since = $last !== null && $last['refusal'] === $refusal ? $last['since'] : $now;
+            Cache::put(self::KEY, ['refusal' => $refusal, 'checkedAt' => $now->toIso8601String(), 'since' => $since->toIso8601String()], $now->addDay());
         } catch (Throwable) {
             // Dropped, as a sink's line is.
         }
@@ -68,9 +71,11 @@ final readonly class PlatformCheck
     }
 
     /**
-     * @return array{refusal: ?string, checkedAt: CarbonImmutable}|null
+     * The last try: what the host said, when, and since when it has said so.
+     *
+     * @return array{refusal: ?string, checkedAt: CarbonImmutable, since: CarbonImmutable}|null
      */
-    private function last(): ?array
+    public function last(): ?array
     {
         try {
             $last = Cache::get(self::KEY);
@@ -82,6 +87,6 @@ final readonly class PlatformCheck
             return null;
         }
 
-        return ['refusal' => is_string($last['refusal'] ?? null) ? $last['refusal'] : null, 'checkedAt' => CarbonImmutable::parse($last['checkedAt'])];
+        return ['refusal' => is_string($last['refusal'] ?? null) ? $last['refusal'] : null, 'checkedAt' => CarbonImmutable::parse($last['checkedAt']), 'since' => CarbonImmutable::parse(is_string($last['since'] ?? null) ? $last['since'] : $last['checkedAt'])];
     }
 }

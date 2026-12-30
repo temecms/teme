@@ -85,13 +85,10 @@ it('keeps Tools hub, Redirects search and panel titles at 1440', function (): vo
 
     $page->navigate('/admin/tools/page-cache');
     $page->assertSee('Now');
-    // Its panels sit under Technical details, closed until asked for (issue 1338).
-    $page->navigate('/admin/tools/updates')->click('Technical details');
-    cmWaitUntil($page, 'document.querySelector(\'[data-slot="panel-header"]\') !== null');
-    $titles = $page->script(<<<'JS'
-        () => [...document.querySelectorAll('[data-slot="panel-header"]')].map((h) => h.textContent.trim()).filter(Boolean)
-    JS);
-    expect($titles)->not->toBeEmpty();
+    // Each of its panels has its own heading.
+    $page->navigate('/admin/tools/updates');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="update-card"]\') !== null');
+    $page->assertScript("[...document.querySelectorAll('main [data-slot=\"panel\"]')].every((panel) => (panel.querySelector('h2')?.textContent.trim() ?? '') !== '')", true);
 });
 
 it('puts what needs someone first, says how each tool is doing, and clears the cache from its row', function (): void {

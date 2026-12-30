@@ -13,6 +13,7 @@ declare(strict_types=1);
 use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Meaning\Jobs\DropRetiredSpaces;
 use App\Domain\Meaning\Jobs\EmbedDueContent;
+use App\Domain\Updates\Operations\AskForReleaseCheck;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -66,6 +67,8 @@ Schedule::command('teme:plugins:run-due-schedules')->everyMinute()->withoutOverl
 Schedule::command('teme:fediverse:prune')->daily();
 
 Schedule::command('teme:updates:check')->hourly()->withoutOverlapping(10)->onOneServer();
+// Check now on Tools › Updates: one cache read a minute, and a look only when someone asked (issue 1920).
+Schedule::command('teme:updates:check')->everyMinute()->when(fn (): bool => AskForReleaseCheck::waiting())->name('teme:updates:check-now')->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:directory:refresh')->hourly()->withoutOverlapping(10)->onOneServer();
 
 // Connected accounts' keys, renewed before they expire.
