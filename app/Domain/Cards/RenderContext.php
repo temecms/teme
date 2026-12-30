@@ -26,7 +26,7 @@ final readonly class RenderContext
 {
     /**
      * @param  array<string, array{rel: list<string>, newTab: bool|null, classes: list<string>}>  $linkAttributes  by each link's stored href
-     * @param  array<string, array{variants: array<string, array{path: string, url: string, width: int, height: int, bytes: int}>, width: int, height: int, alt: string|null, title: string, focalX: int, focalY: int, kind: string, fileUrl: string|null, mimeType: string, uploadedAt: string}>  $media
+     * @param  array<string, array{variants: array<string, array{path: string, url: string, width: int, height: int, bytes: int}>, width: int, height: int, alt: string|null, title: string, credit?: string|null, focalX: int, focalY: int, kind: string, fileUrl: string|null, mimeType: string, uploadedAt: string}>  $media
      */
     public function __construct(
         public LinkResolver $links,

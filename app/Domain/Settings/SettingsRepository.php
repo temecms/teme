@@ -151,11 +151,7 @@ final class SettingsRepository implements SettingsReader
      */
     private function translations(string $group): array
     {
-        /** @var array<string, array<string, mixed>> */
-        return Cache::memo()->rememberForever(
-            self::cacheKey($group, translations: true),
-            fn (): array => SettingsGroupRecord::query()->find($group)->translations ?? [],
-        );
+        return SettingsTranslations::stored($group);
     }
 
     private function definition(string $group): SettingsGroup

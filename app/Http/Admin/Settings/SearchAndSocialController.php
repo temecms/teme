@@ -2,8 +2,8 @@
 
 /**
  * Settings › Search and social (I-874): a screen of its own, drawn from the
- * group's sections, and saved by UpdateSettings as the generic form saves
- * any group; it changes nothing itself.
+ * group's sections, and saved by SaveSearchAndSocial, its values and the
+ * home page's words in every language at once; it changes nothing itself.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -14,12 +14,11 @@ declare(strict_types=1);
 
 namespace App\Http\Admin\Settings;
 
+use App\Domain\Seo\Operations\Input\SaveSearchAndSocialInput;
+use App\Domain\Seo\Operations\SaveSearchAndSocial;
 use App\Domain\Seo\Queries\SearchAndSocialScreen;
-use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Seo\WholeSite;
 use App\Domain\Settings\Exceptions\StaleSettingsException;
-use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
-use App\Domain\Settings\Operations\UpdateSettings;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,21 +36,22 @@ final class SearchAndSocialController extends Controller
         return Inertia::render('settings/search-and-social', $screen->data($user));
     }
 
-    public function update(Request $request, UpdateSettings $updateSettings): RedirectResponse
+    public function update(Request $request, SaveSearchAndSocial $save): RedirectResponse
     {
         /** @var array<string, mixed> $values */
         $values = (array) $request->input('values', []);
+        $words = [];
         $wasDiscouraged = WholeSite::discouraged();
 
+        // The home page's words in the other languages, as SettingsController::words() reads a group's.
+        foreach ((array) $request->input('words', []) as $language => $own) {
+            if (is_string($language) && is_array($own)) {
+                $words[$language] = array_map(fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '', $own);
+            }
+        }
+
         try {
-            $updateSettings->execute(new UpdateSettingsInput(
-                group: SearchAndSocial::KEY,
-                values: $values,
-                reset: [],
-                secrets: [],
-                expectedVersion: $request->integer('expected_version'),
-                actorId: (string) $request->user()?->getAuthIdentifier(),
-            ));
+            $save->execute(new SaveSearchAndSocialInput($values, $words, $request->integer('expected_version'), (string) $request->user()?->getAuthIdentifier()));
         } catch (StaleSettingsException) {
             throw ValidationException::withMessages([
                 'expected_version' => __('These settings were changed by someone else while you had them open. Reload the page and try again.'),

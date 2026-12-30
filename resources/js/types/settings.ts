@@ -400,5 +400,26 @@ export type SearchAndSocialPage = {
     values: Record<string, unknown>;
     media: Record<string, CardMedia | null>;
     publisher: PublisherScreen;
+    home: HomePageScreen;
     version: number;
+};
+
+/** The home page's part of Search and social (issue 2014): the page it is, or each language's words while it shows the latest posts. */
+export type HomePageScreen = {
+    front: { title: string; edit: string | null } | null;
+    languages: HomePageLanguage[];
+};
+
+export type HomePageLanguage = {
+    tag: string;
+    name: string;
+    isDefault: boolean;
+    /** The home page's address in this language. */
+    address: string;
+    site: string;
+    tagline: string;
+    /** Its own value of each setting, '' where it has none. */
+    words: Record<string, string>;
+    /** Its own picture. */
+    media: CardMedia | null;
 };

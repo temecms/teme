@@ -4,7 +4,9 @@
  * The library's credit and licence for each image the editor shows: the
  * featured image draws them under its thumbnail, as readers see the credit
  * under the page's picture.
- * The server renderer's own lookup (CardMedia) stays without it.
+ * The renderer's own lookup (CardMedia) has the credit too, for an image in
+ * an article with none of its own (issue 2013); only the editor's has the
+ * licence.
  *
  * @package Teme
  * @since   0.7.0-alpha.2

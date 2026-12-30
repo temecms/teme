@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cards\DocumentRenderer;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\UpdateMediaDetailsInput;
 use App\Domain\Media\Operations\UpdateMediaDetails;
@@ -9,6 +10,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -49,8 +51,28 @@ it('gives an image chosen later its credit through the card media the editor ask
         ->assertJson([$plain->id => ['credit' => null]]);
 });
 
-it('leaves the server renderer\'s media lookup as it was, without the credit', function (): void {
-    expect((string) file_get_contents(app_path('Domain/Cards/CardMedia.php')))->not->toContain('credit');
+it('shows readers the library\'s credit under an image that has none of its own, escaped, and its own where it has one (issue 2013)', function (string $library, ?string $own, string $caption): void {
+    $media = ($this->credited)($library);
+    $html = app(DocumentRenderer::class)->html(docWith(['type' => 'image', 'attrs' => ['id' => str_repeat('A', 26), 'mediaId' => $media->id, 'credit' => $own]]));
+
+    expect(str_contains($html, '<figcaption>') ? Str::between($html, '<figcaption>', '</figcaption>') : '')->toBe($caption);
+})->with([
+    'the library\'s' => ['Photo: Ada & Obi', null, '<span class="credit">Photo: Ada &amp; Obi</span>'],
+    'an empty one is none' => ['Photo: Ada Okafor', ' ', '<span class="credit">Photo: Ada Okafor</span>'],
+    'its own' => ['Photo: Ada Okafor', 'Harbour Trust', '<span class="credit">Harbour Trust</span>'],
+    'neither' => ['', null, ''],
+]);
+
+it('changes the credit on a published page when it is changed in Media', function (): void {
+    $media = ($this->credited)('Photo: Ada Okafor');
+    headPost($this->author, 'Harbour festival', nodes: [['type' => 'image', 'attrs' => ['id' => str_repeat('A', 26), 'mediaId' => $media->id]]]);
+
+    expect((string) addrGet('/harbour-festival/')->getContent())->toContain('<span class="credit">Photo: Ada Okafor</span>');
+
+    app(UpdateMediaDetails::class)->execute(new UpdateMediaDetailsInput($media->id, (string) $this->author->id, $media->title, $media->alt, $media->caption, 'Photo: Obi Eze'));
+    app()->forgetScopedInstances();
+
+    expect((string) addrGet('/harbour-festival/')->getContent())->toContain('<span class="credit">Photo: Obi Eze</span>')->not->toContain('Ada Okafor');
 });
 
 it('gives the editor each image\'s licence beside its credit, and null where there is none (I-236)', function (?string $credit, ?string $licence): void {

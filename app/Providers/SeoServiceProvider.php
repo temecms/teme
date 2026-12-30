@@ -18,6 +18,7 @@ namespace App\Providers;
 use App\Domain\Api\Delivery\DeliverySection;
 use App\Domain\Redirects\NotFoundLogSection;
 use App\Domain\Seo\DefaultImageCard;
+use App\Domain\Seo\HomePageWords;
 use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Seo\SiteVerification;
 use App\Domain\Seo\SocialCards;
@@ -40,6 +41,7 @@ final class SeoServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([RobotsMeta::class], DocumentMeta::CONTRIBUTORS);
+        $this->app->tag([HomePageWords::class], SearchAndSocial::SECTIONS);
         $this->app->tag([WholeSite::class], SearchAndSocial::SECTIONS);
         $this->app->tag([SocialCards::class], SearchAndSocial::SECTIONS);
         $this->app->tag([NotFoundLogSection::class], SearchAndSocial::SECTIONS);

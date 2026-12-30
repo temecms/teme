@@ -76,14 +76,14 @@ final class RecordMediaVariants extends BaseOperation
     }
 
     /**
-     * Whether the image is the site's default social image or its icon, and
+     * Whether the image is on one of the site's own cards or its icon, and
      * the person may choose which one is: it needs its sizes whoever may
      * edit the image itself (issue 74).
      */
     private static function choseForSite(User $user, string $mediaId): bool
     {
         $groups = array_keys(array_filter([
-            SearchAndSocial::KEY => SocialCards::defaultImage() === $mediaId,
+            SearchAndSocial::KEY => in_array($mediaId, SocialCards::images(), true),
             SiteIconUse::GROUP => SiteIconUse::chosen() === $mediaId,
         ]));
 

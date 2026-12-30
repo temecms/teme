@@ -111,6 +111,8 @@ export function ImageCard({
     const missingAlt = item !== undefined && isMissingAlt(attrs, item);
     const widths = optionsFor(manifest, 'image', 'width');
     const href = attrs.href ?? '';
+    // As readers see it: its own for this use, else the library's (issue 2013).
+    const credit = (attrs.credit ?? '').trim() || (item?.credit ?? '');
 
     return (
         <>
@@ -201,9 +203,12 @@ export function ImageCard({
                                 }
                                 className="text-small text-ink-2 min-w-0 flex-1"
                             />
-                            {attrs.credit && (
-                                <span className="text-caption text-ink-3 shrink-0 uppercase">
-                                    {attrs.credit}
+                            {credit !== '' && (
+                                <span
+                                    data-slot="card-credit"
+                                    className="text-caption text-ink-3 max-w-1/2 wrap-anywhere uppercase"
+                                >
+                                    {credit}
                                 </span>
                             )}
                         </figcaption>
@@ -530,6 +535,13 @@ export function ImageSettings({
             />
             <TextSetting
                 label={__('Credit')}
+                hint={
+                    item?.credit
+                        ? __("Leave empty to use the library's: “:credit”.", {
+                              credit: item.credit,
+                          })
+                        : undefined
+                }
                 value={attrs.credit}
                 onChange={(credit) => updateAttributes({ credit })}
             />

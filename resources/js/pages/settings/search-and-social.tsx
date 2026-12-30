@@ -10,6 +10,7 @@ import { SettingsForm } from '@/components/fields/settings-form';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
 import { SettingsPage } from '@/components/patterns/settings-page';
+import { HomePageSection } from '@/components/seo/home-page';
 import { WhoPublishesSection } from '@/components/seo/who-publishes';
 import { SettingsConditions } from '@/components/plugins/area/settings-parts';
 import { Label } from '@/components/ui/label';
@@ -101,6 +102,7 @@ export default function SearchAndSocialSettings({
     values,
     media,
     publisher,
+    home,
     version,
 }: SearchAndSocialPage) {
     setLayoutProps({
@@ -206,6 +208,7 @@ export default function SearchAndSocialSettings({
                                     values={values}
                                     media={media}
                                     publisher={publisher}
+                                    home={home}
                                     version={version}
                                     errors={errors}
                                     enabled={enabled}
@@ -230,6 +233,7 @@ type SectionsProps = Pick<
     | 'values'
     | 'media'
     | 'publisher'
+    | 'home'
     | 'version'
 > & {
     errors: Record<string, string>;
@@ -253,6 +257,7 @@ function SearchAndSocialSections({
     values,
     media,
     publisher,
+    home,
     version,
     errors,
     enabled,
@@ -310,6 +315,7 @@ function SearchAndSocialSections({
     const postRow =
         titles.rows.find((row) => row.key === 'type:post') ??
         titles.rows.find((row) => row.key.startsWith('type:'));
+    const homeRow = titles.rows.find((row) => row.key === 'home');
     const shownSeparator =
         separator.trim() === '' ? titles.separator : separator.trim();
     const shownTemplate =
@@ -345,7 +351,11 @@ function SearchAndSocialSections({
                 {titles.rows.map((row) => {
                     const field = allFields.get(row.template);
 
-                    return field === undefined ? null : generic(field);
+                    // The home page's is with the rest of what it says, while it shows the latest posts.
+                    return field === undefined ||
+                        (row === homeRow && home.front === null)
+                        ? null
+                        : generic(field);
                 })}
                 <p className="text-small text-ink-2">
                     {__('Tokens:')}{' '}
@@ -425,6 +435,52 @@ function SearchAndSocialSections({
 
             {sections.map((section) => {
                 switch (section.key) {
+                    case 'home-page':
+                        return (
+                            <SettingsPanel
+                                key={section.key}
+                                id={`section-${section.key}`}
+                                title={section.label}
+                                description={
+                                    home.front === null
+                                        ? __(
+                                              'What search engines and social sites say about your site’s first page. It shows your latest posts.',
+                                          )
+                                        : __(
+                                              'What search engines and social sites say about your site’s first page.',
+                                          )
+                                }
+                            >
+                                <HomePageSection
+                                    home={home}
+                                    fields={
+                                        new Map(
+                                            [
+                                                ...(homeRow === undefined
+                                                    ? []
+                                                    : [homeRow.template]),
+                                                ...section.fields.map(
+                                                    (field) => field.key,
+                                                ),
+                                            ].flatMap((key) => {
+                                                const field =
+                                                    allFields.get(key);
+
+                                                return field === undefined
+                                                    ? []
+                                                    : [[key, field] as const];
+                                            }),
+                                        )
+                                    }
+                                    separator={shownSeparator}
+                                    defaultTemplate={homeRow?.default ?? ''}
+                                    defaultImage={
+                                        media.default_social_image ?? null
+                                    }
+                                    errors={errors}
+                                />
+                            </SettingsPanel>
+                        );
                     case 'whole-site':
                         return null;
                     case 'titles-and-listing':

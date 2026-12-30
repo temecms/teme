@@ -52,6 +52,15 @@ beforeEach(function (): void {
     app(PluginLoader::class)->load();
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
 
+    // Opens a menu once the last one has closed and let go of the page: a press before that is lost.
+    $this->open = function (mixed $page, string $button): mixed {
+        $selector = '[data-test="'.$button.'"]';
+        cmWaitUntil($page, 'document.querySelector(\'[role="menu"]\') === null && document.body.style.pointerEvents !== "none" && document.querySelector('.json_encode($selector, JSON_THROW_ON_ERROR).')?.disabled === false');
+        $page->click($selector);
+
+        return shellSettled($page, '[role="menu"]');
+    };
+
     // Warm the screens before the browser's first visit (I-638, B-356).
     $this->actingAs($this->admin)->get(route('plugins.area.settings', ['code' => 'workbench']))->assertOk();
     $this->actingAs($this->admin)->get(route('plugins.area.shortcuts', ['code' => 'workbench']))->assertOk();
@@ -138,8 +147,7 @@ it('moves a plugin and takes it out from its own page, with Undo each time (issu
     $page->click('[data-test="add-to-menu"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="in-your-menu"]\') !== null');
     cmNoAccessibilityIssues($page, 3);
-    $page->click('[data-test="in-your-menu"]');
-    shellSettled($page, '[role="menu"]')
+    ($this->open)($page, 'in-your-menu')
         ->assertAttribute('[data-test="place-fits"]', 'aria-checked', 'true')
         ->assertSee('Take it out of the menu')
         ->assertNotPresent('[data-test="place-everyone"]');
@@ -148,10 +156,7 @@ it('moves a plugin and takes it out from its own page, with Undo each time (issu
     expect($held())->toBe(['nav.pinned' => ['plugin.workbench']]);
 
     // Taken out: the button is Add to menu again, with the focus on it.
-    // First until the menu has closed and let go of the page: a press before that is lost.
-    cmWaitUntil($page, 'document.querySelector(\'[role="menu"]\') === null && document.body.style.pointerEvents !== "none" && document.querySelector(\'[data-test="in-your-menu"]\')?.disabled === false');
-    $page->click('[data-test="in-your-menu"]');
-    shellSettled($page, '[role="menu"]')->click('[data-test="place-none"]');
+    ($this->open)($page, 'in-your-menu')->click('[data-test="place-none"]');
     cmWaitUntil($page, 'document.body.innerText.includes("is out of your menu. Open it from Plugins.") && document.activeElement?.dataset.test === "add-to-menu"');
     expect($held())->toBe(['nav.left_out' => ['plugin.workbench']]);
     $page->script('[...document.querySelectorAll(\'[data-test="flash-toast"]\')].find((toast) => toast.textContent.includes("is out of your menu")).querySelector("button").click()');
@@ -165,21 +170,21 @@ it('moves a plugin about the menu from its row in Plugins, one place at a time',
     $page = cmNavigate(cmSignIn($this->admin)->resize(1440, 900), '/admin/plugins');
     shellSettled($page, '[data-test="plugin-menu"]');
 
-    $page->click('[data-test="plugin-menu"]')->click('[data-test="place-top"]');
+    ($this->open)($page, 'plugin-menu')->click('[data-test="place-top"]');
     cmWaitUntil($page, "document.querySelector('{$line}') !== null");
     expect($page->script($groups))->toBe(['Pinned', 'Content', 'Structure', 'Manage']);
 
-    $page->click('[data-test="plugin-menu"]')->click('[data-test="place-under"]');
+    ($this->open)($page, 'plugin-menu')->click('[data-test="place-under"]');
     cmWaitUntil($page, "document.querySelector('[data-sidebar=\"menu-sub\"] {$line}') !== null");
     expect($page->script($groups))->toBe(['Content', 'Structure', 'Manage'])
         ->and($page->script("() => document.querySelectorAll('{$line}').length"))->toBe(1);
 
-    $page->click('[data-test="plugin-menu"]')->click('[data-test="place-none"]');
+    ($this->open)($page, 'plugin-menu')->click('[data-test="place-none"]');
     cmWaitUntil($page, "document.querySelector('{$line}') === null");
     expect($this->admin->refresh()->preferences)->toMatchArray(['nav.pinned' => [], 'nav.fitted' => [], 'nav.pinned_under' => [], 'nav.left_out' => ['plugin.workbench']]);
 
     // For everyone: this person left it out, so their own menu stays as it is.
-    $page->click('[data-test="plugin-menu"]')->click('[data-test="place-everyone"]')
+    ($this->open)($page, 'plugin-menu')->click('[data-test="place-everyone"]')
         ->assertSee('Everyone who may use')
         ->assertNotPresent($line);
 

@@ -109,7 +109,9 @@ final class ImageCard implements CardType
         $classes = 'card-image card-image--'.($attrs['width'] ?? 'column');
 
         $caption = CardCaption::html($attrs['caption'] ?? null, $context);
+        // Its own for this use, else the library's, as the alt text is (issue 2013).
         $credit = trim((string) ($attrs['credit'] ?? ''));
+        $credit = $credit === '' ? ($item['credit'] ?? '') : $credit;
         $figcaption = $caption === '' && $credit === '' ? '' : sprintf(
             '<figcaption>%s%s</figcaption>',
             $caption,
