@@ -2,11 +2,15 @@ import { useHttp } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MediaGrid } from '@/components/media/media-grid';
 import type { TileAction } from '@/components/media/media-grid';
+import { tidySlug } from '@/components/editor/tidy-slug';
 import { SearchField } from '@/components/list/search-field';
 import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
 import { __ } from '@/lib/i18n';
 import {
     pick as pickFromSource,
@@ -307,18 +311,196 @@ export function MediaSourceSearch({
     );
 }
 
+/** What a person calls a source's picture before using it (issue 1938). */
+export type SourceWords = {
+    title: string;
+    fileName: string;
+    /** The file name was typed; until then it follows the title. */
+    named: boolean;
+    /** Null while the source has said nothing of it and nothing was typed. */
+    alt: string | null;
+    caption: string | null;
+};
+
+type WordErrors = Partial<
+    Record<'title' | 'fileName' | 'alt' | 'caption', string>
+>;
+
+/** Words as a file name, as the server keeps it: at most 80 letters, digits and hyphens. */
+function asFileName(words: string): string {
+    return tidySlug(words.normalize('NFD').replace(/[̀-ͯ]/g, ''))
+        .slice(0, 80)
+        .replace(/-+$/, '');
+}
+
+function wordsFrom(item: MediaSourceItem): SourceWords {
+    return {
+        title: item.title,
+        fileName: item.fileName,
+        named: false,
+        alt: item.alt,
+        caption: item.caption,
+    };
+}
+
+/** The file name's box, with the extension after it when the source says which it is. */
+function FileNameInput({
+    extension,
+    ...props
+}: React.ComponentProps<typeof Input> & { extension: string }) {
+    return (
+        <div className="flex items-center gap-2">
+            <Input {...props} className="min-w-0 flex-1" />
+            {extension !== '' && (
+                <span className="text-small text-ink-3">.{extension}</span>
+            )}
+        </div>
+    );
+}
+
+/** Title, file name, alt text and caption, filled from the source; its credit and licence aren't the person's to change. */
+function SourceFields({
+    item,
+    words,
+    errors,
+    disabled,
+    source,
+    onChange,
+}: {
+    item: MediaSourceItem;
+    words: SourceWords;
+    errors: WordErrors;
+    disabled: boolean;
+    source: string;
+    onChange: (words: SourceWords) => void;
+}) {
+    // Shown where the source gives its own words only once the picture is used.
+    const later = __('As :source gives it', { source });
+
+    return (
+        <>
+            <Field
+                htmlFor="media-source-title"
+                label={__('Title')}
+                error={errors.title}
+            >
+                <Input
+                    id="media-source-title"
+                    value={words.title}
+                    maxLength={255}
+                    disabled={disabled}
+                    onChange={(event) => {
+                        const title = event.currentTarget.value;
+                        onChange({
+                            ...words,
+                            title,
+                            fileName: words.named
+                                ? words.fileName
+                                : asFileName(title),
+                        });
+                    }}
+                />
+            </Field>
+            <Field
+                htmlFor="media-source-file-name"
+                label={__('File name')}
+                help={__(
+                    'Part of the picture’s address. It can’t change later.',
+                )}
+                error={errors.fileName}
+            >
+                <FileNameInput
+                    id="media-source-file-name"
+                    extension={item.extension}
+                    value={words.fileName}
+                    maxLength={200}
+                    disabled={disabled}
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(event) =>
+                        onChange({
+                            ...words,
+                            fileName: event.currentTarget.value,
+                            named: true,
+                        })
+                    }
+                    onBlur={() => {
+                        const tidied = asFileName(words.fileName);
+                        // Emptied, it follows the title again.
+                        onChange({
+                            ...words,
+                            fileName:
+                                tidied === ''
+                                    ? asFileName(words.title)
+                                    : tidied,
+                            named: words.named && tidied !== '',
+                        });
+                    }}
+                />
+            </Field>
+            <Field
+                htmlFor="media-source-alt"
+                label={__('Alt text')}
+                help={__(
+                    'What the picture shows, for someone who can’t see it.',
+                )}
+                error={errors.alt}
+            >
+                <Textarea
+                    id="media-source-alt"
+                    rows={2}
+                    value={words.alt ?? ''}
+                    maxLength={1000}
+                    placeholder={words.alt === null ? later : undefined}
+                    disabled={disabled}
+                    onChange={(event) =>
+                        onChange({ ...words, alt: event.currentTarget.value })
+                    }
+                />
+            </Field>
+            <Field
+                htmlFor="media-source-caption"
+                label={__('Caption')}
+                error={errors.caption}
+            >
+                <Textarea
+                    id="media-source-caption"
+                    rows={2}
+                    value={words.caption ?? ''}
+                    maxLength={2000}
+                    placeholder={words.caption === null ? later : undefined}
+                    disabled={disabled}
+                    onChange={(event) =>
+                        onChange({
+                            ...words,
+                            caption: event.currentTarget.value,
+                        })
+                    }
+                />
+            </Field>
+        </>
+    );
+}
+
 type DetailsProps = {
     tab: MediaSourceTab;
     item: MediaSourceItem | null;
+    /** What the person calls it, kept while the picker is open. */
+    words: (item: MediaSourceItem) => SourceWords;
+    onWords: (item: MediaSourceItem, words: SourceWords) => void;
+    errors: WordErrors;
     /** Set while the file is being fetched; Use, Enter and a double-click all start it. */
     working: boolean;
     problem: string | null;
     onUse: (item: MediaSourceItem) => void;
 };
 
-/** The side of a plugin's tab: the chosen picture, who made it, its licence, and Use. */
+/** The side of a plugin's tab: the chosen picture, what to call it, who made it, its licence, and Use. */
 export function MediaSourceDetails({
     item,
+    words,
+    onWords,
+    errors,
     working,
     problem,
     onUse,
@@ -338,13 +520,26 @@ export function MediaSourceDetails({
                 <img
                     src={item.thumbUrl}
                     alt=""
-                    className="outline-img-outline w-full rounded-md outline-1 -outline-offset-1"
+                    className="outline-img-outline w-full rounded-md outline-1 -outline-offset-1 max-md:w-24"
+                />
+            )}
+            {/* One already here keeps the words it has there. */}
+            {item.mediaId === null && (
+                <SourceFields
+                    item={item}
+                    words={words(item)}
+                    errors={errors}
+                    disabled={working}
+                    source={tab.label}
+                    onChange={(next) => onWords(item, next)}
                 />
             )}
             <div className="grid gap-1">
-                <p className="text-body font-semibold wrap-anywhere">
-                    {item.title}
-                </p>
+                {item.mediaId !== null && (
+                    <p className="text-body font-semibold wrap-anywhere">
+                        {item.title}
+                    </p>
+                )}
                 <p className="text-small text-ink-3">
                     {__(':width × :height', {
                         width: item.width,
@@ -372,25 +567,28 @@ export function MediaSourceDetails({
                     )}
                 </p>
             )}
-            {problem !== null && (
-                <p className="text-small text-danger-ink" role="alert">
-                    {problem}
-                </p>
-            )}
-            <Button
-                type="button"
-                disabled={working}
-                data-test="media-source-use"
-                onClick={() => onUse(item)}
-            >
-                {working
-                    ? item.mediaId !== null
-                        ? __('Opening it…')
-                        : __('Adding to the library…')
-                    : item.mediaId !== null
-                      ? __('Use the one you have')
-                      : __('Use this picture')}
-            </Button>
+            {/* Always in sight, however long the fields are. */}
+            <div className="bg-surface-2 border-line sticky -bottom-5 z-(--z-sticky) -mx-5 -mb-5 grid gap-2 border-t px-5 pt-3 pb-4">
+                {problem !== null && (
+                    <p className="text-small text-danger-ink" role="alert">
+                        {problem}
+                    </p>
+                )}
+                <Button
+                    type="button"
+                    disabled={working}
+                    data-test="media-source-use"
+                    onClick={() => onUse(item)}
+                >
+                    {working
+                        ? item.mediaId !== null
+                            ? __('Opening it…')
+                            : __('Adding to the library…')
+                        : item.mediaId !== null
+                          ? __('Use the one you have')
+                          : __('Use this picture')}
+                </Button>
+            </div>
         </div>
     );
 }
@@ -399,9 +597,25 @@ export function MediaSourceDetails({
 export function useBringIn(tab: MediaSourceTab | null) {
     const { submit, setData, errors, clearErrors } = useHttp<{
         id: string;
+        title?: string;
+        fileName?: string;
+        alt?: string;
+        caption?: string;
     }>();
     const [working, setWorking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
+    // By source and item, so words typed for one are there when the person comes back to it.
+    const [typed, setTyped] = useState<Record<string, SourceWords>>({});
+    const keyOf = useCallback(
+        (item: MediaSourceItem): string =>
+            `${tab === null ? '' : sourceTabValue(tab)}#${item.id}`,
+        [tab],
+    );
+    const words = useCallback(
+        (item: MediaSourceItem): SourceWords =>
+            typed[keyOf(item)] ?? wordsFrom(item),
+        [typed, keyOf],
+    );
 
     const bringIn = useCallback(
         async (item: MediaSourceItem): Promise<MediaDetailsData | null> => {
@@ -413,7 +627,18 @@ export function useBringIn(tab: MediaSourceTab | null) {
             setProblem(null);
 
             try {
-                setData({ id: item.id });
+                const { title, fileName, alt, caption } = words(item);
+                setData(
+                    item.mediaId === null
+                        ? {
+                              id: item.id,
+                              title,
+                              fileName,
+                              ...(alt === null ? {} : { alt }),
+                              ...(caption === null ? {} : { caption }),
+                          }
+                        : { id: item.id },
+                );
                 const details = (await submit(
                     pickFromSource({ plugin: tab.plugin, source: tab.id }),
                 )) as MediaDetailsData | undefined;
@@ -436,11 +661,15 @@ export function useBringIn(tab: MediaSourceTab | null) {
                 setWorking(false);
             }
         },
-        [tab, submit, setData],
+        [tab, submit, setData, words],
     );
 
     return {
         bringIn,
+        words,
+        setWords: (item: MediaSourceItem, next: SourceWords) =>
+            setTyped((current) => ({ ...current, [keyOf(item)]: next })),
+        errors: errors as WordErrors,
         working,
         problem: problem ?? errors.id ?? null,
         clear: () => {

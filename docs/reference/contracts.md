@@ -2384,7 +2384,7 @@ A source of media a plugin offers as a tab in the media picker, such as a stock 
 
 One item in a media source's search results. Its thumbnail is fetched by Teme, from a host the plugin's consent covers.
 
-- `__construct(string $id, string $thumbUrl, string $title, int $width, int $height, string $credit = '', string $licence = '')`. Since 1.20.0.
+- `__construct(string $id, string $thumbUrl, string $title, int $width, int $height, string $credit = '', string $licence = '', ?string $alt = null, ?string $caption = null, ?string $fileName = null)`. Since 1.20.0.
 
 ### MediaSourcePage
 

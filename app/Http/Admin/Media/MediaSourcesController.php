@@ -19,6 +19,7 @@ use App\Domain\Media\Queries\MediaSourceItems;
 use App\Domain\Media\Sources\MediaSourceFailed;
 use App\Domain\Media\Sources\MediaSourceOffer;
 use App\Domain\Media\Sources\MediaSources;
+use App\Domain\Media\Sources\MediaSourceWords;
 use App\Domain\Plugins\PluginAccess;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -53,11 +54,16 @@ final class MediaSourcesController extends Controller
         return response()->json([
             'items' => array_map(fn ($item): array => [
                 'id' => $item->id,
-                'title' => $item->title,
+                'title' => mb_substr($item->title, 0, 255),
                 'width' => $item->width,
                 'height' => $item->height,
                 'credit' => $item->credit,
                 'licence' => $item->licence,
+                // What the person may change before using it, within the library's limits (issue 1938); null is left to the source.
+                'alt' => $item->alt === null ? null : mb_substr($item->alt, 0, 1000),
+                'caption' => $item->caption === null ? null : mb_substr($item->caption, 0, 2000),
+                'fileName' => MediaSourceWords::fileName($item->fileName === null ? $item->title : pathinfo($item->fileName, PATHINFO_FILENAME)),
+                'extension' => strtolower(pathinfo((string) $item->fileName, PATHINFO_EXTENSION)),
                 // The file it became when it was brought in before (issue 1291).
                 'mediaId' => $here[$item->id] ?? null,
                 // Teme fetches the picture; the browser asks Teme for it, by an address signed for an hour.
@@ -91,10 +97,24 @@ final class MediaSourcesController extends Controller
     public function pick(Request $request, MediaDetails $details, string $plugin, string $source): JsonResponse
     {
         $offer = $this->offer($plugin, $source);
-        $item = $request->validate(['id' => ['required', 'string', 'max:500']])['id'];
+        // Within the limits the library itself keeps.
+        $given = $request->validate([
+            'id' => ['required', 'string', 'max:500'],
+            'title' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'alt' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'caption' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'fileName' => ['sometimes', 'nullable', 'string', 'max:255'],
+        ], attributes: ['title' => __('title'), 'alt' => __('alt text'), 'caption' => __('caption'), 'fileName' => __('file name')]);
+        $words = new MediaSourceWords(
+            title: $given['title'] ?? null,
+            // Sent empty, the person took it out; not sent, it is the source's.
+            alt: array_key_exists('alt', $given) ? (string) $given['alt'] : null,
+            caption: array_key_exists('caption', $given) ? (string) $given['caption'] : null,
+            fileName: $given['fileName'] ?? null,
+        );
 
         try {
-            $media = $this->sources->bringIn($offer, $item, (string) $request->user()->getAuthIdentifier());
+            $media = $this->sources->bringIn($offer, $given['id'], (string) $request->user()->getAuthIdentifier(), $words);
         } catch (MediaSourceFailed $failed) {
             throw ValidationException::withMessages(['id' => $failed->getMessage()]);
         }

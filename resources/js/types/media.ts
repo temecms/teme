@@ -72,6 +72,12 @@ export type MediaSourceItem = {
     credit: string;
     licence: string;
     thumbUrl: string | null;
+    /** What the source offers for the library (issue 1938); null when it gives it only once the picture is used. */
+    alt: string | null;
+    caption: string | null;
+    /** The name the file will have, with no extension, and the extension when the source says it. */
+    fileName: string;
+    extension: string;
     /** The library file it became when it was brought in before; null when it wasn't. */
     mediaId: string | null;
 };
