@@ -18,6 +18,7 @@ use App\Domain\Plugins\Area\AreaContexts;
 use App\Domain\Plugins\Area\AreaParts;
 use App\Domain\Plugins\Area\AreaPlugin;
 use App\Domain\Plugins\Area\PluginAreas;
+use App\Domain\Plugins\Jobs\PersonPressed;
 use App\Domain\Plugins\Operations\Input\PressPartButtonInput;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Actors;
@@ -73,8 +74,10 @@ final class PressPartButton extends BaseOperation
             throw ValidationException::withMessages(['action' => $this->silent()]);
         }
 
+        $data = $plugin->data;
+
         try {
-            $answer = $plugin->data->pressed($input->page, $input->action, $input->value, AreaContexts::for($input->code, $input->actorId));
+            $answer = app(PersonPressed::class)->during($input->code, fn (): FieldAnswer => $data->pressed($input->page, $input->action, $input->value, AreaContexts::for($input->code, $input->actorId)));
         } catch (WriteRefused $refused) {
             throw ValidationException::withMessages(['action' => $refused->getMessage() !== '' ? $refused->getMessage() : $this->silent()]);
         } catch (Throwable $failure) {

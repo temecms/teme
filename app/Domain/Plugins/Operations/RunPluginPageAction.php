@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Operations;
 
+use App\Domain\Plugins\Jobs\PersonPressed;
 use App\Domain\Plugins\Operations\Input\RunPluginPageActionInput;
 use App\Domain\Plugins\Pages\PageItem;
 use App\Domain\Plugins\Pages\PluginPages;
@@ -90,7 +91,7 @@ final class RunPluginPageAction extends BaseOperation
 
         try {
             // In a transaction of its own, so an action that throws leaves nothing half done: the refusal below commits the outer one (issue 1497).
-            return DB::transaction(fn (): ActionAnswer => $plugin->pageAct($input->page, $input->action, $input->input, $request));
+            return DB::transaction(fn (): ActionAnswer => app(PersonPressed::class)->during($input->code, fn (): ActionAnswer => $plugin->pageAct($input->page, $input->action, $input->input, $request)));
         } catch (Throwable $failure) {
             report($failure);
 

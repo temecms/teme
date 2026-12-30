@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Jobs\Models;
 
+use App\Domain\Jobs\JobCause;
 use App\Domain\Jobs\JobState;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -30,6 +31,7 @@ use stdClass;
  * @property string|null $run_type
  * @property string|null $run_id
  * @property JobState $state
+ * @property JobCause $cause
  * @property int|null $total
  * @property int $done
  * @property string|null $message
@@ -47,6 +49,7 @@ final class TrackedJob extends Model
     {
         return [
             'state' => JobState::class,
+            'cause' => JobCause::class,
             'total' => 'integer',
             'done' => 'integer',
             'started_by' => 'integer',

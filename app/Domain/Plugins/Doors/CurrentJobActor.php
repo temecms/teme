@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Doors;
 
+use App\Domain\Jobs\JobCause;
 use App\Domain\Support\Security\JobActor;
 
 final class CurrentJobActor
@@ -22,16 +23,33 @@ final class CurrentJobActor
 
     private bool $notifyOnFinish = false;
 
+    private JobCause $cause = JobCause::Plugin;
+
     public function set(JobActor $actor, bool $notifyOnFinish = false): void
     {
         $this->actor = $actor;
         $this->notifyOnFinish = $notifyOnFinish;
+        $this->cause = JobCause::Plugin;
+    }
+
+    /**
+     * Says why the running job began, which a job it queues began for too.
+     */
+    public function because(JobCause $cause): void
+    {
+        $this->cause = $cause;
+    }
+
+    public function cause(): JobCause
+    {
+        return $this->cause;
     }
 
     public function clear(): void
     {
         $this->actor = null;
         $this->notifyOnFinish = false;
+        $this->cause = JobCause::Plugin;
     }
 
     public function get(): ?JobActor

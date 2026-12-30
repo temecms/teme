@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Operations;
 
 use App\Domain\Plugins\Area\PluginAreas;
+use App\Domain\Plugins\Jobs\PersonPressed;
 use App\Domain\Plugins\Layout\FormLayout;
 use App\Domain\Plugins\Operations\Input\PressFieldButtonInput;
 use App\Domain\Plugins\Pages\PluginPages;
@@ -102,7 +103,7 @@ final class PressFieldButton extends BaseOperation
         }
 
         try {
-            $answer = $plugin->fieldButton($input->form, $input->field, $input->values, new PageRequest(personId: $input->actorId, locale: app()->getLocale()));
+            $answer = app(PersonPressed::class)->during($input->code, fn (): FieldAnswer => $plugin->fieldButton($input->form, $input->field, $input->values, new PageRequest(personId: $input->actorId, locale: app()->getLocale())));
         } catch (Throwable $failure) {
             report($failure);
 

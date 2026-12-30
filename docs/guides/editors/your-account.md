@@ -17,6 +17,7 @@ sources:
   - resources/js/components/patterns/save-bar.tsx
   - resources/js/components/header
   - resources/js/pages/inbox
+  - resources/js/pages/tools/jobs.tsx
   - resources/js/components/inbox
   - app/Domain/Preferences
   - app/Domain/Notices/Queries/NoticeChoices.php
@@ -71,6 +72,8 @@ Some tasks take a while and run in the background. When you have started one, a 
 2. Each row shows what it is doing. A failed job offers **Retry**; one that is still waiting or running offers **Cancel**.
 
 If you have no jobs, the button is not there. An administrator who wants to see everyone's jobs finds a link at the bottom of the panel to **Tools › Jobs**.
+
+The panel holds only what you started. What a plugin does by itself, or on a schedule, is on **Tools › Jobs**: under **Everyone's**, or under **On a schedule** with a line for each job that says how often it runs and how its last runs went.
 
 ## To read your inbox
 
