@@ -172,9 +172,9 @@ What a run proposes waits for you in a **Proposals** block that Teme itself draw
 
 The language your site is written in, and the other languages it publishes in. **Default language** names the language every item is in unless it says otherwise; change it on **General**. **Other languages** lists each one with its address prefix, whether readers see it, and how much is written in it: **Add a language** adds another, **Change** changes its prefix or hides it from readers while it is translated, and **Remove** removes it once nothing is written in it. **Translated content** says which content types and taxonomies have versions in other languages. Administrators change it.
 
-### API tokens
+### Apps and AI assistants
 
-Whether outside tools, such as an importer or a script, may write to the site, and the tokens they sign in with. Each token acts as one person, with only the abilities chosen for it. Making a token asks you to confirm your password. Administrators change it.
+Whether AI assistants, other apps and scripts may work on the site, what each one may do, and what it did, with **Undo**. Each works as one person and can't do more than that person may. **Limits** holds how much one may do in a minute and in an hour. Connecting one asks you to confirm your password. [Apps and AI assistants](apps-and-ai-assistants.md) says how. Administrators change it.
 
 ### Fediverse
 

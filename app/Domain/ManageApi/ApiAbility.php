@@ -58,7 +58,7 @@ enum ApiAbility: string
     }
 
     /**
-     * The words the settings page shows for it.
+     * The words the settings page shows for it, for a token no choice of ticks describes.
      */
     public function label(): string
     {
@@ -75,21 +75,6 @@ enum ApiAbility: string
             self::TermsWrite => __('Add, rename and remove categories and tags'),
             self::StructureWrite => __('Change content types, fields and taxonomies'),
             self::ToolsRun => __('Run plugin tools'),
-        };
-    }
-
-    /**
-     * The hint the settings page shows under it, when it has one.
-     */
-    public function hint(): ?string
-    {
-        return match ($this) {
-            self::ToolsRun => __('This token may run plugin tools, with a preview first.'),
-            self::ContentChange => __('With Publish and schedule, it may also change what is live.'),
-            self::StructureWrite => __('A type is deleted only when it is empty. A removed field keeps what was written in it.'),
-            self::ContentTrash => __('Posts, pages and what is in Media.'),
-            self::ContentDelete => __('Only what is in the trash already. This can’t be undone.'),
-            default => null,
         };
     }
 }

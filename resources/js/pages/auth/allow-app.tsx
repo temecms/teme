@@ -57,7 +57,7 @@ export default function AllowApp(props: AllowAppProps) {
             >
                 <Button asChild variant="primary" className="w-full">
                     <Link href={ManagementApiController.show.url()}>
-                        {__('Open API tokens')}
+                        {__('Open Apps and AI assistants')}
                     </Link>
                 </Button>
             </AuthPage>
