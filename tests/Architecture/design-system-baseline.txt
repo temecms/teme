@@ -4,7 +4,6 @@ R1	js/components/editor/rail/document-panel.tsx	grid-cols-[1fr_auto]
 R1	js/components/editor/rail/fields-proposed.tsx	[data-ai-proposal]
 R1	js/components/fields/hours-setting.tsx	sm:grid-cols-[7rem_8rem_8rem_auto_1fr]
 R1	js/components/heading.tsx	tracking-[-0.015em]
-R1	js/components/list/bulk-edit-dialog.tsx	max-h-[90vh]
 R1	js/components/list/filter-button.tsx	[data-slot="popover-content"]
 R1	js/components/list/filter-button.tsx	max-h-[85vh]
 R1	js/components/list/page-header.tsx	max-w-[640px]
@@ -31,7 +30,6 @@ R14	js/components/text-link.tsx	ease-out
 R14	js/components/ui/sidebar.tsx	ease-linear
 R14	js/components/ui/sidebar.tsx	transition-all
 R15	js/components/editor/rail/document-panel.tsx	style: paddingLeft
-R15	js/components/list/bulk-edit-dialog.tsx	style: paddingLeft
 R15	js/components/list/filter-button.tsx	style: paddingLeft
 R15	js/components/term-tree-picker.tsx	style: paddingLeft
 R2	js/components/alert-error.tsx	text-sm
@@ -57,12 +55,6 @@ R2	js/components/heading.tsx	text-base
 R2	js/components/heading.tsx	text-sm
 R2	js/components/heading.tsx	text-xl
 R2	js/components/input-error.tsx	text-sm
-R2	js/components/list/bulk-edit-dialog.tsx	text-[13px]
-R2	js/components/list/bulk-edit-dialog.tsx	text-[13px]
-R2	js/components/list/bulk-edit-dialog.tsx	text-sm
-R2	js/components/list/bulk-edit-dialog.tsx	text-xs
-R2	js/components/list/bulk-edit-dialog.tsx	text-xs
-R2	js/components/list/bulk-edit-dialog.tsx	text-xs
 R2	js/components/list/confirm-items.tsx	text-[13px]
 R2	js/components/list/filter-button.tsx	text-[13px]
 R2	js/components/list/page-header.tsx	text-[13px]
@@ -82,8 +74,6 @@ R3	js/components/editor/fields/media-control.tsx	py-0.5
 R3	js/components/header/header-panel.tsx	max-md:top-14
 R3	js/components/heading.tsx	mb-0.5
 R3	js/components/heading.tsx	space-y-0.5
-R3	js/components/list/bulk-edit-dialog.tsx	p-0.5
-R3	js/components/list/bulk-edit-dialog.tsx	py-0.5
 R3	js/components/list/row-links.tsx	mt-0.5
 R3	js/components/list/tab-strip.tsx	gap-1.5
 R3	js/components/list/tab-strip.tsx	px-0.5
@@ -101,7 +91,6 @@ R5	js/components/fields/brand-colour-setting.tsx	<input type="color">
 R5	js/components/fields/field-control.tsx	<textarea>
 R5	js/components/fields/field-control.tsx	<textarea>
 R5	js/components/fields/home-page-setting.tsx	<button type="button">
-R5	js/components/list/bulk-edit-dialog.tsx	<button type="button">
 R5	js/components/list/data-table.tsx	<table>
 R5	js/components/list/row-actions.tsx	<button type="submit">
 R5	js/components/list/row-links.tsx	<button type="button">
@@ -117,14 +106,11 @@ R6	js/components/editor/cards/imported-content-card.tsx	tracking-wide
 R6	js/components/fields/settings-save-bar.tsx	shadow-sm
 R6	js/components/fields/settings-save-bar.tsx	z-10
 R6	js/components/heading.tsx	tracking-tight
-R6	js/components/list/bulk-edit-dialog.tsx	rounded
 R6	js/components/list/confirm-items.tsx	rounded
 R6	js/components/ui/sidebar.tsx	z-20
 R6	js/components/ui/toggle-group.tsx	rounded-none
 R8	css/app.css	.teme-prose pre { overflow-x: auto }
 R8	js/components/header/header-panel.tsx	overflow-y-auto
-R8	js/components/list/bulk-edit-dialog.tsx	overflow-y-auto
-R8	js/components/list/bulk-edit-dialog.tsx	overflow-y-auto
 R8	js/components/list/confirm-items.tsx	overflow-y-auto
 R8	js/components/list/filter-button.tsx	overflow-y-auto
 R8	js/components/list/filter-button.tsx	overflow-y-auto

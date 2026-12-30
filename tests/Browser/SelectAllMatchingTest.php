@@ -106,10 +106,10 @@ it('edits every match, saying how many first', function (): void {
     cmWaitUntil($page, "document.querySelectorAll('tbody tr').length === 25");
     $page->click('[aria-label="Select all on this page"]')->click('[data-test="select-all-matching"]')
         ->click('[aria-label="Bulk actions"] button:has-text("Edit all 30…")');
-    cmWaitUntil($page, "document.querySelector('[role=\"dialog\"]')?.textContent.includes('This changes 30 posts, on this page and the others.')");
+    cmWaitUntil($page, "document.querySelector('[role=\"dialog\"]')?.textContent.includes('Edit 30 postsOn this page and the others.')");
     cmNoAccessibilityIssues($page, 3);
 
-    $page->click('[role="dialog"] button:has-text("Change 30 posts")')->assertSee('Choose something to change first.')
+    $page->assertDisabled('[data-test="bulk-edit-apply"]')->click('[data-test="bulk-edit-category"] button')
         ->click('[role="dialog"] label:has-text("News")')
         ->click('[role="dialog"] button:has-text("Change 30 posts")');
     cmWaitUntil($page, "document.body.textContent.includes('Started: Edit all posts.') && document.querySelector('[role=\"dialog\"]') === null");

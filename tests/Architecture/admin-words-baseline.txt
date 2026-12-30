@@ -106,19 +106,6 @@ components/header/jobs-button.tsx	Started
 components/header/jobs-button.tsx	Your jobs
 components/header/jobs-button.tsx	Your jobs
 components/header/jobs-button.tsx	Your jobs couldn’t be loaded. Try again in a moment.
-components/list/bulk-edit-dialog.tsx	Added to every item. The ones they have stay.
-components/list/bulk-edit-dialog.tsx	Author
-components/list/bulk-edit-dialog.tsx	Cancel
-components/list/bulk-edit-dialog.tsx	Discussion
-components/list/bulk-edit-dialog.tsx	Draft
-components/list/bulk-edit-dialog.tsx	Items to edit
-components/list/bulk-edit-dialog.tsx	Leave “{}” out of this edit
-components/list/bulk-edit-dialog.tsx	Published
-components/list/bulk-edit-dialog.tsx	Status
-components/list/bulk-edit-dialog.tsx	Updating {} of {}…
-components/list/bulk-edit-dialog.tsx	— No change —
-components/list/bulk-edit-dialog.tsx	— No change —
-components/list/bulk-edit-dialog.tsx	— No change —
 components/list/confirm-items.tsx	Cancel
 components/list/empty-state.tsx	Clear filters
 components/list/pager.tsx	Pages

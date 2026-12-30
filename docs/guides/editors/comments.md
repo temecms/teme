@@ -11,6 +11,7 @@ sources:
   - resources/js/components/comments
   - resources/js/pages/settings/discussion.tsx
   - app/Domain/Comments
+  - resources/js/components/editor/rail/publish-panel.tsx
 ---
 
 # Comments
