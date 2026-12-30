@@ -213,6 +213,22 @@ it('says a backup comes first only where one does: with backups set up, and not 
     $says(false);
 });
 
+it('gives how long the last update that went through took here, in whole minutes, and nothing before the first (issue 2006)', function (): void {
+    $took = fn (?int $minutes) => $this->actingAs($this->admin)->get('/admin/tools/updates')->assertInertia(fn (Assert $page) => $page->where('lastTookMinutes', $minutes));
+    $ran = fn (string $status, int $daysAgo, int $seconds) => DB::table('teme_updates')->insert([
+        'id' => strtolower((string) Str::ulid()), 'kind' => 'update', 'from_version' => '0.1.0-rc.12', 'to_version' => '0.1.0-rc.13', 'status' => $status, 'steps' => '[]',
+        'requested_at' => now()->subDays($daysAgo)->subHour(), 'started_at' => now()->subDays($daysAgo)->subSeconds($seconds), 'finished_at' => now()->subDays($daysAgo),
+    ]);
+
+    $took(null);
+    $ran('failed', 1, 30);
+    $took(null);
+    $ran('done', 40, 60);
+    $took(1);
+    $ran('done', 20, 369);
+    $took(7);
+});
+
 it('says the host keeps a restore point, and that no backup runs before a migration, under TEME_BACKUPS=host', function (): void {
     $this->actingAs($this->admin)->get('/admin/tools/updates')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('tools/updates')->where('hostKeepsRestorePoint', false));

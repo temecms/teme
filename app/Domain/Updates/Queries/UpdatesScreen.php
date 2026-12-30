@@ -110,6 +110,8 @@ final readonly class UpdatesScreen
             'runningWork' => $this->work->kinds(),
             // How long the updater waits for a job a worker has in hand before it asks for the deploy anyway.
             'updateWaitMinutes' => max(1, intdiv((int) config('teme.updater.part_timeout') + 59, 60)),
+            // How long the last one took here, the only honest guess at the next (issue 2006).
+            'lastTookMinutes' => $this->updates->lastTook(),
         ];
     }
 

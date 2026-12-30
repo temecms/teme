@@ -232,9 +232,13 @@ it('makes a GitHub Release with the changelog on every version tag, once its ima
         )
         ->and($steps['Create or update the release']['env'])->toBe(['GH_TOKEN' => '${{ secrets.GITHUB_TOKEN }}'])
         ->and($steps['Create or update the release']['run'])->toContain(
-            'gh release create "$GITHUB_REF_NAME" --verify-tag --title "Teme ${VERSION}" --notes-file release-notes.md --prerelease="$pre"',
+            // The words of the release go up with it, so a site that looks at once finds them (issue 1918).
+            'gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --title "Teme ${VERSION}" --notes-file release-notes.md --prerelease="$pre"',
             'gh release edit "$GITHUB_REF_NAME" --title "Teme ${VERSION}" --notes-file release-notes.md --prerelease="$pre"',
-        );
+            'gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber',
+        )
+        ->and($steps['Write what is new']['run'])->toBe('php scripts/whats-new.php "${GITHUB_REF_NAME#v}" whats-new.json')
+        ->and(array_search('Write what is new', array_column($release['steps'], 'name'), true))->toBeLessThan(array_search('Create or update the release', array_column($release['steps'], 'name'), true));
 
     foreach ($release['steps'] as $step) {
         expect((string) ($step['run'] ?? ''))->not->toContain('${{');

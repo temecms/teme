@@ -120,14 +120,14 @@ export function AskForUpdate({
                         <DialogDescription>
                             {back
                                 ? __(
-                                      'Your content stays. The site restarts, so readers can’t open it for part of about three minutes.',
+                                      'Your content stays. The site restarts, so readers can’t open it for a while.',
                                   )
                                 : withoutBackup
                                   ? __(
-                                        'Your site won’t be backed up first. It restarts, so readers can’t open it for part of about three minutes.',
+                                        'Your site won’t be backed up first. It restarts, so readers can’t open it for part of the update.',
                                     )
                                   : __(
-                                        'The site restarts, so readers can’t open it for part of about three minutes.',
+                                        'The site restarts, so readers can’t open it for part of the update.',
                                     )}
                         </DialogDescription>
                     </DialogHeader>

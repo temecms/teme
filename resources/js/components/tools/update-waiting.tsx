@@ -5,7 +5,7 @@ import CancelUpdateController from '@/actions/App/Http/Admin/Tools/Updates/Cance
 import { Form } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { __ } from '@/lib/i18n';
+import { __, __n } from '@/lib/i18n';
 import type { TemeUpdate } from '@/types';
 
 /** Between two questions, how long one may take, and how long the site may stay away before the screen says so. */
@@ -80,18 +80,44 @@ function waitsFor(update: TemeUpdate): string | null {
     return deploy?.state === 'pending' ? deploy.detail : null;
 }
 
+/** How long it may take, by the last one on this site alone (issue 2006). */
+function howLong(lastTook: number | null, longer: boolean): string {
+    if (lastTook === null) {
+        return __(
+            'This takes several minutes, and your site is away for part of it.',
+        );
+    }
+
+    return longer
+        ? __('It is taking longer than last time, and may still be working.')
+        : __n(
+              'The last update took :count minute. Your site is away for part of it.|The last update took :count minutes. Your site is away for part of it.',
+              lastTook,
+          );
+}
+
 /**
  * The one screen while an update is under way (issue 1338): no steps and no
  * bar, since the site that would report them is the part being restarted. It
  * asks by itself and opens the result; after ten minutes with no answer it
  * says so.
  */
-export function UpdateWaiting({ update }: { update: TemeUpdate }) {
+export function UpdateWaiting({
+    update,
+    lastTook,
+}: {
+    update: TemeUpdate;
+    /** How many minutes the last one took here, or null before the first. */
+    lastTook: number | null;
+}) {
     const version = usePage().version;
     const [waits, setWaits] = useState(waitsFor(update));
     // Until the updater begins, the request can still be cancelled (issue 1846).
     const [asked, setAsked] = useState(update.canCancel);
     const [lost, setLost] = useState(false);
+    // Counted from when this screen opened, so it is never said too early.
+    const [opened] = useState(() => Date.now());
+    const [longer, setLonger] = useState(false);
     const [round, setRound] = useState(0);
     const heading = useRef<HTMLHeadingElement>(null);
 
@@ -126,6 +152,10 @@ export function UpdateWaiting({ update }: { update: TemeUpdate }) {
                 return;
             }
 
+            setLonger(
+                lastTook !== null && Date.now() - opened > lastTook * 60_000,
+            );
+
             if (answer === null) {
                 good = 0;
 
@@ -157,7 +187,7 @@ export function UpdateWaiting({ update }: { update: TemeUpdate }) {
             stopped = true;
             window.clearTimeout(timer);
         };
-    }, [update.id, version, round]);
+    }, [update.id, version, round, lastTook, opened]);
 
     const back = update.kind === 'rollback';
 
@@ -211,9 +241,7 @@ export function UpdateWaiting({ update }: { update: TemeUpdate }) {
                                   { version: update.from },
                               )
                             : (waits ??
-                              __(
-                                  'This usually takes about three minutes, and your site is away for part of it. This page opens the result by itself. You can also close it: the update carries on.',
-                              ))}
+                              `${howLong(lastTook, longer)} ${__('This page opens the result by itself. You can also close it: the update carries on.')}`)}
                     </p>
                     {lost && (
                         <Button

@@ -384,6 +384,8 @@ export type UpdatesPage = {
     siteTimezone: string;
     /** The long-running work an update would meet now, by kind (issue 796). */
     runningWork: { kind: string; count: number }[];
+    /** How many minutes the last update took on this site; null before the first (issue 2006). */
+    lastTookMinutes: number | null;
     /** How many minutes an update waits for the jobs a worker has in hand. */
     updateWaitMinutes: number;
 };

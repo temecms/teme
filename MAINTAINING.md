@@ -8,6 +8,7 @@ How changes land, how a release is made and checked, and how a live site is fixe
 - **`main` is always deployable.** Work reaches it only through a join pull request whose checks are green.
 - **A Security section in a changelog flags the release** to every site ("It fixes a security problem. Update soon."). Add one only when the maintainer agrees that the release fixes a security problem.
 - **Teme’s version follows the product.** The first number starts a new theme of work with its headline feature. The middle number brings another piece of that theme. The last number is for fixes only.
+- **Releases are planned.** New features come once a month, in a middle number planned ahead. Fixes come in one batch a week, in a last number. A security problem, or a fault that takes sites down, is released at once.
 - **The developer kit (`teme/contracts`), which plugins and themes are built on, versions independently.** A major changes something extensions rely on incompatibly, after at least one Teme release with a deprecation warning and a changelog note. A minor adds a contract, hook or socket. A patch fixes the kit itself. Plugins and themes depend on the kit’s version. Issue #820 tracks what to deprecate before the kit’s own 2.0.
 - **Every change has an issue,** and its commit or pull request says `Fixes #N`. Before a release, sweep the changelog against the open issues so nothing fixed is left open.
 - **Public text holds nothing private:** no keys, tokens or passwords, no private site names, folder paths or chat links, in issues, commits, pull requests or files.
@@ -52,7 +53,11 @@ On a branch `join/<version>` from the slice:
    - `### Theme view data`: required whenever a value themes read gained, lost or changed a key; it must name the value in backticks (`$listing`), or `ThemeReferenceTest` fails.
    - `### Database`: every added table or column, and "No existing data changes" when true.
    Say only what changed: no "not in this release", no empty sections.
-7. **Run the checks that the join touches** (`php artisan test` on the reference, contract, guide and console suites at least), then `vendor/bin/pint --dirty`, commit as `chore(release): <version>`, push `join/<version>` and open its pull request into `main`, with `Fixes #N` for every issue the release closes.
+7. **Say what is new,** for a first or middle number: `resources/whats-new/<version>/words.json`, with its pictures beside it. Tools › Updates shows it before the update and after. A release without it shows the changelog. `tests/Fixtures/Updates/whats-new` holds an example.
+   - `highlights`: one to three things a person who runs a site would want to see. Each has a `title`, its `words` in a sentence or two, `where` to find it (`Structure › Regions`), and `opens`, the name of the route **Show me** goes to. A `picture` has a `file` (PNG, JPEG or WebP, at most 400 KB and 1600 pixels across) and `alt`.
+   - `small`: the smaller changes and fixes, one plain line each, at most 30.
+   - Check it: `php scripts/whats-new.php <version> /tmp/whats-new.json` says what breaks a rule. The image workflow attaches the file to the release.
+8. **Run the checks that the join touches** (`php artisan test` on the reference, contract, guide and console suites at least), then `vendor/bin/pint --dirty`, commit as `chore(release): <version>`, push `join/<version>` and open its pull request into `main`, with `Fixes #N` for every issue the release closes.
 
 ### 2. Merge and publish
 

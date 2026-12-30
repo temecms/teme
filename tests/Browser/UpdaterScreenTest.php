@@ -268,6 +268,17 @@ it('says so when the site has been away for ten minutes, and asks again when tol
     ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
 });
 
+it('says how long the last update took here, and when this one takes longer (issue 2006)', function (): void {
+    ($this->row)('done', [], ['started_at' => now()->subDays(9)->subMinutes(6)->subSeconds(9), 'finished_at' => now()->subDays(9)]);
+    ($this->row)('running', ['done', 'started', 'pending', 'pending', 'pending', 'pending', 'pending']);
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'The last update took 7 minutes. Your site is away for part of it.');
+    $page->script('(() => { const now = Date.now; Date.now = () => now() + 8 * 60000; return true; })()');
+    updWaitLong($page, 'document.body.innerText.includes("It is taking longer than last time, and may still be working.")');
+    $page->assertSee('This page opens the result by itself.');
+});
+
 it('says no backup comes first while backups aren’t set up, and leads to them (issue 1917)', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
     ($this->seen)($page, 'Your site is backed up first if the update changes the database.');

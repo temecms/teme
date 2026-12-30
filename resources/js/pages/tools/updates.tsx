@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import CancelUpdateController from '@/actions/App/Http/Admin/Tools/Updates/CancelUpdateController';
 import { showToast } from '@/components/flash-toast';
 import { Form } from '@/components/form';
-import { DashboardPage } from '@/components/patterns/dashboard-page';
+import { FormPage } from '@/components/patterns/form-page';
 import {
     AskForUpdate,
     WithCode,
@@ -268,6 +268,7 @@ export default function Updates(page: UpdatesPage) {
         siteTimezone,
         runningWork,
         updateWaitMinutes,
+        lastTookMinutes,
         cannotRun,
         hostKeepsRestorePoint,
         backsUpFirst,
@@ -352,16 +353,20 @@ export default function Updates(page: UpdatesPage) {
         <>
             <Head title={__('Updates')} />
             {open && !quiet && update !== null && (
-                <UpdateWaiting key={update.id} update={update} />
+                <UpdateWaiting
+                    key={update.id}
+                    update={update}
+                    lastTook={lastTookMinutes}
+                />
             )}
 
-            <DashboardPage
+            <FormPage
                 title={__('Updates')}
                 description={__(
                     'Which Teme this site runs, and the releases after it.',
                 )}
             >
-                <div className="grid max-w-(--form-max) grid-cols-1 gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     {cannotRun !== null && (
                         <Notice
                             tone="warn"
@@ -494,9 +499,14 @@ export default function Updates(page: UpdatesPage) {
                                                 />
                                             }
                                         >
-                                            {__(
-                                                'About three minutes. Readers can’t open the site for part of it.',
-                                            )}
+                                            {lastTookMinutes === null
+                                                ? __(
+                                                      'It takes several minutes. Readers can’t open the site for part of it.',
+                                                  )
+                                                : __n(
+                                                      'The last update took :count minute. Readers can’t open the site for part of it.|The last update took :count minutes. Readers can’t open the site for part of it.',
+                                                      lastTookMinutes,
+                                                  )}
                                         </Fact>
                                         {!noBackup && (
                                             <Fact
@@ -689,7 +699,7 @@ export default function Updates(page: UpdatesPage) {
                         )}
                     </div>
                 </div>
-            </DashboardPage>
+            </FormPage>
         </>
     );
 }

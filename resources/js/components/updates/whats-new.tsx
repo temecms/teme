@@ -1,7 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { Check, ChevronDown } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { Panel, PanelBody } from '@/components/ui/panel';
 import { TextButton } from '@/components/ui/text-button';
 import { __ } from '@/lib/i18n';
@@ -83,8 +88,6 @@ function Release({
     startsOpen: boolean;
     when: (iso: string) => string;
 }) {
-    const [open, setOpen] = useState(startsOpen);
-    const id = useId();
     const name = (
         <>
             <span className="font-semibold">
@@ -106,45 +109,47 @@ function Release({
                     {name}
                 </h3>
             ) : (
-                <>
+                <Collapsible defaultOpen={startsOpen}>
                     <h3>
-                        <button
-                            type="button"
-                            aria-expanded={open}
-                            aria-controls={id}
-                            onClick={() => setOpen(!open)}
-                            className="focus-visible:outline-ring flex min-h-11 w-full items-center gap-x-3 rounded-md text-start focus-visible:outline-2"
-                        >
+                        <CollapsibleTrigger className="group focus-visible:outline-ring flex min-h-11 w-full cursor-pointer items-center gap-x-3 rounded-md text-start focus-visible:outline-2">
                             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
                                 {name}
                             </span>
                             <ChevronDown
                                 aria-hidden="true"
-                                className={`text-ink-3 size-4 shrink-0 transition-transform duration-(--dur-1) ${open ? 'rotate-180' : ''}`}
+                                className="text-ink-3 size-4 shrink-0 transition-transform duration-(--dur-1) group-data-[state=open]:rotate-180"
                             />
-                        </button>
+                        </CollapsibleTrigger>
                     </h3>
-                    <div id={id} hidden={!open} className="pb-3">
-                        <Words release={release} />
-                    </div>
-                </>
+                    <CollapsibleContent className="pb-3">
+                        <Words release={release} nested />
+                    </CollapsibleContent>
+                </Collapsible>
             )}
         </section>
     );
 }
 
 /** What one release brings: its own words, else the changelog's list. */
-function Words({ release }: { release: ReleaseWithWords }) {
+function Words({
+    release,
+    nested = false,
+}: {
+    release: ReleaseWithWords;
+    /** Whether its headings stand under the release's own, a level lower. */
+    nested?: boolean;
+}) {
     if (release.said !== null) {
-        return <Said words={release.said} />;
+        return <Said words={release.said} nested={nested} />;
     }
 
     return release.changes === null ? null : (
-        <Changes changes={release.changes} />
+        <Changes changes={release.changes} nested={nested} />
     );
 }
 
-function Said({ words }: { words: ReleaseWords }) {
+function Said({ words, nested }: { words: ReleaseWords; nested: boolean }) {
+    const Title = nested ? 'h4' : 'h3';
     const [all, setAll] = useState(false);
     const small = all ? words.small : words.small.slice(0, FEW);
 
@@ -167,7 +172,9 @@ function Said({ words }: { words: ReleaseWords }) {
                         />
                     )}
                     <div className="grid content-start justify-items-start gap-1">
-                        <h4 className="font-semibold">{highlight.title}</h4>
+                        <Title className="font-semibold">
+                            {highlight.title}
+                        </Title>
                         <p className="text-ink-2 text-pretty">
                             {highlight.words}
                         </p>
@@ -193,9 +200,9 @@ function Said({ words }: { words: ReleaseWords }) {
                     data-test="updates-small"
                     className="border-line grid gap-2 pt-4 not-first:border-t"
                 >
-                    <h4 className="font-semibold">
+                    <Title className="font-semibold">
                         {__('Smaller changes and fixes')}
-                    </h4>
+                    </Title>
                     <ul className="text-ink-2 grid gap-2">
                         {small.map((line) => (
                             <li key={line} className="flex gap-3">
@@ -222,9 +229,12 @@ function Said({ words }: { words: ReleaseWords }) {
 /** The changelog's own list, for a release that says nothing of itself. */
 function Changes({
     changes,
+    nested,
 }: {
     changes: NonNullable<ReleaseWithWords['changes']>;
+    nested: boolean;
 }) {
+    const Title = nested ? 'h4' : 'h3';
     const [all, setAll] = useState(false);
     const total = changes.groups.reduce(
         (count, group) => count + group.items.length,
@@ -245,9 +255,9 @@ function Changes({
             )}
             {groups.map((group) => (
                 <div key={group.heading} className="grid gap-1">
-                    <h4 className="text-small text-ink-2 font-semibold">
+                    <Title className="text-small text-ink-2 font-semibold">
                         {group.heading}
-                    </h4>
+                    </Title>
                     <ul className="divide-line divide-y">
                         {group.items.map((item) => (
                             <li key={item.title} className="py-2">

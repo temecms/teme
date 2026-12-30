@@ -87,7 +87,7 @@ it('says what an update means in a few lines, and nothing of settings, commands 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
     ($this->seen)($page, 'Teme 0.1.0-rc.15 is ready');
     $page->assertSee('You have 0.1.0-rc.13.')
-        ->assertSee('About three minutes. Readers can’t open the site for part of it.')
+        ->assertSee('It takes several minutes. Readers can’t open the site for part of it.')
         ->assertSee('Your site is backed up first if the update changes the database.')
         ->assertSee('You can go back to 0.1.0-rc.13 afterwards.')
         ->assertSee('It carries security fixes, so update soon.')
@@ -122,7 +122,7 @@ it('opens a section for each version when the site is behind, the newest first',
     ($this->seen)($page, 'What’s new in 2 versions');
     // 0.1.0-rc.15 says nothing of itself: the changelog's words stand there.
     $page->assertSee('Sign-in says less')->assertDontSee('Give your older posts another day')
-        ->click('[data-test="updates-news-0.1.0-rc.14"] button');
+        ->click('[data-test="updates-news-0.1.0-rc.14"] h3 button');
     ($this->seen)($page, 'Give your older posts another day');
 });
 
