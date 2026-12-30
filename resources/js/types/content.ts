@@ -122,8 +122,15 @@ export type ContentIndexPage = {
     authors: { value: number; label: string }[];
     can: { changeAuthor: boolean; publish: boolean };
     bulk: BulkReport | null;
-    /** The person's last move of every match to the trash, while it can be undone (issue 1376). */
-    undoable: { id: string; count: number } | null;
+    /** The person's last change to every match, a move to the trash (issue 1376) or an edit (issue 2046), while it can be undone. */
+    undoable: {
+        id: string;
+        action: 'trash' | 'edit';
+        count: number;
+        skipped: number;
+        /** The first refusal's words. */
+        refusal: string | null;
+    } | null;
     /** Whether the list has a Comments column: the type takes comments and they're on. */
     takesComments: boolean;
     /** Whether the type has a featured image, which Quick edit then offers beside the title. */

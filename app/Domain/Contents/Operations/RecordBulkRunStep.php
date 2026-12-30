@@ -78,6 +78,7 @@ final class RecordBulkRunStep extends BaseOperation
         ]);
 
         DB::table('bulk_run_items')->insertOrIgnore(array_map(fn (string $id): array => ['run_id' => $run->id, 'content_id' => $id], $input->moved));
+        DB::table('bulk_run_items')->insertOrIgnore(array_map(fn (string $id, array $was): array => ['run_id' => $run->id, 'content_id' => $id, 'was' => json_encode($was, JSON_THROW_ON_ERROR)], array_keys($input->was), $input->was));
 
         return true;
     }

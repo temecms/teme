@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Domain\Contents\Jobs;
 
 use App\Domain\Contents\BulkEditItem;
+use App\Domain\Contents\BulkEditUndo;
 use App\Domain\Contents\BulkRunWords;
 use App\Domain\Contents\Exceptions\StaleRevisionException;
 use App\Domain\Contents\Models\BulkRun;
@@ -41,6 +42,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use stdClass;
 use Teme\Contracts\Settings\SettingsReader;
 use Throwable;
 
@@ -94,6 +96,7 @@ final class AdvanceBulkRun implements ShouldQueue
         $pointers = $run->action === 'edit' ? app(ContentPointers::class)->forIds(array_column($page['rows'], 'id')) : [];
         $handled = 0;
         $moved = [];
+        $was = [];
         $skipped = [];
         $refusal = null;
 
@@ -109,7 +112,17 @@ final class AdvanceBulkRun implements ShouldQueue
 
             try {
                 if ($run->changes !== null) {
-                    $this->edit($run->changes, (string) $row['id'], $pointers[(string) $row['id']] ?? throw new ModelNotFoundException, (string) $actorId);
+                    $before = $this->edit($run->changes, (string) $row['id'], $pointers[(string) $row['id']] ?? throw new ModelNotFoundException, (string) $actorId);
+
+                    if ($before !== []) {
+                        $was[(string) $row['id']] = $before;
+                    }
+                } elseif (isset($row['was'])) {
+                    $left = app(BulkEditUndo::class)->putBack((string) $row['id'], $row['was'], (string) $actorId);
+
+                    if ($left !== null) {
+                        throw ValidationException::withMessages(['content' => $left]);
+                    }
                 } else {
                     $this->apply($run->action, (string) $row['id'], $actorId);
                 }
@@ -128,6 +141,9 @@ final class AdvanceBulkRun implements ShouldQueue
                 // The step is tried again, and won't find what it has moved: that is kept first, for the count and the undo (issue 1546).
                 if ($run->action === 'trash') {
                     app(RecordBulkRunStep::class)->execute(new RecordBulkRunStepInput($run->id, $from, null, count($moved), [], null, $actorId, $moved));
+                } elseif ($was !== []) {
+                    // What an edit changed is newer than the run now, so the next try passes it by.
+                    app(RecordBulkRunStep::class)->execute(new RecordBulkRunStepInput($run->id, $from, null, count($was), [], null, $actorId, was: $was));
                 }
 
                 throw $interrupted;
@@ -135,7 +151,7 @@ final class AdvanceBulkRun implements ShouldQueue
         }
 
         // Another worker took this step and recorded it first: it carries on, this one stops.
-        if (! app(RecordBulkRunStep::class)->execute(new RecordBulkRunStepInput($run->id, $from, $page['older'], $handled, $skipped, $refusal, $actorId, $moved))) {
+        if (! app(RecordBulkRunStep::class)->execute(new RecordBulkRunStepInput($run->id, $from, $page['older'], $handled, $skipped, $refusal, $actorId, $moved, $was))) {
             return;
         }
 
@@ -175,30 +191,40 @@ final class AdvanceBulkRun implements ShouldQueue
     }
 
     /**
-     * The next items a trash run moved, by ID, for its undo.
+     * The next items a run moved to the trash, or changed and as they were
+     * before, by ID, for its undo. Putting an edit back is as much work as
+     * the edit, so its steps are as short.
      *
-     * @return array{rows: list<array{id: string}>, older: string|null}
+     * @return array{rows: list<array{id: string, was?: array<string, mixed>}>, older: string|null}
      */
     private static function moved(string $runId, ?string $after): array
     {
-        $ids = DB::table('bulk_run_items')->where('run_id', $runId)
+        $most = BulkRun::query()->whereKey($runId)->value('action') === 'edit' ? self::EDIT_ROWS : self::ROWS;
+        $found = DB::table('bulk_run_items')->where('run_id', $runId)
             ->when($after !== null, fn (Builder $query): Builder => $query->where('content_id', '>', $after))
-            ->orderBy('content_id')->limit(self::ROWS + 1)->pluck('content_id')->map(fn (mixed $id): string => (string) $id)->all();
-        $page = array_slice($ids, 0, self::ROWS);
+            ->orderBy('content_id')->limit($most + 1)->get(['content_id', 'was'])->all();
+        $page = array_slice($found, 0, $most);
 
         return [
-            'rows' => array_map(fn (string $id): array => ['id' => $id], $page),
-            'older' => count($ids) > self::ROWS ? $page[self::ROWS - 1] : null,
+            'rows' => array_map(fn (stdClass $item): array => ['id' => (string) $item->content_id, ...($item->was === null ? [] : ['was' => (array) json_decode((string) $item->was, true)])], $page),
+            'older' => count($found) > $most ? (string) $page[$most - 1]->content_id : null,
         ];
     }
 
     /**
+     * Edits one item and returns what it changed, as it was before.
+     *
      * @param  array{add_terms: list<string>, remove_terms: list<string>, author_id: int|null, status: string, discussion: string}  $changes
      * @param  array{type: string, status: string, workingRevisionId: string|null, terms: list<string>}  $pointer
+     *
+     * @return array<string, mixed>
      */
-    private function edit(array $changes, string $contentId, array $pointer, string $actorId): void
+    private function edit(array $changes, string $contentId, array $pointer, string $actorId): array
     {
+        $was = app(BulkEditUndo::class)->before($contentId, $pointer, $changes['add_terms'], $changes['remove_terms'], $changes['author_id'], $changes['status'], $changes['discussion']);
         app(BulkEditItem::class)->apply($contentId, $pointer, $actorId, $changes['add_terms'], $changes['remove_terms'], $changes['author_id'], $changes['status'], $changes['discussion']);
+
+        return $was;
     }
 
     private function apply(string $action, string $contentId, ?string $actorId): void

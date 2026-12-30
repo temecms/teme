@@ -59,7 +59,11 @@ Changing a published address takes effect at once, and the old one stops working
 2. The **Bulk actions** bar shows how many you chose. Choose **Edit…** to change a detail on all of them, or **Move to trash**.
 3. To act on every match, not only this page, tick **Select all on this page**, then the link that offers to select them all and says how many there are. Editing them and **Move to trash** then ask first, with the number, and run in the background, one item at a time, so you can keep working. Your inbox tells you when it is done.
 
-Any item you may not change is skipped, and the bar tells you which.
+**Edit…** opens a box with a line for each thing you can change: **Status**, categories, tags, **Author** and **Comments**. Each says **No change** until you open it and choose something. **Show them** lists what you chose, and lets you leave some out. The foot of the box says what will change before anything does.
+
+**Draft** under **Status** takes scheduled items off the schedule, so none goes live by itself.
+
+A message then says how many changed. Any item you may not change is skipped: the message gives each reason once, and **Show them** names the items. **Undo** puts every item back as it was, scheduled times included, except a time that has passed. After editing every match, the list offers **Undo** for a quarter of an hour.
 
 ## To move items to the trash and bring them back
 

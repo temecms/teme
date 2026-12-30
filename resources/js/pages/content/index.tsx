@@ -25,11 +25,15 @@ import { CommentsCell } from '@/components/comments/comments-cell';
 import { ConfirmAction } from '@/components/confirm-action';
 import InputError from '@/components/input-error';
 import { BulkBar } from '@/components/list/bulk-bar';
-import { BulkEditDialog } from '@/components/list/bulk-edit-dialog';
+import {
+    BulkEditDialog,
+    useBulkBatches,
+} from '@/components/list/bulk-edit-dialog';
 import type {
     BulkChanges,
     BulkEditReport,
 } from '@/components/list/bulk-edit-dialog';
+import { BulkResult } from '@/components/list/bulk-result';
 import { ColumnChooser } from '@/components/list/column-chooser';
 import { pluginHolds } from '@/components/list/holds';
 import { LongText } from '@/components/list/long-text';
@@ -109,6 +113,7 @@ import {
 } from '@/routes/content';
 import { show as showMedia } from '@/routes/media';
 import type {
+    BulkReport,
     ContentIndexPage,
     ContentListAction,
     ContentRow,
@@ -1022,7 +1027,12 @@ export default function ContentIndex(page: ContentIndexPage) {
     const [bulkEditing, setBulkEditing] = useState(false);
     // Bulk Edit sets no flash: its report is the dialog's own, added up
     // from its batches.
-    const [editReport, setEditReport] = useState<BulkEditReport | null>(null);
+    const [editReport, setEditReport] = useState<
+        (BulkEditReport & { undone?: boolean }) | null
+    >(null);
+    const sendBatches = useBulkBatches(page.type);
+    // The report the person closed, by itself: the next one shows again.
+    const [bulkClosed, setBulkClosed] = useState<BulkReport | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [bulkBusy, setBulkBusy] = useState(false);
     const [bulkError, setBulkError] = useState<string | null>(null);
@@ -1155,7 +1165,27 @@ export default function ContentIndex(page: ContentIndexPage) {
                     ),
             },
         );
-    // The run that moved every match to the trash, undone as another (issue 1376).
+    const nounFor = (count: number) => (count === 1 ? singular : plural);
+    const changedWords = (count: number) =>
+        count === 0
+            ? __('Nothing changed.')
+            : __(':count :noun changed.', {
+                  count: count.toLocaleString(),
+                  noun: nounFor(count),
+              });
+    // An edit of a selection, put back as each item was (issue 2046).
+    const undoEdit = async (report: BulkEditReport) => {
+        setBulkBusy(true);
+        const back = report.changed.filter(({ id }) => id in report.was);
+        const undone = await sendBatches(back, {
+            action: 'undo',
+            was: report.was,
+        });
+        setBulkBusy(false);
+        setEditReport({ ...undone, undone: true });
+        router.reload();
+    };
+    // The run that changed every match, undone as another (issues 1376 and 2046).
     const undoRun = (undoes: string) =>
         router.post(
             BulkMatchingController.url({ type: page.type }),
@@ -2296,111 +2326,65 @@ export default function ContentIndex(page: ContentIndexPage) {
             )}
 
             {page.undoable !== null && page.undoable.id !== undoClosed && (
-                <Notice tone="info" role="status">
-                    <div
-                        data-test="undo-run"
-                        className="flex flex-wrap items-center gap-2"
-                    >
-                        <p>
-                            {__(':count :noun moved to the trash.', {
-                                count: page.undoable.count.toLocaleString(),
-                                noun:
-                                    page.undoable.count === 1
-                                        ? singular
-                                        : plural,
-                            })}
-                        </p>
-                        <Button
-                            type="button"
-                            variant="neutral"
-                            size="sm"
-                            disabled={bulkBusy}
-                            onClick={() => undoRun(page.undoable?.id ?? '')}
-                        >
-                            {__('Undo')}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => closeUndo(page.undoable?.id ?? '')}
-                        >
-                            {__('Close')}
-                        </Button>
-                    </div>
-                </Notice>
+                <BulkResult
+                    testId="undo-run"
+                    title={
+                        page.undoable.action === 'edit'
+                            ? changedWords(page.undoable.count)
+                            : __(':count :noun moved to the trash.', {
+                                  count: page.undoable.count.toLocaleString(),
+                                  noun: nounFor(page.undoable.count),
+                              })
+                    }
+                    left={
+                        page.undoable.skipped === 0
+                            ? undefined
+                            : page.undoable.refusal === null
+                              ? __(':count skipped.', {
+                                    count: page.undoable.skipped.toLocaleString(),
+                                })
+                              : __(':count skipped: :reason', {
+                                    count: page.undoable.skipped.toLocaleString(),
+                                    reason: page.undoable.refusal,
+                                })
+                    }
+                    busy={bulkBusy}
+                    onUndo={() => undoRun(page.undoable?.id ?? '')}
+                    onClose={() => closeUndo(page.undoable?.id ?? '')}
+                />
             )}
 
             {editReport && (
-                <Notice
-                    tone={editReport.notSent.length > 0 ? 'warn' : 'info'}
-                    role="status"
-                    title={__(':done changed; :skipped skipped', {
-                        done: editReport.done,
-                        skipped: editReport.skipped.length,
-                    })}
-                >
-                    {editReport.notSent.length > 0 && (
-                        <p>
-                            {__(':count not changed', {
-                                count: editReport.notSent.length,
-                            })}
-                        </p>
-                    )}
-                    {editReport.changed.length > 0 && (
-                        <ul className="list-disc ps-5">
-                            {editReport.changed.map((line) => (
-                                <li key={line.id}>
-                                    {shownTitle(line.title)}: {line.summary}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    {editReport.skipped.length > 0 && (
-                        <>
-                            <p className="font-medium">{__('Skipped:')}</p>
-                            <ul className="list-disc ps-5">
-                                {editReport.skipped.map((skip) => (
-                                    <li key={skip.id}>
-                                        {shownTitle(skip.title)} — {skip.reason}
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    )}
-                    {editReport.notSent.length > 0 && (
-                        <p className="text-danger-ink">
-                            {__(
-                                'Something went wrong, so these weren’t changed: :titles. Select them and try again.',
-                                {
-                                    titles: editReport.notSent
-                                        .map((item) => shownTitle(item.title))
-                                        .join(', '),
-                                },
-                            )}
-                        </p>
-                    )}
-                </Notice>
+                <BulkResult
+                    title={
+                        editReport.undone && editReport.done > 0
+                            ? __(':count :noun put back as before.', {
+                                  count: editReport.done.toLocaleString(),
+                                  noun: nounFor(editReport.done),
+                              })
+                            : changedWords(editReport.done)
+                    }
+                    skipped={editReport.skipped}
+                    failed={editReport.notSent}
+                    busy={bulkBusy}
+                    onUndo={
+                        Object.keys(editReport.was).length === 0
+                            ? undefined
+                            : () => void undoEdit(editReport)
+                    }
+                    onClose={() => setEditReport(null)}
+                />
             )}
 
-            {page.bulk && page.bulk.skipped.length > 0 && (
-                <Notice
-                    tone="info"
-                    role="status"
-                    title={__(':done changed; :skipped skipped:', {
-                        done: page.bulk.done,
-                        skipped: page.bulk.skipped.length,
-                    })}
-                >
-                    <ul className="list-disc ps-5">
-                        {page.bulk.skipped.map((skip) => (
-                            <li key={skip.id}>
-                                {shownTitle(skip.title)} — {skip.reason}
-                            </li>
-                        ))}
-                    </ul>
-                </Notice>
-            )}
+            {page.bulk &&
+                page.bulk.skipped.length > 0 &&
+                page.bulk !== bulkClosed && (
+                    <BulkResult
+                        title={changedWords(page.bulk.done)}
+                        skipped={page.bulk.skipped}
+                        onClose={() => setBulkClosed(page.bulk)}
+                    />
+                )}
 
             {selected.length > 0 && (
                 <BulkBar
