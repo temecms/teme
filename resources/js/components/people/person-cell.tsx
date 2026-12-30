@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
+import { LongText } from '@/components/list/long-text';
 import { RowLinks } from '@/components/list/row-links';
 import type { RowAction } from '@/components/list/row-actions';
 import { PersonPicture } from '@/components/ui/person-picture';
@@ -93,16 +94,16 @@ export function PersonCell({
                 size={40}
                 nameBeside
             />
-            <div className="grid min-w-0 flex-1">
+            <div className="grid min-w-0 flex-1 grid-cols-1">
                 <div className="flex flex-wrap items-center gap-2 font-semibold">
-                    {user.name}
+                    <LongText>{user.name}</LongText>
                     {isYou && (
                         <StatusPill tone="neutral" flat>
                             {__('You')}
                         </StatusPill>
                     )}
                 </div>
-                <div className="text-ink-2">{user.email}</div>
+                <LongText className="text-ink-2">{user.email}</LongText>
                 {/* Each of your own row's actions is refused for yourself, so it has the lock, not links. */}
                 {isYou ? (
                     <OwnRowLock />

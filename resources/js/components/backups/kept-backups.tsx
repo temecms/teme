@@ -65,11 +65,13 @@ export function KeptBackups({
         {
             id: 'made',
             owner: 'core',
-            className: 'whitespace-normal',
+            minWidth: 200,
             header: __('Made, and its run ID'),
             cell: (row) => (
                 <div className="grid gap-1">
-                    <span className="whitespace-nowrap">{made(row)}</span>
+                    <time dateTime={row.madeAt} className="whitespace-nowrap">
+                        {made(row)}
+                    </time>
                     <span className="flex items-center gap-1">
                         <span className="sr-only">{__('Run ID')} </span>
                         <code className="text-small min-w-0 font-mono break-all">
@@ -101,14 +103,13 @@ export function KeptBackups({
             id: 'place',
             owner: 'core',
             header: __('Place'),
-            cell: (row) => (
-                <span className="whitespace-nowrap">{row.place}</span>
-            ),
+            cell: (row) => row.place,
         },
         {
             id: 'size',
             owner: 'core',
             header: __('Size, and what it holds'),
+            holds: 'number',
             cell: (row) => (
                 <div className="grid gap-1">
                     <span className="whitespace-nowrap">
@@ -126,6 +127,7 @@ export function KeptBackups({
             id: 'checked',
             owner: 'core',
             header: __('Checked'),
+            holds: 'state',
             cell: (row) =>
                 row.checked === 'passed' ? (
                     <StatusPill tone="ok">{__('Checked')}</StatusPill>
@@ -138,6 +140,9 @@ export function KeptBackups({
         {
             id: 'actions',
             owner: 'core',
+            // Under its button stands a sentence, which wraps.
+            width: 200,
+            holds: 'actions',
             className: 'whitespace-normal',
             header: <span className="sr-only">{__('Actions')}</span>,
             cell: (row) => (

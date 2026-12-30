@@ -409,7 +409,7 @@ export function PanelSuggestions({
     usePlacesShown(apply.editor, shownPlaces);
 
     return (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
             {result !== null && (
                 <div
                     role="status"
@@ -463,7 +463,10 @@ export function PanelSuggestions({
                     </span>
                 </Label>
             )}
-            <ul className="grid gap-3" data-test="panel-suggestions">
+            <ul
+                className="grid grid-cols-1 gap-3"
+                data-test="panel-suggestions"
+            >
                 {shown.map((suggestion) => {
                     const selectable =
                         together.length > 1 &&
@@ -477,7 +480,7 @@ export function PanelSuggestions({
                             key={suggestion.id}
                             data-test={`panel-suggestion-${suggestion.id}`}
                             className={cn(
-                                'grid gap-2 rounded-md border p-3',
+                                'grid grid-cols-1 gap-2 rounded-md border p-3',
                                 on
                                     ? 'border-accent bg-accent-soft'
                                     : 'border-line',

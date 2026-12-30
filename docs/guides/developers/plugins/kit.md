@@ -49,6 +49,7 @@ You may not need the kit at all. A page of figures, tables and buttons can be dr
 | Component | What it is for |
 |---|---|
 | `DataTable` | The admin's table. Needs `columns`, `rows`, `rowKey` and a `caption`; `empty` is what it shows with no rows |
+| `LongText` | Text of any length in a cell that holds more than the text: two lines, then "…", with the whole of it on hover or a tap. `plain` is for text inside a link or a button |
 | `FilterRow` | The row above a table. Needs `search` and `active`, how many filters are on; `filters` and `clear` are optional. On a phone it folds the filters away |
 | `ColumnChooser` | Lets a person choose a content list's columns |
 | `BulkBar` | What can be done with the ticked rows. Needs `count`; `noun` names them, and its children are the buttons |
@@ -58,6 +59,14 @@ You may not need the kit at all. A page of figures, tables and buttons can be dr
 | `Badge`, `Kbd` | A small mark, and a key to press |
 
 A column of `DataTable` has an `id`, an `owner` (your plugin's code), a `header` and a `cell`, which draws one row's value. Give it a `minWidth`, and a `sort` when it can be sorted.
+
+Say what a column holds with `holds`, so a long name never pushes a button out of sight:
+
+- `text` wraps, to two lines when the cell is only text. A column that says nothing is this.
+- `number`, `date` and `state` stay on one line.
+- `actions` are buttons, always in view at the end of the row.
+
+On a phone each row is a card, with no work of yours: the first column of text at the top, then a line for each other column, and the buttons at the foot.
 
 ## What happened
 

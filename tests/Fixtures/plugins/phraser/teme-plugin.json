@@ -1,0 +1,24 @@
+{
+    "manifest": 1,
+    "name": "tests/phraser",
+    "code": "phraser",
+    "label": "Phraser",
+    "description": "A plugin the tests enable, which puts its one field on core's Search tab and says beneath it how the phrase is used.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Phraser\\Phraser",
+    "capabilities": ["content.read"],
+    "contributes": {
+        "editorChecks": [
+            { "id": "phrase", "label": "Target phrase", "types": ["post"] }
+        ],
+        "searchSection": {
+            "label": "Phraser",
+            "placement": "search",
+            "types": ["post"],
+            "fields": [
+                { "key": "phrase", "type": "text", "label": "Target phrase", "description": "The words you want this found for.", "maxLength": 60 }
+            ]
+        }
+    }
+}

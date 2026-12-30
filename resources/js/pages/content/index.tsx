@@ -31,6 +31,8 @@ import type {
     BulkEditReport,
 } from '@/components/list/bulk-edit-dialog';
 import { ColumnChooser } from '@/components/list/column-chooser';
+import { pluginHolds } from '@/components/list/holds';
+import { LongText } from '@/components/list/long-text';
 import { ConfirmItems } from '@/components/list/confirm-items';
 import { DataTable } from '@/components/list/data-table';
 import type { Column, SortDirection } from '@/components/list/data-table';
@@ -120,7 +122,6 @@ import type { PluginCellValue } from '@/types/plugin-columns';
 import { showToast } from '@/components/flash-toast';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { formatDate, formatRecent, formatTime } from '@/lib/dates';
-import { cn } from '@/lib/utils';
 
 /** A title box saves on Enter, as a one-line field does: a title never holds a line break (issue 1216). */
 function saveOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -1436,7 +1437,7 @@ export default function ContentIndex(page: ContentIndexPage) {
         header: __('Title'),
         sort: sortBy('title'),
         minWidth: 320,
-        className: 'whitespace-normal max-sm:min-w-60',
+        className: 'max-sm:min-w-60',
         // A trashed item has no editor (it answers 404), and someone else's
         // the person may not edit answers 403, so either title stays plain.
         cell: (row) => (
@@ -1469,6 +1470,7 @@ export default function ContentIndex(page: ContentIndexPage) {
         owner: 'core',
         header: __('Status'),
         width: 120,
+        holds: 'state',
         cell: (row) => <StatusCell row={row} inTrash={inTrash} />,
     };
     const optional: (Column<ContentRow> & { label: string })[] = [
@@ -1491,9 +1493,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                       },
                       cell: (row: ContentRow) =>
                           row.parent ? (
-                              <span className="block truncate">
-                                  {shownTitle(row.parent.title)}
-                              </span>
+                              shownTitle(row.parent.title)
                           ) : (
                               <span className="text-ink-3">
                                   <span aria-hidden="true">—</span>
@@ -1513,9 +1513,7 @@ export default function ContentIndex(page: ContentIndexPage) {
             width: WIDTHS.author,
             fold: { order: 1, say: (row) => row.authorName ?? null },
             sort: authorSortable ? sortBy('author') : undefined,
-            cell: (row) => (
-                <span className="block truncate">{row.authorName ?? '—'}</span>
-            ),
+            cell: (row) => row.authorName ?? '—',
         },
         ...page.typeTaxonomies.map(
             (taxonomy): Column<ContentRow> & { label: string } => ({
@@ -1524,6 +1522,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                 header: taxonomy.plural,
                 label: taxonomy.plural,
                 width: taxonomy.hierarchical ? 146 : 168,
+                holds: 'state',
                 fold: {
                     order: taxonomy.hierarchical ? 9 : 8,
                     say: (row) =>
@@ -1578,23 +1577,13 @@ export default function ContentIndex(page: ContentIndexPage) {
                     return value === undefined ? (
                         <span className="text-ink-3">—</span>
                     ) : (
-                        <span
-                            className={cn(
-                                'block max-w-(--col-text)',
-                                field.kind === 'url'
-                                    ? 'line-clamp-2 wrap-anywhere whitespace-normal'
-                                    : 'truncate',
-                            )}
-                            title={
-                                field.kind === 'datetime' ? undefined : value
-                            }
-                        >
+                        <LongText>
                             {field.kind === 'datetime'
                                 ? formatDate(value)
                                 : field.kind === 'url'
                                   ? value.replace(/^https?:\/\//, '')
                                   : value}
-                        </span>
+                        </LongText>
                     );
                 },
             }),
@@ -1611,11 +1600,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                           order: 4,
                           say: (row: ContentRow) => row.template ?? null,
                       },
-                      cell: (row: ContentRow) => (
-                          <span className="block truncate">
-                              {row.template ?? __('Default')}
-                          </span>
-                      ),
+                      cell: (row: ContentRow) => row.template ?? __('Default'),
                   },
               ]
             : []),
@@ -1627,6 +1612,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                       header: __('Comments'),
                       label: __('Comments'),
                       width: WIDTHS.comments,
+                      holds: 'number' as const,
                       fold: {
                           order: 6,
                           say: (row: ContentRow) =>
@@ -1655,6 +1641,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                       header: __('Languages'),
                       label: __('Languages'),
                       width: 168,
+                      holds: 'state' as const,
                       // The marks are under the title already.
                       fold: { order: 3, say: () => null },
                       cell: (row: ContentRow) => (
@@ -1682,6 +1669,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                               ? __('Views, 7 days')
                               : __('Views, 30 days'),
                       width: WIDTHS.views,
+                      holds: 'number',
                       fold: {
                           order: 7,
                           say: (row) =>
@@ -1712,6 +1700,7 @@ export default function ContentIndex(page: ContentIndexPage) {
             header: __('Date'),
             label: __('Date'),
             width: WIDTHS.date,
+            holds: 'date',
             fold: { order: 2, say: (row) => dateWords(row, page) },
             sort: sortBy(dateSort),
             cell: (row) => <DateCell row={row} page={page} />,
@@ -1731,6 +1720,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                 label: column.label,
                 plugin: column.plugin,
                 width: column.width,
+                holds: pluginHolds(column.kind),
                 fold: {
                     order: 5,
                     say: (row) =>
@@ -1755,6 +1745,7 @@ export default function ContentIndex(page: ContentIndexPage) {
         id: 'menu',
         owner: 'core',
         width: 56,
+        holds: 'actions',
         className: 'px-2',
         header: <span className="sr-only">{__('Actions')}</span>,
         cell: (row) => {

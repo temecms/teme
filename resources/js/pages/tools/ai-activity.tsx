@@ -241,6 +241,7 @@ function ByPlugin({
             id: 'requests',
             owner: 'core',
             header: __('Requests'),
+            holds: 'number',
             className: 'text-right',
             cell: (row) => (
                 <span className={row.code === 'all' ? 'font-semibold' : ''}>
@@ -512,7 +513,7 @@ export default function AiActivity(page: AiActivityPage) {
             id: 'when',
             owner: 'core',
             header: __('When'),
-            className: 'whitespace-nowrap',
+            holds: 'date',
             cell: (row) => <time dateTime={row.at}>{when(row)}</time>,
         },
         {
@@ -582,7 +583,7 @@ export default function AiActivity(page: AiActivityPage) {
                         <OutcomeBadge outcome={row.outcome} />
                     )}
                     {row.why !== null && (
-                        <span className="text-ink-2 text-caption mt-1 block max-w-64 whitespace-normal">
+                        <span className="text-ink-2 text-caption mt-1 block">
                             {row.why}
                         </span>
                     )}
@@ -634,7 +635,7 @@ export default function AiActivity(page: AiActivityPage) {
             id: 'actions',
             owner: 'core',
             header: <span className="sr-only">{__('Actions')}</span>,
-            className: 'w-px text-right',
+            holds: 'actions',
             cell: (row) => (
                 <Button
                     variant="outline"

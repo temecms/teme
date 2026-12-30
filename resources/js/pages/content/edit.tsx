@@ -1253,8 +1253,8 @@ export default function ContentEdit(page: ContentEditPage) {
     // to an unreachable article, or the first card with an image that has no
     // alt text, which opens its inspector.
     // A plugin's check puts the cursor on the field it names: one of the
-    // plugin's own, in its Search and social tab or its section in the side
-    // panel, or one of the item's.
+    // plugin's own, in its Search and social tab, on the Search tab or in its
+    // section in the side panel, or one of the item's.
     const goToPlugin = (code: string, result: PluginCheckResult) => {
         const own = page.searchTabs.find((each) => each.code === code);
 
@@ -1264,7 +1264,9 @@ export default function ContentEdit(page: ContentEditPage) {
                     setRailOpen(true);
                 } else {
                     setSearchOpen(true);
-                    setSearchTab(own.key);
+                    setSearchTab(
+                        own.placement === 'search' ? 'search' : own.key,
+                    );
                 }
             });
 
@@ -2008,7 +2010,7 @@ export default function ContentEdit(page: ContentEditPage) {
                                 onGoToCheck={goToCheck}
                                 tab={searchTab}
                                 onTabChange={setSearchTab}
-                                pluginTabs={page.searchTabs.filter(
+                                pluginSections={page.searchTabs.filter(
                                     (each) => each.placement !== 'side',
                                 )}
                                 pluginChecks={pluginChecks}

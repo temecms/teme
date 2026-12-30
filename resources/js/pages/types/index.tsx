@@ -4,6 +4,7 @@ import TypesController from '@/actions/App/Http/Admin/TypesController';
 import { ConfirmAction } from '@/components/confirm-action';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
+import { LongText } from '@/components/list/long-text';
 import type { RowAction } from '@/components/list/row-actions';
 import { RowLine } from '@/components/list/row-line';
 import { RowMenu } from '@/components/list/row-menu';
@@ -37,6 +38,7 @@ export default function TypesIndex({ locked, types }: TypesIndexPage) {
             id: 'type',
             owner: 'core',
             header: __('Type'),
+            minWidth: 240,
             cell: (row) => <TypeCell row={row} locked={locked} />,
         },
         {
@@ -52,7 +54,6 @@ export default function TypesIndex({ locked, types }: TypesIndexPage) {
             id: 'public',
             owner: 'core',
             header: __('Public address'),
-            className: 'hidden sm:table-cell',
             cell: (row) =>
                 row.public && row.pattern !== null ? (
                     <code className="text-caption text-ink-2 font-mono break-all">
@@ -66,19 +67,21 @@ export default function TypesIndex({ locked, types }: TypesIndexPage) {
             id: 'items',
             owner: 'core',
             header: __('Items'),
+            holds: 'number',
             cell: (row) => <ItemsCell row={row} />,
         },
         {
             id: 'source',
             owner: 'core',
             header: __('Source'),
-            className: 'hidden sm:table-cell',
+            holds: 'state',
             cell: (row) => <SourceBadge source={row.source} />,
         },
         {
             id: 'menu',
             owner: 'core',
             width: 56,
+            holds: 'actions',
             header: <span className="sr-only">{__('Actions')}</span>,
             cell: (row) =>
                 deletable(row, locked) ? (
@@ -154,16 +157,11 @@ function TypeCell({ row, locked }: { row: TypeRow; locked: boolean }) {
                     href={show.url(row.key)}
                     className="text-ink focus-visible:outline-ring justify-self-start rounded-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
-                    {row.plural}
+                    <LongText plain>{row.plural}</LongText>
                 </Link>
-                <div className="flex flex-wrap items-center gap-2">
-                    <code className="text-caption text-ink-2 font-mono break-all">
-                        {row.key}
-                    </code>
-                    <span className="sm:hidden">
-                        <SourceBadge source={row.source} />
-                    </span>
-                </div>
+                <code className="text-caption text-ink-2 font-mono break-all">
+                    {row.key}
+                </code>
                 {row.plugin !== null && (
                     <p className="text-ink-2 text-caption mt-1 flex flex-wrap items-center gap-1">
                         <PluginMark name={row.plugin} />

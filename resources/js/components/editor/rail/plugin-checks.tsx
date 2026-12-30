@@ -40,11 +40,14 @@ export function PluginChecks({
     groups,
     onGoTo,
     testId,
+    idPrefix,
 }: {
     groups: PluginCheckGroup[];
     /** Puts the cursor on a field the result names; absent where nothing can. */
     onGoTo?: (code: string, result: PluginCheckResult) => void;
     testId: string;
+    /** Makes each plugin's checks a place to go to, by this and the plugin's code. */
+    idPrefix?: string;
 }) {
     if (groups.length === 0) {
         return null;
@@ -55,6 +58,12 @@ export function PluginChecks({
             {groups.map((group) => (
                 <section
                     key={group.code}
+                    id={
+                        idPrefix === undefined
+                            ? undefined
+                            : `${idPrefix}${group.code}`
+                    }
+                    tabIndex={idPrefix === undefined ? undefined : -1}
                     aria-label={__('Checks from :name', { name: group.plugin })}
                     data-test={`plugin-checks-${group.code}`}
                     className="grid gap-2"

@@ -1,12 +1,12 @@
 import { router, usePage } from '@inertiajs/react';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { showToast } from '@/components/flash-toast';
 import { useSidebar } from '@/components/ui/sidebar';
 import { __ } from '@/lib/i18n';
 import { navSectionLabel } from '@/lib/nav-sections';
 import type { NavSection } from '@/lib/nav-sections';
 import { savePreferences } from '@/lib/preferences';
-import type { AdminNavScreen } from '@/types';
+import type { AdminNavScreen, Preferences } from '@/types';
 
 /**
  * Where a plugin stands in a person's menu (issue 1794): at the top, in the part
@@ -30,6 +30,56 @@ const HELD = {
 } as const;
 
 const PLACES = ['top', 'fits', 'under', 'none'] as const;
+
+type Held = Pick<Preferences, (typeof HELD)[PluginPlace]['key']>;
+
+/** Where a plugin was held: its list and its turn there, or null when the person never put it anywhere. */
+type Spot = { place: PluginPlace; turn: number } | null;
+
+/** The preferences as last read, for an Undo pressed after the page it was offered on is gone. */
+let latest: Preferences | null = null;
+
+function spotOf(held: Held, key: string): Spot {
+    const place = PLACES.find((one) => held[HELD[one].key].includes(key));
+
+    return place === undefined
+        ? null
+        : { place, turn: held[HELD[place].key].indexOf(key) };
+}
+
+/** Every list with the plugin in this spot alone. */
+function held(before: Held, key: string, spot: Spot): Held {
+    const list = (one: PluginPlace) => {
+        const others = before[HELD[one].key].filter((kept) => kept !== key);
+
+        return spot?.place === one
+            ? [...others.slice(0, spot.turn), key, ...others.slice(spot.turn)]
+            : others;
+    };
+
+    return {
+        'nav.pinned': list('top'),
+        'nav.fitted': list('fits'),
+        'nav.pinned_under': list('under'),
+        'nav.left_out': list('none'),
+    };
+}
+
+/** Saves the lists, then has the menu drawn from them; says so when they weren't kept. */
+async function keep(next: Held): Promise<boolean> {
+    const kept = await savePreferences(next);
+
+    if (kept) {
+        router.reload({ only: ['preferences'] });
+    } else {
+        showToast({
+            type: 'error',
+            message: __("Couldn't save your menu. Try again in a moment."),
+        });
+    }
+
+    return kept;
+}
 
 /** The plugins this person may open, from the menu's Plugins entry. */
 export function usePluginScreens(): PluginScreen[] {
@@ -59,6 +109,11 @@ export function usePluginPlaces(): {
     const { preferences } = usePage().props;
     const screens = usePluginScreens();
     const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        latest = preferences;
+    }, [preferences]);
+
     const placeOf = (key: string): PluginPlace =>
         PLACES.find((place) => preferences[HELD[place].key].includes(key)) ??
         (screens.find((screen) => screen.key === key)?.everyone === true
@@ -89,19 +144,18 @@ export function usePluginPlaces(): {
             return;
         }
 
+        // Without the plugins that are gone, so they take no room.
         const known = new Set(screens.map((screen) => screen.key));
-        const holds = (one: PluginPlace) => [
-            ...preferences[HELD[one].key].filter(
-                (kept) => kept !== key && known.has(kept),
-            ),
-            ...(one === place ? [key] : []),
-        ];
-        const next = {
-            'nav.pinned': holds('top'),
-            'nav.fitted': holds('fits'),
-            'nav.pinned_under': holds('under'),
-            'nav.left_out': holds('none'),
+        const here = (one: PluginPlace) =>
+            preferences[HELD[one].key].filter((kept) => known.has(kept));
+        const now: Held = {
+            'nav.pinned': here('top'),
+            'nav.fitted': here('fits'),
+            'nav.pinned_under': here('under'),
+            'nav.left_out': here('none'),
         };
+        const was = spotOf(now, key);
+        const next = held(now, key, { place, turn: Infinity });
 
         if (next[HELD[place].key].length > HELD[place].most) {
             showToast({
@@ -120,17 +174,10 @@ export function usePluginPlaces(): {
         );
 
         setSaving(true);
-        void savePreferences(next).then((kept) => {
+        void keep(next).then((kept) => {
             setSaving(false);
 
             if (!kept) {
-                showToast({
-                    type: 'error',
-                    message: __(
-                        "Couldn't save your menu. Try again in a moment.",
-                    ),
-                });
-
                 return;
             }
 
@@ -148,8 +195,12 @@ export function usePluginPlaces(): {
                         { name },
                     ),
                 }[place],
+                action: {
+                    label: __('Undo'),
+                    // From the menu as it is by then, so nothing moved since is moved back.
+                    onClick: () => void keep(held(latest ?? next, key, was)),
+                },
             });
-            router.reload({ only: ['preferences'] });
         });
     };
 

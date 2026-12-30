@@ -272,6 +272,24 @@ final readonly class PluginWords
     }
 
     /**
+     * The consent's line for a plugin's own fields on core's Search tab, by
+     * their labels and the types' names.
+     *
+     * @param  list<string>  $labels  the fields' labels
+     * @param  list<string>  $types  the types' names, as the admin shows them
+     *
+     * @since next
+     */
+    public static function fieldsOnSearch(array $labels, array $types): string
+    {
+        $quoted = array_map(fn (string $label): string => '“'.$label.'”', $labels);
+        $last = array_pop($quoted);
+        $named = $quoted === [] ? (string) $last : implode(', ', $quoted).' '.__('and').' '.$last;
+
+        return __('Add :fields to the Search tab of Search and social for :types, saved with each item.', ['fields' => $named, 'types' => implode(', ', $types)]);
+    }
+
+    /**
      * The consent's line for a plugin's own fields drawn in the editor's side
      * panel, by the section's label and the types' names.
      *

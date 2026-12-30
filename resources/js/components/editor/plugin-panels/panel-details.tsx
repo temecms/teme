@@ -48,7 +48,10 @@ export function PanelRows({
     tool: string;
 }) {
     return (
-        <section className="grid gap-3" aria-labelledby={`${tool}-details`}>
+        <section
+            className="grid grid-cols-1 gap-3"
+            aria-labelledby={`${tool}-details`}
+        >
             <h3 id={`${tool}-details`} className="text-ink font-semibold">
                 {heading}
             </h3>
@@ -95,12 +98,15 @@ export function PanelPreview({
     unsaved: boolean;
 }) {
     return (
-        <section className="grid gap-3" aria-labelledby={`${tool}-preview`}>
+        <section
+            className="grid grid-cols-1 gap-3"
+            aria-labelledby={`${tool}-preview`}
+        >
             <h3 id={`${tool}-preview`} className="text-ink font-semibold">
                 {__('How the post will look')}
             </h3>
             <figure
-                className="border-line bg-surface grid overflow-hidden rounded-md border"
+                className="border-line bg-surface grid grid-cols-1 overflow-hidden rounded-md border"
                 aria-label={__('Preview of the post on :network', {
                     network: plugin,
                 })}
@@ -125,7 +131,7 @@ export function PanelPreview({
                         </span>
                     </div>
                 )}
-                <figcaption className="grid gap-1 p-3">
+                <figcaption className="grid grid-cols-1 gap-1 p-3">
                     {preview.host !== null && (
                         <span className="text-ink-2 text-small truncate">
                             {preview.host}

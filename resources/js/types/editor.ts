@@ -530,8 +530,8 @@ export type PluginSearchTab = {
     label: string;
     description: string;
     position: 'after-search' | 'after-social' | 'last';
-    /** Where the editor draws it: a tab in Search and social, or a section in the side panel. */
-    placement: 'tab' | 'side';
+    /** Where the editor draws it: a tab in Search and social, a section in the side panel, or the Search tab itself. */
+    placement: 'tab' | 'side' | 'search';
     fields: PluginSearchField[];
 };
 

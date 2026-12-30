@@ -8,10 +8,17 @@ import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { CardLayout } from '@/types/list-pages';
 import { FoldedFacts } from './folded-facts';
+import { holdsOf } from './holds';
+import type { ColumnHolds } from './holds';
 import { ListCards } from './list-cards';
+import { LongText } from './long-text';
+import { RowCards } from './row-cards';
 import { useCards } from './use-cards';
 
 export type SortDirection = 'asc' | 'desc';
+
+/** The narrowest a column of text gets when it doesn't say: about two short words. */
+const TEXT_MIN = 128;
 
 /** The table frame's ID, so the column chooser can measure the width it has. */
 export const TABLE_FRAME_ID = 'list-table-frame';
@@ -28,6 +35,14 @@ export type Column<Row> = {
     /** The name the column chooser gives a column whose header isn't text. */
     label?: string;
     cell: (row: Row) => ReactNode;
+    /**
+     * What its cells hold, which says how they are laid out (issue 2010).
+     * Text, unless the column says otherwise, wraps in the room there is, to
+     * two lines when the cell is only text (`LongText` does the same inside a
+     * cell of several things). A number, a date and a state stay on one
+     * line, and actions stay in view at the end, whatever the others hold.
+     */
+    holds?: ColumnHolds;
     className?: string;
     sort?: { key: string; direction: SortDirection | null };
     /** Its width in pixels, as docs/architecture/design-system.md section 4.26 declares it. */
@@ -119,12 +134,12 @@ function SortButton({
 }
 
 /** A column's declared width and minimum, as the CSS its cells read. */
-function sizes(column: {
-    width?: number;
-    minWidth?: number;
-}): CSSProperties | undefined {
+function sizes<Row>(column: Column<Row>): CSSProperties | undefined {
     if (column.width === undefined && column.minWidth === undefined) {
-        return undefined;
+        // Text that may break anywhere would let its column shrink to a letter.
+        return holdsOf(column) === 'text'
+            ? ({ '--col-min': `${TEXT_MIN}px` } as CSSProperties)
+            : undefined;
     }
 
     return {
@@ -146,9 +161,11 @@ function sizes(column: {
  * frame the table scrolls sideways in, a 44px header that stays in view, rows
  * as tall as their title needs and no lines between them. Pinned columns stay
  * at the start and end while the rest scroll, each edge's shadow shown only
- * while something is underneath. Under 640px, a list that declares `cards`
- * draws each row as a card (I-3422). With no rows it draws `empty` inside the
- * same frame.
+ * while something is underneath. Text wraps, and a column that `holds` actions
+ * stays in view at the end, so nothing long can push a button away (issue
+ * 2010). Under 640px each row is a card (I-3422), as `cards` lays it out, or
+ * plainly where the list doesn't say. With no rows it draws `empty` inside
+ * the same frame.
  */
 export function DataTable<Row>({
     columns: all,
@@ -178,16 +195,16 @@ export function DataTable<Row>({
     describedBy?: string;
     /** The rows ticked, drawn on the accent's soft ground. */
     selectedKeys?: Set<string | number>;
-    /** Column ids kept in view at the start and at the end while the rest scroll. */
+    /** Column ids kept in view at the start and at the end while the rest scroll; the columns that hold actions always are. */
     pinned?: { start: string[]; end: string[] };
-    /** How the rows draw as cards on a phone; without it, the table everywhere. */
+    /** How the rows draw as cards on a phone; without it, as RowCards draws any list. */
     cards?: CardLayout<Row>;
     /** Drawn inside the frame under the rows, such as the pager. */
     footer?: ReactNode;
     /** Said under the rows while the table is wider than its frame. */
     wideNote?: string;
 }) {
-    const asCards = useCards() && cards !== undefined;
+    const asCards = useCards();
     const scroller = useRef<HTMLDivElement>(null);
     const [edges, setEdges] = useState({
         start: false,
@@ -306,7 +323,12 @@ export function DataTable<Row>({
     }, [asCards, rows.length, shownColumns]);
 
     const start = pinned?.start ?? [];
-    const end = pinned?.end ?? [];
+    const end = [
+        ...(pinned?.end ?? []),
+        ...columns
+            .filter((column) => holdsOf(column) === 'actions')
+            .map((column) => column.id),
+    ];
     // Each start-pinned column sits after the ones before it; only the last may grow.
     const offsets = new Map<string, number>();
     let left = 0;
@@ -343,7 +365,13 @@ export function DataTable<Row>({
     const widths = (column: Column<Row>) =>
         cn(
             column.width !== undefined && 'w-(--col-w) min-w-(--col-w)',
-            column.minWidth !== undefined && 'min-w-(--col-min)',
+            (column.minWidth !== undefined ||
+                (column.width === undefined && holdsOf(column) === 'text')) &&
+                'min-w-(--col-min)',
+            // No wider than its buttons, so the room goes to the text.
+            column.width === undefined &&
+                holdsOf(column) === 'actions' &&
+                'w-px',
         );
 
     if (rows.length === 0 && empty !== undefined) {
@@ -363,7 +391,16 @@ export function DataTable<Row>({
             data-slot="table-frame"
             className="bg-surface shadow-raised overflow-hidden rounded-lg"
         >
-            {asCards ? (
+            {asCards && cards === undefined ? (
+                <RowCards
+                    columns={columns}
+                    rows={rows}
+                    rowKey={rowKey}
+                    caption={caption}
+                    rowProps={rowProps}
+                    selectedKeys={selectedKeys}
+                />
+            ) : asCards && cards !== undefined ? (
                 <ListCards
                     columns={columns}
                     rows={rows}
@@ -454,23 +491,42 @@ export function DataTable<Row>({
                                         >
                                             {columns.map((column) => {
                                                 const place = placed(column);
+                                                const text =
+                                                    holdsOf(column) === 'text';
+                                                const drawn = column.cell(row);
 
                                                 return (
                                                     <td
                                                         key={column.id}
                                                         data-column={column.id}
+                                                        data-holds={holdsOf(
+                                                            column,
+                                                        )}
                                                         style={{
                                                             ...sizes(column),
                                                             ...place.style,
                                                         }}
                                                         className={cn(
-                                                            'bg-surface text-body text-ink-2 group-hover/row:bg-surface-2 hover:bg-surface-2 group-data-[selected]/row:bg-accent-soft px-4 py-3 align-top whitespace-nowrap',
+                                                            'bg-surface text-body text-ink-2 group-hover/row:bg-surface-2 hover:bg-surface-2 group-data-[selected]/row:bg-accent-soft px-4 py-3 align-top',
+                                                            text
+                                                                ? 'wrap-anywhere whitespace-normal'
+                                                                : 'whitespace-nowrap',
                                                             place.className,
                                                             widths(column),
                                                             column.className,
                                                         )}
                                                     >
-                                                        {column.cell(row)}
+                                                        {text &&
+                                                        (typeof drawn ===
+                                                            'string' ||
+                                                            typeof drawn ===
+                                                                'number') ? (
+                                                            <LongText>
+                                                                {drawn}
+                                                            </LongText>
+                                                        ) : (
+                                                            drawn
+                                                        )}
                                                     </td>
                                                 );
                                             })}

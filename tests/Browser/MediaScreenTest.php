@@ -336,7 +336,7 @@ it('passes axe on the grid, the list, an open file, wide and narrow, with the co
     cmNoAccessibilityIssues($page, 3);
     $list = cmSmallTargets($page);
 
-    cmWaitUntil($page->click('table button:text-is("harbour")'), "document.querySelector('[data-test=\"media-trash\"]')?.disabled === false")
+    cmWaitUntil($page->click('table button >> text="harbour"'), "document.querySelector('[data-test=\"media-trash\"]')?.disabled === false")
         ->click('[data-test="media-trash"]');
     // The dialog and its overlay fade in, and axe doesn't retry: it would read their colours mid-fade.
     shellSettled($page, '[data-slot="dialog-content"]:not([data-test="media-detail"])')
@@ -347,7 +347,7 @@ it('passes axe on the grid, the list, an open file, wide and narrow, with the co
     // Below 1024 pixels its details go under its picture.
     $page->resize(800, 900);
     cmNavigate($page, '/admin/media?view=list');
-    $page->click('table button:text-is("harbour")');
+    $page->click('table button >> text="harbour"');
     shellSettled($page, '[data-test="media-detail"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"media-detail\"] [data-test=\"media-trash\"]')?.disabled === false")
         ->click('[data-test="media-detail"] [data-test="media-trash"]');

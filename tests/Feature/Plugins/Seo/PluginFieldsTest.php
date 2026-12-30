@@ -16,6 +16,7 @@ use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\Operations\Input\RemovePluginDataInput;
 use App\Domain\Plugins\Operations\RemovePluginData;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\PluginWords;
 use App\Domain\Plugins\Queries\PluginsScreen;
 use App\Domain\Plugins\Seo\PluginItemValues;
 use App\Domain\Plugins\Seo\PluginSearchFields;
@@ -88,7 +89,8 @@ it('refuses each new declaration out of bounds, in one plain sentence each', fun
 })->with([
     'too many fields' => [['fields' => array_map(fn (int $n): array => ['key' => "f{$n}", 'type' => 'text', 'label' => "F {$n}"], range(1, 25))], 'A side panel section can hold at most 24 fields.'],
     'every type and one more' => [['types' => ['*', 'post']], 'A side panel section names every content type with "*" alone.'],
-    'another placement' => [['placement' => 'footer'], 'A Search and social section’s placement must be tab or side.'],
+    'another placement' => [['placement' => 'footer'], 'A Search and social section’s placement must be tab, side or search.'],
+    'three on the Search tab' => [['placement' => 'search', 'fields' => array_map(fn (int $n): array => ['key' => "f{$n}", 'type' => 'text', 'label' => "F {$n}"], range(1, 3))], 'A plugin can put at most 2 fields on the Search tab. With more, give them a tab of their own.'],
     'search on a number' => [['fields' => [['key' => 'score', 'type' => 'number', 'label' => 'Score', 'search' => true]]], 'Only a text, textarea or list field takes search, and it must be true or false.'],
     'a multiselect without options' => [['fields' => [['key' => 'tags', 'type' => 'multiselect', 'label' => 'Tags']]], 'A select or multiselect field needs its options, each a value and a label.'],
     'an unknown kind' => [['fields' => [['key' => 'colour', 'type' => 'colour', 'label' => 'Colour']]], 'A side panel field’s type must be text, textarea, number, boolean, select, url, date, email, multiselect or list.'],
@@ -311,6 +313,18 @@ it('tells the person, when they agree, that the words of fields marked for searc
 
     expect(SeoDeclarations::consentWords(app(PluginRegistry::class)->find('tests/fieldnotes')->manifest))
         ->toContain('The words in its fields “Focus keyphrase” and “Related phrases” are found by the site’s public search once an item is published.');
+});
+
+it('puts one or two fields on the Search tab, and says so when the plugin is turned on (issue 1933)', function (): void {
+    PluginFixtures::use('phraser');
+    $manifest = app(PluginRegistry::class)->find('tests/phraser')->manifest;
+    $section = $manifest->contributes()['searchSection'];
+    $two = [...$section, 'fields' => [...$section['fields'], ['key' => 'other', 'type' => 'text', 'label' => 'Other phrase']]];
+
+    expect(app(SeoValidator::class)->errors(['searchSection' => $two], []))->toBe([])
+        ->and(SeoDeclarations::section($manifest)['placement'] ?? null)->toBe('search')
+        ->and(SeoDeclarations::consentWords($manifest))->toContain('Add “Target phrase” to the Search tab of Search and social for Posts, saved with each item.')
+        ->and(PluginWords::fieldsOnSearch(['Target phrase', 'Other phrase'], ['Posts', 'Pages']))->toBe('Add “Target phrase” and “Other phrase” to the Search tab of Search and social for Posts, Pages, saved with each item.');
 });
 
 it('names a side panel section by where it is in its refusals', function (): void {

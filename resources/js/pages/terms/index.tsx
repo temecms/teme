@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
+import { LongText } from '@/components/list/long-text';
 import { NumberedPager } from '@/components/list/numbered-pager';
 import type { RowAction } from '@/components/list/row-actions';
 import { LanguageMarks } from '@/components/list/language-marks';
@@ -380,7 +381,6 @@ export default function TermsIndex({
             owner: 'core',
             header: __('Name'),
             minWidth: 240,
-            className: 'whitespace-normal',
             cell: (row) => (
                 <div className="grid gap-1">
                     {branches ? (
@@ -429,9 +429,9 @@ export default function TermsIndex({
             owner: 'core',
             header: __('Address'),
             cell: (row) => (
-                <span className="text-ink-2 text-small font-mono">
+                <LongText className="text-ink-2 text-small font-mono">
                     {row.slug}
-                </span>
+                </LongText>
             ),
         },
         // One column for each listed type that uses the taxonomy (I-225).
@@ -439,6 +439,7 @@ export default function TermsIndex({
             id: `count-${type.key}`,
             owner: 'core',
             header: type.plural,
+            holds: 'number',
             className: 'text-end tabular-nums',
             cell: (row) => {
                 const count = row.counts[type.key] ?? 0;
