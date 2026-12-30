@@ -105,6 +105,8 @@ final readonly class ArticleViews
     private function build(Content $content, ContentRevision $revision, bool $withComments, bool $drawInsertions): ArticleView
     {
         app(RenderRecord::class)->tag(PageTags::content((string) $content->id));
+        // The reader is on it, so a list that leaves out what the page shows leaves it out too.
+        app(ShownItems::class)->add((string) $content->id);
         $fields = (array) $revision->fields;
         $document = (array) $revision->document;
         $language = $this->language->forContent($content);

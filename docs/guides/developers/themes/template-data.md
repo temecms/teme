@@ -80,11 +80,25 @@ Each is an item link with its `title`, `url` and `type`. A type that doesn't nes
 
 ## A type's items, from any template
 
-`<x-teme::items type="docs" :limit="20" />` lists a public type's published items in the page's language without a region. `limit` is 1 to 100 and 10 by default; `order` is `newest` (the default) or `menu`, the order a nesting type is arranged in. With no `partial`, it draws a plain list of links. Name one of your theme's own views, such as `partial="partials.doc-list"`, and it draws that with `$items`, each a listing item with its title, address, excerpt, image, authors and fields. It draws nothing for a type that doesn't exist or isn't public. The page is set aside when an item of that type is added, changed or taken off, as any listing is.
+`<x-teme::items type="docs" :limit="20" />` lists a public type's published items in the page's language without a region. `limit` is 1 to 100 and 10 by default; `order` is `newest` (the default), `oldest`, `a-z` or `z-a` by title, or `menu`, the order a nesting type is arranged in. With no `partial`, it draws a plain list of links. Name one of your theme's own views, such as `partial="partials.doc-list"`, and it draws that with `$items`, each a listing item with its title, address, excerpt, image, authors and fields. It draws nothing for a type that doesn't exist or isn't public. The page is set aside when an item of that type is added, changed or taken off, as any listing is.
 
 ```blade
 <x-teme::items type="docs" :limit="20" partial="partials.doc-list" />
 ```
+
+### The stories of one category
+
+Give it a `:term` and it lists only what is filed under that category or tag, or one under it. It takes a term link, as a `terms` setting of your theme, `$item->kicker` or `$page->subject->children` gives it, or a term's ID. Your view then gets `$term` as well, for a heading that links to it. So a front page can have a row for each section the owner chose:
+
+```blade
+@foreach ($themeSettings['front_sections'] as $section)
+    <x-teme::items type="post" :term="$section" :limit="4" unique partial="partials.front-section" />
+@endforeach
+```
+
+### No story twice
+
+With `unique`, the list leaves out what the page shows already and takes the next ones in its place, so it stays full. It counts the article the reader is on, the lead, the pinned posts and the feed, wherever they stand on the page, and each list and Featured posts card drawn before it. Featured posts cards have the same switch, **Leave out posts already shown on the page**, and know of your lists as your lists know of them. A region that waits for a wide screen is loaded by itself, so its cards don't know what the page shows.
 
 ## The site's writers
 

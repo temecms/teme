@@ -36,7 +36,7 @@ final class PublishedCounts
      */
     public static function link(string $id, string $name, string $url, string $taxonomy): TermLink
     {
-        return new TermLink($name, $url, $taxonomy, fn (): int => app(self::class)->term($taxonomy, $id));
+        return new TermLink($name, $url, $taxonomy, fn (): int => app(self::class)->term($taxonomy, $id), $id);
     }
 
     /**

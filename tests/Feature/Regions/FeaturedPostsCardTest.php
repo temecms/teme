@@ -9,6 +9,7 @@ use App\Domain\Cards\Types\FeaturedPostsCard;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Regions\FeaturedPosts;
+use App\Domain\Site\LatestViews;
 use App\Domain\Site\ViewModels\ListingItem;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -80,6 +81,72 @@ it('lists the newest of the type, newest first, as many as asked', function (): 
     expect(($this->titles)(['source' => 'latest', 'type' => 'post', 'count' => 3]))->toBe(['Newest', 'Newer', 'Older'])
         ->and(($this->titles)(['source' => 'latest', 'type' => 'page', 'count' => 3]))->toBe([])
         ->and(($this->titles)(['source' => 'latest', 'type' => 'region', 'count' => 3]))->toBe([]);
+});
+
+it('picks and lists by the order set, which a mix and chosen posts don\'t have (issue 2003)', function (string $order, array $titles): void {
+    foreach (['Cherry', 'apple', 'Banana', 'Damson'] as $title) {
+        pageArticle($this->editor, $title);
+        $this->travel(1)->minutes();
+    }
+
+    expect(($this->titles)(['source' => 'latest', 'type' => 'post', 'count' => 3, 'order' => $order]))->toBe($titles);
+})->with([
+    ['newest', ['Damson', 'Banana', 'apple']],
+    ['oldest', ['Cherry', 'apple', 'Banana']],
+    ['a-z', ['apple', 'Banana', 'Cherry']],
+    ['z-a', ['Damson', 'Cherry', 'Banana']],
+]);
+
+it('leaves out what the page shows already and stays full, but never a post chosen by hand (issue 1413)', function (): void {
+    foreach (['One', 'Two', 'Three', 'Four', 'Five'] as $title) {
+        $items[$title] = pageArticle($this->editor, $title);
+        $this->travel(1)->minutes();
+    }
+    $card = ['source' => 'latest', 'type' => 'post', 'count' => 2, 'unique' => true];
+
+    expect(($this->titles)($card))->toBe(['Five', 'Four'])
+        ->and(($this->titles)($card))->toBe(['Three', 'Two'])
+        ->and(($this->titles)([...$card, 'source' => 'random']))->toBe(['One'])
+        ->and(($this->titles)([...$card, 'source' => 'chosen', 'items' => [$items['Five']->id]]))->toBe(['Five'])
+        // Off, which every card already on a site is.
+        ->and(($this->titles)([...$card, 'unique' => false]))->toBe(['Five', 'Four']);
+});
+
+it('leaves out the lead, the pinned posts and the feed of the latest posts page, chosen before any card is drawn (issue 1910)', function (): void {
+    cmSettings(['posts_per_page' => 2], 'reading');
+
+    foreach (['One', 'Two', 'Three', 'Four', 'Five', 'Six'] as $title) {
+        pageArticle($this->editor, $title, sticky: $title === 'One' || $title === 'Two');
+        $this->travel(1)->minutes();
+    }
+
+    // The lead is Two, One is pinned beside it, and the feed holds the newest of the rest.
+    $feed = count(app(LatestViews::class)->latest(1)->feed->items);
+    $left = array_slice(['Six', 'Five', 'Four', 'Three'], $feed);
+
+    expect(($this->titles)(['source' => 'latest', 'type' => 'post', 'count' => 12, 'unique' => true]))->toBe($left);
+});
+
+it('leaves out the article the reader is on, and a stored page follows when what stands above it changes (issue 1413)', function (): void {
+    foreach (['One', 'Two', 'Three'] as $title) {
+        pageArticle($this->editor, $title);
+        $this->travel(1)->minutes();
+    }
+    ($this->place)(['heading' => 'More to read', 'source' => 'latest', 'type' => 'post', 'count' => 1, 'unique' => true]);
+    $list = function (string $address): string {
+        // Each request starts afresh, as on a real server.
+        app()->forgetScopedInstances();
+
+        return str((string) addrGet($address)->assertOk()->getContent())->after('More to read')->before('</section>')->toString();
+    };
+    $this->folder = cacheOn();
+
+    expect($list('/three/'))->toContain('href="/two/"')->not->toContain('href="/three/"')
+        ->and($list('/two/'))->toContain('href="/three/"');
+
+    pageArticle($this->editor, 'Four');
+
+    expect($list('/three/'))->toContain('href="/four/"');
 });
 
 it('lists only those filed under the term when one is set, and none for a term since deleted', function (): void {

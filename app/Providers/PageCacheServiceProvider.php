@@ -26,6 +26,7 @@ use App\Domain\Cache\RedisOutage;
 use App\Domain\Cache\RedisPageStore;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Cache\StaticPages;
+use App\Domain\Site\ShownItems;
 use App\Domain\Status\Checks\PageCacheCdnPurges;
 use App\Domain\Status\Checks\PageCacheFolderShared;
 use App\Domain\Status\Checks\PageHeadersNeedTeme;
@@ -41,6 +42,8 @@ final class PageCacheServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(RenderRecord::class);
+        // The items a page shows so far, kept beside the record of what it was made of.
+        $this->app->scoped(ShownItems::class);
         $this->app->scoped(PublicChanges::class);
         $this->app->scoped(RedisOutage::class);
 

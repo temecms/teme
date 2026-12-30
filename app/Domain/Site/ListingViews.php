@@ -512,6 +512,9 @@ final readonly class ListingViews
             );
         }
 
+        // Every list of a page is made here, so a later one can leave these out (issues 1413 and 1910).
+        app(ShownItems::class)->add(...array_map(strval(...), array_keys($items)));
+
         return $items;
     }
 

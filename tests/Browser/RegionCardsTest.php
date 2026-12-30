@@ -94,7 +94,7 @@ it('places Featured posts and Custom HTML after the article, asks for the passwo
 
     ($this->openSettings)($page, 'Featured posts');
     $page->type('.teme-prose input[type="number"]', '3');
-    cmWaitUntil($page, "(document.querySelector('.teme-prose')?.innerText ?? '').includes('Latest 3 posts')");
+    cmWaitUntil($page, "(document.querySelector('.teme-prose')?.innerText ?? '').includes('3 posts, newest first')");
 
     // The caret goes to the empty line after the card, where the next card goes; the code is pasted into the card itself.
     cmWaitUntil($page, "document.querySelector('.ProseMirror > p:last-child') !== null");

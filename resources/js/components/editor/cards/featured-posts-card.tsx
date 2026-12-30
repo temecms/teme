@@ -42,7 +42,13 @@ type Attrs = {
     termId: string | null;
     count: number;
     images: boolean;
+    order: Order;
+    unique: boolean;
 };
+
+/** The orders a card that fills itself lists in (TypeItems::ORDERS). */
+const ORDERS = ['newest', 'oldest', 'a-z', 'z-a'] as const;
+type Order = (typeof ORDERS)[number];
 
 /** The card's attributes, each with its declared default when it lacks one. */
 function read(raw: Record<string, unknown>): Attrs {
@@ -59,7 +65,41 @@ function read(raw: Record<string, unknown>): Attrs {
         termId: typeof raw.termId === 'string' ? raw.termId : null,
         count: typeof raw.count === 'number' ? raw.count : 5,
         images: raw.images !== false,
+        order: ORDERS.find((order) => order === raw.order) ?? 'newest',
+        unique: raw.unique === true,
     };
+}
+
+/** What each order is called, in the card's settings. */
+function orderChoices(): { value: Order; label: string }[] {
+    return [
+        { value: 'newest', label: __('Newest first') },
+        { value: 'oldest', label: __('Oldest first') },
+        { value: 'a-z', label: __('Title, A to Z') },
+        { value: 'z-a', label: __('Title, Z to A') },
+    ];
+}
+
+/** The card's line for posts it picks itself: how many, of what, filed where, in what order. */
+function pickedLine(attrs: Attrs, items: string, term: string | null): string {
+    const words = { count: attrs.count, items, term: term ?? '' };
+    const list =
+        attrs.termId === null
+            ? __(':count :items', words)
+            : term === null
+              ? __(':count :items filed under one category or tag', words)
+              : __(':count :items in :term', words);
+
+    switch (attrs.order) {
+        case 'newest':
+            return __(':list, newest first', { list });
+        case 'oldest':
+            return __(':list, oldest first', { list });
+        case 'a-z':
+            return __(':list, by title, A to Z', { list });
+        case 'z-a':
+            return __(':list, by title, Z to A', { list });
+    }
 }
 
 /** The types a list may show: every one whose items readers see (issue 350). */
@@ -109,7 +149,7 @@ function useTitles(ids: string[]): Record<string, string> {
     return Object.fromEntries(ids.map((id) => [id, postTitles.get(id) ?? '']));
 }
 
-/** Latest, Random or Chosen, in the card's toolbar and its panel alike. */
+/** Automatic, Random or Chosen, in the card's toolbar and its panel alike. */
 function SourceSwitch({
     value,
     onChange,
@@ -126,7 +166,8 @@ function SourceSwitch({
             aria-label={__('Which posts')}
             aria-describedby={describedBy}
         >
-            <SegmentedItem value="latest">{__('Latest')}</SegmentedItem>
+            {/* Stored as "latest", from before the card had an order. */}
+            <SegmentedItem value="latest">{__('Automatic')}</SegmentedItem>
             <SegmentedItem value="random">{__('Random')}</SegmentedItem>
             <SegmentedItem value="chosen">{__('Chosen')}</SegmentedItem>
         </Segmented>
@@ -134,9 +175,10 @@ function SourceSwitch({
 }
 
 /**
- * Featured posts: a short list in a theme's region, the latest of a type or
- * a mix that changes each day (either optionally filed under one term), or
- * posts chosen by hand. Stored as IDs
+ * Featured posts: a short list in a theme's region, those of a type by date
+ * or title or a mix that changes each day (either optionally filed under one
+ * term, and without what the page shows already), or posts chosen by hand.
+ * Stored as IDs
  * and a count; the site draws the list when the page is drawn.
  */
 export function FeaturedPostsCard({
@@ -149,7 +191,7 @@ export function FeaturedPostsCard({
     const types = useListTypes();
     const titles = useTitles(attrs.source === 'chosen' ? attrs.items : []);
     const listed = types.find((type) => type.value === attrs.type);
-    // "Latest 1 post", "Latest 5 posts".
+    // "1 post, newest first", "5 posts, newest first".
     const plural = (
         attrs.count === 1
             ? (listed?.label ?? __('Post'))
@@ -180,24 +222,7 @@ export function FeaturedPostsCard({
                           items: plural,
                           term,
                       })
-              : attrs.termId === null
-                ? __('Latest :count :items', {
-                      count: attrs.count,
-                      items: plural,
-                  })
-                : term === null
-                  ? __(
-                        'Latest :count :items, filed under one category or tag',
-                        {
-                            count: attrs.count,
-                            items: plural,
-                        },
-                    )
-                  : __('Latest :count :items in :term', {
-                        count: attrs.count,
-                        items: plural,
-                        term,
-                    });
+              : pickedLine(attrs, plural, term);
 
     return (
         <CardFrame
@@ -373,9 +398,7 @@ export function FeaturedPostsSettings({
                           ? __(
                                 'A random mix of published items, old and new. It changes every day.',
                             )
-                          : __(
-                                'The newest published items, kept up to date by themselves.',
-                            )}
+                          : __('The card fills itself and stays up to date.')}
                 </p>
             </div>
             {attrs.source !== 'chosen' ? (
@@ -393,6 +416,21 @@ export function FeaturedPostsSettings({
                             />
                         )}
                     </CardField>
+                    {attrs.source === 'latest' && (
+                        <CardField label={__('Order')}>
+                            {(props) => (
+                                <SelectField
+                                    {...props}
+                                    value={attrs.order}
+                                    onValueChange={(order) =>
+                                        updateAttributes({ order })
+                                    }
+                                    options={orderChoices()}
+                                    className="h-8.5 w-full max-w-48"
+                                />
+                            )}
+                        </CardField>
+                    )}
                     <div className="grid gap-2">
                         <Label htmlFor={`${id}-term-search`}>
                             {__('Filed under')}
@@ -621,6 +659,31 @@ export function FeaturedPostsSettings({
                     {__('Show images')}
                 </Label>
             </div>
+            {attrs.source !== 'chosen' && (
+                <div className="grid gap-1">
+                    <div className="flex items-center gap-2">
+                        <Switch
+                            id={`${id}-unique`}
+                            checked={attrs.unique}
+                            aria-describedby={`${id}-unique-hint`}
+                            onCheckedChange={(unique) =>
+                                updateAttributes({ unique })
+                            }
+                        />
+                        <Label htmlFor={`${id}-unique`} className="font-normal">
+                            {__('Leave out posts already shown on the page')}
+                        </Label>
+                    </div>
+                    <p
+                        id={`${id}-unique-hint`}
+                        className="text-small text-ink-3"
+                    >
+                        {__(
+                            'The next ones take their place, so the list stays full. Posts you choose yourself always show.',
+                        )}
+                    </p>
+                </div>
+            )}
         </>
     );
 }
