@@ -107,6 +107,7 @@ it('counts the releases waiting for an administrator and for no one else', funct
 });
 
 it('shows the banner on Tools › Updates when the updater recorded why it can’t run', function (): void {
+    $this->freezeSecond();
     ($this->check)([updItem('0.1.0-rc.14'), updItem('0.1.0-rc.13')]);
     $this->actingAs($this->admin)->get('/admin/tools/updates')->assertInertia(fn (Assert $page) => $page->where('cannotRun', null));
 

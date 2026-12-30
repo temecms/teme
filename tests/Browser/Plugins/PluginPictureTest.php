@@ -103,8 +103,7 @@ it('shows a plugin the same way in the menu, at the head of its page and in Go t
     cmNoAccessibilityIssues($page, 3);
 
     $page = cmNavigate($page, '/admin/tools');
-    // As its button does, which stands in the menu or in a phone's top bar.
-    $page->script("() => window.dispatchEvent(new Event('teme:palette'))");
+    $page->click($width < 768 ? 'button[aria-label="Search or jump to…"]' : '[data-test="palette-button"]');
     shellSettled($page, '[data-slot="dialog-content"]');
     $page->type('[role="combobox"]', 'workbench');
     cmWaitUntil($page, 'document.querySelector(\'[role="group"][aria-label="Go to"] [role="option"]\')?.textContent.includes("Workbench") === true && '.$loaded);
