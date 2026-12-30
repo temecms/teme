@@ -180,7 +180,7 @@ trait WritesImportedContent
             MediaProjection::sync($content, $actorId);
             LinkProjection::sync($content);
             SearchText::sync($content);
-            app(PathProjection::class)->syncContent($content);
+            app(PathProjection::class)->syncContent($content, announce: false);
         }
 
         // Always: WordPress may have given it an old address since, with nothing else changed.

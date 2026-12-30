@@ -302,6 +302,20 @@ Who may read an item changed: it was made private, protected by a password, or p
 | `formerUrl` | the live address it had, or null when it had none |
 | `actorId` | the account ID of the person who changed it, or null when no signed-in person did |
 
+## ItemAddressChanged
+
+A live item's address changed, whatever changed it: its own slug, author, date or place, the site's address pattern, or a term or person whose slug the pattern holds. Sent once for each item after the change is saved, never during an import run. After a new pattern the items follow in the background, hundreds at a time. Teme sends readers on from the old address itself.
+
+- **Class:** `Teme\Contracts\Content\ItemAddressChanged`
+- **Verb:** Notification
+- **Capability:** `content.read`
+- **Since:** 1.42.0
+
+| Parameter | Description |
+|---|---|
+| `item` | the item, with its address now |
+| `formerUrl` | the address it had, absolute |
+
 ## ActivityReceived
 
 An activity another fediverse server sent the site, once its signature was checked and its server is not blocked: a Like, an Announce, a Follow or any other. Sent from the queued job that takes it, never for one refused at the inbox.
@@ -784,4 +798,5 @@ A category or tag was renamed, or its slug, parent or description changed. Sent 
 |---|---|
 | `term` | the term, as it is after the change (as it was before the row went, for a deletion) |
 | `actorId` | the account ID of the person who changed it, or null when no signed-in person did |
+| `formerSlug` | the slug it had, for a plugin that keeps terms by slug; null when the slug didn't change |
 

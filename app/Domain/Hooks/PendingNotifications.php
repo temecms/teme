@@ -59,6 +59,14 @@ final class PendingNotifications
     }
 
     /**
+     * Whether an Operation runs now, so a change can be announced.
+     */
+    public function announcing(): bool
+    {
+        return $this->open !== [];
+    }
+
+    /**
      * Closes the innermost Operation's list, and returns what it announced, in order.
      *
      * @return list<array{0: class-string<Notification>, 1: Closure(): Notification, 2: string|null}>

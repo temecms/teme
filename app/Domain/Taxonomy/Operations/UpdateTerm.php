@@ -89,6 +89,7 @@ final class UpdateTerm extends BaseOperation
         $shown = Footprints::termAndBeneath((string) $term->id);
         // 190, not 200: room for a numeric suffix inside the 200-character column.
         $base = rtrim(mb_substr($input->slug ?? Slugs::fromTitle($input->name), 0, 190), '-');
+        $formerSlug = (string) $term->slug;
 
         $term->update([
             'name' => trim($input->name),
@@ -106,7 +107,7 @@ final class UpdateTerm extends BaseOperation
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::TERM, (string) $id, [...$before, ...($after[(string) $id] ?? [])]));
         }
 
-        $this->notifyAfterCommit(TermUpdated::class, fn (): TermUpdated => new TermUpdated(Payloads::term($term), $input->actorId()));
+        $this->notifyAfterCommit(TermUpdated::class, fn (): TermUpdated => new TermUpdated(Payloads::term($term), $input->actorId(), $formerSlug === (string) $term->slug ? null : $formerSlug));
 
         // So do the items filed under it, where an address takes {category} from its taxonomy.
         if (AddressSettings::current()->termsMoveItems((string) $term->taxonomy)) {

@@ -41,6 +41,7 @@ use Teme\Contracts\Content\ContentStageChanged;
 use Teme\Contracts\Content\ContentTrashed;
 use Teme\Contracts\Content\ContentUnpublished;
 use Teme\Contracts\Content\ContentVisibilityChanged;
+use Teme\Contracts\Content\ItemAddressChanged;
 use Teme\Contracts\Fediverse\ActivityReceived;
 use Teme\Contracts\Fediverse\ActivitySent;
 use Teme\Contracts\Fediverse\ActorDocumentBuilt;
@@ -76,6 +77,7 @@ final class HookCatalogue
         ContentSaved::class,
         ContentPublished::class,
         ContentUnpublished::class,
+        ItemAddressChanged::class,
         ContentScheduled::class,
         ContentTrashed::class,
         ContentRestored::class,

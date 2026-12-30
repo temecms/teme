@@ -134,12 +134,12 @@ final class PlaceImportedPage extends BaseOperation
         $before = Footprints::content($page);
         DB::table('contents')->where('id', $page->id)->update($target);
         $page->refresh();
-        // Later (issue 364): announce the address change here.
-        app(PathProjection::class)->syncContent($page);
+        // What an import writes isn't announced to plugins.
+        app(PathProjection::class)->syncContent($page, announce: false);
         $kept = [];
 
         if ($chainBefore !== null) {
-            $outcome = $this->subtree->follow($page, $chainBefore, $input->actorId());
+            $outcome = $this->subtree->follow($page, $chainBefore, $input->actorId(), announce: false);
             $kept = $outcome->kept;
 
             foreach ($outcome->purges as $purge) {

@@ -128,6 +128,20 @@ The plugin's **What it may do**, on **Plugins**, lists its scripts, those that w
 
 Once approved, the script is kept byte for byte wherever your insertions carry it, and its hash joins the page's `script-src`. While the host has switched site code off, no plugin's inline script is kept.
 
+## See what was decided
+
+To say on your own screen why an ad stays blank, ask for `ApprovalStates`, given with `content.insert` or `pages.insert` since `teme/contracts` 1.42.0. It tells only of your own plugin's requests, and changes nothing:
+
+```php
+use Teme\Contracts\Insertions\ApprovalStates;
+use Teme\Contracts\Insertions\WebsiteSuggestions;
+
+$waits = $this->approvals->website(WebsiteSuggestions::FRAME, 'frames.example.net') === ApprovalStates::WAITING;
+$script = $this->approvals->script('startAds();');
+```
+
+Each answers `ApprovalStates::WAITING`, `ApprovalStates::ALLOWED` or `ApprovalStates::REFUSED`, or null when nobody asked for it. A website is allowed under an allowed wildcard too. A script is found by its exact text.
+
 ## The page cache
 
 A public page is cached whole, for everyone, under the `page-insertions` tag. Core purges those pages after it enables or disables a plugin with `pages.insert`, and after someone saves its settings, so a plugin whose rules live in its own settings needs no `notify()`. When rules change any other way, call `InsertionsChanged::notify()` inside an Operation.
