@@ -15,6 +15,8 @@ declare(strict_types=1);
 namespace App\Http\Api\Manage;
 
 use App\Domain\ManageApi\ApiAbility;
+use App\Domain\ManageApi\Changes\ChangeKind;
+use App\Domain\ManageApi\Changes\ChangeLog;
 use App\Domain\ManageApi\ManageApiProblem;
 use App\Domain\Plugins\Operations\Input\PluginToolInput;
 use App\Domain\Plugins\Operations\PreviewPluginTool;
@@ -60,12 +62,21 @@ final class ToolsController
         ]);
     }
 
-    public function run(Request $request, string $plugin, string $tool, RunPluginTool $run): JsonResponse
+    public function run(Request $request, string $plugin, string $tool, RunPluginTool $run, ChangeLog $changes): JsonResponse
     {
+        // Only a tool that changes something takes a preview's token.
+        if ($request->input('token') !== null) {
+            $changes->ready(ManageRequest::caller($request));
+        }
+
         $answer = $this->call(fn () => $run->execute($this->input($request, $plugin, $tool)));
 
         if (! $answer instanceof RanTool) {
             throw ManageApiProblem::fromToolRefusal($answer instanceof ToolRefusal ? $answer : new ToolRefusal(ToolRefusal::FAILED, ''));
+        }
+
+        if ($answer->changes > 0) {
+            $changes->made(ManageRequest::caller($request), ChangeKind::ToolRan, $answer->tool->code.'/'.$answer->tool->tool->id, $answer->tool->tool->label);
         }
 
         return ManageAnswer::data([

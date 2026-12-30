@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace App\Domain\ManageApi;
 
+use App\Domain\ManageApi\Changes\ChangeKind;
+
 final readonly class ItemChange
 {
     /**
@@ -43,5 +45,23 @@ final readonly class ItemChange
     public function changesDetails(): bool
     {
         return $this->slug !== null || $this->authorId !== null;
+    }
+
+    /**
+     * The parts it names, as the list of what an app did says them.
+     *
+     * @return list<string>
+     */
+    public function parts(): array
+    {
+        return array_keys(array_filter([
+            ChangeKind::TITLE => $this->title !== null,
+            ChangeKind::BODY => $this->document !== null,
+            ChangeKind::TERMS => $this->terms !== [],
+            ChangeKind::FIELDS => $this->fields !== [],
+            ChangeKind::COVER => $this->featuredMedia !== null,
+            ChangeKind::ADDRESS => $this->slug !== null,
+            ChangeKind::AUTHOR => $this->authorId !== null,
+        ]));
     }
 }

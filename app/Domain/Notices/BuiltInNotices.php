@@ -16,6 +16,8 @@ namespace App\Domain\Notices;
 
 use App\Domain\Comments\CommentEmails;
 use App\Domain\Comments\CommentModeration;
+use App\Domain\ManageApi\Changes\ChangeLog;
+use App\Domain\ManageApi\ManageApiAccess;
 use App\Domain\Plugins\Area\CodeScripts;
 use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\RecordHosts;
@@ -71,6 +73,16 @@ final class BuiltInNotices
             'Email me when a plugin asks to reach a new host',
             audience: PluginAccess::MANAGE,
             reason: 'You get this email because you may manage the plugins of :site.',
+        ));
+
+        // Once an hour at most for each app or token (issue 1880).
+        $registry->register(new NoticeKind(
+            ChangeLog::NOTICE,
+            'Tell me when an app or an AI assistant reaches its limit of changes',
+            audience: ManageApiAccess::ABILITY,
+            channels: [NoticeKind::INBOX, NoticeKind::MAIL],
+            defaults: [NoticeKind::INBOX, NoticeKind::MAIL],
+            reason: 'You get this email because you may connect apps to :site.',
         ));
 
         $registry->register(new NoticeKind('backups.alert', 'Backup alerts', audience: 'backups.manage', required: true, reason: 'Every administrator of :site gets this email.'));

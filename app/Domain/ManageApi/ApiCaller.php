@@ -38,6 +38,27 @@ final readonly class ApiCaller
     }
 
     /**
+     * A person of the admin who puts back what an app did: held to their own
+     * permission alone, and never written down as an app's change.
+     *
+     * @since next
+     */
+    public static function asPerson(string $personId): self
+    {
+        return new self('', '', $personId, ApiAbility::cases());
+    }
+
+    /**
+     * Whether this is a person of the admin, not a key.
+     *
+     * @since next
+     */
+    public function isPerson(): bool
+    {
+        return $this->keyId === '';
+    }
+
+    /**
      * Whether the key was given this ability.
      */
     public function may(ApiAbility $ability): bool
@@ -60,11 +81,11 @@ final readonly class ApiCaller
     }
 
     /**
-     * What a revision this key writes records as its `via`.
+     * What a revision this key writes records as its `via`; null for a person.
      */
-    public function via(): string
+    public function via(): ?string
     {
-        return 'api:'.$this->keyName;
+        return $this->isPerson() ? null : 'api:'.$this->keyName;
     }
 
     /**

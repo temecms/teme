@@ -13,6 +13,7 @@ declare(strict_types=1);
 use App\Domain\Api\Llms\MarkdownPages;
 use App\Domain\Feeds\FeedPath;
 use App\Domain\Themes\ManifestValidator as ThemeManifestValidator;
+use App\Http\Mcp\Middleware\AnswerListeningApps;
 use App\Http\Media\MediaCopyController;
 use App\Http\Site\AdsTxtController;
 use App\Http\Site\CommentController;
@@ -131,6 +132,12 @@ Route::middleware(['public', 'throttle:declared-routes'])
     ->match(['get', 'post'], '.well-known/{name}', DeclaredRouteController::class)
     ->where('name', '[A-Za-z0-9._-]+')
     ->name('declared.well-known');
+
+// The MCP server's address asked for with GET (routes/api.php answers its POST): an app is told
+// there is no stream to listen to, and a reader gets the site's own page there, if it has one.
+Route::get('mcp', [PublicController::class, 'handle'])
+    ->middleware([AnswerListeningApps::class, 'public', 'throttle:declared-routes', ServeRootFiles::class, MatchDeclaredRoutes::class])
+    ->name('mcp.page');
 
 // Fallbacks in order (docs/plans/plugin-public-routes.md): feeds and .md keep their route names for
 // HoldUntilSetUp and beat the declared catch-all; late-registered probes

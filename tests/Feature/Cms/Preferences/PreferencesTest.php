@@ -39,6 +39,7 @@ it('gives a person the declared defaults before they change anything', function 
         'notifications.comments.approved' => ['mail'],
         'notifications.site_code.script_waiting' => ['mail'],
         'notifications.plugins.host_waiting' => ['mail'],
+        'notifications.apps.limit_reached' => ['inbox', 'mail'],
         'notifications.updates.available' => ['inbox'],
         'lists.post.columns' => ['featured', 'author', 'taxonomy-category', 'fields', 'date'],
         'lists.post.kept_filters' => [],

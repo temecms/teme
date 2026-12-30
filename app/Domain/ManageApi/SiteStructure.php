@@ -28,6 +28,8 @@ use App\Domain\Fields\Operations\RestoreField;
 use App\Domain\Fields\Operations\UpdateField;
 use App\Domain\Fields\Stored\FieldDefinition;
 use App\Domain\Fields\Stored\StoredFields;
+use App\Domain\ManageApi\Changes\ChangeKind;
+use App\Domain\ManageApi\Changes\ChangeLog;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\CoreTypes;
@@ -71,6 +73,7 @@ final readonly class SiteStructure
         private StoredTypes $storedTypes,
         private StoredTaxonomies $storedTaxonomies,
         private StoredFields $storedFields,
+        private ChangeLog $changes,
     ) {}
 
     /**
@@ -123,7 +126,8 @@ final readonly class SiteStructure
         $definition = self::reads('key', fn (): TypeDefinition => TypeDefinition::fromArray([
             ...(new TypeDefinition('', '', '', '', supports: ['seo', 'excerpt', 'featured_image']))->toArray(), ...$given,
         ]));
-        self::run(fn (): mixed => app(CreateType::class)->execute(new CreateTypeInput($definition, $caller->personId)));
+        $this->run($caller, fn (): mixed => app(CreateType::class)->execute(new CreateTypeInput($definition, $caller->personId)));
+        $this->changes->made($caller, ChangeKind::TypeCreated, $definition->key, $definition->singular, []);
 
         return $this->typeNow($definition->key);
     }
@@ -144,7 +148,10 @@ final readonly class SiteStructure
         $definition = $current === null
             ? new TypeDefinition($key, '', '', '')
             : self::reads('type', fn (): TypeDefinition => TypeDefinition::fromArray([...$current->toArray(), ...$given]));
-        self::run(fn (): mixed => app(UpdateType::class)->execute(new UpdateTypeInput($definition, $caller->personId)));
+        $names = array_map(strval(...), array_keys($given));
+        $was = $this->madeType($key, $names);
+        $this->run($caller, fn (): mixed => app(UpdateType::class)->execute(new UpdateTypeInput($definition, $caller->personId)));
+        $this->changes->made($caller, ChangeKind::TypeChanged, $key, $definition->singular, ['before' => $was, 'after' => $this->madeType($key, $names)]);
 
         return $this->typeNow($key);
     }
@@ -157,8 +164,9 @@ final readonly class SiteStructure
     public function deleteType(ApiCaller $caller, string $key): array
     {
         $caller->need(ApiAbility::StructureWrite);
-        $this->type($key);
-        self::run(fn (): mixed => app(DeleteType::class)->execute(new DeleteTypeInput($key, $caller->personId)));
+        $name = $this->type($key)->singular;
+        $this->run($caller, fn (): mixed => app(DeleteType::class)->execute(new DeleteTypeInput($key, $caller->personId)));
+        $this->changes->made($caller, ChangeKind::TypeDeleted, $key, $name);
 
         return ['key' => $key, 'deleted' => true];
     }
@@ -176,7 +184,8 @@ final readonly class SiteStructure
         $this->type($type);
         self::known($given, self::FIELD);
         $definition = self::field($type, $given);
-        self::run(fn (): mixed => app(AddField::class)->execute(new AddFieldInput($type, $definition, $caller->personId)));
+        $this->run($caller, fn (): mixed => app(AddField::class)->execute(new AddFieldInput($type, $definition, $caller->personId)));
+        $this->noteField($caller, ChangeKind::FieldAdded, $type, $definition);
 
         return $this->typeNow($type);
     }
@@ -193,9 +202,12 @@ final readonly class SiteStructure
         $caller->need(ApiAbility::StructureWrite);
         self::known($given, self::FIELD);
         $field = $this->storedField($type, $handle, removed: false);
-        $now = $field->toArray();
-        $definition = self::field($type, [...array_diff_key($now, ['key' => 1, 'type' => 1, 'fieldType' => 1]), 'kind' => $field->fieldType, ...$given]);
-        self::run(fn (): mixed => app(UpdateField::class)->execute(new UpdateFieldInput($type, $field->key, $definition, $caller->personId)));
+        $definition = self::field($type, [...self::asGiven($field), ...$given]);
+        $this->run($caller, fn (): mixed => app(UpdateField::class)->execute(new UpdateFieldInput($type, $field->key, $definition, $caller->personId)));
+        $this->noteField($caller, ChangeKind::FieldChanged, $type, $definition, [
+            'before' => array_intersect_key(self::asGiven($field), $given),
+            'after' => $this->madeField($type, $definition->handle, array_map(strval(...), array_keys($given))),
+        ]);
 
         return $this->typeNow($type);
     }
@@ -210,7 +222,8 @@ final readonly class SiteStructure
     {
         $caller->need(ApiAbility::StructureWrite);
         $field = $this->storedField($type, $handle, removed: false);
-        self::run(fn (): mixed => app(RemoveField::class)->execute(new RemoveFieldInput($type, $field->key, $caller->personId)));
+        $this->run($caller, fn (): mixed => app(RemoveField::class)->execute(new RemoveFieldInput($type, $field->key, $caller->personId)));
+        $this->noteField($caller, ChangeKind::FieldRemoved, $type, $field);
 
         return $this->typeNow($type);
     }
@@ -224,7 +237,8 @@ final readonly class SiteStructure
     {
         $caller->need(ApiAbility::StructureWrite);
         $field = $this->storedField($type, $handle, removed: true);
-        self::run(fn (): mixed => app(RestoreField::class)->execute(new RestoreFieldInput($type, $field->key, $caller->personId)));
+        $this->run($caller, fn (): mixed => app(RestoreField::class)->execute(new RestoreFieldInput($type, $field->key, $caller->personId)));
+        $this->noteField($caller, ChangeKind::FieldRestored, $type, $field);
 
         return $this->typeNow($type);
     }
@@ -248,7 +262,8 @@ final readonly class SiteStructure
             'base' => ($given['public'] ?? true) === true ? ($given['segment'] ?? null) : null,
             ...$given,
         ]));
-        self::run(fn (): mixed => app(CreateTaxonomy::class)->execute(new CreateTaxonomyInput($definition, $types, $caller->personId)));
+        $this->run($caller, fn (): mixed => app(CreateTaxonomy::class)->execute(new CreateTaxonomyInput($definition, $types, $caller->personId)));
+        $this->changes->made($caller, ChangeKind::TaxonomyCreated, $definition->key, $definition->plural, []);
 
         return $this->taxonomyNow($definition->key);
     }
@@ -266,12 +281,15 @@ final readonly class SiteStructure
         $caller->need(ApiAbility::StructureWrite);
         self::known($given, self::TAXONOMY);
         $current = $this->taxonomy($key)->stored ? $this->storedTaxonomies->find($key) : null;
+        $names = array_map(strval(...), array_keys($given));
+        $was = $this->madeTaxonomy($key, $names);
         $types = array_key_exists('types', $given) ? $this->typeKeys($given['types']) : $this->usedBy($key);
         unset($given['types']);
         $definition = $current === null
             ? new TaxonomyDefinition($key, '', '', '')
             : self::reads('taxonomy', fn (): TaxonomyDefinition => TaxonomyDefinition::fromArray([...$current->toArray(), ...$given]));
-        self::run(fn (): mixed => app(UpdateTaxonomy::class)->execute(new UpdateTaxonomyInput($definition, $types, $caller->personId)));
+        $this->run($caller, fn (): mixed => app(UpdateTaxonomy::class)->execute(new UpdateTaxonomyInput($definition, $types, $caller->personId)));
+        $this->changes->made($caller, ChangeKind::TaxonomyChanged, $key, $definition->plural, ['before' => $was, 'after' => $this->madeTaxonomy($key, $names)]);
 
         return $this->taxonomyNow($key);
     }
@@ -284,10 +302,74 @@ final readonly class SiteStructure
     public function deleteTaxonomy(ApiCaller $caller, string $key): array
     {
         $caller->need(ApiAbility::StructureWrite);
-        $this->taxonomy($key);
-        self::run(fn (): mixed => app(DeleteTaxonomy::class)->execute(new DeleteTaxonomyInput($key, $caller->personId)));
+        $name = $this->taxonomy($key)->plural;
+        $this->run($caller, fn (): mixed => app(DeleteTaxonomy::class)->execute(new DeleteTaxonomyInput($key, $caller->personId)));
+        $this->changes->made($caller, ChangeKind::TaxonomyDeleted, $key, $name);
 
         return ['key' => $key, 'deleted' => true];
+    }
+
+    /**
+     * These parts of a type made in the admin, as updateType() takes them; null when there is none.
+     *
+     * @param  list<string>  $names
+     *
+     * @return array<string, mixed>|null
+     */
+    public function madeType(string $key, array $names): ?array
+    {
+        $this->types->refreshStored();
+        $type = $this->storedTypes->find($key);
+
+        return $type === null ? null : array_intersect_key($type->toArray(), array_flip($names));
+    }
+
+    /**
+     * These parts of a field the site made, as updateField() takes them; null when there is none in use.
+     *
+     * @param  list<string>  $names
+     *
+     * @return array<string, mixed>|null
+     */
+    public function madeField(string $type, string $handle, array $names): ?array
+    {
+        $this->fields->refreshStored();
+        $field = array_find($this->storedFields->forType($type), fn (FieldDefinition $field): bool => $field->handle === $handle && $field->removedAt === null);
+
+        return $field === null ? null : array_intersect_key(self::asGiven($field), array_flip($names));
+    }
+
+    /**
+     * These parts of a taxonomy made in the admin, as updateTaxonomy() takes them; null when there is none.
+     *
+     * @param  list<string>  $names
+     *
+     * @return array<string, mixed>|null
+     */
+    public function madeTaxonomy(string $key, array $names): ?array
+    {
+        $this->types->refreshStored();
+        $taxonomy = $this->storedTaxonomies->find($key);
+
+        return $taxonomy === null ? null : array_intersect_key([...$taxonomy->toArray(), 'types' => $this->usedBy($key)], array_flip($names));
+    }
+
+    /**
+     * A field by the names a tool gives its parts.
+     *
+     * @return array<string, mixed>
+     */
+    private static function asGiven(FieldDefinition $field): array
+    {
+        return [...array_diff_key($field->toArray(), ['key' => 1, 'type' => 1, 'fieldType' => 1]), 'kind' => $field->fieldType];
+    }
+
+    /**
+     * @param  array<string, mixed>  $undo
+     */
+    private function noteField(ApiCaller $caller, ChangeKind $kind, string $type, FieldDefinition $field, array $undo = []): void
+    {
+        $this->changes->made($caller, $kind, $field->handle, $field->label, ['type' => $type, ...$undo], [$this->type($type)->plural]);
     }
 
     /**
@@ -479,8 +561,10 @@ final readonly class SiteStructure
     /**
      * @param  Closure(): mixed  $does
      */
-    private static function run(Closure $does): void
+    private function run(ApiCaller $caller, Closure $does): void
     {
+        $this->changes->ready($caller);
+
         try {
             $does();
         } catch (Throwable $refusal) {

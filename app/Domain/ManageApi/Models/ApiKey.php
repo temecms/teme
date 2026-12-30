@@ -3,7 +3,8 @@
 /**
  * One management API key (docs/proposals/management-api.md): its name, the
  * person it acts as, its abilities, the hash of its secret and the start
- * shown in the list. Only CreateApiKey and RevokeApiKey write it, and
+ * shown in the list; or one app that connected by signing in, which has no
+ * secret here (issue 1880). Only the Operations beside it write it, and
  * ApiKeys touches when it was last used.
  *
  * @package Teme
@@ -25,8 +26,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name
  * @property int $user_id
  * @property list<string> $abilities
- * @property string $token_hash
- * @property string $token_start
+ * @property string|null $token_hash null for an app that signed in
+ * @property string|null $token_start
+ * @property string|null $app_id the app that signed in; null for a token
  * @property CarbonImmutable|null $expires_at
  * @property CarbonImmutable|null $last_used_at
  * @property CarbonImmutable|null $revoked_at

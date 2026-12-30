@@ -104,6 +104,14 @@ final class ManageApiWords
     }
 
     /**
+     * too_many_changes' detail.
+     */
+    public static function tooManyChanges(int $limit, int $wait): string
+    {
+        return __('This site lets each app make :limit changes an hour, and you have made them. Wait :minutes minutes, and tell your person. Nothing was changed.', ['limit' => $limit, 'minutes' => (int) ceil($wait / 60)]);
+    }
+
+    /**
      * changed's detail: someone saved the item after the caller read it.
      */
     public static function changed(): string

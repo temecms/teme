@@ -21,4 +21,5 @@ Route::get('preview/{token}', [PreviewController::class, 'show'])
     ->middleware('throttle:preview')
     ->name('preview.show');
 
+require __DIR__.'/admin/apps.php';
 require __DIR__.'/admin.php';

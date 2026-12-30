@@ -368,6 +368,7 @@ Changing these requires `api.keys.manage`. Since 1.0.0.
 |---|---|---|---|---|
 | `management_api.enabled` | boolean | `false` | Lets outside tools sign in with a token at /api/manage/v1. While it is off, every token is refused. | 1.0.0 |
 | `management_api.per_minute` | number | `60` | How many requests one token may make in a minute before it is asked to wait. | 1.0.0 |
+| `management_api.changes_per_hour` | number | `200` | A brake if an AI assistant runs away with itself. It is asked to wait, and you get a notice. | next |
 
 ## Fediverse
 

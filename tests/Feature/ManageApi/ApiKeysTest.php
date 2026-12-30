@@ -149,6 +149,8 @@ it('deletes a person’s keys with the person', function (): void {
 it('gives administrators api.keys.manage on an existing site, adding only', function (): void {
     Permission::query()->where('name', 'api.keys.manage')->delete();
     app(PermissionRegistrar::class)->forgetCachedPermissions();
+    // A later table names it.
+    Schema::drop('api_changes');
     Schema::drop('api_keys');
 
     (require database_path('migrations/2027_06_23_100000_create_api_keys_table.php'))->up();
