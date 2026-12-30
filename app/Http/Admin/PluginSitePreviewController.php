@@ -52,6 +52,12 @@ final class PluginSitePreviewController extends Controller
             // A theme's scripts would not run here, so they are not asked for either.
             'assets' => (string) preg_replace('#<script\b[^>]*>.*?</script>|<link\b[^>]*\brel="modulepreload"[^>]*>#is', '', $document->assets),
             'styles' => $styles->links(),
+            // The admin's words, not a reader's: no reader sees this page.
+            'words' => [
+                'title' => __('Preview of the site'),
+                'before' => __('This is a sample of an article, so you can see how it looks among the words around it.'),
+                'after' => __('The article goes on after it.'),
+            ],
         ])->render();
 
         $request->attributes->set(AdminSecurityHeaders::FRAMED, true);

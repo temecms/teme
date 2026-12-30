@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('Preview of the site') }}</title>
+    <title>{{ $words['title'] }}</title>
     <style>@layer teme.core, teme.plugins, teme.theme;@layer teme.core{:root{color-scheme:light}:root[data-scheme="dark"]{color-scheme:dark}body{margin:0;background:var(--teme-base, #ffffff);color:var(--teme-contrast, #111111);font-family:var(--teme-font-body, system-ui, sans-serif);line-height:1.6}}[data-teme-preview]{display:block!important;padding:1.5rem!important}</style>
 @if ($document->tokens !== '')
     <style>{!! $document->tokens !!}</style>
@@ -16,9 +16,9 @@
 </head>
 <body inert>
     <main data-teme-preview>
-        <p>{{ __('This is a sample of an article, so you can see how it looks among the words around it.') }}</p>
+        <p>{{ $words['before'] }}</p>
         <div id="teme-preview-slot"></div>
-        <p>{{ __('The article goes on after it.') }}</p>
+        <p>{{ $words['after'] }}</p>
     </main>
 </body>
 </html>

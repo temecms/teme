@@ -28,10 +28,6 @@ use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
 
-foreach (glob(dirname(__DIR__, 2).'/Fixtures/plugins/adminpage/src/*.php') ?: [] as $file) {
-    require_once $file;
-}
-
 beforeEach(function (): void {
     // TestCase turns Vite off for PHP tests; the admin in a real browser needs its script.
     $this->withVite();
