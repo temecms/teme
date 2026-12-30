@@ -29,7 +29,7 @@ final readonly class PluginsHub implements NavHub
     /**
      * Each plugin this person may open, with its tabs and shortcuts.
      *
-     * @return list<array{key: string, label: string, icon: string, description: string, href: string, fits: string, everyone: bool, listed: list<array{key: string, label: string, href: string}>, tabs: list<array{key: string, label: string, href: string, external: bool}>}>
+     * @return list<array{key: string, label: string, icon: string, picture: string|null, description: string, href: string, fits: string, everyone: bool, listed: list<array{key: string, label: string, href: string}>, tabs: list<array{key: string, label: string, href: string, external: bool}>}>
      */
     public function pagesFor(User $user): array
     {
@@ -38,6 +38,7 @@ final readonly class PluginsHub implements NavHub
             'key' => $home['key'],
             'label' => $home['label'],
             'icon' => $home['icon'],
+            'picture' => $home['picture'],
             'description' => $home['description'],
             'href' => $home['href'],
             // Where it stands in the menu, and the pages listed under it there (issue 1794).

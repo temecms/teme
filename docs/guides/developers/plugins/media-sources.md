@@ -45,6 +45,18 @@ Both addresses must be `https` addresses on a host the person agreed to when the
 
 The picker is shown only where images are wanted. A plugin that fails or answers late is recorded as faulted, and the person sees a sentence in the tab; the rest of the picker works.
 
+## What people can change before they use a picture
+
+From Teme 5.0 the side of your tab has a box for the picture's title, file name, alt text and caption. The person can change any of them before they choose **Use this picture**, or leave them alone. The credit and the licence are shown, and can't be changed there.
+
+Fill the boxes from the search: a `MediaSourceItem` may carry an `alt`, a `caption` and a `fileName` beside its title. What a box holds is what the library gets, in place of what `pick()` gives.
+
+- Without a `fileName`, Teme makes one from the title, and it follows the title as the person types. Give its extension too, such as `harbour.jpg`, and the box shows it.
+- Leave `alt` or `caption` null when your service says them only for one picture at a time. The box is then empty and says so, and what `pick()` gives is kept unless the person writes their own.
+- A file name keeps letters, digits and hyphens, up to 80. It becomes part of the picture's address, so it can't be changed later.
+
+Your plugin isn't told what the person wrote. A plugin that supports a Teme before 5.0 can't name these three when it makes the item, as the class there doesn't have them.
+
 ## Letting people narrow a search
 
 A source can declare up to four `filters`. Teme draws each as a list beside the search box, and a choice takes effect at once:
@@ -66,4 +78,4 @@ Teme remembers which library file each of your items became. A tile brought in b
 
 ## What is stored
 
-The file goes through the same path as `MediaWriter::fromAddress()`, so it is stored as a library item uploaded by the person, with its source address, and the alt text, caption, credit and licence from the pick. A caption is at most 2,000 characters, a credit and a licence at most 255. A person who may not upload files is refused, and nothing is written.
+The file goes through the same path as `MediaWriter::fromAddress()`, so it is stored as a library item uploaded by the person, with its source address, and the title, alt text, caption and file name the person left in the boxes. The credit and licence are the pick's. A caption is at most 2,000 characters, a credit and a licence at most 255. A person who may not upload files is refused, and nothing is written.

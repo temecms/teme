@@ -346,7 +346,49 @@ it('passes axe on both tabs, every target 24 pixels or more, and fills the scree
         ->and($box)->toBe([0, 0, true, true]);
 })->with(['light', 'dark']);
 
-it('adds a tab for a plugin’s source, searches it, and brings the chosen picture into the library with its credit', function (): void {
+it('names a source’s picture before it is used, the file name following the title until it is changed (issue 1938)', function (int $width, string $scheme): void {
+    lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
+    mpStockroom();
+    $page = mpOpen(mpCatalogue($this->editor, $width, 812), 'featured');
+    $page->click('[role="dialog"] [role="tab"]:text-is("Openstock")');
+    cmWaitUntil($page, "document.querySelector('[role=\"dialog\"] [role=\"option\"][data-media-id=\"a1\"]') !== null")
+        ->click('[role="dialog"] [role="option"][data-media-id="a1"]');
+    cmWaitUntil($page, "document.querySelector('#media-source-title') !== null");
+    $file = "document.querySelector('#media-source-file-name').value";
+
+    $page->assertValue('#media-source-title', 'Harbour')
+        ->assertScript($file, 'harbour')
+        // This source gives its alt text only once the picture is used.
+        ->assertAttribute('#media-source-alt', 'placeholder', 'As Openstock gives it');
+    expect(cmAxeViolations($page))->toBe([])
+        ->and(cmSmallTargets($page)['small'])->toBe([])
+        // Use is in sight, however long the fields are.
+        ->and($page->script("(() => { const use = document.querySelector('[data-test=\"media-source-use\"]').getBoundingClientRect(); const side = document.querySelector('[data-test=\"media-modal-details\"]').parentElement.getBoundingClientRect(); return use.top >= side.top && use.bottom <= side.bottom + 1; })()"))->toBeTrue();
+
+    $page->fill('#media-source-title', 'Café at Dawn')->assertScript($file, 'cafe-at-dawn')
+        // Typed, it stays; emptied, it follows the title again.
+        ->fill('#media-source-file-name', 'My Boats')->fill('#media-source-title', 'Quiet boats')->assertScript($file, 'my-boats')
+        ->fill('#media-source-file-name', '')->fill('#media-source-title', 'Quiet boats at dawn')->assertScript($file, 'quiet-boats-at-dawn')
+        ->fill('#media-source-alt', 'Boats in still water');
+
+    // Looking at it again keeps what was typed.
+    $page->click('[role="dialog"] [role="option"][data-media-id="a1"]');
+    cmWaitUntil($page, "document.querySelector('#media-source-title') === null");
+    $page->click('[role="dialog"] [role="option"][data-media-id="a1"]');
+    cmWaitUntil($page, "document.querySelector('#media-source-title')?.value === 'Quiet boats at dawn'")
+        ->click('[data-test="media-source-use"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-modal-status\"]').textContent === 'Added to the library from Openstock.'");
+
+    expect(Media::query()->where('credit', 'Ana Silva')->sole())
+        ->title->toBe('Quiet boats at dawn')
+        ->original_filename->toBe('quiet-boats-at-dawn.jpg')
+        ->alt->toBe('Boats in still water')
+        ->caption->toBe('Dawn over the harbour');
+})->with([[1280, 'light'], [375, 'dark']]);
+
+/** Enables Stockroom, whose source answers with one picture. */
+function mpStockroom(): void
+{
     Stockroom::reset();
     app()->instance(Elevation::class, new OperatorElevation);
     app()->instance(LoadedPlugins::class, new LoadedPlugins);
@@ -364,6 +406,10 @@ it('adds a tab for a plugin’s source, searches it, and brings the chosen pictu
         'https://stock.example.com/t/*' => Http::response(file_get_contents(mediaJpeg(200, 150)), 200, ['Content-Type' => 'image/jpeg']),
         'https://stock.example.com/f/*' => Http::response(file_get_contents(mediaJpeg(800, 600)), 200, ['Content-Type' => 'image/jpeg']),
     ]);
+}
+
+it('adds a tab for a plugin’s source, searches it, and brings the chosen picture into the library with its credit', function (): void {
+    mpStockroom();
 
     $page = mpOpen(mpCatalogue($this->editor), 'featured');
     $page->click('[role="dialog"] [role="tab"]:text-is("Openstock")');

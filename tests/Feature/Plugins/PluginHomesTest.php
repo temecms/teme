@@ -109,6 +109,23 @@ it('puts nothing of a plugin in the menu, Tools or Settings, wherever its manife
         ->where('settingsNav', fn ($pages): bool => ! collect($pages)->contains(fn (array $one): bool => str_starts_with($one['key'], 'plugin.'))));
 });
 
+it('gives the menu a plugin\'s own picture, and leaves its icon to stand when it ships none (issue 1193)', function (): void {
+    $pictured = ($this->placard)('a');
+    $manifest = json_decode((string) file_get_contents($pictured.'/teme-plugin.json'), true, flags: JSON_THROW_ON_ERROR);
+    (new Filesystem)->ensureDirectoryExists($pictured.'/art');
+    file_put_contents($pictured.'/art/icon.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+    file_put_contents($pictured.'/teme-plugin.json', json_encode([...$manifest, 'icon' => 'art/icon.png'], JSON_THROW_ON_ERROR));
+    ($this->enable)($pictured, ($this->placard)('b'));
+
+    // An editor, who manages no plugin, gets it too.
+    $screens = collect(($this->entry)($this->editor, 'plugins')['screens'])->keyBy('key');
+
+    expect($screens['plugin.placarda']['picture'])->toStartWith(route('plugins.area.icon', 'placarda'))
+        ->and($screens['plugin.placardb'])->not->toHaveKey('picture')
+        ->and($screens['plugin.placardb']['icon'])->toBeString()->not->toBe('');
+    $this->actingAs($this->editor)->get($screens['plugin.placarda']['picture'])->assertOk()->assertHeader('Content-Type', 'image/png');
+});
+
 it('gathers an area\'s pages, the plugin\'s own pages, its shortcuts and its settings as tabs, in that order', function (): void {
     ($this->enable)(($this->placard)('a', function (array $contributes): array {
         $contributes['admin'] = [

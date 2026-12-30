@@ -28,6 +28,9 @@ final readonly class MediaSourceItem
      * @param  int  $height  the original's height in pixels
      * @param  string  $credit  who made it, if the source says
      * @param  string  $licence  the licence it is under, if the source says
+     * @param  string|null  $alt  an alt text to offer the person before they use it, or null to leave it to pick()
+     * @param  string|null  $caption  a caption to offer the person before they use it, or null to leave it to pick()
+     * @param  string|null  $fileName  a file name to offer the person before they use it, or null to make one from the title
      *
      * @since 1.20.0
      */
@@ -39,5 +42,8 @@ final readonly class MediaSourceItem
         public int $height,
         public string $credit = '',
         public string $licence = '',
+        public ?string $alt = null,
+        public ?string $caption = null,
+        public ?string $fileName = null,
     ) {}
 }
