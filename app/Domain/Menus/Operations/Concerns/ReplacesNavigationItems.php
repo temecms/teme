@@ -55,6 +55,7 @@ trait ReplacesNavigationItems
                 'url' => $item['kind'] === 'url' ? $item['url'] : null,
                 'label' => $item['label'],
                 'description' => $item['kind'] === 'languages' ? null : $item['description'],
+                'icon' => $item['kind'] === 'languages' ? null : $item['icon'],
                 // A heading opens nothing in a new tab.
                 'opens_new_tab' => $item['kind'] !== 'heading' && $item['opens_new_tab'],
                 // Only a switcher has options, always as an object.
@@ -81,7 +82,7 @@ trait ReplacesNavigationItems
      * @param  array<mixed>  $nodes
      * @param  list<int>  $path
      *
-     * @return list<array{key: string, parent: string|null, path: list<int>, position: int, kind: string, target_id: string|null, url: string|null, label: string|null, description: string|null, opens_new_tab: bool, children: int, options: array<mixed>|null}>
+     * @return list<array{key: string, parent: string|null, path: list<int>, position: int, kind: string, target_id: string|null, url: string|null, label: string|null, description: string|null, icon: string|null, opens_new_tab: bool, children: int, options: array<mixed>|null}>
      */
     private static function flatten(array $nodes, ?string $parent = null, array $path = []): array
     {
@@ -104,6 +105,7 @@ trait ReplacesNavigationItems
                 'url' => is_string($node['url'] ?? null) ? trim($node['url']) : null,
                 'label' => $label === '' ? null : $label,
                 'description' => $description === '' ? null : $description,
+                'icon' => is_string($node['icon'] ?? null) && trim($node['icon']) !== '' ? trim($node['icon']) : null,
                 'opens_new_tab' => filter_var($node['opens_new_tab'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 'children' => is_array($node['children'] ?? null) ? count($node['children']) : 0,
                 'options' => is_array($node['options'] ?? null) ? $node['options'] : null,

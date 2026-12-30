@@ -14,10 +14,11 @@
             "type": "PageLanguageView"
         },
         "$navigation": {
-            "type": "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null>",
+            "type": "array<string, list<array{label: string, url: string|null, current: bool, inside: bool, opensNewTab: bool, heading: bool, network: string|null, icon: string|null, description: string|null, term: TermLink|null, children: list<mixed>}>|null>",
             "was": [
                 "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null>",
-                "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null>"
+                "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null>",
+                "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null>"
             ]
         },
         "$page": {
@@ -46,6 +47,9 @@
         },
         "<x-teme::comment-form> form": {
             "type": "CommentFormView"
+        },
+        "<x-teme::icon> name": {
+            "type": "?string"
         },
         "<x-teme::image> alt": {
             "type": "?string"

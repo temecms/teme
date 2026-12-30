@@ -247,6 +247,68 @@ final readonly class ListingViews
     }
 
     /**
+     * What countFiled() gives for each of these terms of one taxonomy, by
+     * term ID, in three statements however many there are (issue 1949): what
+     * is under each, the ones with nothing under them from the stored counts,
+     * and the others counted together.
+     *
+     * @param  list<string>  $ids
+     *
+     * @return array<string, int>
+     *
+     * @since next
+     */
+    public function countFiledEach(string $taxonomy, array $ids): array
+    {
+        $types = ListingTypes::usingTaxonomy($taxonomy);
+        $counts = array_fill_keys($ids, 0);
+
+        if ($types === []) {
+            return $counts;
+        }
+
+        $alone = [];
+        $roots = [];
+        $under = [];
+
+        foreach (app(TermTree::class)->withinEach($taxonomy, $ids) as $id => $within) {
+            if (count($within) === 1) {
+                $alone[] = (string) $id;
+
+                continue;
+            }
+
+            foreach ($within as $one) {
+                $roots[] = (string) $id;
+                $under[] = $one;
+            }
+        }
+
+        $counts = [...$counts, ...(self::countsInDefault($taxonomy) ? self::listedInDefault($alone, $types) : app(TermCounts::class)->publishedEach($alone, $types))];
+
+        if ($roots === []) {
+            return $counts;
+        }
+
+        $items = self::archive($types)
+            ->join('content_terms', 'content_terms.content_id', '=', 'contents.id')
+            ->join(DB::raw('unnest(?::bpchar[], ?::bpchar[]) as filed(root, term)'), DB::raw('filed.term'), '=', 'content_terms.term_id')
+            ->addBinding(['{'.implode(',', $roots).'}', '{'.implode(',', $under).'}'], 'join')
+            ->where('content_terms.scope', 'published');
+
+        // Each term's page lists the items of its own language (inLanguage()).
+        if (app(SiteLanguages::class)->isMultilingual()) {
+            $items->join('terms as root_terms', 'root_terms.id', '=', DB::raw('filed.root'))->whereRaw('contents.language is not distinct from root_terms.language');
+        }
+
+        foreach ($items->groupBy(DB::raw('filed.root'))->selectRaw('filed.root, count(distinct contents.id) as listed')->get() as $row) {
+            $counts[(string) $row->root] = (int) $row->listed;
+        }
+
+        return $counts;
+    }
+
+    /**
      * How many items of these types are filed under any of these terms, an
      * item under two of them once: one term's from the stored counts, several
      * terms' counted, since the stored counts would count such an item twice.
@@ -648,9 +710,9 @@ final readonly class ListingViews
         $paths = DB::table('paths')->where('target_type', 'term')->whereIn('target_id', $ids)->where('is_current', true)->pluck('path', 'target_id');
         $links = [];
 
-        foreach (DB::table('terms')->whereIn('id', $ids)->get(['id', 'name', 'taxonomy']) as $term) {
+        foreach (DB::table('terms')->whereIn('id', $ids)->get(['id', 'name', 'taxonomy', 'parent_id']) as $term) {
             $path = $paths[$term->id] ?? null;
-            $links[(string) $term->id] = PublishedCounts::link((string) $term->id, (string) $term->name, $path === null ? '' : Addresses::toUrl((string) $path), (string) $term->taxonomy);
+            $links[(string) $term->id] = PublishedCounts::link((string) $term->id, (string) $term->name, $path === null ? '' : Addresses::toUrl((string) $path), (string) $term->taxonomy, $term->parent_id === null);
         }
 
         return $links;

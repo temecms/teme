@@ -28,10 +28,16 @@ final class TermAncestors
 
     public function __construct(private readonly TermTree $tree, private readonly ListingViews $listings) {}
 
-    /** Notes a term a page links to, so the first question looks them all up. */
-    public function linked(string $taxonomy, string $id): void
+    /**
+     * Notes a term a page links to, so the first question looks them all up.
+     *
+     * @param  bool  $top  whether it is known to have no parent, so there is nothing to look up
+     */
+    public function linked(string $taxonomy, string $id, bool $top = false): void
     {
-        if (! isset($this->read[$id]) && $this->tree->nests($taxonomy)) {
+        if ($top) {
+            $this->read[$id] = [];
+        } elseif (! isset($this->read[$id]) && $this->tree->nests($taxonomy)) {
             $this->linked[$id] = true;
         }
     }

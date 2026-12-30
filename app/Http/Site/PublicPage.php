@@ -64,7 +64,7 @@ final class PublicPage
         app(CardUsage::class)->start();
         app(PluginStyleUsage::class)->start();
         app(SlotMenus::class)->start($request->getPathInfo());
-        app(SiteDesign::class)->start($request->getPathInfo());
+        app(SiteDesign::class)->start();
         app(Regions::class)->start();
     }
 
@@ -97,6 +97,7 @@ final class PublicPage
         $resolution = app(TemplateResolver::class)->resolve($intent);
         ThemeWords::use();
         self::recordFallback($resolution);
+        app(SlotMenus::class)->page($model);
         app(ComposerRegistry::class)->startPage($intent, $model);
         self::pushDesignPreviewBar();
 

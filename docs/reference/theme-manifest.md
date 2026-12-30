@@ -18,6 +18,7 @@
 | `license` | string | no | Shown to people only; Teme reads nothing from it. |  |
 | `templates` | object | no | Content type, then template slug, then label. Every slug but default needs views/templates/single-{type}-{slug}.blade.php: only the theme's files can say whether it exists. |  |
 | `navigations` | object | no | The places the theme draws a menu: slot, then label. |  |
+| `navigation_icons` | array | no | The slots, each one navigations declares, where the theme draws the icon someone chose for a menu item. The menu's screen offers an icon only for a menu shown in one of them. |  |
 | `regions` | object | no | The places the theme puts the site's own content: slug, then label, group, cards, max, size and minWidth. A region takes every card unless its cards name the ones it takes: Teme's cards by name, a plugin's as code:id. Every core card named must be a registered card: only Teme's registry can say which are. |  |
 | `regions.*.label` | string | yes |  |  |
 | `regions.*.cards` |  | no | "*" or absent for every card; else the cards the region takes. |  |

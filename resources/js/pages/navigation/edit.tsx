@@ -111,6 +111,26 @@ export default function NavigationEdit({
 
     const languageOfPlaces = readersOf === defaultLanguage ? '' : readersOf;
 
+    // An icon is offered only where one would show: for any language's
+    // readers, in a place where the theme draws icons, ticked now or saved (issue 1412).
+    const drawsIcons = slots.some(
+        (slot) =>
+            slot.icons &&
+            [
+                { language: '', holder: slot.navigationId },
+                ...Object.entries(readers?.bindings ?? {}).map(
+                    ([language, places]) => ({
+                        language,
+                        holder: places[slot.slot] ?? null,
+                    }),
+                ),
+            ].some(
+                ({ language, holder }) =>
+                    pending[pendingKey(language, slot.slot)]?.checked ??
+                    holder === navigation.id,
+            ),
+    );
+
     /** The tree as it is now, for a save's answer to compare with the one it sent. */
     const latestTree = useRef(tree);
 
@@ -465,6 +485,11 @@ export default function NavigationEdit({
                                 items={tree}
                                 onChange={change}
                                 errors={showErrors ? errors : {}}
+                                iconsIn={
+                                    drawsIcons
+                                        ? (themeName ?? __('the site’s theme'))
+                                        : null
+                                }
                             />
                         )}
 

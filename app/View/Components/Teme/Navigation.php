@@ -15,6 +15,8 @@ declare(strict_types=1);
 namespace App\View\Components\Teme;
 
 use App\Domain\Menus\SlotMenus;
+use App\Domain\Site\ViewModels\TermLink;
+use App\Domain\Themes\ActiveTheme;
 use App\Domain\Themes\ComponentOverrides;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -44,8 +46,11 @@ final class Navigation extends Component
     /** The name this drawing's heading lists build their ids from, unique on the page. */
     public string $menuId;
 
-    /** @var list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null */
+    /** @var list<array{label: string, url: string|null, current: bool, inside: bool, opensNewTab: bool, heading: bool, network: string|null, icon: string|null, description: string|null, term: TermLink|null, children: list<mixed>}>|null */
     public ?array $items;
+
+    /** Whether the theme draws items' icons in this slot: `navigation_icons` in its manifest names it. */
+    public bool $icons;
 
     public bool $showUnbound;
 
@@ -62,6 +67,7 @@ final class Navigation extends Component
         $this->slotLabel = $found['label'] ?? $slot;
         $this->label = $label ?? $this->slotLabel;
         $this->items = $found['tree'] ?? null;
+        $this->icons = in_array($slot, app(ActiveTheme::class)->get()?->manifest?->navigationIcons() ?? [], true);
         $this->showUnbound = ! app()->isProduction();
     }
 

@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $target_id
  * @property string|null $url
  * @property string|null $label
+ * @property string|null $icon
  * @property bool $opens_new_tab
  * @property array<string, bool>|null $options
  */

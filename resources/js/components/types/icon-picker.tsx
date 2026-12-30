@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +11,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { __ } from '@/lib/i18n';
 import { lucideIcons, squashedName } from '@/lib/lucide-icons';
 
 /** Half the window tall at most, as many 44-wide buttons across as fit. */
@@ -20,50 +21,67 @@ const ICON_GRID = {
 } as CSSProperties;
 
 /**
- * Every Lucide icon, by name, for a type's menu icon. Loaded the first time
- * Change icon is pressed.
+ * Every Lucide icon, by name, for a type's menu icon or an item of the
+ * site's own menus. Loaded the first time Change icon is pressed.
  */
 export default function IconPicker({
     open,
     onOpenChange,
     value,
     onChoose,
+    description = 'Every Lucide icon, by name. It shows beside the type’s name in the menu.',
+    usual,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     value: string;
     onChoose: (name: string) => void;
+    /** Where the icon will show. */
+    description?: string;
+    /** The icons to show before anything is typed; every icon, from A, when not given. */
+    usual?: string[];
 }) {
     const [search, setSearch] = useState('');
+    // The button that opened it, which gets the focus back: the dialog has no trigger of its own to give it to.
+    const opener = useRef<HTMLElement | null>(null);
     // Hyphens and spaces aside, so "arrow down" and "arrow-down-0-1" both find arrow-down01.
     const query = squashedName(search.replace(/\s+/g, ''));
     const chosen = squashedName(value);
-    const matches = useMemo(
-        () =>
-            query === ''
-                ? lucideIcons
-                : lucideIcons.filter(({ name }) =>
-                      squashedName(name).includes(query),
-                  ),
-        [query],
-    );
+    const matches = useMemo(() => {
+        if (query !== '') {
+            return lucideIcons.filter(({ name }) =>
+                squashedName(name).includes(query),
+            );
+        }
+
+        return usual === undefined
+            ? lucideIcons
+            : usual.flatMap((name) =>
+                  lucideIcons.filter((icon) => icon.name === name),
+              );
+    }, [query, usual]);
     const shown = matches.slice(0, 120);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 className="sm:max-w-xl"
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    opener.current?.focus();
+                }}
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
+                    opener.current =
+                        document.activeElement instanceof HTMLElement
+                            ? document.activeElement
+                            : null;
                     document.getElementById('icon-search')?.focus();
                 }}
             >
                 <DialogHeader>
                     <DialogTitle>Choose an icon</DialogTitle>
-                    <DialogDescription>
-                        Every Lucide icon, by name. It shows beside the type’s
-                        name in the menu.
-                    </DialogDescription>
+                    <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-2">
@@ -77,7 +95,11 @@ export default function IconPicker({
                 </div>
 
                 <p aria-live="polite" className="text-small text-ink-2">
-                    {countLine(matches.length, search.trim())}
+                    {usual !== undefined && query === ''
+                        ? __(
+                              'Often used in menus. Type a word to search every icon.',
+                          )
+                        : countLine(matches.length, search.trim())}
                 </p>
 
                 <ScrollArea className="max-h-(--icons-h)" style={ICON_GRID}>

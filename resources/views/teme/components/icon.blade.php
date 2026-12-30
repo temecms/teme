@@ -1,0 +1,1 @@
+{{-- One of core's icons, from <x-teme::icon>: core's own SVG, or nothing for a name it has no icon for. --}}{!! $icon !!}

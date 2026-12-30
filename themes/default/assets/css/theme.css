@@ -367,6 +367,20 @@
         text-underline-offset: 0.35em;
     }
 
+    /* The icon someone chose for a menu item, beside its words (navigation_icons in teme-theme.json). */
+    .site-header nav .teme-icon {
+        display: inline;
+        flex: none;
+        inline-size: 1.0625rem;
+        block-size: 1.0625rem;
+        margin-inline-end: 0.35em;
+        vertical-align: -0.17em;
+    }
+
+    .site-header nav [data-teme-heading] .teme-icon {
+        margin-inline-end: 0;
+    }
+
     /* A menu heading (docs/architecture/themes.md, Navigation): one of the menu's links in look, with a chevron drawn by two borders, so no generated text joins its name. */
     :is(.site-header, .site-footer) nav [data-teme-heading] {
         display: inline-flex;

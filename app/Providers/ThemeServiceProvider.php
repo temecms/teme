@@ -30,6 +30,7 @@ use App\Domain\Regions\Regions;
 use App\Domain\Settings\Events\SettingsChanged;
 use App\Domain\Settings\SettingsCheck;
 use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Site\Icons;
 use App\Domain\Site\NetworkIcons;
 use App\Domain\Site\OpeningWords;
 use App\Domain\Site\PageWarnings;
@@ -62,6 +63,7 @@ final class ThemeServiceProvider extends ServiceProvider
         $this->app->scoped(TermAncestors::class);
         $this->app->scoped(PublicProfiles::class);
         $this->app->scoped(NetworkIcons::class);
+        $this->app->scoped(Icons::class);
         $this->app->scoped(ComponentOverrides::class);
         $this->app->scoped(ComposerRegistry::class);
         $this->app->scoped(PageWarnings::class);

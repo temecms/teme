@@ -46,6 +46,9 @@ The logo is read from the database only the first time a template reads it.
 - Every listing item has `tags`: a list of term links (`name`, `url`, `taxonomy`) for the terms in its type's flat taxonomies, in the item's order, the same as an article's `$page->tags`. They are read in one query for the whole list.
 - Every navigation item has `network`: `mastodon`, `bluesky`, `x`, `facebook`, `instagram`, `linkedin`, `youtube`, `github`, `threads`, `tiktok`, `whatsapp`, `telegram`, `pinterest` or `rss`, worked out from the link's host (or, for `rss`, from a feed's address), or `null` for any other link, a heading or a language. The menu has no new field: a theme picks an icon from `network` rather than guessing from the address.
 - Every navigation item has `description`: a few words someone wrote for it under **Details** on the menu's screen, up to 200 characters of plain text, or `null`. Draw it under the label where your design has room; core's own menu leaves it out.
+- Every navigation item has `inside`: true when the page being drawn is under it, as an article is under its category, and that category under the one above it. `current` stays for the page itself, so a menu can mark its section with `$item['current'] || $item['inside']`. `<x-teme::navigation>` puts `data-teme-inside` on such an item.
+- A navigation item that leads to a category or a tag has `term`, a term link, or `null` on any other: `$item['term']?->count()` is how many stories it has. All of a menu's are counted at once, the first time you ask for one.
+- Every navigation item has `icon`: the name of the icon someone chose for it, or `null`. `<x-teme::icon :name="$item['icon']" />` draws it, and nothing for `null`.
 - On a not-found page, `$page->latest` lists up to six of the site's newest published items as listing items, for a way on from a dead end.
 - A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › Sign-in chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has none, and the theme draws their initials.
 
@@ -84,6 +87,16 @@ Siblings, topics and ancestors are read only when a template asks, and ancestors
 - `$page->fullUrl` is the article's address with the site's own in front, for a share link. `<x-teme::network-icon name="facebook" />` draws a network's icon beside it; its names are those of a navigation item's `network`.
 - `$page->related` holds three posts, or the number `related` gives in `teme-theme.json`, from 0 to 12. At 0 none are read.
 - `$item->updated` and `$item->updatedText` on a listing item are `null` until the item was changed a day or more after it was published, exactly as on its article.
+
+## Icons in a menu
+
+People choose an item's icon under **Details** on the menu's screen, but only for a menu shown where your theme draws icons. Say where in `teme-theme.json`:
+
+```json
+"navigation_icons": ["primary"]
+```
+
+Then `<x-teme::navigation slot="primary" />` draws each icon before its item's words, as an inline SVG with the class `teme-icon`, 1em wide and in the text's colour. Size and space it in your own CSS. A theme that draws its own menu uses `<x-teme::icon>`, which draws any of Teme's icons by its Lucide name.
 
 ## Breadcrumbs through a type's archive
 

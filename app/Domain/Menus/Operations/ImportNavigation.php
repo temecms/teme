@@ -106,7 +106,7 @@ final class ImportNavigation extends BaseOperation
             ->where('navigation_id', $navigation->id)
             ->orderBy('position')
             ->orderBy('id')
-            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'description', 'opens_new_tab', 'options'])
+            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'description', 'icon', 'opens_new_tab', 'options'])
             ->groupBy(fn (object $item): string => (string) ($item->parent_id ?? ''));
 
         return hash('sha256', json_encode([$navigation->name, self::branch($items, '')], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
@@ -129,6 +129,11 @@ final class ImportNavigation extends BaseOperation
             // Described since 3.1.0: an item without hashes as it always has.
             if ($item->description !== null) {
                 $values[] = ['description' => $item->description];
+            }
+
+            // An item without an icon hashes as it always has, too.
+            if ($item->icon !== null) {
+                $values[] = ['icon' => $item->icon];
             }
 
             // Only a switcher has options; every other item hashes as it always has.
