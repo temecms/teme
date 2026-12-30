@@ -110,9 +110,9 @@ Each check has a heading here, named as the doctor names it.
 
 ### Email
 
-*What it means.* `MAIL_MAILER` is `log`, so password resets, invitations and backup alerts are written to the log and never sent.
+*What it means.* No mail service is set up, so password resets, invitations and backup alerts are written to the log and never sent. `MAIL_MAILER` set to `array` does the same.
 
-*How to fix.* Set `MAIL_MAILER` and its settings for a real mail service.
+*How to fix.* An administrator sets it up in **Settings › Email**, or the server does, with `MAIL_MAILER` and its settings ([Mail](configure.md#mail)). If a test fails, the page says why and shows the mail server's answer. A server that can't be reached is often a blocked port: many hosts block 25, and some block 587 and 465 until you ask.
 
 ### Password hashing
 

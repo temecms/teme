@@ -49,6 +49,12 @@ The banner says the scheduler hasn't run, or when it last did. Scheduled posts, 
 
 The banner says a proxy in front of the site passes visitors' addresses along, but Teme doesn't trust that proxy, so every reader looks like the proxy. Comments, sign-in limits and statistics then all see one address. It has no button. Tell whoever runs the server, and give them the banner's words: the setting is `TRUSTED_PROXIES`, in the host's environment, and the site must be deployed again after it is added. The banner goes by itself once the setting is right and a visitor has come in.
 
+## What to do when the banner says the site can't send email
+
+<!-- banner: EmailSetUp -->
+
+The banner says the site can't send email, so password resets, invitations and backup warnings reach nobody. Administrators see it. Choose **Set up email** to open **Settings › Email**, choose your email service there and send a test: [Settings](settings.md#to-set-up-the-sites-email) says how. The banner goes once email is set up.
+
 ## What to do when the banner says background work is waiting
 
 <!-- banner: QueueWorkerRunning -->

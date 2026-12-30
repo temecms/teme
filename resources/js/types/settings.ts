@@ -141,6 +141,63 @@ export type SecretStatus = {
     source: 'database' | 'environment' | null;
 };
 
+/** An email service Settings › Email offers, with its own words for what it asks. */
+export type EmailService = {
+    key: string;
+    name: string;
+    /** Made for sending from a site, a person's mailbox, or any other. */
+    kind: 'sending' | 'mailbox' | 'other';
+    host: string;
+    port: number;
+    /** The username, where it is the same for everyone. */
+    username: string | null;
+    usernameLabel: string;
+    passwordLabel: string;
+};
+
+/** Settings › Email (issue 646). */
+export type EmailSettingsPage = {
+    description: string;
+    values: {
+        service: string;
+        host: string;
+        port: number;
+        username: string;
+        from_name: string;
+        from_address: string;
+    };
+    /** Whether a password is kept. */
+    held: boolean;
+    version: number;
+    services: EmailService[];
+    /** What the server's own settings say, when they come first. */
+    server: {
+        mailer: string;
+        host: string;
+        port: string;
+        username: string;
+        name: string;
+        address: string;
+    } | null;
+    /** Whether an email leaves the site at all. */
+    sends: boolean;
+    through: string;
+    lastTest: { worked: boolean; to: string; at: string } | null;
+    /** The person's own address, where a test goes. */
+    me: string;
+    siteName: string;
+    domain: string;
+};
+
+/** How a test email went. */
+export type EmailTestResult = {
+    ok: boolean;
+    title: string;
+    words: string;
+    /** What the mail server said, when it refused. */
+    answer: string | null;
+};
+
 /** One Settings page in the Settings menu, as `settingsNav` shares it. */
 export type SettingsNavItem = {
     key: string;

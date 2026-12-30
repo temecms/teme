@@ -2,6 +2,7 @@ import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { ListPage } from '@/components/patterns/list-page';
 import { Panel } from '@/components/ui/panel';
+import { StatusPill } from '@/components/ui/status-pill';
 import { FindSetting } from '@/layouts/settings/find-setting';
 import { __ } from '@/lib/i18n';
 import { navIcon } from '@/lib/nav-icons';
@@ -15,6 +16,8 @@ type SettingsCard = {
     icon: string;
     line: string;
     heading: string;
+    /** How it stands, for a page that must be set up. */
+    state: { tone: 'ok' | 'danger'; words: string } | null;
 };
 
 /** Find a setting, and under it each subject with its pages. */
@@ -66,6 +69,14 @@ function Subjects({ cards }: { cards: SettingsCard[] }) {
                                                         {card.line}
                                                     </span>
                                                 </span>
+                                                {card.state !== null && (
+                                                    <StatusPill
+                                                        tone={card.state.tone}
+                                                        className="shrink-0"
+                                                    >
+                                                        {card.state.words}
+                                                    </StatusPill>
+                                                )}
                                                 <ChevronRight
                                                     aria-hidden="true"
                                                     className="text-ink-3 size-4 shrink-0 rtl:rotate-180"

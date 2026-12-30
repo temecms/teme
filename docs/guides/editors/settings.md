@@ -5,6 +5,7 @@ kind: task
 who: Administrators change settings; other roles can read this page to know what exists
 screens:
   - settings.show
+  - settings.email
   - settings.discussion
   - settings.seo
   - settings.addresses.show
@@ -21,6 +22,8 @@ sources:
   - resources/js/pages/themes
   - resources/js/components/themes
   - app/Domain/Settings
+  - app/Domain/Mail
+  - resources/js/components/email
   - app/Domain/Seo
   - app/Domain/Addresses
   - app/Domain/SiteCode
@@ -98,6 +101,18 @@ While the home page shows your latest posts, open **Settings › Search and soci
 
 While a page is the home page, all of this is in that page's own **Search and social** box, and a button here opens it.
 
+## To set up the site's email
+
+Open **Settings › Email**. The site sends email by itself: password resets, invitations, notices about comments and backup warnings. It needs an account with an email service; some are free for a small number of emails. This isn't for newsletters, and it reads no mail.
+
+1. Choose **Your email service**. The ones made for sending from a website are best. A mailbox you already have works for a small site, but it limits how many emails it sends in an hour. If yours isn't listed, choose **Another service** and fill in its mail server and port.
+2. Fill in the two boxes with what the service gives you, usually on a page of its own about SMTP. They are often not what you sign in to its website with.
+3. Under **Who it comes from**, give an address of your own site. Your email service asks you to confirm that you own its domain, once. The name is the site's own unless you type another.
+4. Choose **Send a test email**. It goes to your own address and uses what is on the page, saved or not. If it fails, the page says what to do, with the mail server's answer under it.
+5. Choose **Save**. Teme asks for your password.
+
+The password or key is kept encrypted and never shown again; choose **Replace** to type a new one. If the page says your server's own settings come first, whoever runs the server set the email up, and changes it there. The test still works.
+
 ## To add code to every page
 
 Open **Settings › Site code**. Use it for code that belongs on every public page, such as analytics. Code here runs in every reader's browser, so add only code you trust.
@@ -135,6 +150,10 @@ Open **Themes**, then **Customise**. Under **Logo and icon**, choose a **Logo** 
 ### General
 
 The site's name, tagline, contact address, time zone, language and brand color. Administrators change it.
+
+### Email
+
+How the site sends email, and who it comes from. Administrators change it.
 
 ### Trash
 
