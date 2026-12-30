@@ -19,7 +19,7 @@ use Tests\Fixtures\Tree\ImportedPages;
 uses(RefreshDatabase::class);
 
 /*
- * One hook for every way a live item's address changes (issues 98 and 364).
+ * One hook for every way a live item's address changes (issue 98).
  */
 beforeEach(function (): void {
     $this->seed(RoleSeeder::class);

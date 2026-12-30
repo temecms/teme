@@ -53,7 +53,7 @@ final readonly class PathProjection
         $former = $listened ? Paths::current('content', (string) $content->id) : null;
         $moved = $this->sync('content', (string) $content->id, $wanted, keep: true);
 
-        // Every way an item's address changes ends here (issues 98 and 364).
+        // Every way an item's address changes ends here (issue 98).
         if ($moved && $listened && $former !== null && $former !== $wanted && $content->status === 'published' && $content->visibility === Visibility::Public) {
             $pending->add(ItemAddressChanged::class, fn (): ItemAddressChanged => new ItemAddressChanged(
                 Payloads::liveItem($content),

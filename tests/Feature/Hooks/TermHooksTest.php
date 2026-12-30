@@ -75,7 +75,7 @@ it('sends TermUpdated once, after commit, with the term as it is now', function 
         ->and($heard[0]['payload']->actorId)->toBe((string) $this->editor->id);
 });
 
-it('sends the slug a term had when its slug changed, and null when it kept it (issue 1912)', function (): void {
+it('sends the slug a term had when its slug changed, and null when it kept it (issue 1776)', function (): void {
     $term = app(CreateTerm::class)->execute(new SaveTermInput('category', 'Harbour news', null, null, null, (string) $this->editor->id));
     $heard = termHookRecord(TermUpdated::class);
     $save = fn (string $name, string $slug) => app(UpdateTerm::class)->execute(new SaveTermInput('category', $name, $slug, null, null, (string) $this->editor->id, (string) $term->id));

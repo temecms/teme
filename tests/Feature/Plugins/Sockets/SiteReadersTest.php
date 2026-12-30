@@ -31,7 +31,7 @@ beforeEach(function (): void {
     $this->term = fn (string $name, string $taxonomy = 'category'): string => (string) app(CreateTerm::class)->execute(new SaveTermInput($taxonomy, $name, null, null, null, (string) $this->editor->id))->id;
 });
 
-it('reads terms by ID, and a taxonomy’s a page at a time (issue 1766)', function (): void {
+it('reads terms by ID, and a taxonomy’s a page at a time (issue 1773)', function (): void {
     $harbour = ($this->term)('Harbour');
     $ferries = ($this->term)('Ferries');
     $tag = ($this->term)('Night', 'tag');
@@ -64,7 +64,7 @@ it('refuses a taxonomy the site doesn’t have, and values outside its bounds', 
     'too many IDs' => [fn (TermReader $terms) => $terms->byId(array_fill(0, 501, 'x'))],
 ]);
 
-it('gives the address a link by ID leads to, and null for one no reader may follow (issue 1773)', function (): void {
+it('gives the address a link by ID leads to, and null for one no reader may follow (issue 1771)', function (): void {
     $live = addrPublished($this->editor, 'Ferry fares');
     $draft = lifecycleDraft($this->editor, 'Not yet');
     $private = addrPublished($this->editor, 'Members only');
@@ -84,7 +84,7 @@ it('gives the address a link by ID leads to, and null for one no reader may foll
         ->and(fn () => ($this->doors)()[LinkAddresses::class]->of(array_fill(0, 501, 'x')))->toThrow(InvalidArgumentException::class);
 });
 
-it('says what the site answers at its own addresses, and that it can’t say for a file, a feed or Teme’s own (issue 1771)', function (): void {
+it('says what the site answers at its own addresses, and that it can’t say for a file, a feed or Teme’s own (issue 1912)', function (): void {
     $item = addrPublished($this->editor, 'Ferry fares');
     addrRename($item, 'ferry-fares-2026', $this->editor);
     rdSaved('/old-fares', item: $item->id);
