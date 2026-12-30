@@ -358,16 +358,16 @@ Changing these requires `extensions.install`. Since 1.2.0.
 |---|---|---|---|---|
 | `directory.enabled` | boolean | `true` | On, Add plugin and Add theme list the directory’s packages and can install them; each list is checked against the directory’s signature first. Off, Teme asks nothing of the directory and installs nothing from it. | 1.2.0 |
 
-## API tokens
+## Apps and AI assistants
 
-Keys for programs that manage the site: create a token, see what each one may do, and revoke it when it is no longer needed.
+Let AI apps and scripts work on your site, choose what each may do, and see what it did.
 
 Changing these requires `api.keys.manage`. Since 1.0.0.
 
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
-| `management_api.enabled` | boolean | `false` | Lets outside tools sign in with a token at /api/manage/v1. While it is off, every token is refused. | 1.0.0 |
-| `management_api.per_minute` | number | `60` | How many requests one token may make in a minute before it is asked to wait. | 1.0.0 |
+| `management_api.enabled` | boolean | `false` | Each one does only what you allowed it. Switch this off and all of them stop at once. | 1.0.0 |
+| `management_api.per_minute` | number | `60` | How many requests one may make in a minute before it is asked to wait. | 1.0.0 |
 | `management_api.changes_per_hour` | number | `200` | A brake if an AI assistant runs away with itself. It is asked to wait, and you get a notice. | next |
 
 ## Fediverse

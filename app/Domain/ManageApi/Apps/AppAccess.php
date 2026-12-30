@@ -145,6 +145,25 @@ enum AppAccess: string
     }
 
     /**
+     * What these abilities come to, in a sentence for the page after Allow.
+     *
+     * @param  list<string>  $abilities
+     */
+    public static function inWords(array $abilities): string
+    {
+        $may = self::ticksOf($abilities);
+        $set = array_find(self::sets(), fn (array $set): bool => count($set['may']) === count($may) && array_diff($set['may'], $may) === []);
+
+        return match ($set['value'] ?? null) {
+            'read' => __('It may only read.'),
+            'drafts' => __('It may write drafts.'),
+            'publish' => __('It may write and publish.'),
+            'all' => __('It may do everything here.'),
+            default => __('It may do what you ticked.'),
+        };
+    }
+
+    /**
      * The ticks whose every ability is among these.
      *
      * @param  list<string>  $abilities

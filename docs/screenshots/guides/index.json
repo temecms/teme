@@ -109,6 +109,11 @@
         "light": "settings.fediverse.png",
         "dark": "settings.fediverse-dark.png"
     },
+    "settings.management-api": {
+        "label": "Apps and AI assistants",
+        "light": "settings.management-api.png",
+        "dark": "settings.management-api-dark.png"
+    },
     "settings.seo": {
         "label": "Search and social",
         "light": "settings.seo.png",

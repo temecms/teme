@@ -16,7 +16,7 @@ require_once dirname(__DIR__, 2).'/Feature/Plugins/Tools/Toolbox.php';
 
 uses(RefreshDatabase::class);
 
-// The consent dialog lists a plugin's tools between what it asks to do and what it adds (issue 785), and a key's dialog offers Run plugin tools with its hint.
+// The consent dialog lists a plugin's tools between what it asks to do and what it adds (issue 785), and a token's dialog offers to run plugins' tools with its hint.
 
 beforeEach(function (): void {
     $this->withVite();
@@ -68,7 +68,7 @@ it('lists the tools a plugin offers in its consent dialog, and passes axe in bot
     cmNoJavaScriptErrors($page);
 })->with(['light', 'dark']);
 
-it('offers Run plugin tools with its hint when making a key, and passes axe in both schemes', function (string $scheme): void {
+it('offers to run plugins’ tools with its hint when making a token, and passes axe in both schemes', function (string $scheme): void {
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
     ManageApiFixture::on();
 
@@ -83,10 +83,10 @@ it('offers Run plugin tools with its hint when making a key, and passes axe in b
     $page->click('[data-test="api-key-add"]');
     shellSettled($page, '[data-test="api-key-dialog"]');
 
-    $page->assertScript('document.querySelector(\'label[for="api-ability-tools.run"]\').textContent', 'Run plugin tools')
-        ->assertScript('document.getElementById(document.getElementById("api-ability-tools.run").getAttribute("aria-describedby")).textContent', 'This token may run plugin tools, with a preview first.')
-        // The hint sits on the tick box's line, beside its label.
-        ->assertScript('Math.abs(document.querySelector(\'label[for="api-ability-tools.run"]\').getBoundingClientRect().top - document.getElementById("api-ability-tools.run-hint").getClientRects()[0].top) < 6', true);
+    $page->click('[data-test="access-each"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="access-tick-tools"]\') !== null');
+    $page->assertScript('document.querySelector(`label[for="${CSS.escape(document.querySelector(\'[data-test="access-tick-tools"]\').id)}"]`).textContent', 'Run your plugins’ tools')
+        ->assertScript('document.getElementById(document.querySelector(\'[data-test="access-tick-tools"]\').getAttribute("aria-describedby")).textContent', 'With a preview first.');
     cmNoAccessibilityIssues($page, 3);
 
     cmNoJavaScriptErrors($page);

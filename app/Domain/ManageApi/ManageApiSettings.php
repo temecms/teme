@@ -41,14 +41,14 @@ final class ManageApiSettings
     {
         return new SettingsGroup(
             key: self::KEY,
-            label: 'API tokens',
-            description: 'Keys for programs that manage the site: create a token, see what each one may do, and revoke it when it is no longer needed.',
+            label: 'Apps and AI assistants',
+            description: 'Let AI apps and scripts work on your site, choose what each may do, and see what it did.',
             section: 'site',
             ability: ManageApiAccess::ABILITY,
             settings: [
-                Setting::boolean(self::ENABLED, 'Turn on the management API', 'Lets outside tools sign in with a token at /api/manage/v1. While it is off, every token is refused.', '1.0.0')
+                Setting::boolean(self::ENABLED, 'Let apps and AI assistants work on this site', 'Each one does only what you allowed it. Switch this off and all of them stop at once.', '1.0.0')
                     ->default(false),
-                Setting::number(self::PER_MINUTE, 'Requests a minute per token', 'How many requests one token may make in a minute before it is asked to wait.', '1.0.0')
+                Setting::number(self::PER_MINUTE, 'Requests a minute for each', 'How many requests one may make in a minute before it is asked to wait.', '1.0.0')
                     ->default(60)->min(1)->max(1000),
                 Setting::number(self::CHANGES_PER_HOUR, 'Changes an hour for each', 'A brake if an AI assistant runs away with itself. It is asked to wait, and you get a notice.', 'next')
                     ->default(200)->min(1)->max(5000),

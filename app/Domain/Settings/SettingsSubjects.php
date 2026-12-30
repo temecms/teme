@@ -50,7 +50,7 @@ final class SettingsSubjects
         ],
         'Security and access' => [
             'people' => ['icon' => 'users', 'line' => 'Passwords, limits, how long sessions last, and people’s pictures.', 'words' => 'people security login password gravatar'],
-            'management_api' => ['icon' => 'boxes', 'line' => 'Keys for programs that manage the site.', 'words' => 'management api keys'],
+            'management_api' => ['icon' => 'boxes', 'line' => 'AI apps and scripts that work on the site, what each may do, and what it did.', 'words' => 'management api keys tokens mcp agents'],
         ],
         self::REST => [
             'ai' => ['icon' => 'wand-sparkles', 'line' => 'The AI services Teme may use, and the limits.', 'words' => 'artificial intelligence models'],

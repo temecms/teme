@@ -54,6 +54,7 @@ Pages, such as About and Contact, are the site's structure, so editors and admin
 - [To read, approve and answer comments](comments.md)
 - [To send an old address to a new one](redirects.md)
 - [To change the site's settings](settings.md)
+- [To connect an app or an AI assistant, or undo what one did](apps-and-ai-assistants.md)
 - [To add, switch on or remove a plugin, or change the theme](plugins-and-themes.md)
 - [To clear the page cache](page-cache.md)
 - [To act on a banner at the top of the admin](status-banners.md)

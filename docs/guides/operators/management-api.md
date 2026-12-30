@@ -13,24 +13,37 @@ The API is off until you turn it on, and nothing changes on a site that never tu
 
 ## Turning it on
 
-Open **Settings › API tokens** as an administrator and switch on **Turn on the management API**. With the switch off, every request answers `404` with the problem `api_off`, whatever key it carries.
+Open **Settings › Apps and AI assistants** as an administrator and switch on **Let apps and AI assistants work on this site**. With the switch off, every request answers `404` with the problem `api_off`, whatever key it carries.
 
-The same page sets **Requests a minute per token**, 60 unless you change it, between 1 and 1000. A key that goes over it is answered `429` with the problem `rate_limited` and a `Retry-After` header. An address that fails to sign in 30 times in a minute waits until the minute ends.
+The same page holds two limits:
+
+- **Requests a minute for each**, 60 unless you change it, between 1 and 1000. A key that goes over it is answered `429` with the problem `rate_limited` and a `Retry-After` header.
+- **Changes an hour for each**, 200 unless you change it, between 1 and 5000. A key that goes over it is answered `429` with the problem `too_many_changes`, can still read, and administrators are told. A site that had keys when it was updated to Teme 5.0 starts at 5000.
+
+An address that fails to sign in 30 times in a minute waits until the minute ends.
 
 ## Making a key
 
-Only an administrator can make or revoke a key, and Teme asks for their password first. Under **Keys**, choose **Create a key**, then give:
+Only an administrator can make or revoke a key, and Teme asks for their password first. The page calls a key a token. Under **Connect an app**, choose **Create a token**, then give:
 
 - a name, which every revision the key writes is marked with, so you can tell its work from a person's;
-- the person it acts as: what that person may do still decides what the key may do, and a suspended person's key is refused;
-- its abilities;
-- an expiry, if it should stop working on a date.
+- the person it works as: what that person may do still decides what the key may do, and a suspended person's key is refused;
+- what it may do;
+- a day it ends on, if it should stop by itself.
 
-Teme shows the key once. Copy it then: the site keeps only a fingerprint of it, and nobody can show it again. If a key is lost or leaks, revoke it with **Revoke** and make a new one. Tools using a revoked key are refused from the next request.
+Teme shows the key once. Copy it then: the site keeps only a fingerprint of it, and nobody can show it again. If a key is lost or leaks, open it under **Connected**, choose **Revoke token** and make a new one. Tools using a revoked key are refused from the next request.
 
-Making and revoking a key are written to the security log.
+Making, changing and revoking a key are written to the security log. What a key did is listed when you open it, and most of it can be undone there.
+
+## Connecting an app without a key
+
+The site is also an MCP server, at `/mcp` on its address, behind the same switch. MCP is the open standard for connecting AI apps. An app that supports it needs only that address: it sends an administrator to a page of the site that asks what the app may do, and works as that administrator once they allow it. [Apps and AI assistants](../editors/apps-and-ai-assistants.md) walks through it.
+
+Your proxy must pass `/mcp` and `/.well-known/` on to Teme, with the `Authorization` header as sent. The site must be reachable over HTTPS from where the app runs, which for many AI apps is their maker's servers, not your computer.
 
 ## Abilities
+
+What an administrator ticks stands for one or more of these:
 
 | Ability | What it allows |
 |---|---|
@@ -45,7 +58,7 @@ Making and revoking a key are written to the security log.
 | `content.delete` | Deleting for good what is in the trash already. This can't be undone. |
 | `terms.write` | Adding, renaming and removing categories, tags and other terms. |
 | `structure.write` | Changing how the site is built: content types, their fields and taxonomies. Give it only to a tool you trust with that. |
-| `tools.run` | Running plugins' tools, with a preview first. On the settings page it is **Run plugin tools**. |
+| `tools.run` | Running plugins' tools, with a preview first. On the settings page it is **Run your plugins' tools**. |
 
 A request that needs an ability the key lacks answers `403` with the problem `forbidden`, before anything is written.
 
