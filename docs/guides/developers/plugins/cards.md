@@ -97,6 +97,17 @@ and draws nothing at all when you draw nothing. Style it with a [stylesheet of y
 
 A page that draws one of your cards carries the cache tag `plugin:{code}`. Saving your plugin's settings purges those pages. When something else your cards draw changes, such as an ad in your own tables, ask for `CardsChanged` in your constructor and call `notify()` inside the Operation that changed it. A job can call it too, with the same rules as `InsertionsChanged`: a list of content IDs, or with no list the pages that carry `plugin:{code}`, at most once a minute.
 
+## Say which regions take your cards
+
+`ThemeRegions` lists the active theme's regions, so your settings can say where a card may go. It is given with `pages.insert`, since `teme/contracts` 1.42.0. Each `ThemeRegion` that `all()` answers holds:
+
+- `region`: the same `CardRegion` a card in it is told, with its size;
+- `label` and `group`, as Structure › Regions shows them;
+- `minWidth`: the narrowest screen it is drawn on, in pixels, or null for every screen;
+- `cards`: the ids of your own cards it takes, empty when it takes none.
+
+A person places the card. `screen()` answers the address of Structure › Regions, for a link that takes them there.
+
 ## Fetching ahead what a card draws
 
 A card has 100 ms to draw and its page is cached whole, so a card that shows something from elsewhere, such as a listing in an app store, fetches it beforehand. Hear `CardsSaved` to know when: name it under `hooks` in your manifest, and queue a job from it.

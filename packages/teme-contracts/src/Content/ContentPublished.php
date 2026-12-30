@@ -23,6 +23,7 @@ use Teme\Contracts\Hooks\Notification;
  * the change is saved, never during an import run.
  *
  * @since 0.5.0
+ * @since 1.42.0 Also sent when Quick edit changes what readers see of a live item: its title, terms or fields, or its slug, author or date, whose $revisionId is then the one that was public before.
  */
 #[HookContract(capability: 'content.read')]
 final readonly class ContentPublished implements Notification

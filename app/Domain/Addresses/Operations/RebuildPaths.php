@@ -125,13 +125,13 @@ final class RebuildPaths extends BaseOperation
 
         foreach ($targets as $target) {
             if ($target instanceof Content && $root !== null) {
-                $this->moveUnder($target, $paths);
+                $this->moveUnder($target, $paths, $input->announce);
 
                 continue;
             }
 
             match (true) {
-                $target instanceof Content => $paths->syncContent($target),
+                $target instanceof Content => $paths->syncContent($target, $input->announce),
                 // Its descendants are in the batches too.
                 $target instanceof Term => $paths->syncTerm($target, withDescendants: false),
                 $target instanceof Person => $paths->syncPerson((string) $target->id),
@@ -151,10 +151,9 @@ final class RebuildPaths extends BaseOperation
      * it now; one whose new address another target holds keeps its old
      * one, and the request's SubtreeMoves names it.
      */
-    private function moveUnder(Content $page, PathProjection $paths): void
+    private function moveUnder(Content $page, PathProjection $paths, bool $announce): void
     {
-        // Later (issue 364): announce the address change here.
-        if ($paths->syncContent($page)) {
+        if ($paths->syncContent($page, $announce)) {
             return;
         }
 

@@ -43,6 +43,7 @@ use App\Domain\Feeds\FeedPath;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\FieldValidator;
 use App\Domain\Fields\RequiredFields;
+use App\Domain\Hooks\Payloads;
 use App\Domain\Media\MediaProjection;
 use App\Domain\Media\Models\Media;
 use App\Domain\Support\Operations\BaseOperation;
@@ -60,6 +61,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
+use Teme\Contracts\Content\ContentPublished;
 use Teme\Contracts\Operations\OperationInput;
 
 final class UpdateContentDetails extends BaseOperation
@@ -263,6 +265,10 @@ final class UpdateContentDetails extends BaseOperation
             || ($input->slug !== null && $input->slug !== $content->slug)
             || ($input->authorId !== null && $input->authorId !== (int) $content->author_id)
             || $input->publishedAt !== null;
+        // A form sends the date it was given, so only another moment is a change.
+        $toldDetailsChange = ($input->slug !== null && $input->slug !== $content->slug)
+            || ($input->authorId !== null && $input->authorId !== (int) $content->author_id)
+            || ($input->publishedAt !== null && ! CarbonImmutable::parse($input->publishedAt)->equalTo($content->published_at));
         $publishedNow = false;
         $termsBefore = [];
         $termsAfter = [];
@@ -343,6 +349,12 @@ final class UpdateContentDetails extends BaseOperation
         // A change waiting in a draft tells nothing: the public can't see it.
         if ($publishedNow || $liveDetailsChange || $positionChanges) {
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::CONTENT, (string) $content->id, [...$shown, ...Footprints::content($content), ...self::groupTags($content)]));
+        }
+
+        // Readers see it changed, so plugins hear it as publishing an update (issue 1765); one dated ahead is off the site until then.
+        if (($publishedNow || $toldDetailsChange) && $content->status === 'published' && $content->published_revision_id !== null && ! $content->trashed() && CarbonImmutable::parse($content->published_at)->isPast()) {
+            $revisionId = (string) $content->published_revision_id;
+            $this->notifyAfterCommit(ContentPublished::class, fn (): ContentPublished => new ContentPublished(Payloads::liveItem($content), $revisionId, false, Payloads::date(CarbonImmutable::parse($content->published_at)), $input->actorId()));
         }
 
         return new ContentDetailsResult(

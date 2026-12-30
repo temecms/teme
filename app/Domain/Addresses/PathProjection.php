@@ -17,10 +17,15 @@ namespace App\Domain\Addresses;
 
 use App\Domain\Addresses\Models\Path;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Visibility;
+use App\Domain\Hooks\HookDispatcher;
+use App\Domain\Hooks\Payloads;
+use App\Domain\Hooks\PendingNotifications;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\Queries\TermTree;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Content\ItemAddressChanged;
 
 final readonly class PathProjection
 {
@@ -28,11 +33,12 @@ final readonly class PathProjection
 
     /**
      * Brings one item's rows in step with the address it should have now;
-     * false when another target holds that address, and it kept its own.
+     * false when another target holds that address, and it kept its own. A
+     * live item's new address is announced to plugins, but for an import's.
      */
-    public function syncContent(Content $content): bool
+    public function syncContent(Content $content, bool $announce = true): bool
     {
-        return $this->sync('content', (string) $content->id, Addresses::forContent($content), keep: true);
+        return $this->syncContentTo($content, Addresses::forContent($content), $announce);
     }
 
     /**
@@ -40,9 +46,22 @@ final readonly class PathProjection
      * as the pages under a moved page are (I-3363); false when another
      * target holds that address, and it kept its own.
      */
-    public function syncContentTo(Content $content, ?string $wanted): bool
+    public function syncContentTo(Content $content, ?string $wanted, bool $announce = true): bool
     {
-        return $this->sync('content', (string) $content->id, $wanted, keep: true);
+        $pending = $announce && $wanted !== null ? app(PendingNotifications::class) : null;
+        $listened = $pending !== null && $pending->announcing() && app(HookDispatcher::class)->wants(ItemAddressChanged::class);
+        $former = $listened ? Paths::current('content', (string) $content->id) : null;
+        $moved = $this->sync('content', (string) $content->id, $wanted, keep: true);
+
+        // Every way an item's address changes ends here (issue 98).
+        if ($moved && $listened && $former !== null && $former !== $wanted && $content->status === 'published' && $content->visibility === Visibility::Public) {
+            $pending->add(ItemAddressChanged::class, fn (): ItemAddressChanged => new ItemAddressChanged(
+                Payloads::liveItem($content),
+                rtrim(url('/'), '/').Addresses::toUrl($former, (string) $content->type),
+            ));
+        }
+
+        return $moved;
     }
 
     /**

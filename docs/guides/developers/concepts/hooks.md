@@ -22,7 +22,7 @@ Hooks are how Teme tells a plugin what happened, or asks it to take part in a de
 
 A plugin that declares a Transform or a Collect of its own gives the type in a **static** method: `valueType()` for a Transform, `itemType()` for a Collect.
 
-`ContentPublished` is a Notification. It carries the item, the public revision, whether this was the first publish, when it was first published, and who acted.
+`ContentPublished` is a Notification. It carries the item, the public revision, whether this was the first publish, when it was first published, and who acted. Since `teme/contracts` 1.42.0 it is also sent, with `first` false, when Quick edit changes what readers see of a live item, such as its title, slug, author or date.
 
 ## After commit
 
@@ -37,6 +37,7 @@ Each needs `content.read`, except `ArticleLinks`. All but `ArticleLinks` are Not
 | Hook | When it is sent |
 |---|---|
 | `ContentScheduled` | A revision was set to go live later. `ContentPublished` follows when it does |
+| `ItemAddressChanged` | A live item's address changed, whatever changed it: its slug, its parent page, the site's address pattern, or a category in it. It carries the item and `formerUrl`, the address it had. Teme sends readers on from there itself. Since `teme/contracts` 1.42.0 |
 | `ContentUnpublished` | A public item was taken off the site |
 | `ContentReviewChanged` | An item was sent for review, or its review ended |
 | `ContentVisibilityChanged` | An item was made private, protected by a password, or public again. It never carries the password |
@@ -58,7 +59,7 @@ These are all Notifications, sent after commit.
 | `MediaRestored` | A file was taken out of the trash. | `media.read` |
 | `MediaDeleted` | A file in the trash was deleted for good. It carries the file as it was. | `media.read` |
 | `TermCreated` | A category or tag was created. | `content.read` |
-| `TermUpdated` | A category or tag was renamed, or its slug, parent or description changed. | `content.read` |
+| `TermUpdated` | A category or tag was renamed, or its slug, parent or description changed. `formerSlug` is the slug it had, or null when it kept it (since `teme/contracts` 1.42.0). | `content.read` |
 | `TermDeleted` | A category or tag was deleted. It carries the term as it was before its row went. | `content.read` |
 | `TermAssigned` | An item's terms changed. | `content.read` |
 | `PagesPurged` | A change removed public pages from the page cache. | `content.read` |

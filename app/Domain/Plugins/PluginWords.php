@@ -25,6 +25,7 @@ final readonly class PluginWords
         'ContentSaved' => 'an item saved',
         'ContentPublished' => 'an item published',
         'ContentUnpublished' => 'an item unpublished',
+        'ItemAddressChanged' => 'an item’s address changed',
         'ContentScheduled' => 'an item scheduled',
         'ContentTrashed' => 'an item moved to the trash',
         'ContentRestored' => 'an item taken out of the trash',

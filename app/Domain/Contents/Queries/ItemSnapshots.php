@@ -73,7 +73,18 @@ final readonly class ItemSnapshots
             $ownerName,
             $ownCode === null ? [] : PluginSearchFields::valuesOf($ownCode, $fields),
             $content->visibility->value,
+            $content->scheduled_for === null ? null : self::scheduledRevision((string) $content->id),
         );
+    }
+
+    /** The revision that waits to go live at its time (issue 1417); null when none does. */
+    private static function scheduledRevision(string $contentId): ?string
+    {
+        $revision = DB::table('scheduled_publications')->where('content_id', $contentId)
+            ->whereNull('completed_at')->whereNull('failed_at')->whereNull('cancelled_at')
+            ->orderByDesc('created_at')->orderByDesc('id')->value('revision_id');
+
+        return $revision === null ? null : (string) $revision;
     }
 
     /**

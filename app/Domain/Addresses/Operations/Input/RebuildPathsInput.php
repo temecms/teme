@@ -20,12 +20,14 @@ final readonly class RebuildPathsInput implements OperationInput
 {
     /**
      * @param  list<string>  $ids
+     * @param  bool  $announce  whether plugins hear of each item's new address; an import's aren't announced
      */
     public function __construct(
         public string $kind,
         public array $ids,
         public ?string $actorId,
         public ?string $under = null,
+        public bool $announce = true,
     ) {}
 
     public function actorId(): ?string

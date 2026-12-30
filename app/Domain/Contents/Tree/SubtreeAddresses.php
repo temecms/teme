@@ -114,9 +114,10 @@ final readonly class SubtreeAddresses
      * they have now; nothing when the chain is unchanged or it has none. At
      * most INLINE move in the transaction; above that, a tracked job moves
      * them all after commit. A page whose new address another target holds
-     * keeps its old one, and is named in the outcome.
+     * keeps its old one, and is named in the outcome. An import passes
+     * $announce false, so plugins aren't told of each address.
      */
-    public function follow(Content $item, string $chainBefore, ?string $actorId): SubtreeOutcome
+    public function follow(Content $item, string $chainBefore, ?string $actorId, bool $announce = true): SubtreeOutcome
     {
         $chainAfter = $this->childChain($item);
 
@@ -131,8 +132,8 @@ final readonly class SubtreeAddresses
         }
 
         $outcome = count($chains) > self::INLINE
-            ? $this->queue($item, count($chains), $actorId)
-            : $this->move($item, $chains);
+            ? $this->queue($item, count($chains), $actorId, $announce)
+            : $this->move($item, $chains, $announce);
 
         app(SubtreeMoves::class)->add($outcome);
 
@@ -145,9 +146,8 @@ final readonly class SubtreeAddresses
      *
      * @param  array<string, string>  $chains
      */
-    private function move(Content $item, array $chains): SubtreeOutcome
+    private function move(Content $item, array $chains, bool $announce): SubtreeOutcome
     {
-        // Later (issue 364): announce the address change here.
         $pages = Content::query()->whereIn('id', array_keys($chains))->orderBy('id')->lockForUpdate()->get();
         $before = Footprints::contents($pages);
         $moved = [];
@@ -157,7 +157,7 @@ final readonly class SubtreeAddresses
             $id = (string) $page->id;
             $wanted = Addresses::forContent($page, $chains[$id]);
 
-            if ($this->paths->syncContentTo($page, $wanted)) {
+            if ($this->paths->syncContentTo($page, $wanted, $announce)) {
                 $moved[] = $page;
             } else {
                 $kept[] = $this->keptLine($page, (string) $wanted);
@@ -179,7 +179,7 @@ final readonly class SubtreeAddresses
      * Starts the tracked job that moves every one of them after commit;
      * until it reaches a page, the page answers at its old address.
      */
-    private function queue(Content $item, int $count, ?string $actorId): SubtreeOutcome
+    private function queue(Content $item, int $count, ?string $actorId, bool $announce): SubtreeOutcome
     {
         $jobId = app(StartJob::class)->execute(new StartJobInput(
             kind: SubtreeJobKind::KEY,
@@ -193,7 +193,7 @@ final readonly class SubtreeAddresses
         $rootId = (string) $item->id;
 
         // After commit, so the first step never reads the tree as it was.
-        DB::afterCommit(fn () => MoveSubtreeAddresses::dispatch($jobId, $rootId, '', $actor));
+        DB::afterCommit(fn () => MoveSubtreeAddresses::dispatch($jobId, $rootId, '', $actor, announce: $announce));
 
         return new SubtreeOutcome(queued: $count, jobId: $jobId);
     }

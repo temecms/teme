@@ -34,7 +34,9 @@ Only what a visitor can open fully is answered: published, public (not private a
 
 ## Read a published item's body
 
-`body()` is on `ItemBodyReader`, which a plugin granted `content.read` is given beside `ContentReader` and `ItemCardReader`: ask for it in the constructor. It takes an item's ID and answers an `ItemBody`: the published public item as an `ItemRef` (title from the published revision), the published revision's ID, its document (the Tiptap JSON) and its fields by handle. In `own` are the plugin's own published values on it, by the keys of the fields it declares under `searchSection`, never another plugin's (since `teme/contracts` 1.27.0). It never needs a person, and it never reads a draft, a later working copy, or the owner.
+`body()` is on `ItemBodyReader`, which a plugin granted `content.read` is given beside `ContentReader` and `ItemCardReader`: ask for it in the constructor. It takes an item's ID and answers an `ItemBody`: the published public item as an `ItemRef` (title from the published revision), the published revision's ID, its document (the Tiptap JSON) and its fields by handle. In `own` are the plugin's own published values on it, by the keys of the fields it declares under `searchSection`, never another plugin's (since `teme/contracts` 1.27.0). It never needs a person, and it never reads a draft or a later working copy.
+
+Since `teme/contracts` 1.42.0, `terms` holds what the item is filed under as readers see it, as `TermRef` values by taxonomy, and `credits` the people its page credits, in order: each an `ItemCredit` with a name and the address of their page, or null when they have none. Someone credited without an account is there too. Never an account's ID, email or role.
 
 The same rules as `card()` apply. A draft, private, password-protected, scheduled, trashed or missing item throws `ReadRefused` with one plain sentence. A body larger than 1,000,000 bytes as JSON is refused too, with "That item is too large to read in one piece.", so a plugin reads one item at a time within a known size. A region's Custom HTML code is never in the document.
 
@@ -58,9 +60,33 @@ It gives only what the published item uses, a file it links to included, so the 
 
 Both ends are always items any visitor can open; a draft, a private or protected item and a missing ID never appear. An item's link to itself isn't counted. A link to another site, and the words a link is on, are in the item's document.
 
+## Follow a link by ID
+
+A link in a document may name the item, term, person or file it leads to by ID, in place of an address. `LinkAddresses`, given to the same plugins since `teme/contracts` 1.42.0, says where each leads now: `of($links)` takes up to 500 links as the document stores them, and answers the absolute address of each, by the link. It is null for a link no reader may follow, such as one to a draft or a private item, and for a link that isn't by ID. Ask again rather than keep the addresses.
+
+## Read terms
+
+`TermReader`, given to the same plugins since `teme/contracts` 1.42.0, reads the site's categories, tags and other terms as `TermRef` values, with their names and slugs:
+
+- `byId($ids)` takes up to 500 IDs, such as those `TermAssigned` carries, and answers the terms by ID. One that is gone is left out.
+- `in($taxonomy)` lists a taxonomy's terms in the order of their IDs, 100 at a time or up to 500 with `limit`. To read on, pass the last ID as `after`, until a page comes back shorter than the limit.
+
+A taxonomy the site doesn't have throws InvalidArgumentException. To change terms, see [Creating terms from a plugin](terms.md).
+
+## Ask what an address answers
+
+A plugin that looks for broken links needn't request the site's own pages. `AddressAnswers`, given to the same plugins since `teme/contracts` 1.42.0, says what a visitor who isn't signed in would get, without a request, a drawn page or a count:
+
+```php
+$answers = $this->answers->at(['/about/', '/old-page/']);
+$broken = $answers['/old-page/']->by === AddressAnswer::NOTHING;
+```
+
+`at()` takes up to 200 paths on this site, or its own addresses in full. Each `AddressAnswer` says in `by` what answers: `AddressAnswer::PAGE`, `AddressAnswer::REDIRECT` with where to in `location`, `AddressAnswer::NOTHING`, or `AddressAnswer::UNKNOWN`. Unknown means that Teme can't say without a request: a file, a feed, or an address Teme, the server or a plugin answers itself. Never show it as broken. Another site's address throws InvalidArgumentException.
+
 ## Read a draft
 
-`draft()` takes an item's ID and the person's account ID, and answers an `ItemSnapshot` of the item's working revision, as the editor holds it: the body (its Tiptap document), the fields by handle, the terms as slugs by taxonomy, the slug, the accounts it credits in order (none when it credits its owner), its other language versions as `ItemRef` values, the item's owner, and in `own` the plugin's own values on it, by the keys of the fields it declares under `searchSection`, never another plugin's. The `ItemRef` carries the item's status (draft, review, scheduled or published), and `scheduledFor` says when it is scheduled to publish, in UTC, or is null.
+`draft()` takes an item's ID and the person's account ID, and answers an `ItemSnapshot` of the item's working revision, as the editor holds it: the body (its Tiptap document), the fields by handle, the terms as slugs by taxonomy, the slug, the accounts it credits in order (none when it credits its owner), its other language versions as `ItemRef` values, the item's owner, and in `own` the plugin's own values on it, by the keys of the fields it declares under `searchSection`, never another plugin's. The `ItemRef` carries the item's status (draft, review, scheduled or published), and `scheduledFor` says when it is scheduled to publish, in UTC, or is null. `scheduledRevisionId` is the revision that goes live then (since `teme/contracts` 1.42.0): when it isn't the snapshot's own `revisionId`, someone has edited the item since, and those edits stay a draft.
 
 `ownerId` is the owner's account ID under `content.read` alone. `ownerName` is the owner's display name only when the plugin was also granted `people.read`; without that grant it is null. A plugin enabled with `people.read` before 1.9.0 keeps running on that older grant, but gets no `PersonInvited` or `PersonJoined` and no owner names until an administrator agrees again: its row on the Plugins screen offers Review access, and the plugin keeps running while they decide. The snapshot never carries an email address, a role or any other detail about them.
 
@@ -70,15 +96,14 @@ The person must be the one the work acts for: the signed-in person of the reques
 
 `queue()` takes a `QueueQuery` and the person's account ID, and answers a `QueuePage`: the unpublished items that person may edit, oldest first, each a `QueuedItem` with its `ItemRef` and `scheduledFor`. It lists what was waiting before the plugin was enabled as well, so a plugin that keeps its own queue can start from the site's.
 
-`QueueQuery` takes the statuses to list, any of `draft`, `review` and `scheduled` (all three when not given), content-type keys (at most 10; none for every type), and a `limit` of 1 to 200. An editor who may edit anyone's items sees them all; an author sees their own. Items in the trash are never listed. Read on with `next` and `after` as for published items. The same person rule applies: another person or the operator gets `ReadRefused`, and an unknown status, a cursor the reader didn't give or a value outside the bounds throws InvalidArgumentException.
+`QueueQuery` takes the statuses to list, any of `draft`, `review` and `scheduled` (all three when not given), and `published` when you name it, content-type keys (at most 10; none for every type), and a `limit` of 1 to 200. An editor who may edit anyone's items sees them all; an author sees their own. Items in the trash are never listed. Read on with `next` and `after` as for published items. The same person rule applies: another person or the operator gets `ReadRefused`, and an unknown status, a cursor the reader didn't give or a value outside the bounds throws InvalidArgumentException.
 
 The queue also takes, all optional:
 
 - `scheduledFrom` and `scheduledTo`, two date and time values that narrow the list to items scheduled between them, both ends included. A range that ends before it starts is refused.
 - `search`, up to five words, each of which the item's title must contain, in any case. At most 100 characters.
 - `sort`: `'id'` (the default, oldest first) or `'scheduledFor'`, which lists scheduled items soonest first. Items with no schedule are left out of that sort.
-
-The count is separate from the list.
+- `visibility`: only items for these readers, any of `public`, `private` and `protected`. With the status `published`, it finds the live items `published()` leaves out. Both are since `teme/contracts` 1.42.0.
 - `descending`: the other way round, so newest first, or with `sort: 'scheduledFor'` the furthest scheduled first. One item with a `limit` of 1 answers how far ahead the site is scheduled.
 - `submissions`: `false` leaves out what visitors sent through a public form, `true` lists only that. The count follows it too.
 

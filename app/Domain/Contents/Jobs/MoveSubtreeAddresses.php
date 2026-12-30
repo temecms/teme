@@ -51,6 +51,7 @@ final class MoveSubtreeAddresses implements ShouldQueue
 
     /**
      * @param  list<string>  $keptTitles  the titles of the pages kept so far, at most five
+     * @param  bool  $announce  whether plugins hear of each new address; an import's aren't announced
      */
     public function __construct(
         public readonly string $jobId,
@@ -59,6 +60,7 @@ final class MoveSubtreeAddresses implements ShouldQueue
         public readonly JobActor $actor,
         public readonly int $kept = 0,
         public readonly array $keptTitles = [],
+        public readonly bool $announce = true,
     ) {}
 
     public function handle(ContentTree $tree, SubtreeWords $words): void
@@ -88,7 +90,7 @@ final class MoveSubtreeAddresses implements ShouldQueue
             $keptBefore = count($moves->kept());
 
             try {
-                app(RebuildPaths::class)->execute(new RebuildPathsInput('content', $ids, $actorId, under: $this->rootId));
+                app(RebuildPaths::class)->execute(new RebuildPathsInput('content', $ids, $actorId, under: $this->rootId, announce: $this->announce));
             } catch (AuthorizationException) {
                 $name = $actorId === null ? '' : (string) DB::table('users')->where('id', $actorId)->value('name');
                 app(FailJob::class)->execute(new FailJobInput($this->jobId, $words->notPermitted($name, (string) $root->title), $actorId));
@@ -109,7 +111,7 @@ final class MoveSubtreeAddresses implements ShouldQueue
         }
 
         if ($last !== null && $done < $all->count()) {
-            self::dispatch($this->jobId, $this->rootId, $last, $this->actor, $kept, $keptTitles);
+            self::dispatch($this->jobId, $this->rootId, $last, $this->actor, $kept, $keptTitles, $this->announce);
 
             return;
         }

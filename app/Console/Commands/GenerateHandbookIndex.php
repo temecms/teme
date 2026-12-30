@@ -46,6 +46,7 @@ final class GenerateHandbookIndex extends Command
         'for-agents.md',
         'plugins/content-write.md',
         'plugins/content-read.md',
+        'plugins/media-read.md',
         'plugins/connected-accounts.md',
         'plugins/submissions.md',
         'plugins/directory.md',

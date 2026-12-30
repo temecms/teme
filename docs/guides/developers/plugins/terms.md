@@ -37,7 +37,7 @@ Teme writes through the same Operations the admin uses, as the site. A refusal i
 
 ## What it never does
 
-- It never touches core's taxonomies, the site's own, or another plugin's.
+- It never touches core's taxonomies, the site's own, or another plugin's. To read those, ask for `TermReader`: see [Reading content](content-read.md).
 - It never makes or changes a translation of a term, and it refuses a parent that is a translation.
 - Removing a term that items still use, or that has children, is refused.
 
