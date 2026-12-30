@@ -32,8 +32,8 @@ beforeEach(function (): void {
 
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
     // The app listens on this computer; the site's own health page stands in for it.
-    $this->address = function (mixed $page, string $name = 'My AI app'): string {
-        $back = $page->script('location.origin').'/up';
+    $this->address = function (mixed $page, string $name = 'My AI app', ?string $back = null): string {
+        $back ??= $page->script('location.origin').'/up';
         $app = (string) $this->postJson('/mcp/oauth/register', ['client_name' => $name, 'redirect_uris' => [$back]])->assertCreated()->json('client_id');
 
         return '/mcp/oauth/authorize?'.http_build_query([
@@ -45,8 +45,9 @@ beforeEach(function (): void {
 
 it('signs the person in, lets them choose, and sends them back to the app', function (): void {
     $page = visit('/admin/login');
-    $page->navigate(($this->address)($page))->assertPathIs('/admin/login')
-        ->type('#email', $this->admin->email)->type('#password', 'password')->click('[data-test="login-button"]')
+    $page->navigate(($this->address)($page))->assertPathIs('/admin/login');
+    cmWaitUntil($page, 'document.querySelector("[data-test=app-asking]")?.textContent.includes("My AI app wants to connect to My Teme site.")');
+    $page->assertNoAccessibilityIssues()->type('#email', $this->admin->email)->type('#password', 'password')->click('[data-test="login-button"]')
         ->assertPathIs('/mcp/oauth/authorize');
     cmWaitUntil($page, 'document.querySelector("h1")?.textContent === "What may My AI app do here?"');
 
@@ -80,6 +81,34 @@ it('can’t allow nothing, and goes back with a no', function (): void {
     $page->click('[data-test="app-refuse"]');
     cmWaitUntil($page, 'location.pathname === "/up" && location.search.includes("error=access_denied")');
     expect(ApiKey::query()->count())->toBe(0);
+});
+
+it('takes a no before signing in, and stays open for an app on this device', function (): void {
+    $page = visit('/admin/login');
+    $page->navigate(($this->address)($page, 'A desk app', 'desk-app://sign-in/back'));
+    cmWaitUntil($page, 'document.querySelector("[data-test=app-decline]")?.textContent === "Don’t connect A desk app"');
+    $page->click('[data-test="app-decline"]');
+
+    cmWaitUntil($page, 'document.querySelector("h1")?.textContent === "A desk app isn’t connected"');
+    $page->assertScript('document.querySelector("[data-test=app-back]").getAttribute("href").startsWith("desk-app://sign-in/back?") && document.querySelector("[data-test=app-back]").href.includes("error=access_denied")', true)
+        ->assertNoAccessibilityIssues()
+        ->click('[data-test="app-again"]')->assertPathIs('/admin/login');
+    cmWaitUntil($page, 'document.querySelector("[data-test=app-asking]") !== null');
+});
+
+it('says the app is connected when the browser stays', function (): void {
+    $page = cmSignIn($this->admin);
+    $page->navigate(($this->address)($page, 'A desk app', 'desk-app://sign-in/back'));
+    cmWaitUntil($page, 'document.querySelector("[data-test=app-allow]") !== null');
+    $page->assertSee('You go back to the app on this device after this.')->click('[data-test="app-allow"]');
+    // Signed in a while ago, so the password is asked for in place, and what was chosen stays.
+    cmWaitUntil($page, 'document.querySelector("[data-test=fresh-password-input]") !== null');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+
+    cmWaitUntil($page, 'document.querySelector("h1")?.textContent === "A desk app is connected"');
+    $page->assertSee('It may write and publish. You can change this')->assertNoAccessibilityIssues()
+        ->click('[data-test="app-manage"]')->assertPathIs('/admin/settings/management_api');
+    cmWaitUntil($page, 'document.querySelector("[data-test=connection]")?.textContent.includes("A desk app")');
 });
 
 it('fits a phone', function (): void {

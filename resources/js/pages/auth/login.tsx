@@ -1,7 +1,8 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Form } from '@/components/form';
 import { useState } from 'react';
 import FirstRunController from '@/actions/App/Http/Admin/Auth/FirstRunController';
+import AppPermissionController from '@/actions/App/Http/Mcp/AppPermissionController';
 import { SignInPaused } from '@/components/auth/sign-in-paused';
 import PasswordInput from '@/components/password-input';
 import { AuthPage } from '@/components/patterns/auth-page';
@@ -12,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { SoonTag } from '@/components/ui/soon-tag';
 import { TextButton } from '@/components/ui/text-button';
+import { useBrand } from '@/hooks/use-brand';
 import { __ } from '@/lib/i18n';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
@@ -23,15 +25,19 @@ type Props = {
     firstRun?: boolean;
     /** Seconds until sign-in opens again after too many tries; null when it is open. */
     retryAfter: number | null;
+    /** The app that sent the person here to connect it (issue 1880), by its own name. */
+    asking: string | null;
 };
 
 export default function Login({
+    asking,
     status,
     canResetPassword,
     canRemember,
     firstRun,
     retryAfter,
 }: Props) {
+    const site = useBrand().name;
     const [waiting, setWaiting] = useState(retryAfter !== null);
     const [shownWait, setShownWait] = useState(retryAfter);
 
@@ -48,6 +54,19 @@ export default function Login({
             lead={__('Use your email address and password.')}
             notices={
                 <>
+                    {asking !== null && (
+                        <Notice tone="info" data-test="app-asking">
+                            <strong className="font-semibold">
+                                {__(':app wants to connect to :site.', {
+                                    app: asking,
+                                    site,
+                                })}
+                            </strong>{' '}
+                            {__(
+                                'Sign in first. Then you choose what it may do.',
+                            )}
+                        </Notice>
+                    )}
                     {status && <Notice tone="ok">{status}</Notice>}
                     {firstRun && (
                         <Notice
@@ -146,6 +165,21 @@ export default function Login({
                         >
                             {__('Sign in')}
                         </Button>
+                        {asking !== null && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="w-full"
+                                data-test="app-decline"
+                                onClick={() =>
+                                    router.post(
+                                        AppPermissionController.decline.url(),
+                                    )
+                                }
+                            >
+                                {__('Don’t connect :app', { app: asking })}
+                            </Button>
+                        )}
                     </>
                 )}
             </Form>

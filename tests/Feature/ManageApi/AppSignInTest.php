@@ -48,7 +48,8 @@ beforeEach(function (): void {
         return $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post('/mcp/oauth/'.$answer, ['auth_token' => $token, ...$with], ['X-Inertia' => 'true']);
     };
     $this->code = function (string $app, array $may = ['read']): string {
-        $back = (string) ($this->answer)($app, 'allow', ['may' => $may])->assertStatus(409)->headers->get('X-Inertia-Location');
+        ($this->answer)($app, 'allow', ['may' => $may])->assertRedirect(route('apps.answer'));
+        $back = (string) session('teme.app_answered')['back'];
         parse_str((string) parse_url($back, PHP_URL_QUERY), $given);
         expect($back)->toStartWith($this->back)->and($given['state'])->toBe('st4te');
 
@@ -84,7 +85,8 @@ it('connects an app that its person allowed, with what they ticked and no more',
     $token = ($this->trade)($app, ($this->code)($app, ['read']))->assertOk();
     $connection = ApiKey::query()->sole();
 
-    expect($token->json('expires_in'))->toBe(3600)
+    // An hour, less the second the clock may tick in between.
+    expect($token->json('expires_in'))->toBeBetween(3590, 3600)
         ->and($connection)->name->toBe('My AI app')->user_id->toBe($this->admin->id)->app_id->toBe($app)->token_hash->toBeNull()
         ->and($connection->abilities)->toBe(['site.read', 'content.read', 'media.read'])
         ->and(DB::table('security_events')->where('type', 'app.connected')->count())->toBe(1);
@@ -112,7 +114,7 @@ it('lets nobody but an administrator connect one', function (): void {
 
     $editor = User::factory()->create()->assignRole('editor');
     $this->actingAs($editor)->get(($this->asks)($app))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('state', 'not-yours')->missing('token'));
-    $this->actingAs($editor)->withSession(['authToken' => 'abc', 'teme.app_asking' => $app, 'auth.password_confirmed_at' => now()->getTimestamp()])
+    $this->actingAs($editor)->withSession(['authToken' => 'abc', 'teme.app_asking' => ['id' => $app, 'name' => 'My AI app', 'address' => ($this->asks)($app)], 'auth.password_confirmed_at' => now()->getTimestamp()])
         ->post('/mcp/oauth/allow', ['auth_token' => 'abc', 'may' => ['read']])->assertForbidden();
 
     expect(ApiKey::query()->count())->toBe(0);
@@ -128,10 +130,43 @@ it('asks for the password before it allows one', function (): void {
 
 it('sends the person back to the app when they don’t allow it', function (): void {
     $app = (string) ($this->register)()->json('client_id');
-    $back = (string) ($this->answer)($app, 'refuse')->assertStatus(409)->headers->get('X-Inertia-Location');
+    ($this->answer)($app, 'refuse')->assertRedirect(route('apps.answer'));
+    $back = (string) session('teme.app_answered')['back'];
 
     expect($back)->toStartWith($this->back)->toContain('error=access_denied')->toContain('state=st4te')
         ->and(ApiKey::query()->count())->toBe(0);
+
+    // The page sends the browser there once; opened again, it waits for a click.
+    $page = fn (bool $go): TestResponse => $this->get(route('apps.answer'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('auth/app-answered')
+        ->where('app', 'My AI app')->where('may', null)->where('back', $back)->where('go', $go)->where('again', fn (string $again): bool => str_contains($again, $app)));
+    $page(true);
+    $page(false);
+});
+
+it('says on the sign-in page which app asks, and takes a no from someone who doesn’t sign in', function (): void {
+    $this->get(route('login'))->assertInertia(fn (AssertableInertia $page) => $page->where('asking', null));
+
+    $app = (string) ($this->register)()->json('client_id');
+    $this->get(($this->asks)($app))->assertRedirect(route('login'));
+    $this->get(route('login'))->assertInertia(fn (AssertableInertia $page) => $page->where('asking', 'My AI app'));
+
+    $this->post(route('apps.decline'))->assertRedirect(route('apps.answer'));
+    expect((string) session('teme.app_answered')['back'])->toStartWith($this->back)->toContain('error=access_denied')->toContain('state=st4te')
+        ->and(session('url.intended'))->toBeNull();
+    $this->get(route('login'))->assertInertia(fn (AssertableInertia $page) => $page->where('asking', null));
+    $this->post(route('apps.decline'))->assertRedirect(route('login'));
+});
+
+it('names no app on the sign-in page for a request that isn’t a good one, or while the switch is off', function (): void {
+    $app = (string) ($this->register)()->json('client_id');
+    $asking = fn (string $address): mixed => $this->withSession(['url.intended' => url($address)])->get(route('login'))->viewData('page')['props']['asking'];
+
+    expect($asking(($this->asks)($app)))->toBe('My AI app')
+        ->and($asking(($this->asks)($app, ['redirect_uri' => 'https://evil.example/back'])))->toBeNull()
+        ->and($asking('/admin/settings'))->toBeNull();
+
+    ManageApiFixture::off();
+    expect($asking(($this->asks)($app)))->toBeNull();
 });
 
 it('refuses to allow nothing, and a page that is out of date', function (): void {
