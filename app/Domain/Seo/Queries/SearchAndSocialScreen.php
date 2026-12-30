@@ -62,6 +62,7 @@ final readonly class SearchAndSocialScreen
         private ActiveTheme $theme,
         private SiteLanguage $language,
         private PublisherScreen $publisher,
+        private HomePageScreen $home,
     ) {}
 
     /**
@@ -84,6 +85,7 @@ final readonly class SearchAndSocialScreen
      *     values: array<string, mixed>,
      *     media: array<string, mixed>,
      *     publisher: array{kinds: list<array{value: string, label: string, group: string|null}>, siteTitle: string, personGone: bool},
+     *     home: array{page: array{title: string, edit: string|null}|null, languages: list<array<string, mixed>>},
      *     version: int
      * }
      */
@@ -143,6 +145,7 @@ final readonly class SearchAndSocialScreen
             'values' => $form['values'],
             'media' => $form['media'],
             'publisher' => $this->publisher->data(),
+            'home' => $this->home->data($viewer),
             'version' => $form['version'],
         ];
     }

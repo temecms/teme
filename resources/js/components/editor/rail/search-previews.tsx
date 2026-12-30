@@ -43,7 +43,10 @@ export function SearchResult({
     plural,
     size = 'desktop',
 }: {
-    search: SearchPreview;
+    search: Pick<SearchPreview, 'listing'> & {
+        title: Pick<SearchPreview['title'], 'text'>;
+        description: Pick<SearchPreview['description'], 'text'>;
+    };
     address: string;
     /** The site's name, as the title template fills it. */
     siteName: string;

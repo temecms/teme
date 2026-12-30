@@ -24,6 +24,7 @@ sources:
   - app/Domain/Seo
   - app/Domain/Addresses
   - app/Domain/SiteCode
+  - resources/js/components/seo
   - resources/js/components/editor/cards/site-code-card.tsx
   - resources/js/components/media/regenerate-copies.tsx
   - app/Domain/Ai
@@ -85,6 +86,17 @@ While **Discourage search engines** is on, the whole site is hidden, so the swit
 A copy of the site that isn't the live one asks search engines to stay away, whatever these settings say.
 
 To change these for one item, see [writing](writing.md).
+
+## To say what search engines and social sites show for the home page
+
+While the home page shows your latest posts, open **Settings › Search and social**. **Home page** is its first part.
+
+1. Under **Description**, write one or two sentences on what the site is about. Left empty, your tagline is used. The preview under the fields shows the result as you write.
+2. To choose what a shared link shows, open **When someone shares the link**: a **Picture**, a title and a text. Each one left empty uses what the line under it says.
+3. With more than one language, choose each in turn. A language with no description of its own uses its own tagline.
+4. Choose **Save**. It saves every language at once.
+
+While a page is the home page, all of this is in that page's own **Search and social** box, and a button here opens it.
 
 ## To add code to every page
 

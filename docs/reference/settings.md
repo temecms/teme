@@ -156,6 +156,10 @@ Changing these requires `settings.seo.manage`. Since 0.1.0.
 
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
+| `seo.home_description` | textarea | `""` | What search results may show under the home page’s title while it shows the latest posts. Empty uses the tagline. | next |
+| `seo.home_social_image` | media | `""` | On the card when someone shares the home page while it shows the latest posts. Empty uses the site’s default social image. 1200 × 630 pixels suits most services. | next |
+| `seo.home_social_title` | text | `""` | On the same card. Empty uses the home page’s title. | next |
+| `seo.home_social_text` | textarea | `""` | On the same card. Empty uses the home page’s description. | next |
 | `seo.title_separator` | text | `""` | Goes between the parts of every title. Empty uses the one the active theme suggests. | 0.1.0 |
 | `seo.title_type_post` | text | `"{title} {sep} {site}"` | The title search results and browser tabs show for each post, made from tokens such as {title}, {sep} and {site}. A post’s own SEO title takes its place, word for word. | 0.1.0 |
 | `seo.hide_type_post` | boolean | `false` | Every post asks search engines not to show it, and posts leave the sitemap. To hide one post, use Search and social in the editor. | 0.1.0 |
