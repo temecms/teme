@@ -102,6 +102,61 @@ final readonly class Consent
     }
 
     /**
+     * What was agreed to, with everything the manifest asks for now added:
+     * a yes to this version that takes nothing from the version before it,
+     * which may still run for a moment (issue 2040).
+     *
+     * @param  array<string, mixed>  $consent
+     *
+     * @return array<string, mixed>
+     *
+     * @since next
+     */
+    public static function widened(array $consent, Manifest $manifest): array
+    {
+        $both = fn (string $key, array $asked): array => ($list = array_values(array_unique([...array_filter((array) ($consent[$key] ?? []), is_string(...)), ...$asked]))) === [] ? [] : [$key => $list];
+        $csp = is_array($consent['csp'] ?? null) ? $consent['csp'] : [];
+
+        foreach (self::declaredInsertionHosts($manifest) as $kind => $hosts) {
+            $csp[$kind] = array_values(array_unique([...(array) ($csp[$kind] ?? []), ...$hosts]));
+        }
+
+        $imports = self::agreedImports($consent);
+        $asked = $manifest->imports();
+
+        foreach (['options', 'userMeta', 'termMeta'] as $kind) {
+            $imports[$kind] = array_values(array_unique([...$imports[$kind], ...$asked[$kind]]));
+        }
+
+        foreach ($asked['postTypes'] as $type => $meta) {
+            $imports['postTypes'][$type] = array_values(array_unique([...($imports['postTypes'][$type] ?? []), ...$meta]));
+        }
+
+        unset($imports['importer']);
+        $aiTasks = [...(is_array($consent['aiTasks'] ?? null) ? $consent['aiTasks'] : []), ...PluginAiTasks::consentOf($manifest)];
+        $bytes = max((int) ($consent['downloads']['maxBytes'] ?? 0), (int) DeclaredDownloads::declared($manifest));
+
+        return [
+            ...$consent,
+            'capabilities' => $both('capabilities', $manifest->capabilities())['capabilities'] ?? [],
+            'hosts' => $both('hosts', $manifest->hosts())['hosts'] ?? [],
+            'hooks' => $both('hooks', $manifest->hooks())['hooks'] ?? [],
+            'routes' => $both('routes', self::routeLines($manifest))['routes'] ?? [],
+            ...$both('hostsFrom', SettingHosts::declared($manifest)),
+            ...$both('permissions', PluginPermissions::consentLines($manifest)),
+            ...$both('notices', self::declaredNotices($manifest)),
+            ...$both('requires', self::declaredRequires($manifest)),
+            ...$both('asks', DeclaredActions::consentLines($manifest)),
+            ...$both('accounts', array_keys(DeclaredAccounts::of($manifest))),
+            ...($csp === [] ? [] : ['csp' => $csp]),
+            ...(array_filter($imports) === [] ? [] : ['imports' => $imports]),
+            ...($aiTasks === [] ? [] : ['aiTasks' => $aiTasks]),
+            ...($bytes === 0 ? [] : ['downloads' => ['maxBytes' => $bytes]]),
+            ...(in_array('people.read', $manifest->capabilities(), true) ? ['peopleRead' => true] : []),
+        ];
+    }
+
+    /**
      * The ids of the kinds of notice the manifest declares, as the consent
      * record keeps them.
      *

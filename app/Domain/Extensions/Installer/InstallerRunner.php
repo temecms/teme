@@ -25,7 +25,9 @@ use App\Domain\Extensions\Operations\EndExtensionRequest;
 use App\Domain\Extensions\Operations\Input\AskForNextRestoredExtensionInput;
 use App\Domain\Extensions\Operations\Input\BeginExtensionRequestInput;
 use App\Domain\Extensions\Operations\Input\EndExtensionRequestInput;
+use App\Domain\Extensions\Operations\Input\KeepAgreedAccessInput;
 use App\Domain\Extensions\Operations\Input\RecordExtensionStepInput;
+use App\Domain\Extensions\Operations\KeepAgreedAccess;
 use App\Domain\Extensions\Operations\RecordExtensionStep;
 use App\Domain\Extensions\Operations\RequestExtensionChange;
 use App\Domain\Extensions\Queries\LastExtensionChange;
@@ -505,6 +507,8 @@ final class InstallerRunner
             throw new InstallerFailed('The new release wasn’t checked against this version of Teme.');
         }
 
+        // One yes counts from the new version's first moment (issue 2040); a switch that fails takes it back.
+        app(KeepAgreedAccess::class)->execute(new KeepAgreedAccessInput($request, KeepAgreedAccess::manifestIn($this->store->path($target), $request)));
         $this->store->swap($target);
 
         return true;
@@ -552,6 +556,9 @@ final class InstallerRunner
     private function fail(ExtensionRequest $request, RequestStep $step, string $reason): void
     {
         $this->discard($request);
+
+        // What was agreed to for the version that didn't make it goes back.
+        app(KeepAgreedAccess::class)->execute(new KeepAgreedAccessInput($request, null));
 
         try {
             $this->record($request, $step, RequestStep::FAILED, $reason);

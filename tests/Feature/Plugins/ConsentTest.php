@@ -35,6 +35,31 @@ it('lists what an update adds', function (): void {
         ->and(Consent::added($this->agreed, ($this->asks)(['content.read'])))->toBe(['capabilities' => [], 'hosts' => [], 'routes' => []]);
 });
 
+it('widens an agreement to all a new version asks for, whatever it declares, and still covers the version before (issue 2040)', function (): void {
+    $folders = glob(dirname(PluginFixtures::path('widened')).'/*/teme-plugin.json') ?: [];
+    $needed = 0;
+
+    foreach ($folders as $file) {
+        $raw = json_decode((string) file_get_contents($file), true);
+
+        if (! is_array($raw)) {
+            continue;
+        }
+
+        $new = new Manifest($raw);
+        $needed += Consent::covers([], $new) ? 0 : 1;
+        $widened = Consent::widened($this->agreed, $new);
+
+        expect(Consent::covers($widened, $new))->toBeTrue($file)
+            ->and(Consent::added($widened, $new))->toBe(['capabilities' => [], 'hosts' => [], 'routes' => []], $file)
+            ->and(Consent::covers($widened, ($this->asks)(['content.read', 'http'], ['api.example.com', 'eu.cdn.example.com'])))->toBeTrue($file)
+            // Twice changes nothing more.
+            ->and(Consent::widened($widened, $new))->toEqual($widened);
+    }
+
+    expect($needed)->toBeGreaterThan(20);
+});
+
 it('asks again when a plugin raises the file limit its downloads may hold', function (): void {
     $manifest = fn (?int $bytes): Manifest => new Manifest([
         ...PluginFixtures::manifest('widened'),

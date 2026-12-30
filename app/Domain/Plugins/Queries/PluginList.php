@@ -16,6 +16,7 @@ namespace App\Domain\Plugins\Queries;
 
 use App\Domain\Ai\Plugins\PluginAiSection;
 use App\Domain\Ai\Plugins\PluginAiSpend;
+use App\Domain\Extensions\Operations\SettleExtensionRequest;
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\Dependencies;
@@ -178,7 +179,12 @@ final readonly class PluginList
         $manifest = $plugin->manifest;
 
         if (! Consent::covers($record->consent, $manifest)) {
-            return [PluginState::Waiting, __('Update :version is blocked: it asks for more access than you agreed to.', ['version' => $manifest->version()])];
+            // Agreed to while the installer waited, and refused as it was kept: said, not asked again as if nobody had answered (issue 2040).
+            $refusal = SettleExtensionRequest::refusal($name, $manifest->version());
+
+            return [PluginState::Waiting, $refusal === null
+                ? __('Update :version is blocked: it asks for more access than you agreed to.', ['version' => $manifest->version()])
+                : __('You agreed to version :version, but Teme couldn’t turn it on: :why', ['version' => $manifest->version(), 'why' => $refusal])];
         }
 
         if ($this->migrations->waiting($plugin, $record->migrations) !== [] || PluginTypesFile::waiting($plugin, $record->types)) {
