@@ -179,7 +179,8 @@ it('keeps long words of a plugin’s inside the panel, its buttons too (issue 20
     $this->actingAs($this->editor);
     lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
 
-    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1440, 900), $this->edit));    $page->click('header button[aria-label="Link suggestions"]');
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1440, 900), $this->edit));
+    $page->click('header button[aria-label="Link suggestions"]');
     ($this->shown)($page, 'Read every published article', within: $this->panel);
     $page->click('[data-test="panel-action-find"] button:text-is("Find links")');
     ($this->shown)($page, 'Waiting for a free worker', within: $this->panel);
