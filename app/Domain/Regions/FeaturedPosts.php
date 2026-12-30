@@ -2,9 +2,10 @@
 
 /**
  * The posts a featured posts card lists, read when the page is drawn: the
- * chosen ones in their order, or the newest of a type in the page's
- * language, or a mix of them that changes each day, optionally filed under
- * one term. The page records what it shows
+ * chosen ones in their order, or those of a type in the page's language in
+ * the card's order, or a mix of them that changes each day, optionally filed
+ * under one term and without what the page shows already. The page records
+ * what it shows
  * by the page cache's own tags, so the purges that exist already redraw it
  * (I-263).
  *
@@ -20,14 +21,12 @@ namespace App\Domain\Regions;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Cards\Types\FeaturedPostsCard;
-use App\Domain\Languages\PageLanguage;
 use App\Domain\Site\ListingViews;
 use App\Domain\Site\SiteDates;
+use App\Domain\Site\TypeItems;
 use App\Domain\Site\ViewModels\ListingItem;
-use App\Domain\Taxonomy\Queries\TermTree;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
-use Illuminate\Support\Facades\DB;
 
 final readonly class FeaturedPosts
 {
@@ -35,7 +34,7 @@ final readonly class FeaturedPosts
         private ListingViews $views,
         private RenderRecord $record,
         private ContentTypeRegistry $types,
-        private PageLanguage $language,
+        private TypeItems $picks,
     ) {}
 
     /**
@@ -70,41 +69,23 @@ final readonly class FeaturedPosts
         }
 
         $type = (string) ($attrs['type'] ?? 'post');
-
-        if (! $this->types->has($type) || ! $this->types->get($type)->public) {
-            return [];
-        }
-
+        $termId = $attrs['termId'] ?? null;
         $random = ($attrs['source'] ?? 'latest') === 'random';
+        $query = $this->picks->query($type, is_string($termId) && $termId !== '' ? $termId : null, ($attrs['unique'] ?? false) === true);
 
         // A mix changes with the day, not with each new item: a page showing one isn't redrawn at every publish.
-        if (! $random) {
+        if (! $random && $this->types->has($type) && $this->types->get($type)->public) {
             $this->record->tag(PageTags::listOf($type));
         }
 
-        $query = ListingViews::inLanguage(ListingViews::archive([$type]), $this->language->stored());
-        $termId = $attrs['termId'] ?? null;
-
-        if (is_string($termId) && $termId !== '') {
-            $taxonomy = DB::table('terms')->where('id', $termId)->value('taxonomy');
-
-            if (! is_string($taxonomy)) {
-                $this->record->tag(PageTags::term($termId));
-
-                return [];
-            }
-
-            $this->record->tag(PageTags::filedUnder($taxonomy, $termId), PageTags::term($termId));
-            // A category's subcategories too, as its own page lists them (issue 1891).
-            $query = ListingViews::filedUnder($query, app(TermTree::class)->within($taxonomy, $termId));
+        if ($query === null) {
+            return [];
         }
 
         $count = max(1, min(FeaturedPostsCard::MOST, (int) ($attrs['count'] ?? 5)));
-        $ordered = $random
-            ? $query->orderByRaw('hashtextextended(contents.id::text, ?)', [self::seed($attrs, $type)])
-            : $query->orderByDesc('contents.published_at');
-        $ids = $ordered->orderByDesc('contents.id')->limit($count)
-            ->pluck('contents.id')->map(fn (mixed $id): string => (string) $id)->all();
+        $ids = TypeItems::ids($random
+            ? $query->orderByRaw('hashtextextended(contents.id::text, ?)', [self::seed($attrs, $type)])->orderByDesc('contents.id')
+            : TypeItems::order($query, is_string($attrs['order'] ?? null) ? $attrs['order'] : TypeItems::NEWEST), $count);
 
         // A mix with room left takes the next item published.
         if ($random && count($ids) < $count) {

@@ -189,7 +189,7 @@ it('edits Featured posts in a window that keeps its words, its place and its cha
 
     // Changed again and let go: the card stays as it was.
     $open();
-    $page->click('[data-test="region-card-editor"] [role="radio"]:has-text("Latest")')
+    $page->click('[data-test="region-card-editor"] [role="radio"]:has-text("Automatic")')
         ->click("{$dialog} button:has-text(\"Cancel\")");
     cmWaitUntil($page, "document.querySelector('[data-test=\"edit-card-leave\"]') !== null");
     shellSettled($page, '[data-test="edit-card-leave"]');
@@ -199,6 +199,39 @@ it('edits Featured posts in a window that keeps its words, its place and its cha
     $page->assertSee('Random: 3 posts, changed every day');
     cmNoJavaScriptErrors($page);
 })->with([[1280, 'light'], [1280, 'dark'], [390, 'light']]);
+
+it('chooses the order of a card that fills itself, and leaves out what the page shows (issues 1413 and 2003)', function (int $width): void {
+    $region = regionCreate($this->editor, 'default');
+    regionSave($region, $this->editor, [['type' => 'featured-posts', 'attrs' => ['id' => (string) Str::ulid(), 'source' => 'latest', 'type' => 'post', 'count' => 3]]]);
+    $editor = '[data-test="region-card-editor"]';
+    $page = cmNavigate(cmSignIn($this->editor)->resize($width, 900), '/admin/regions?region=after-content');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"region-card-row\"]') !== null");
+    $page->click('[data-test="region-card-row"] button:has-text("Edit")');
+    shellSettled($page, '[data-test="edit-card-dialog"]');
+
+    $page->assertSee('3 posts, newest first')
+        ->assertSee('The card fills itself and stays up to date.')
+        ->click("{$editor} label:has-text(\"Leave out posts already shown on the page\")")
+        ->click("{$editor} [role=\"combobox\"]:has-text(\"Newest first\")")
+        ->click('[role="option"]:has-text("Title, A to Z")')
+        ->assertSee('3 posts, by title, A to Z');
+    cmNoAccessibilityIssues($page, 3);
+    $page->screenshot(false, "card-order-{$width}");
+
+    // Neither is asked of posts chosen by hand, and the order isn't of a mix.
+    $page->click("{$editor} [role=\"radio\"]:has-text(\"Random\")")
+        ->assertDontSee('Title, A to Z')
+        ->assertSee('Leave out posts already shown on the page')
+        ->click("{$editor} [role=\"radio\"]:has-text(\"Chosen\")")
+        ->assertDontSee('Leave out posts already shown on the page')
+        ->click("{$editor} [role=\"radio\"]:has-text(\"Automatic\")")
+        ->click('[data-test="edit-card-done"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"edit-card-dialog\"]') === null");
+    $page->click('[data-test="region-save-draft"]');
+    cmWaitUntil($page, "document.body.innerText.includes('Draft saved.')");
+
+    expect(json_encode(Content::query()->findOrFail($region->id)->workingRevision?->document))->toContain('"order":"a-z"')->toContain('"unique":true');
+})->with([1280, 390]);
 
 it('discards a region never published back to empty', function (): void {
     $region = regionCreate($this->editor, 'default');

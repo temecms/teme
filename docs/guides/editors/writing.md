@@ -60,7 +60,7 @@ A card is a block that is more than text. Insert one with **Insert** on the tool
 These cards go only in a theme's region, under **Structure › Regions**:
 
 - **Custom HTML**: code of its own, such as one ad unit, which only an administrator pastes, reads or changes, with their password asked again when they save or publish it. You see the card and may move or remove it; you never see its code, and the site draws it exactly as pasted.
-- **Featured posts**: a short list of posts. **Latest** shows the newest of a type, **Random** a mix of old and new that changes every day, and **Chosen** the posts you pick, up to 12, in the order you set. Latest and Random can keep to one category or tag.
+- **Featured posts**: a short list of posts. **Automatic** fills itself with those of a type, in the **Order** you choose: **Newest first**, **Oldest first**, **Title, A to Z** or **Title, Z to A**. **Random** shows a mix of old and new that changes every day, and **Chosen** the posts you pick, up to 12, in the order you set. Automatic and Random can keep to one category or tag, and with **Leave out posts already shown on the page** they show no post the page has already.
 - **Plugin card**: a card a plugin offers, such as an ad slot or a sign-up form, listed in Add card under the plugin's own name. You fill in the fields the plugin asks for, and the plugin draws it on the site. While its plugin is disabled the card is kept, greyed, and shows nothing.
 - **Theme card**: a card the site's theme brings for its own regions, such as an author bio, listed in Add card under the theme's name. You fill in its fields, and the theme draws it. While another theme is in use the card is kept with its region and shows nothing; it comes back with its theme.
 

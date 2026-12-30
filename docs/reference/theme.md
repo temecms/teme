@@ -506,6 +506,7 @@ A term as a link: its name, its address, and its taxonomy's key.
 | `$name` | `string` | the term's name |
 | `$url` | `string` | the term's address |
 | `$taxonomy` | `string` | the key of the term's taxonomy |
+| `$id` | `?string` | the term's ID, which `<x-teme::items>` takes as `:term`; it stays the same when the term is renamed |
 | `count()` | `(): int` | How many published items the term's own page lists (issue 1405). |
 
 ## Field values
@@ -589,14 +590,15 @@ No attributes.
 
 ### `<x-teme::items>`
 
-`<x-teme::items type="docs" :limit="20" />`: a public type's published items in the page's language, newest first or in menu order, at most 100. With `partial="partials.doc-list"` the theme's own partial draws them, given `$items`; without it a plain list of links is drawn. Nothing for a type that is unknown or not public.
+`<x-teme::items type="docs" :limit="20" />`: a public type's published items in the page's language, newest first unless `order` says otherwise, at most 100. `:term` keeps those filed under one category or tag, and `unique` leaves out what the page shows already. With `partial="partials.doc-list"` the theme's own partial draws them, given `$items` and `$term`; without it a plain list of links is drawn. Nothing for a type that is unknown or not public, or a term that is gone.
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
 | `type` | `string` | — | the type's key |
 | `limit` | `int` | 10 | how many items, from 1 to 100 |
-| `order` | `string` | 'newest' | `newest` (the default) or `menu` for the order a hierarchical type's items are arranged in |
+| `order` | `string` | 'newest' | `newest` (the default), `oldest`, `a-z`, `z-a`, or `menu` for the order a hierarchical type's items are arranged in |
 | `partial` | `?string` | null | the theme's own view to draw them with, such as `partials.doc-list` |
+| `unique` | `bool` | false | leaves out what the page shows already, and takes the next ones in its place |
 
 ### `<x-teme::languages>`
 

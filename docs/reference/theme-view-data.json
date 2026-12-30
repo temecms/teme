@@ -80,6 +80,9 @@
         "<x-teme::items> type": {
             "type": "string"
         },
+        "<x-teme::items> unique": {
+            "type": "bool"
+        },
         "<x-teme::languages> hideCurrent": {
             "type": "bool"
         },
@@ -780,6 +783,9 @@
             "type": "string"
         },
         "Subject::$url": {
+            "type": "?string"
+        },
+        "TermLink::$id": {
             "type": "?string"
         },
         "TermLink::$name": {

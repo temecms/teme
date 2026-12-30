@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Site\ListingViews;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
@@ -52,4 +53,45 @@ it('records the type\'s list for the page, so adding an item sets the page aside
     Blade::render('<x-teme::items type="film" />');
 
     expect(app(RenderRecord::class)->tags())->toContain(PageTags::listOf('film'));
+});
+
+it('lists in the order asked for, newest first for one it doesn\'t know (issue 1910)', function (string $order, array $titles): void {
+    $html = Blade::render('<x-teme::items type="film" :order="$order" />', ['order' => $order]);
+    preg_match_all('/>(Arrival|Dune)</', $html, $found);
+
+    expect($found[1])->toBe($titles);
+})->with([
+    ['newest', ['Dune', 'Arrival']],
+    ['oldest', ['Arrival', 'Dune']],
+    ['a-z', ['Arrival', 'Dune']],
+    ['z-a', ['Dune', 'Arrival']],
+    ['sideways', ['Dune', 'Arrival']],
+]);
+
+it('leaves out what the page shows already, and takes the next in its place (issue 1910)', function (): void {
+    $two = Blade::render('<x-teme::items type="film" :limit="1" /><hr><x-teme::items type="film" :limit="1" unique />');
+    [$first, $second] = explode('<hr>', $two);
+
+    expect($first)->toContain('Dune')
+        ->and($second)->toContain('Arrival')->not->toContain('Dune')
+        // Asked for nothing, a list is what it always was.
+        ->and(Blade::render('<x-teme::items type="film" :limit="1" />'))->toContain('Dune');
+});
+
+it('lists the stories of a category, given as a link or its ID, with those under it, and nothing for one that is gone (issue 1888)', function (): void {
+    $food = taxonomyTerm('category', 'Food');
+    $soups = taxonomyTerm('category', 'Soups', (string) $food->id);
+    pageArticle($this->author, 'Bread', categories: [$food]);
+    pageArticle($this->author, 'Leek soup', categories: [$soups]);
+    pageArticle($this->author, 'A walk');
+    $link = app(ListingViews::class)->term((string) $food->id);
+    app(RenderRecord::class)->start(0);
+
+    $byLink = Blade::render('<x-teme::items type="post" :term="$term" />', ['term' => $link]);
+
+    expect($byLink)->toContain('Bread')->toContain('Leek soup')->not->toContain('A walk')
+        ->and(app(RenderRecord::class)->tags())->toContain(PageTags::filedUnder('category', (string) $food->id))
+        ->and(Blade::render('<x-teme::items type="post" :term="$term" />', ['term' => (string) $food->id]))->toBe($byLink)
+        ->and(trim(Blade::render('<x-teme::items type="post" :term="$term" />', ['term' => '01jvm0000000000000000000aa'])))->toBe('')
+        ->and(trim(Blade::render('<x-teme::items type="post" term="" />')))->toBe('');
 });

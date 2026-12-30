@@ -24,12 +24,14 @@ final readonly class TermLink
      * @param  string  $url  the term's address
      * @param  string  $taxonomy  the key of the term's taxonomy
      * @param  Closure(): int|null  $counted  reads how many published items its page lists
+     * @param  string|null  $id  the term's ID, which `<x-teme::items>` takes as `:term`; it stays the same when the term is renamed
      */
     public function __construct(
         public string $name,
         public string $url,
         public string $taxonomy,
         private ?Closure $counted = null,
+        public ?string $id = null,
     ) {}
 
     /**
