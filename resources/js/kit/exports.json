@@ -166,6 +166,7 @@
         "ColumnChooser",
         "FilterRow",
         "Pager",
+        "SortableList",
         "StatusPill",
         "TermChips",
         "Badge",

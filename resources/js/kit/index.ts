@@ -98,6 +98,7 @@ export { BulkBar } from '@/components/list/bulk-bar';
 export { ColumnChooser } from '@/components/list/column-chooser';
 export { FilterRow } from '@/components/list/filter-row';
 export { Pager } from '@/components/list/pager';
+export { SortableList } from '@/components/patterns/sortable-list';
 export { StatusPill } from '@/components/ui/status-pill';
 export { TermChips } from '@/components/ui/term-chips';
 export { Badge } from '@/components/ui/badge';

@@ -96,6 +96,7 @@ declare module '@teme/kit' {
     export const ColumnChooser: any;
     export const FilterRow: any;
     export const Pager: any;
+    export const SortableList: any;
     export const StatusPill: any;
     export const TermChips: any;
     export const Badge: any;

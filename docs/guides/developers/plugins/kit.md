@@ -54,6 +54,7 @@ You may not need the kit at all. A page of figures, tables and buttons can be dr
 | `ColumnChooser` | Lets a person choose a content list's columns |
 | `BulkBar` | What can be done with the ticked rows. Needs `count`; `noun` names them, and its children are the buttons |
 | `Pager` | Newer and older. Needs both addresses, `newer` and `older`, `null` where there is none |
+| `SortableList` | A list people put in order; see [below](#a-list-people-put-in-order) |
 | `StatusPill` | A state in a word. `tone` is `ok`, `neutral`, `info`, `warn` or `danger` |
 | `TermChips` | A few terms in a cell, the rest behind a number. Needs `terms`, `noun` and `emptyLabel` |
 | `Badge`, `Kbd` | A small mark, and a key to press |
@@ -67,6 +68,23 @@ Say what a column holds with `holds`, so a long name never pushes a button out o
 - `actions` are buttons, always in view at the end of the row.
 
 On a phone each row is a card, with no work of yours: the first column of text at the top, then a line for each other column, and the buttons at the foot.
+
+### A list people put in order
+
+`SortableList` is for a list where the order matters, such as share buttons or the steps of a form. It is in the kit from Teme 5.0, so ask for `^5.0` in `requires`.
+
+```jsx
+<SortableList label="Share buttons" items={links} itemKey={(link) => link.id} itemName={(link) => link.name}
+    renderItem={(link) => link.name} onReorder={setLinks} />
+```
+
+A person drags an item by its handle, with a mouse or a finger, or moves it with the arrow keys from the handle, or with the arrows at its end. Each move is said to a screen reader, and the focus stays on the item. You write none of that.
+
+- `label` names the list, and `itemName` each item. A person who can't see the screen has only these.
+- `itemKey` tells items apart. Keep it the same when an item changes.
+- `onReorder` is called once for each move, with every item in its new order. Keep that order in your state and give it back as `items`. Nothing is saved until you save it.
+- `renderItem` draws the item, and `renderEnd`, optional, what stands after its arrows, such as a `Switch` that hides it.
+- `layout` is `rows` unless you say `grid`, which wraps. `disabled` stops every move.
 
 ## What happened
 
