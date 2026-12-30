@@ -15,6 +15,7 @@ final class EditorGuide
         'README.md',
         'signing-in.md',
         'your-account.md',
+        'home.md',
         'writing.md',
         'publishing.md',
         'revisions-and-preview.md',

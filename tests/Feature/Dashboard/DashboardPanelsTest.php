@@ -16,6 +16,11 @@ beforeEach(function (): void {
     $this->editor = User::factory()->create(['name' => 'Ngozi Editor'])->assignRole('editor');
     $this->author = User::factory()->create(['name' => 'Chidi Author'])->assignRole('author');
     $this->contributor = User::factory()->create(['name' => 'Tamuno Contributor'])->assignRole('contributor');
+
+    // The panels Home had before its two columns, which wait in Add a panel for everyone else (issue 1900).
+    foreach ([$this->editor, $this->author, $this->contributor] as $person) {
+        homeArranged($person);
+    }
 });
 
 it('shows an editor what waits for their review, oldest first, and nobody who cannot decide', function (): void {
@@ -148,7 +153,7 @@ it('lists the articles a person edited last, each once, newest first', function 
 });
 
 it('leaves out a panel with nothing in it', function (): void {
-    // Only This week, which is never empty: it says what it lacks (issue 609).
+    // Only Readers, which is never empty: it says what it lacks (issue 609).
     expect(dashKeys($this->author))->toBe(['this_week']);
 });
 

@@ -21,11 +21,28 @@ use Inertia\Response;
 
 final class DashboardController extends Controller
 {
+    /** What the page is given of Home, read together when any of it is asked for. */
+    private const array HOME = ['panels', 'catalogue', 'layout', 'figures', 'mainType', 'create', 'gettingStarted', 'canQuickDraft', 'canUpload', 'searchEngines', 'updateNotice'];
+
     public function __invoke(Request $request, Dashboard $dashboard): Response
     {
         $viewer = $request->user();
         abort_if($viewer === null, 403);
 
-        return Inertia::render('dashboard', $dashboard->forUser($viewer));
+        $home = null;
+        $read = function () use (&$home, $dashboard, $viewer): array {
+            return $home ??= $dashboard->forUser($viewer);
+        };
+        $props = [];
+
+        foreach (self::HOME as $key) {
+            $props[$key] = fn (): mixed => $read()[$key];
+        }
+
+        return Inertia::render('dashboard', [
+            ...$props,
+            // The Readers panel's 28 days, read only when its button asks: they add up far more rows than the week's.
+            'month' => Inertia::optional(fn (): array => $dashboard->readers($viewer, 28)),
+        ]);
     }
 }

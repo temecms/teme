@@ -3,7 +3,7 @@ import { __ } from '@/lib/i18n';
 import type { SiteFigure } from '@/types';
 
 /** The dot's token by the figure's status colour, spelled out for Tailwind. */
-const DOTS: Record<string, string> = {
+export const FIGURE_DOTS: Record<string, string> = {
     ok: 'bg-ok',
     'neutral-dot': 'bg-neutral-dot',
     info: 'bg-info',
@@ -22,7 +22,7 @@ function FigureTile({ figure }: { figure: SiteFigure }) {
                 <span
                     aria-hidden="true"
                     data-dot={figure.dot}
-                    className={`size-2 shrink-0 rounded-full ${DOTS[figure.dot] ?? 'bg-neutral-dot'}`}
+                    className={`size-2 shrink-0 rounded-full ${FIGURE_DOTS[figure.dot] ?? 'bg-neutral-dot'}`}
                 />
                 {figure.label}
             </span>

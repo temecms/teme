@@ -24,7 +24,7 @@ const isPanelDrag = (
 export function usePanelDrag(
     element: RefObject<HTMLElement | null>,
     grip: RefObject<HTMLElement | null>,
-    panel: { key: string; section: Section },
+    panel: { key: string; section: Section; stacked: boolean },
     enabled: boolean,
     setEdge: (edge: Edge | null) => void,
     setDragging: (dragging: boolean) => void,
@@ -40,9 +40,10 @@ export function usePanelDrag(
         }
 
         // Left and right when small and medium sit side by side (md / 768); top and bottom in one column.
-        const edges: Edge[] = window.matchMedia('(min-width: 48rem)').matches
-            ? ['left', 'right']
-            : ['top', 'bottom'];
+        const edges: Edge[] =
+            !panel.stacked && window.matchMedia('(min-width: 48rem)').matches
+                ? ['left', 'right']
+                : ['top', 'bottom'];
 
         return combine(
             draggable({
@@ -87,6 +88,7 @@ export function usePanelDrag(
         grip,
         panel.key,
         panel.section,
+        panel.stacked,
         enabled,
         setEdge,
         setDragging,

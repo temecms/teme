@@ -1104,6 +1104,15 @@ function lscrPrefer(User $person, array $preferences): void
 }
 
 /**
+ * Arranges a person's Home as one could before its two columns (issue 1900),
+ * in the order it then had, with more panels after them: it keeps its grid.
+ */
+function homeArranged(User $person, string ...$more): void
+{
+    lscrPrefer($person, ['dashboard.order' => ['this_week', 'site_status', 'waiting_for_my_review', 'returned_to_me', 'my_items_in_review', 'my_drafts', 'scheduled', 'my_recent_edits', 'quick_draft', ...array_values($more)]]);
+}
+
+/**
  * Sets the site's time zone, as an administrator, through UpdateSettings.
  */
 function lscrTimezone(string $zone): void

@@ -7,15 +7,18 @@ import { CustomizeBar } from '@/components/dashboard/customize-bar';
 import { todayLine } from '@/components/dashboard/greeting';
 import { GettingStarted } from '@/components/dashboard/getting-started';
 import {
+    columnOf,
+    dropOn,
     moveBy,
     moveTo,
+    peersOf,
     sectionOf,
-    shownIn,
     toPreferences,
+    type Column,
     type Layout,
 } from '@/components/dashboard/home-layout';
 import { HomePanel } from '@/components/dashboard/home-panel';
-import { PanelGrid } from '@/components/dashboard/panel-grid';
+import { HomeColumns, PanelGrid } from '@/components/dashboard/panel-grid';
 import { SiteFigures } from '@/components/dashboard/site-figures';
 import { usePanelDrops } from '@/components/dashboard/use-panel-drag';
 import { showToast } from '@/components/flash-toast';
@@ -27,7 +30,11 @@ import { UpdateNotice } from '@/components/dashboard/update-notice';
 import { savePreferences } from '@/lib/preferences';
 import { dashboard } from '@/routes';
 import { index as mediaIndex } from '@/routes/media';
-import type { DashboardPage as HomeProps, PanelSize } from '@/types';
+import type {
+    DashboardPage as HomeProps,
+    NewCommentsData,
+    PanelSize,
+} from '@/types';
 
 const SIZE_WORDS: Record<PanelSize, string> = {
     small: 'Small',
@@ -37,15 +44,17 @@ const SIZE_WORDS: Record<PanelSize, string> = {
 };
 
 /**
- * Home: greeting and actions, the site's figures as tiles, then Your work
- * and From plugins in a grid of four sizes. Customise saves each change at
- * once as the person's preferences.
+ * Home: greeting and actions, then what needs the person and how their posts
+ * do, in two columns (issue 1900). A Home arranged before them keeps its
+ * grid of four sizes, with the site's figures as tiles, until it is reset.
+ * Customise saves each change at once as the person's preferences.
  */
 export default function Dashboard({
     panels,
     catalogue,
     layout: initialLayout,
     figures,
+    month,
     mainType: _mainType,
     create: createTypes,
     gettingStarted,
@@ -156,8 +165,7 @@ export default function Dashboard({
 
     const sayMove = (key: string, next: Layout) => {
         const entry = catalogue.find((item) => item.key === key);
-        const section = sectionOf(owners[key] ?? 'core');
-        const shown = shownIn(next, owners, section);
+        const shown = peersOf(next, owners, key);
         const position = shown.indexOf(key) + 1;
 
         setAnnounce(
@@ -192,28 +200,11 @@ export default function Dashboard({
 
     const dropPanel = (key: string, targetKey: string, after: boolean) => {
         const previous = layoutRef.current;
-        const section = sectionOf(owners[key] ?? 'core');
-        const shown = shownIn(previous, owners, section);
-        const from = shown.indexOf(key);
-        const targetIndex = shown.indexOf(targetKey);
+        const next = dropOn(previous, owners, declared, key, targetKey, after);
 
-        if (from === -1 || targetIndex === -1) {
+        if (next.order === previous.order && next.sizes === previous.sizes) {
             return;
         }
-
-        let to = after ? targetIndex + 1 : targetIndex;
-
-        if (from < to) {
-            to -= 1;
-        }
-
-        const order = moveTo(previous, owners, key, to);
-
-        if (order === previous.order) {
-            return;
-        }
-
-        const next = { ...previous, order };
 
         void persist(next).then((saved) => {
             if (saved) {
@@ -293,11 +284,13 @@ export default function Dashboard({
             unhidden,
             owners,
             key,
-            shownIn(unhidden, owners, sectionOf(owners[key])).length,
+            peersOf(unhidden, owners, key).length,
         );
 
         void persist({ ...unhidden, order: atEnd }).then((saved) => {
             if (saved) {
+                // A hidden panel isn't read, so its own data is asked for now.
+                router.reload({ only: ['panels'] });
                 showToast({
                     type: 'success',
                     message: __(':name added', {
@@ -309,18 +302,12 @@ export default function Dashboard({
     };
 
     const resetLayout = () => {
-        const next: Layout = {
-            order: catalogue.map((entry) => entry.key),
-            hidden: [],
-            sizes: { ...declared },
-        };
-
-        setLayout(next);
         saveChain.current = saveChain.current.then(async () => {
             const saved = await savePreferences({
                 'dashboard.order': [],
                 'dashboard.hidden': [],
                 'dashboard.sizes': [],
+                'dashboard.columns': false,
             });
 
             if (!saved) {
@@ -333,6 +320,8 @@ export default function Dashboard({
                 return false;
             }
 
+            // The server knows what this person's Home starts with, and which of it hasn't been read yet.
+            router.reload({ only: ['layout', 'panels'] });
             showToast({
                 type: 'success',
                 message: __('Home is back to the site default'),
@@ -366,6 +355,7 @@ export default function Dashboard({
         </>
     );
 
+    const columns = layout.columns === true;
     const shown = (section: 'core' | 'plugins') =>
         layout.order.filter((key) => {
             const entry = catalogue.find((item) => item.key === key);
@@ -386,15 +376,29 @@ export default function Dashboard({
                 return canQuickDraft;
             }
 
-            if (
-                entry.kind === 'site-status' ||
-                entry.kind === 'figures' ||
-                entry.kind === 'part'
-            ) {
+            if (entry.kind === 'figures' || entry.kind === 'part') {
                 return true;
             }
 
             const panel = panelsByKey[key];
+
+            if (entry.kind === 'comments') {
+                return (
+                    panel !== undefined &&
+                    (panel.failed ||
+                        ((panel.data as NewCommentsData | null)?.comments
+                            .length ?? 0) > 0)
+                );
+            }
+
+            if (entry.kind !== 'plugin' && entry.kind !== 'rows') {
+                return panel !== undefined;
+            }
+
+            // Coming up says when nothing is, on the Home that starts with it.
+            if (columns && key === 'scheduled') {
+                return panel !== undefined;
+            }
 
             if (entry.kind === 'plugin') {
                 return (
@@ -428,7 +432,12 @@ export default function Dashboard({
     const renderPanel = (key: string) => {
         const entry = catalogue.find((item) => item.key === key)!;
         const section = sectionOf(entry.owner);
-        const keys = section === 'core' ? coreKeys : pluginKeys;
+        const all = section === 'core' ? coreKeys : pluginKeys;
+        const keys = columns
+            ? all.filter(
+                  (one) => columnOf(layout, one) === columnOf(layout, key),
+              )
+            : all;
         const index = keys.indexOf(key);
 
         return (
@@ -445,7 +454,36 @@ export default function Dashboard({
                 onMoveLater={() => movePanel(key, 1)}
                 onResize={(size) => resizePanel(key, size)}
                 onHide={() => hidePanel(key)}
+                columns={columns}
+                shared={{
+                    figures,
+                    month,
+                    needsShown: coreKeys.includes('needs_you'),
+                }}
             />
+        );
+    };
+
+    // One column of the two: core's panels, then plugins' under their own heading.
+    const column = (which: Column) => {
+        const own = coreKeys.filter((key) => columnOf(layout, key) === which);
+        const plugins = pluginKeys.filter(
+            (key) => columnOf(layout, key) === which,
+        );
+
+        return (
+            <>
+                {own.map(renderPanel)}
+                {plugins.length > 0 && (
+                    <h2
+                        data-test="home-from-plugins"
+                        className="text-body text-ink col-span-full mt-2 font-semibold"
+                    >
+                        {__('From plugins')}
+                    </h2>
+                )}
+                {plugins.map(renderPanel)}
+            </>
         );
     };
 
@@ -456,12 +494,16 @@ export default function Dashboard({
                 title={greetingLine}
                 showTitle
                 description={
-                    <>
-                        {todayLine(i18n.locale)}.
-                        {__(
-                            " Your work first, then the site's figures and what plugins report.",
-                        )}
-                    </>
+                    columns ? (
+                        todayLine(i18n.locale)
+                    ) : (
+                        <>
+                            {todayLine(i18n.locale)}.
+                            {__(
+                                " Your work first, then the site's figures and what plugins report.",
+                            )}
+                        </>
+                    )
                 }
                 actions={actions}
             >
@@ -523,55 +565,71 @@ export default function Dashboard({
                     </div>
                 )}
 
-                <div className="mb-8">
-                    <SiteFigures figures={figures} />
-                </div>
-
-                <section
-                    aria-labelledby="home-your-work"
-                    data-test="home-your-work"
-                    className="mb-8"
-                >
-                    <h2
-                        id="home-your-work"
-                        className="text-lead text-ink mb-4 font-semibold"
-                    >
-                        {__('Your work')}
-                    </h2>
-                    {nothingWaiting && (
-                        <div className="mb-4 flex flex-wrap items-center gap-3">
-                            <p className="text-small text-ink-2">
-                                {__('Nothing needs you right now.')}
-                            </p>
-                            {create}
+                {columns ? (
+                    <>
+                        <h2 className="sr-only">{__('Your work')}</h2>
+                        <HomeColumns
+                            main={column('main')}
+                            side={column('side')}
+                        />
+                    </>
+                ) : (
+                    <>
+                        <div className="mb-8">
+                            <SiteFigures figures={figures} />
                         </div>
-                    )}
-                    {coreKeys.length > 0 && (
-                        <PanelGrid>{coreKeys.map(renderPanel)}</PanelGrid>
-                    )}
-                </section>
 
-                {showFromPlugins && (
-                    <section
-                        aria-labelledby="home-from-plugins"
-                        data-test="home-from-plugins"
-                        className="mb-8"
-                    >
-                        <h2
-                            id="home-from-plugins"
-                            className="text-lead text-ink mb-1 font-semibold"
+                        <section
+                            aria-labelledby="home-your-work"
+                            data-test="home-your-work"
+                            className="mb-8"
                         >
-                            {__('From plugins')}
-                        </h2>
-                        <p className="text-small text-ink-2 mb-4">
-                            {__(
-                                'Panels that plugins add, each naming its plugin. Hide or move them in Customise.',
+                            <h2
+                                id="home-your-work"
+                                className="text-lead text-ink mb-4 font-semibold"
+                            >
+                                {__('Your work')}
+                            </h2>
+                            {nothingWaiting && (
+                                <div className="mb-4 flex flex-wrap items-center gap-3">
+                                    <p className="text-small text-ink-2">
+                                        {__('Nothing needs you right now.')}
+                                    </p>
+                                    {create}
+                                </div>
                             )}
-                        </p>
-                        {pluginKeys.length > 0 && (
-                            <PanelGrid>{pluginKeys.map(renderPanel)}</PanelGrid>
+                            {coreKeys.length > 0 && (
+                                <PanelGrid>
+                                    {coreKeys.map(renderPanel)}
+                                </PanelGrid>
+                            )}
+                        </section>
+
+                        {showFromPlugins && (
+                            <section
+                                aria-labelledby="home-from-plugins"
+                                data-test="home-from-plugins"
+                                className="mb-8"
+                            >
+                                <h2
+                                    id="home-from-plugins"
+                                    className="text-lead text-ink mb-1 font-semibold"
+                                >
+                                    {__('From plugins')}
+                                </h2>
+                                <p className="text-small text-ink-2 mb-4">
+                                    {__(
+                                        'Panels that plugins add, each naming its plugin. Hide or move them in Customise.',
+                                    )}
+                                </p>
+                                {pluginKeys.length > 0 && (
+                                    <PanelGrid>
+                                        {pluginKeys.map(renderPanel)}
+                                    </PanelGrid>
+                                )}
+                            </section>
                         )}
-                    </section>
+                    </>
                 )}
             </DashboardPage>
         </>

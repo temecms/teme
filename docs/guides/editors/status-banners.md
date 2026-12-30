@@ -9,7 +9,8 @@ screens:
 sources:
   - resources/js/components/header/site-status.tsx
   - resources/js/components/header/status-sheet.tsx
-  - resources/js/components/dashboard/site-status-panel.tsx
+  - resources/js/components/dashboard/needs-you.tsx
+  - resources/js/components/dashboard/site-health.tsx
   - app/Domain/Status
   - app/Domain/Seo
   - app/Domain/Addresses/AddressSettingsGroup.php
@@ -19,7 +20,7 @@ sources:
 
 # The site's status messages
 
-When something is wrong or in progress that you can fix, the **Site status** mark in the top bar shows how many things need a look. Choose it to read them, each with what to do. Home's **Site status** panel lists the same checks, with a tick beside those that pass. This page says what each message means and what to do.
+When something is wrong or in progress that you can fix, the **Site status** mark in the top bar shows how many things need a look. Choose it to read them, each with what to do. On Home, the same problems stand in **Needs you**, and **Site health** names the checks that pass. This page says what each message means and what to do.
 
 ## To act on a message
 

@@ -95,6 +95,29 @@ final class StatusChecks
     }
 
     /**
+     * What the checks this person may act on are about, each name once with
+     * the keys of the checks that share it, without running any.
+     *
+     * @return list<array{label: string, keys: list<string>}>
+     *
+     * @since next
+     */
+    public function namesFor(User $user): array
+    {
+        $names = [];
+
+        foreach ($this->checks as ['check' => $registered]) {
+            $check = $registered instanceof StatusCheck ? $registered : app($registered);
+
+            if ($user->can($check->ability())) {
+                $names[$check->label()][] = $check->key();
+            }
+        }
+
+        return array_map(fn (string $label): array => ['label' => $label, 'keys' => $names[$label]], array_map(strval(...), array_keys($names)));
+    }
+
+    /**
      * Whether this person holds the ability for any registered status check.
      */
     public function canAct(User $user): bool

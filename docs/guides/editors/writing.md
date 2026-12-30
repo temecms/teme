@@ -25,7 +25,7 @@ Everything you write is kept as structured text, not as HTML. You never see or e
 
 There are two ways in.
 
-- On **Home**, use **Quick draft**. Type a **Title**, say what it's about, and choose **Save draft**. The draft opens in the editor when you want it.
+- On **Home**, use **Quick draft**. Type a few words and choose **Save**. They become the title of a draft, which waits in your recent work until you open it.
 - On a list, such as **Posts** or **Pages**, use the add button at the top. It opens an empty item.
 
 A new item is a draft. Nobody sees it until it is published; see [publishing](publishing.md).
