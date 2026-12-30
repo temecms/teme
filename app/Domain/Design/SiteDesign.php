@@ -23,7 +23,7 @@ use App\Domain\Cache\RenderRecord;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Menus\Models\Navigation;
-use App\Domain\Menus\NavigationTree;
+use App\Domain\Menus\SlotMenus;
 use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Site\PublishedCounts;
@@ -38,8 +38,6 @@ final class SiteDesign
     /** The schemes `color_scheme` may name; auto follows the reader's own. */
     public const array SCHEMES = ['auto', 'light', 'dark'];
 
-    private string $path = '';
-
     /** @var array<string, mixed>|null */
     private ?array $themeSettings = null;
 
@@ -50,12 +48,10 @@ final class SiteDesign
     ) {}
 
     /**
-     * Empties the memo for a page about to be drawn, whose request path
-     * marks the current item in theme menu settings.
+     * Empties the memo for a page about to be drawn: a theme's menu settings mark that page's own items.
      */
-    public function start(string $path): void
+    public function start(): void
     {
-        $this->path = $path;
         $this->themeSettings = null;
     }
 
@@ -291,7 +287,7 @@ final class SiteDesign
      * A menu setting for a template: its tree as navigation slots give it,
      * or null when none is chosen or the menu is gone.
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null
+     * @return list<array<string, mixed>>|null
      */
     private function menuOf(string $id): ?array
     {
@@ -301,6 +297,6 @@ final class SiteDesign
 
         $menu = Navigation::query()->find($id);
 
-        return $menu === null ? null : NavigationTree::for($menu, $this->path);
+        return $menu === null ? null : app(SlotMenus::class)->drawn($menu);
     }
 }

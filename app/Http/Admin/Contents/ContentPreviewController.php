@@ -51,7 +51,7 @@ final class ContentPreviewController extends Controller
         app(PageWarnings::class)->start();
         app(CardUsage::class)->start();
         app(SlotMenus::class)->start($request->getPathInfo());
-        app(SiteDesign::class)->start($request->getPathInfo());
+        app(SiteDesign::class)->start();
         app(Regions::class)->start();
 
         $page = $articles->ofRevision($preview['contentId'], $preview['revisionId']);

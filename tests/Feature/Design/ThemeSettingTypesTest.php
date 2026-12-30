@@ -17,6 +17,7 @@ use App\Domain\Design\Operations\SaveDesignDraft;
 use App\Domain\Design\SiteDesign;
 use App\Domain\Menus\Operations\CreateNavigation;
 use App\Domain\Menus\Operations\Input\CreateNavigationInput;
+use App\Domain\Menus\SlotMenus;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Themes\ManifestValidator;
 use App\Models\User;
@@ -246,7 +247,9 @@ it('builds theme settings once per request, and marks the current menu item', fu
     Cache::memo()->forget(SettingsRepository::cacheKey($group));
 
     $design = app(SiteDesign::class);
-    $design->start('/about/');
+    $design->start();
+    // The page's address marks a menu's current item, a setting's as a slot's.
+    app(SlotMenus::class)->start('/about/');
 
     DB::flushQueryLog();
     DB::enableQueryLog();

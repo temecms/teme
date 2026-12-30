@@ -110,7 +110,7 @@ final class ManifestValidator
      * @var list<string>
      */
     public const array KEYS = [
-        'manifest', 'code', 'name', 'version', 'description', 'requires', 'author_url', 'homepage', 'templates', 'navigations', 'regions',
+        'manifest', 'code', 'name', 'version', 'description', 'requires', 'author_url', 'homepage', 'templates', 'navigations', 'navigation_icons', 'regions',
         'settings', 'assets', 'title_separator', 'layout', 'images', 'fonts', 'tokens', 'tokens_dark',
         'custom_tokens', 'custom_tokens_dark', 'styles',
         'speculation', 'breadcrumbs', 'screenshot', 'cards', 'overrides', 'composers', 'per_page', 'related', 'csp', 'icon', 'site_icon', 'screenshots',
@@ -166,6 +166,7 @@ final class ManifestValidator
 
         array_push($errors, ...$this->templates($manifest, $themePath));
         array_push($errors, ...$this->navigations($manifest));
+        array_push($errors, ...$this->navigationIcons($manifest));
         array_push($errors, ...$this->regions($manifest));
         array_push($errors, ...$this->settings($manifest));
         array_push($errors, ...$this->assets($manifest));
@@ -319,6 +320,33 @@ final class ManifestValidator
         foreach ($navigations as $slug => $label) {
             if (! is_string($slug) || preg_match(self::SLUG, $slug) !== 1 || ! is_string($label) || trim($label) === '') {
                 $errors[] = "The navigation \"{$slug}\" needs a slug of lower-case letters, digits and hyphens, and a label.";
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * The slots the theme draws icons in: a list of slots its navigations declare.
+     *
+     * @param  array<string, mixed>  $manifest
+     *
+     * @return list<string>
+     */
+    private function navigationIcons(array $manifest): array
+    {
+        $slots = $manifest['navigation_icons'] ?? [];
+
+        if (! is_array($slots) || ! array_is_list($slots)) {
+            return ['navigation_icons must be a list of the slots the theme draws icons in.'];
+        }
+
+        $declared = is_array($manifest['navigations'] ?? null) ? $manifest['navigations'] : [];
+        $errors = [];
+
+        foreach ($slots as $slot) {
+            if (! is_string($slot) || ! array_key_exists($slot, $declared)) {
+                $errors[] = 'navigation_icons names "'.(is_scalar($slot) ? $slot : gettype($slot)).'", which navigations doesn\'t declare.';
             }
         }
 

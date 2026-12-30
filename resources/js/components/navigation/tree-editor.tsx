@@ -18,7 +18,7 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -38,8 +38,61 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __ } from '@/lib/i18n';
+import { navIcon } from '@/lib/nav-icons';
 import { cn } from '@/lib/utils';
 import type { MenuItem } from '@/types';
+
+const IconPicker = lazy(() => import('@/components/types/icon-picker'));
+
+/** The icons menus use most, shown before anything is typed. */
+const USUAL_ICONS = [
+    'house',
+    'newspaper',
+    'utensils',
+    'chef-hat',
+    'coffee',
+    'sprout',
+    'sofa',
+    'shirt',
+    'heart-pulse',
+    'dumbbell',
+    'plane',
+    'map',
+    'car',
+    'briefcase',
+    'landmark',
+    'trophy',
+    'clapperboard',
+    'music',
+    'gamepad2',
+    'smartphone',
+    'book-open',
+    'graduation-cap',
+    'paw-print',
+    'baby',
+    'shopping-bag',
+    'tag',
+    'calendar',
+    'mail',
+    'info',
+    'users',
+];
+
+/** An icon's name as words: "chef-hat" is "Chef hat". */
+function iconWords(name: string): string {
+    const words = name.replaceAll('-', ' ');
+
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function ItemIcon({ name }: { name: string }) {
+    const Icon = navIcon(name);
+
+    return <Icon aria-hidden className="size-4.5" />;
+}
+
+const anyIcon = (items: EditorItem[]): boolean =>
+    items.some((item) => Boolean(item.icon) || anyIcon(item.children));
 
 /** The deepest a menu goes (SaveNavigationItems::MAX_DEPTH). */
 export const MAX_DEPTH = 3;
@@ -75,6 +128,7 @@ export type ItemPayload = {
     url: string | null;
     label: string;
     description: string;
+    icon: string;
     opens_new_tab: boolean;
     children: ItemPayload[];
 };
@@ -87,6 +141,7 @@ export function toPayload(items: EditorItem[]): ItemPayload[] {
         url: item.url,
         label: item.label ?? '',
         description: item.description ?? '',
+        icon: item.icon ?? '',
         opens_new_tab: item.opensNewTab,
         children: toPayload(item.children),
     }));
@@ -427,16 +482,25 @@ function DragRow({
  * arrow keys, never past MAX_DEPTH levels; an item's children fold away. Focus
  * stays on the moved item, and each move is announced. `errors` are the
  * last save's, keyed as SaveNavigationItems names them (`tree.0.children.1`).
+ * `iconsIn` is the theme that draws icons in this menu, whose items may then
+ * have one each; null offers none, and leaves those chosen before as they are.
  */
 export function TreeEditor({
     items,
     onChange,
     errors,
+    iconsIn = null,
 }: {
     items: EditorItem[];
     onChange: (items: EditorItem[]) => void;
     errors: Record<string, string>;
+    iconsIn?: string | null;
 }) {
+    // The item an icon is being chosen for, and whether the dialog is open: it stays mounted, so it can close.
+    const [picking, setPicking] = useState<string | null>(null);
+    const [pickerOpen, setPickerOpen] = useState(false);
+    // Every row keeps the icon's room once one has an icon, so the labels still line up.
+    const iconRoom = iconsIn !== null && anyIcon(items);
     const [announcement, setAnnouncement] = useState('');
     const [focus, setFocus] = useState<{
         key: string;
@@ -635,6 +699,21 @@ export function TreeEditor({
                             }
                             head={
                                 <>
+                                    {iconRoom && (
+                                        <span
+                                            className="text-ink-2 flex w-5 flex-none justify-center"
+                                            data-test="item-icon"
+                                            title={
+                                                item.icon
+                                                    ? iconWords(item.icon)
+                                                    : undefined
+                                            }
+                                        >
+                                            {item.icon && (
+                                                <ItemIcon name={item.icon} />
+                                            )}
+                                        </span>
+                                    )}
                                     <Input
                                         data-control="label"
                                         aria-label={`Label for ${item.target}`}
@@ -836,6 +915,84 @@ export function TreeEditor({
                                                 }
                                             />
                                         </Field>
+                                        {iconsIn !== null && (
+                                            <div
+                                                role="group"
+                                                aria-labelledby={`${item.key}-icon`}
+                                                aria-describedby={`${item.key}-icon-help`}
+                                                className="grid gap-1"
+                                            >
+                                                <span
+                                                    id={`${item.key}-icon`}
+                                                    className="text-small text-ink-2 font-medium"
+                                                >
+                                                    {__('Icon')}
+                                                </span>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    {item.icon && (
+                                                        <span
+                                                            className="bg-surface-2 text-body text-ink inline-flex min-h-(--ctl-h) items-center gap-2 rounded-md px-3"
+                                                            data-test="item-icon-chosen"
+                                                        >
+                                                            <ItemIcon
+                                                                name={item.icon}
+                                                            />
+                                                            {iconWords(
+                                                                item.icon,
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                    <Button
+                                                        type="button"
+                                                        variant="neutral"
+                                                        data-control="icon"
+                                                        onClick={() => {
+                                                            setPicking(
+                                                                item.key,
+                                                            );
+                                                            setPickerOpen(true);
+                                                        }}
+                                                    >
+                                                        {item.icon
+                                                            ? __('Change icon')
+                                                            : __(
+                                                                  'Choose an icon',
+                                                              )}
+                                                    </Button>
+                                                    {item.icon && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="neutral"
+                                                            data-control="icon-remove"
+                                                            aria-label={__(
+                                                                'Remove the icon',
+                                                            )}
+                                                            onClick={() => {
+                                                                update(path, {
+                                                                    icon: null,
+                                                                });
+                                                                setFocus({
+                                                                    key: item.key,
+                                                                    control:
+                                                                        'icon',
+                                                                });
+                                                            }}
+                                                        >
+                                                            {__('Remove')}
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                                <p
+                                                    id={`${item.key}-icon-help`}
+                                                    className="text-caption text-ink-3"
+                                                >
+                                                    {__(
+                                                        'Shown beside the link. Your theme, :theme, draws icons in this menu.',
+                                                        { theme: iconsIn },
+                                                    )}
+                                                </p>
+                                            </div>
+                                        )}
                                         {!heading && (
                                             <label className="text-small flex items-center gap-2">
                                                 <Checkbox
@@ -921,9 +1078,34 @@ export function TreeEditor({
         </ul>
     );
 
+    const pickingPath = picking === null ? null : pathOf(items, picking);
+    const pickingItem =
+        pickingPath === null
+            ? undefined
+            : listAt(items, pickingPath.slice(0, -1))[
+                  pickingPath[pickingPath.length - 1]
+              ];
+
     return (
         <div className="grid min-w-0 grid-cols-1 gap-2">
             {rows(items, [], 'tree')}
+            {pickingPath !== null && pickingItem !== undefined && (
+                <Suspense fallback={null}>
+                    <IconPicker
+                        // A search typed for one item isn't kept for the next.
+                        key={picking}
+                        open={pickerOpen}
+                        onOpenChange={setPickerOpen}
+                        value={pickingItem.icon ?? ''}
+                        onChoose={(icon) => update(pickingPath, { icon })}
+                        description={__(
+                            'It shows beside “:name” in the menu.',
+                            { name: nameOf(pickingItem) },
+                        )}
+                        usual={USUAL_ICONS}
+                    />
+                </Suspense>
+            )}
             {/* Stays in the page, empty, so each move is announced reliably. */}
             <p role="status" className="sr-only">
                 {announcement}

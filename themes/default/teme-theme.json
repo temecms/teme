@@ -103,6 +103,7 @@
         "primary": "Header",
         "footer": "Footer"
     },
+    "navigation_icons": ["primary"],
     "regions": {
         "after-content": {
             "label": "After the article",

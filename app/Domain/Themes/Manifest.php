@@ -119,6 +119,20 @@ final readonly class Manifest
     }
 
     /**
+     * The navigation slots in which the theme draws the icon someone chose for an item (issue 1412), each a slot it declares.
+     *
+     * @return list<string>
+     *
+     * @since next
+     */
+    public function navigationIcons(): array
+    {
+        $slots = $this->raw['navigation_icons'] ?? null;
+
+        return is_array($slots) ? array_values(array_intersect(array_map(strval(...), array_keys($this->navigations())), $slots)) : [];
+    }
+
+    /**
      * The regions the theme draws, slug => their declaration (1.6e).
      *
      * @return array<string, array<string, mixed>>

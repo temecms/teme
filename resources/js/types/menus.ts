@@ -29,6 +29,8 @@ export type MenuItem = {
     label: string | null;
     /** A few words a theme may draw under it. */
     description?: string | null;
+    /** The name of its icon in the Lucide set, for a theme that draws icons. */
+    icon?: string | null;
     opensNewTab: boolean;
     /** What it points at, in words, such as "Page: About". */
     target: string;
@@ -42,6 +44,8 @@ export type MenuSlot = {
     slot: string;
     label: string;
     navigationId: string | null;
+    /** Whether the theme draws items' icons there. */
+    icons: boolean;
 };
 
 /** A public content type or taxonomy an item may point at. */

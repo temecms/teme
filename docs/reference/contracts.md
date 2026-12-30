@@ -2466,7 +2466,7 @@ A hook: its parameters are in the [hooks reference](hooks.md#menuchanged).
 
 One item of a menu, as a page draws it.
 
-- `__construct(string $label, ?string $url, bool $opensNewTab = false, array $children = [], bool $current = false, ?string $description = null)`. Since 1.34.0.
+- `__construct(string $label, ?string $url, bool $opensNewTab = false, array $children = [], bool $current = false, ?string $description = null, ?string $icon = null)`. Since 1.34.0.
 
 ### MenuItems
 

@@ -64,6 +64,8 @@ A menu is a list of links to pages, posts, categories, tags, the home page or an
 
 Under an item's **Details**, a **Description** adds a few words beneath the link, on a theme that shows them. The theme that comes with Teme leaves them out.
 
+An item can have an **Icon** too, where your theme draws icons in that menu, as the theme that comes with Teme does in its header. Under the item's **Details**, choose **Choose an icon**, type a word such as "coffee", and pick one. **Remove** takes it away. The icon shows on the site once you save the menu. If there is no **Icon** line, your theme draws none where this menu shows.
+
 To rename a menu, choose **Rename…**; only the name changes, and themes that show it keep showing it. To delete one, choose **Delete menu…** under **Delete this menu** at the foot of its page, or in the "…" menu on its row in **Navigation**, and confirm. A place that showed it then shows no menu until you choose another.
 
 ## To choose where a menu shows

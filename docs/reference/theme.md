@@ -23,6 +23,7 @@ Every rename, change of type or removal is named in `CHANGELOG.md` under *Theme 
 | `license` | string | no | Shown to people only; Teme reads nothing from it. |
 | `templates` | object | no | Content type, then template slug, then label. Every slug but default needs views/templates/single-{type}-{slug}.blade.php: only the theme's files can say whether it exists. |
 | `navigations` | object | no | The places the theme draws a menu: slot, then label. |
+| `navigation_icons` | array | no | The slots, each one navigations declares, where the theme draws the icon someone chose for a menu item. The menu's screen offers an icon only for a menu shown in one of them. |
 | `regions` | object | no | The places the theme puts the site's own content: slug, then label, group, cards, max, size and minWidth. A region takes every card unless its cards name the ones it takes: Teme's cards by name, a plugin's as code:id. Every core card named must be a registered card: only Teme's registry can say which are. |
 | `settings` | array | no | The theme's own settings. A select needs options, and its default is one of them; a boolean's default is true or false; a visible_when names only settings declared before it. A number may give min, max, step and unit; a links default is a list of label and address, at most 12; group names a foldable section inside the fieldset. |
 | `assets` | object | no | The theme's Vite build. |
@@ -76,7 +77,7 @@ Every rename, change of type or removal is named in `CHANGELOG.md` under *Theme 
 | `$page` | `LatestView\|ArticleView\|ListingView\|NotFoundView\|ErrorView\|CommentsPageView\|RespondView\|ProtectedView` | The page being drawn: its model is the one its kind of page names. |
 | `$site` | `SiteView` | The site: its name, tagline, home address, language and the current year. |
 | `$teme` | `array{version: string, release: string}` | The version of Teme the site runs, such as 1.2.0, and its release, such as 1.2: a pre-release such as 1.2.0-rc.1 is release 1.2. An untagged build gives both as UNTAGGED. |
-| `$navigation` | `array<string, list<array{label: string, url: string\|null, current: bool, opensNewTab: bool, heading: bool, network: string\|null, description: string\|null, children: list<mixed>}>\|null>` | Each of the theme's navigation slots with its menu's tree, or null when it has none. |
+| `$navigation` | `array<string, list<array{label: string, url: string\|null, current: bool, inside: bool, opensNewTab: bool, heading: bool, network: string\|null, icon: string\|null, description: string\|null, term: TermLink\|null, children: list<mixed>}>\|null>` | Each of the theme's navigation slots with its menu's tree, or null when it has none. An item is `current` when it is the page being drawn, and `inside` when the page is under it. Its `term` is the category or tag it leads to, as a link that can say its `count()`, or null. |
 | `$themeSettings` | `array<string, mixed>` | The active theme's own settings, key to value, without its menu places. |
 | `$isFront` | `bool` | True only on the site's home page and its numbered pages. |
 | `$language` | `PageLanguageView` | The language of the page being drawn: its tag, its own name and its home address. |
@@ -592,6 +593,14 @@ The fields a comment form must carry for its submission to be read: the item's a
 `<x-teme::document>`: core's document shell around every public page, so a template writes only its own markup. It writes the `lang` and `dir`, the colour scheme, the title, the head's typed entries (DocumentMeta, the robots value among them), the one preloaded font, `@font-face` rules from the manifest's fonts (skipped when a font sets `face` false), the theme's tokens and custom tokens with the chosen style overlaid, `--teme-brand` from `design.brand`, and when the theme opts in with `use_brand_colour` the site's brand as accent (lightened for the dark scheme), the theme's assets, the styles of the cards the page drew, the page's JSON-LD graph, the three placements, with their fragments, the skip link and its style, the speculation rules, and core's small script, which in a browser that signed in asks who is reading and adds the "Edit" link. It reads the page from ComposerRegistry, where PublicPage started it, never the template's variables.
 
 No attributes.
+
+### `<x-teme::icon>`
+
+`<x-teme::icon :name="$item['icon']" />`: one of core's icons (issue 1412), as an inline SVG in the text's colour, 1em wide and hidden from screen readers: name the link beside it, or with `aria-label`. Nothing for null, or a name core has no icon for.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `name` | `?string` | null | the icon's name, as a navigation item's `icon` is, such as `utensils`: a name in the Lucide set |
 
 ### `<x-teme::image>`
 

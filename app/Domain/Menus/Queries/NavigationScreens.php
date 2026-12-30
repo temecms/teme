@@ -59,7 +59,7 @@ final readonly class NavigationScreens
      * active theme's slots with the menu each shows, every menu to choose
      * from for them, and the public types and taxonomies an item may point at.
      *
-     * @return array{navigation: array{id: string, name: string, handle: string}, items: list<array<string, mixed>>, themeCode: string|null, themeName: string|null, slots: list<array{slot: string, label: string, navigationId: string|null}>, menus: list<array{id: string, name: string}>, types: list<array{key: string, singular: string, plural: string}>, taxonomies: list<array{key: string, singular: string, plural: string}>}|null
+     * @return array{navigation: array{id: string, name: string, handle: string}, items: list<array<string, mixed>>, themeCode: string|null, themeName: string|null, slots: list<array{slot: string, label: string, navigationId: string|null, icons: bool}>, menus: list<array{id: string, name: string}>, types: list<array{key: string, singular: string, plural: string}>, taxonomies: list<array{key: string, singular: string, plural: string}>}|null
      */
     public function editor(string $id): ?array
     {
@@ -79,7 +79,8 @@ final readonly class NavigationScreens
             'themeCode' => $theme !== null && $labels !== [] ? $theme->code : null,
             'themeName' => $theme?->manifest?->name(),
             'slots' => array_map(
-                fn (string $slot, string $label): array => ['slot' => $slot, 'label' => $label, 'navigationId' => $bound[$slot] ?? null],
+                // Whether the theme draws icons there: only then is one offered (issue 1412).
+                fn (string $slot, string $label): array => ['slot' => $slot, 'label' => $label, 'navigationId' => $bound[$slot] ?? null, 'icons' => in_array($slot, $theme?->manifest?->navigationIcons() ?? [], true)],
                 array_keys($labels),
                 $labels,
             ),
@@ -145,7 +146,7 @@ final readonly class NavigationScreens
     private function tree(string $navigationId): array
     {
         $items = DB::table('navigation_items')->where('navigation_id', $navigationId)->orderBy('position')
-            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'description', 'opens_new_tab']);
+            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'description', 'icon', 'opens_new_tab']);
 
         $contentIds = $items->where('kind', 'content')->pluck('target_id')->unique()->values()->all();
         $termIds = $items->where('kind', 'term')->pluck('target_id')->unique()->values()->all();
@@ -173,6 +174,7 @@ final readonly class NavigationScreens
                 'url' => $item->url === null ? null : (string) $item->url,
                 'label' => $item->label === null ? null : (string) $item->label,
                 'description' => $item->description === null ? null : (string) $item->description,
+                'icon' => $item->icon === null ? null : (string) $item->icon,
                 'opensNewTab' => (bool) $item->opens_new_tab,
                 'target' => $target,
                 'warning' => $warning,

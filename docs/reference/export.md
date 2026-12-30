@@ -180,6 +180,7 @@ Kind `menu_items`, version 1. Every menu's links, by ID. A child may come before
 | `url` | The address, for `url`; otherwise null. |
 | `label` | Its words, or null to show the item's or term's own title. |
 | `description` | A few words about it, for a theme to draw under its label, or null. |
+| `icon` | The name of its icon, for a theme to draw beside its label, or null. |
 | `opens_new_tab` | Whether it opens in a new tab. |
 
 ## `redirects.ndjson`
