@@ -48,7 +48,7 @@ it('declares core’s kinds in order with their flags', function (): void {
             ->and($kind->reason)->toBe('');
     }
 
-    expect(array_map(fn (NoticeKind $kind): string => $kind->key, $registry->listed()))->toBe(['comments.waiting', 'comments.approved', 'site_code.script_waiting', 'plugins.host_waiting', 'updates.available']);
+    expect(array_map(fn (NoticeKind $kind): string => $kind->key, $registry->listed()))->toBe(['comments.waiting', 'comments.approved', 'site_code.script_waiting', 'plugins.host_waiting', 'apps.limit_reached', 'updates.available']);
 });
 
 it('refuses a kind that breaks a rule, naming it', function (NoticeKind $kind, string $message): void {
