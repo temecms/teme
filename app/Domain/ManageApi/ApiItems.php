@@ -27,6 +27,8 @@ use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\SchedulePublication;
 use App\Domain\Contents\Operations\UpdateContentDetails;
+use App\Domain\ManageApi\Changes\ChangeKind;
+use App\Domain\ManageApi\Changes\ChangeLog;
 use App\Domain\ManageApi\Queries\CreditablePeople;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
@@ -48,6 +50,7 @@ final readonly class ApiItems
     public function __construct(
         private ItemParts $parts,
         private CreditablePeople $people,
+        private ChangeLog $changes,
     ) {}
 
     /**
@@ -70,6 +73,8 @@ final readonly class ApiItems
         if ($request->authorId !== null && ! $this->people->has($request->authorId)) {
             throw ManageApiProblem::invalid(['author' => __('author must be the ID of a person from /people.')]);
         }
+
+        $this->changes->ready($caller);
 
         try {
             $content = app(CreateDraft::class)->execute(new CreateDraftInput(
@@ -123,6 +128,7 @@ final readonly class ApiItems
                 throw $refusal;
             }
 
+            $this->note($caller, Content::query()->findOrFail($content->id), 'draft');
             $kept = self::shape(Content::query()->findOrFail($content->id), 'draft');
             $refused = $problem->body('');
             $kept['problem'] = [
@@ -136,8 +142,19 @@ final readonly class ApiItems
         }
 
         $content = Content::query()->findOrFail($content->id);
+        $this->note($caller, $content, $request->status);
 
         return ['status' => 201, 'data' => self::shape($content, $request->status === 'scheduled' ? 'scheduled' : (string) $content->status)];
+    }
+
+    /** Notes the new item among what the caller did; undoing it moves it to the trash. */
+    private function note(ApiCaller $caller, Content $content, string $status): void
+    {
+        $this->changes->made($caller, ChangeKind::ItemCreated, (string) $content->id, (string) $content->title, ['revision' => (string) $content->working_revision_id], match ($status) {
+            'published' => [ChangeKind::PUBLISHED],
+            'scheduled' => [ChangeKind::SCHEDULED],
+            default => [],
+        });
     }
 
     /**

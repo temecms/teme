@@ -34,6 +34,8 @@ use App\Domain\Contents\Operations\SchedulePublication;
 use App\Domain\Contents\Operations\TrashContent;
 use App\Domain\Contents\Operations\UnpublishContent;
 use App\Domain\Contents\Operations\UpdateContentDetails;
+use App\Domain\ManageApi\Changes\ChangeKind;
+use App\Domain\ManageApi\Changes\ChangeLog;
 use App\Domain\ManageApi\Queries\CreditablePeople;
 use App\Domain\ManageApi\Queries\SiteItems;
 use Closure;
@@ -48,6 +50,7 @@ final readonly class ItemActions
         private SiteItems $items,
         private ItemParts $parts,
         private CreditablePeople $people,
+        private ChangeLog $changes,
     ) {}
 
     /**
@@ -76,9 +79,10 @@ final readonly class ItemActions
 
         $fields = $this->parts->fields((string) $content->type, $change->fields, $change->featuredMedia);
         $terms = $this->parts->terms($change->terms);
+        $was = ['slug' => (string) $content->slug, 'author' => $content->author_id === null ? null : (int) $content->author_id];
 
         // One change: a refused address leaves the text as it was, too.
-        $this->run($content, fn () => DB::transaction(function () use ($caller, $content, $change, $fields, $terms): void {
+        $this->run($caller, $content, fn () => DB::transaction(function () use ($caller, $content, $change, $fields, $terms): void {
             $revisionId = $change->basedOn;
 
             if ($change->changesRevision()) {
@@ -106,6 +110,14 @@ final readonly class ItemActions
             }
         }));
 
+        $now = Content::query()->findOrFail($content->id);
+        $is = ['slug' => (string) $now->slug, 'author' => $now->author_id === null ? null : (int) $now->author_id];
+        $this->note($caller, ChangeKind::ItemChanged, $now, [
+            'revision' => (string) $now->working_revision_id,
+            ...($change->changesRevision() ? ['before' => $change->basedOn] : []),
+            ...array_map(fn (string $name): array => ['before' => $was[$name], 'after' => $is[$name]], array_filter(['slug' => 'slug', 'author' => 'author'], fn (string $name): bool => $was[$name] !== null && $was[$name] !== $is[$name])),
+        ], $change->parts());
+
         return $this->now($content);
     }
 
@@ -121,12 +133,15 @@ final readonly class ItemActions
         $caller->need(ApiAbility::ContentPublish, ApiAbility::ContentChange);
         $content = $this->item($caller, $id, $basedOn);
         $live = $content->status === 'published';
+        $was = $live ? (string) $content->published_revision_id : null;
 
-        $this->run($content, fn (): mixed => $at === null
+        $this->run($caller, $content, fn (): mixed => $at === null
             ? app(PublishRevision::class)->execute(new PublishRevisionInput((string) $content->id, $basedOn, $caller->personId))
             : app(SchedulePublication::class)->execute(new SchedulePublicationInput(
                 (string) $content->id, $basedOn, $live ? 'update' : 'publish', Date::parse($at)->toIso8601String(), $caller->personId,
             )));
+        // Publishing what is live already changes nothing a person would put back.
+        $this->note($caller, $at === null ? ChangeKind::ItemPublished : ChangeKind::ItemScheduled, $content, $was === $basedOn ? null : ['revision' => $basedOn, 'was' => $was]);
 
         return $this->now($content);
     }
@@ -140,7 +155,9 @@ final readonly class ItemActions
     {
         $caller->need(ApiAbility::ContentPublish, ApiAbility::ContentChange);
 
-        return $this->act($caller, $id, UnpublishContent::class);
+        return $this->act($caller, $id, UnpublishContent::class, ChangeKind::ItemUnpublished, fn (Content $was): array => [
+            'revision' => (string) $was->working_revision_id, 'was' => (string) $was->published_revision_id,
+        ]);
     }
 
     /**
@@ -152,7 +169,9 @@ final readonly class ItemActions
     {
         $caller->need(ApiAbility::ContentPublish, ApiAbility::ContentChange);
 
-        return $this->act($caller, $id, CancelScheduledPublication::class);
+        return $this->act($caller, $id, CancelScheduledPublication::class, ChangeKind::ItemUnscheduled, fn (Content $was): ?array => $was->scheduled_for === null ? null : [
+            'revision' => (string) $was->working_revision_id, 'at' => Date::parse($was->scheduled_for)->toIso8601String(),
+        ]);
     }
 
     /**
@@ -170,11 +189,13 @@ final readonly class ItemActions
         }
 
         // The person's own unsaved work isn't the tool's to throw away.
-        $this->run($content, fn (): mixed => app(RestoreRevision::class)->execute(new RestoreRevisionInput(
+        $this->run($caller, $content, fn (): mixed => app(RestoreRevision::class)->execute(new RestoreRevisionInput(
             (string) $content->id, $revisionId, $caller->personId, $basedOn, keepAutosaves: true, via: $caller->via(),
         )));
+        $now = $this->now($content);
+        $this->note($caller, ChangeKind::ItemReverted, $content, ['revision' => $now['revision'], 'before' => $basedOn]);
 
-        return $this->now($content);
+        return $now;
     }
 
     /**
@@ -191,7 +212,7 @@ final readonly class ItemActions
             $caller->need(ApiAbility::ContentPublish);
         }
 
-        return $this->act($caller, $id, TrashContent::class);
+        return $this->act($caller, $id, TrashContent::class, ChangeKind::ItemTrashed, fn (): array => []);
     }
 
     /**
@@ -213,7 +234,7 @@ final readonly class ItemActions
             $caller->need(ApiAbility::ContentPublish);
         }
 
-        return $this->act($caller, $id, RestoreContent::class);
+        return $this->act($caller, $id, RestoreContent::class, ChangeKind::ItemRestored, fn (): array => []);
     }
 
     /**
@@ -225,7 +246,8 @@ final readonly class ItemActions
     {
         $caller->need(ApiAbility::ContentDelete);
         $content = $this->items->seen($caller, $id)[0];
-        $this->run($content, fn (): mixed => app(DeleteContentPermanently::class)->execute(new ContentActionInput((string) $content->id, $caller->personId)));
+        $this->run($caller, $content, fn (): mixed => app(DeleteContentPermanently::class)->execute(new ContentActionInput((string) $content->id, $caller->personId)));
+        $this->note($caller, ChangeKind::ItemDeleted, $content, null);
 
         return ['id' => (string) $content->id, 'deleted' => true];
     }
@@ -253,15 +275,27 @@ final readonly class ItemActions
      * Runs an Operation that takes the item alone.
      *
      * @param  class-string<UnpublishContent|CancelScheduledPublication|TrashContent|RestoreContent>  $operation
+     * @param  Closure(Content): (array<string, mixed>|null)  $undo  what putting it back takes, from the item as it was
      *
      * @return array<string, mixed>
      */
-    private function act(ApiCaller $caller, string $id, string $operation): array
+    private function act(ApiCaller $caller, string $id, string $operation, ChangeKind $kind, Closure $undo): array
     {
         $content = $this->items->seen($caller, $id)[0];
-        $this->run($content, fn (): mixed => app($operation)->execute(new ContentActionInput((string) $content->id, $caller->personId)));
+        $back = $undo($content);
+        $this->run($caller, $content, fn (): mixed => app($operation)->execute(new ContentActionInput((string) $content->id, $caller->personId)));
+        $this->note($caller, $kind, $content, $back);
 
         return $this->now($content);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $undo
+     * @param  list<string>  $parts
+     */
+    private function note(ApiCaller $caller, ChangeKind $kind, Content $content, ?array $undo, array $parts = []): void
+    {
+        $this->changes->made($caller, $kind, (string) $content->id, (string) $content->title, $undo, $parts);
     }
 
     /**
@@ -269,8 +303,10 @@ final readonly class ItemActions
      *
      * @param  Closure(): mixed  $does
      */
-    private function run(Content $content, Closure $does): void
+    private function run(ApiCaller $caller, Content $content, Closure $does): void
     {
+        $this->changes->ready($caller);
+
         try {
             $does();
         } catch (ValidationException $refusal) {

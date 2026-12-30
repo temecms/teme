@@ -6,11 +6,11 @@ use App\Domain\Notices\NoticeRegistry;
 use Teme\Contracts\Notices\NoticeKind;
 use Teme\Contracts\Notices\NoticeRegistrar;
 
-it('declares core’s eleven kinds in order with their flags', function (): void {
+it('declares core’s kinds in order with their flags', function (): void {
     $registry = app(NoticeRegistry::class);
 
     expect(array_keys($registry->all()))->toBe([
-        'comments.waiting', 'comments.approved', 'site_code.script_waiting', 'plugins.host_waiting', 'backups.alert', 'updates.update', 'updates.available',
+        'comments.waiting', 'comments.approved', 'site_code.script_waiting', 'plugins.host_waiting', 'apps.limit_reached', 'backups.alert', 'updates.update', 'updates.available',
         'users.invitation', 'users.password_changed', 'users.password_reset',
         'privacy.exported', 'privacy.erased',
     ]);

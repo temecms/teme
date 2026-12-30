@@ -127,7 +127,7 @@ An app signs in one of two ways:
 - **With a key**, sent as a bearer token as above.
 - **By itself**, with OAuth 2.1. The app asks `/mcp`, is answered `401` with the address of `/.well-known/oauth-protected-resource/mcp`, registers itself, and opens `/mcp/oauth/authorize` in its person's browser. An administrator signs in there, ticks what the app may do and allows it. It then works as that administrator. Its token lasts an hour and the app renews it; one that stays away for 90 days asks again.
 
-An app must use PKCE with `S256`, and is only sent back to an address it registered: over HTTPS, to the person's own computer, or to an app's own scheme. One that nobody allows is forgotten after a week.
+An app must use PKCE with the S256 method, and is only sent back to an address it registered: over HTTPS, to the person's own computer, or to an app's own scheme. One that nobody allows is forgotten after a week.
 
 The server offers tools only, no resources or prompts, and no stream: a `GET` that asks for one is answered `405`. A page of the site's own at `/mcp` is still served to browsers.
 
@@ -150,12 +150,15 @@ A refusal is a problem document, `application/problem+json`, with a `status`, a 
 | 422 | `tool_refused` | The plugin's tool refused; `detail` says why |
 | 422 | `tool_failed` | The plugin's tool failed; nothing was changed, and the fault is recorded for the site's administrators |
 | 429 | `rate_limited` | Too many requests; wait as `Retry-After` says |
+| 429 | `too_many_changes` | The key made as many changes as an hour allows; wait as `Retry-After` says. Reading still works |
 
 Branch on `code`, not on `detail`, whose words may change.
 
 ## Limits
 
 - Each key may make 60 requests a minute unless the administrator sets another number, from 1 to 1000. Every answer carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`; over the limit, the answer is `429` with `Retry-After`.
+- Each key or connected app may make 200 changes an hour unless the administrator sets another number, from 1 to 5000. A site that had keys before Teme 5.0 starts at 5000. An importer that writes more needs a higher number while it runs.
+- Every change is kept for 180 days with the key that made it, and an administrator can undo most of them.
 - An address that fails to sign in 30 times in a minute is refused until the minute ends, before any key is read.
 - An HTML body is at most 2 MB.
 - No answer is ever cached, by the site or anything between: each carries `Cache-Control: no-store`, and none carries an ETag or sets a cookie.

@@ -16,6 +16,8 @@ namespace App\Domain\ManageApi;
 
 use App\Domain\Addresses\Addresses;
 use App\Domain\Languages\SiteLanguages;
+use App\Domain\ManageApi\Changes\ChangeKind;
+use App\Domain\ManageApi\Changes\ChangeLog;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\Operations\CreateTerm;
 use App\Domain\Taxonomy\Operations\DeleteTerm;
@@ -27,7 +29,7 @@ use Throwable;
 
 final readonly class TermActions
 {
-    public function __construct(private TaxonomyRegistry $taxonomies, private SiteLanguages $languages) {}
+    public function __construct(private TaxonomyRegistry $taxonomies, private SiteLanguages $languages, private ChangeLog $changes) {}
 
     /**
      * Adds a term; without a slug, its address is made from its name.
@@ -40,6 +42,7 @@ final readonly class TermActions
     {
         $caller->need(ApiAbility::TermsWrite);
         $this->requireTaxonomy($taxonomy);
+        $this->changes->ready($caller);
 
         try {
             $term = app(CreateTerm::class)->execute(new SaveTermInput(
@@ -49,7 +52,24 @@ final readonly class TermActions
             throw ManageApiProblem::fromRefusal($refusal);
         }
 
+        $this->changes->made($caller, ChangeKind::TermCreated, (string) $term->id, (string) $term->name, ['taxonomy' => $taxonomy]);
+
         return $this->shape($term);
+    }
+
+    /**
+     * What of a term can be changed, by the names update() takes.
+     *
+     * @return array{name: string, slug: string, parent: string|null, description: string|null}
+     */
+    public static function details(Term $term): array
+    {
+        return [
+            'name' => (string) $term->name,
+            'slug' => (string) $term->slug,
+            'parent' => $term->parent_id === null ? null : (string) $term->parent_id,
+            'description' => $term->description,
+        ];
     }
 
     /**
@@ -69,6 +89,9 @@ final readonly class TermActions
             throw ManageApiProblem::invalid(['name' => __('Name what to change: name, slug, parent or description.')]);
         }
 
+        $this->changes->ready($caller);
+        $was = self::details($term);
+
         try {
             $term = app(UpdateTerm::class)->execute(new SaveTermInput(
                 $taxonomy,
@@ -85,6 +108,10 @@ final readonly class TermActions
             throw ManageApiProblem::fromRefusal($refusal);
         }
 
+        $this->changes->made($caller, ChangeKind::TermChanged, (string) $term->id, (string) $term->name, [
+            'taxonomy' => $taxonomy, 'before' => array_intersect_key($was, $given), 'after' => array_intersect_key(self::details($term), $given),
+        ]);
+
         return $this->shape($term);
     }
 
@@ -98,12 +125,15 @@ final readonly class TermActions
     {
         $caller->need(ApiAbility::TermsWrite);
         $term = $this->one($taxonomy, $id);
+        $this->changes->ready($caller);
 
         try {
             app(DeleteTerm::class)->execute(new DeleteTermInput((string) $term->id, $caller->personId));
         } catch (Throwable $refusal) {
             throw ManageApiProblem::fromRefusal($refusal);
         }
+
+        $this->changes->made($caller, ChangeKind::TermDeleted, (string) $term->id, (string) $term->name);
 
         return ['id' => (string) $term->id, 'deleted' => true];
     }

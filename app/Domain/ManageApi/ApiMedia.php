@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace App\Domain\ManageApi;
 
+use App\Domain\ManageApi\Changes\ChangeKind;
+use App\Domain\ManageApi\Changes\ChangeLog;
 use App\Domain\Media\Downloads\DownloadRefused;
 use App\Domain\Media\Downloads\FileDownloader;
 use App\Domain\Media\MediaCopies;
@@ -38,7 +40,7 @@ final readonly class ApiMedia
     /** The most media items one answer lists. */
     public const int MOST = 50;
 
-    public function __construct(private SettingsReader $settings, private FileDownloader $downloader) {}
+    public function __construct(private SettingsReader $settings, private FileDownloader $downloader, private ChangeLog $changes) {}
 
     /**
      * The largest file the media settings allow, in bytes.
@@ -132,7 +134,7 @@ final readonly class ApiMedia
     {
         $caller->need(ApiAbility::ContentTrash);
 
-        return $this->act($caller, $this->one($id), TrashMedia::class);
+        return $this->act($caller, $this->one($id), TrashMedia::class, ChangeKind::MediaTrashed);
     }
 
     /**
@@ -146,7 +148,7 @@ final readonly class ApiMedia
     {
         $caller->need(ApiAbility::ContentTrash);
 
-        return $this->act($caller, $this->one($id), RestoreMedia::class);
+        return $this->act($caller, $this->one($id), RestoreMedia::class, ChangeKind::MediaRestored);
     }
 
     /**
@@ -160,12 +162,15 @@ final readonly class ApiMedia
     {
         $caller->need(ApiAbility::ContentDelete);
         $media = $this->one($id);
+        $this->changes->ready($caller);
 
         try {
             app(DeleteMediaPermanently::class)->execute(new MediaActionInput((string) $media->id, $caller->personId));
         } catch (Throwable $refusal) {
             throw ManageApiProblem::fromRefusal($refusal);
         }
+
+        $this->changes->made($caller, ChangeKind::MediaDeleted, (string) $media->id, (string) $media->title);
 
         return ['id' => (string) $media->id, 'deleted' => true];
     }
@@ -175,13 +180,17 @@ final readonly class ApiMedia
      *
      * @return array<string, mixed>
      */
-    private function act(ApiCaller $caller, Media $media, string $operation): array
+    private function act(ApiCaller $caller, Media $media, string $operation, ChangeKind $kind): array
     {
+        $this->changes->ready($caller);
+
         try {
             app($operation)->execute(new MediaActionInput((string) $media->id, $caller->personId));
         } catch (Throwable $refusal) {
             throw ManageApiProblem::fromRefusal($refusal);
         }
+
+        $this->changes->made($caller, $kind, (string) $media->id, (string) $media->title, []);
 
         return self::shape($this->one((string) $media->id));
     }
@@ -201,11 +210,15 @@ final readonly class ApiMedia
      */
     public function upload(ApiCaller $caller, string $path, string $filename, bool $allowDuplicate): array
     {
+        $this->changes->ready($caller);
+
         try {
             $media = app(UploadMedia::class)->execute(new UploadMediaInput($path, $filename, $caller->personId, $allowDuplicate));
         } catch (Throwable $refusal) {
             throw ManageApiProblem::fromRefusal($refusal);
         }
+
+        $this->changes->made($caller, ChangeKind::MediaAdded, (string) $media->id, (string) $media->title, []);
 
         return self::shape($media);
     }
@@ -225,6 +238,8 @@ final readonly class ApiMedia
             throw ManageApiProblem::notPermitted();
         }
 
+        $this->changes->ready($caller);
+
         try {
             $file = $this->downloader->download($address);
         } catch (DownloadRefused $refusal) {
@@ -238,6 +253,8 @@ final readonly class ApiMedia
         } finally {
             $file->release();
         }
+
+        $this->changes->made($caller, ChangeKind::MediaAdded, (string) $media->id, (string) $media->title, []);
 
         return self::shape($media);
     }
@@ -257,6 +274,9 @@ final readonly class ApiMedia
             throw ManageApiProblem::notFound(ManageApiWords::noMedia($id));
         }
 
+        $this->changes->ready($caller);
+        $was = $media->only(array_keys($changes));
+
         try {
             $media = app(UpdateMediaDetails::class)->execute(new UpdateMediaDetailsInput(
                 mediaId: (string) $media->id,
@@ -271,6 +291,8 @@ final readonly class ApiMedia
         } catch (Throwable $refusal) {
             throw ManageApiProblem::fromRefusal($refusal);
         }
+
+        $this->changes->made($caller, ChangeKind::MediaChanged, (string) $media->id, (string) $media->title, ['before' => $was, 'after' => $media->only(array_keys($changes))]);
 
         return self::shape($media);
     }

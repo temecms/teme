@@ -172,6 +172,18 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
     }
 
     /**
+     * The caller made as many changes as an hour allows (issue 1880).
+     *
+     * @param  int  $wait  the seconds until it may make another
+     *
+     * @since next
+     */
+    public static function tooManyChanges(int $limit, int $wait): self
+    {
+        return new self(429, 'too_many_changes', ManageApiWords::tooManyChanges($limit, $wait), extra: ['retry_after' => $wait], headers: ['Retry-After' => (string) $wait]);
+    }
+
+    /**
      * The same file is already in the media library.
      */
     public static function duplicate(string $existingId): self
