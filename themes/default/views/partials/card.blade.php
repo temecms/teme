@@ -13,7 +13,7 @@
             <p class="standfirst">{{ $item->standfirst }}</p>
         @endif
         @if ($showMeta)
-            <p class="meta">@include('theme::partials.byline', ['authors' => $item->authors, 'published' => $item->published, 'publishedText' => $item->publishedText, 'updated' => null, 'updatedText' => null, 'readingMinutes' => null])</p>
+            <p class="meta">@include('theme::partials.byline', ['authors' => $item->authors, 'published' => $item->published, 'publishedText' => $item->publishedText, 'updated' => null, 'updatedText' => null, 'readingMinutes' => null, 'faces' => ($themeSettings['show_writer_picture_on_cards'] ?? false) ? 26 : 0])</p>
         @endif
     </div>
 </article>

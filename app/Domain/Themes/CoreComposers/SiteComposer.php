@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Themes\CoreComposers;
 
+use App\Domain\Regions\RegionDrawing;
 use App\Domain\Site\PublishedCounts;
 use App\Domain\Site\SiteAddresses;
 use App\Domain\Site\SiteDates;
@@ -32,7 +33,7 @@ use Teme\Contracts\Themes\ViewContext;
 
 final readonly class SiteComposer implements ViewComposer
 {
-    public function __construct(private SettingsReader $settings, private SiteLanguage $site, private SiteAddresses $addresses, private PublishedCounts $counts, private SocialLinks $links, private SitePublisher $publisher) {}
+    public function __construct(private SettingsReader $settings, private SiteLanguage $site, private SiteAddresses $addresses, private PublishedCounts $counts, private SocialLinks $links, private SitePublisher $publisher, private RegionDrawing $regions) {}
 
     public function views(): array
     {
@@ -58,6 +59,7 @@ final readonly class SiteComposer implements ViewComposer
                 counts: $this->counts,
                 links: $this->links,
                 whoPublishes: $this->publisher,
+                drawing: $this->regions,
             ),
             'isFront' => $context->isFront(),
             'teme' => ['version' => $version, 'release' => $this->release($version)],

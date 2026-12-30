@@ -48,6 +48,27 @@ it('hides the featured image, author box and related posts when the owner turns 
     expect($html)->not->toContain('class="featured-media')->not->toContain('class="author-box"')->not->toContain('class="related"');
 });
 
+it('shows the writer’s picture beside their name only when the site turns it on, on articles and on cards apart (issue 1944)', function (): void {
+    $address = '/'.$this->site['longRead']->slug.'/';
+    $faces = fn (string $path, string $size): int => dtDom((string) addrGet($path)->assertOk()->getContent())->query("//span[@class='teme-faces'][@aria-hidden='true'][contains(@style, '{$size}px')]")->length;
+
+    expect($faces($address, '40') + $faces('/', '26'))->toBe(0)
+        ->and((string) addrGet($address)->getContent())->not->toContain('teme-face');
+
+    designPublish(['theme.default' => ['show_writer_picture' => true]]);
+    $html = (string) addrGet($address)->getContent();
+
+    expect($faces($address, '40'))->toBe(1)
+        ->and($faces('/', '26'))->toBe(0)
+        // Its styles come once, in the head, however many are drawn.
+        ->and(substr_count($html, '.teme-faces{'))->toBe(1)
+        ->and(strpos($html, '.teme-faces{'))->toBeLessThan(strpos($html, '</head>'));
+
+    designPublish(['theme.default' => ['show_writer_picture_on_cards' => true]]);
+
+    expect($faces('/', '26'))->toBeGreaterThan(0);
+});
+
 it('keeps pages free of byline, tags and related posts', function (): void {
     $html = addrGet('/about/')->getContent();
 

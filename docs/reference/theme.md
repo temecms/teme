@@ -145,19 +145,21 @@ One article as its template sees it, as `$page`, from its published revision, or
 | `$previous` | `?ItemLink` | The sibling before it in menu order; null for the first, and for a type that doesn't nest. Read when a template asks. |
 | `$next` | `?ItemLink` | The sibling after it in menu order; null for the last, and for a type that doesn't nest. Read when a template asks. |
 | `$blocks` | `list<Block>` | The body's top-level blocks in order, each its type, attributes and HTML, drawn by the renderer `bodyHtml` is drawn by; plugin insertions are not among them. Drawn the first time a template asks, never otherwise. |
+| `$parts` | `list<Block>` | The body in parts, in the order readers see: its blocks, with what plugins place among them, such as ads, each a part of its own marked `inserted`. Every part's HTML joined is `bodyHtml` exactly, so a template can move, wrap or leave out parts without reading HTML. Drawn the first time a template asks, never otherwise. |
 | `withUrl()` | `(string $url): self` | The same article at another address. |
 | `field()` | `(string $handle): ?FieldView` | One of this type's fields by its handle, as a FieldView that prints as its text, with the type's default when nothing is stored; null for a handle the type doesn't have, because one template may serve several types. |
 | `shownFields()` | `(?string $where): list<FieldView>` | The fields to list `after` or `before` the article, or with no place both, in order: those the site set to show there that hold something. |
 
 ### Block
 
-One top-level block of an article's body: a paragraph, a heading, a list or a card, as the page draws it.
+One top-level block of an article's body or of a region: a paragraph, a heading, a list or a card, as the page draws it, or what a plugin placed between two of them.
 
 | Name | Type | Description |
 |---|---|---|
-| `$type` | `string` | the node's type, such as "paragraph", "heading" or "image" |
+| `$type` | `string` | the node's type, such as "paragraph", "heading" or "image"; an empty string for what a plugin placed |
 | `$attrs` | `array<string, mixed>` | the node's attributes: a heading's `level`, an image's media and alt, a card's own, with the defaults it declares |
 | `$html` | `string` | the block drawn as HTML, by the renderer the body is drawn by |
+| `$inserted` | `bool` | whether a plugin placed it, such as an ad: move it or wrap it, and leave its HTML as it is |
 
 ### CommentFormView
 
@@ -379,6 +381,7 @@ A person an item credits, as a page shows them.
 | `$url` | `string` | the address of their author page, site-relative; `''` when they have none |
 | `$bio` | `?string` | the bio they wrote, or null |
 | `$picture` | `array{url: string, alt: string}\|null` | their picture, the one they uploaded or else their Gravatar when Settings › Sign-in chooses it, as an address on this site and its alt text; null for none, and for a person with no account, when a theme draws their initials |
+| `$initials` | `string` | Their initials, to draw where they have no picture, such as LB for Ludwig van Beethoven: the first letter of the first word and of the last, as beside a comment. |
 | `$role` | `?string` | Their role line, such as "Senior reporter", when they filled it; null otherwise, and for a person with no account. Read the first time a template asks for anyone's, for everyone the page credits at once. |
 | `$coverage` | `?string` | Their coverage line, what they write about, when they filled it; null otherwise. Read as `role` is. |
 | `$links` | `list<ProfileLink>` | The links they chose to show, at most six; none for a person with no account. Read as `role` is. |
@@ -489,6 +492,8 @@ The site as every theme view sees it, as `$site`: its name and tagline, its home
 | `$postsUrl` | `string` | The address of the page listing the latest posts, in the page's language: the posts page when Settings › Home page and lists names one, else the home page while it shows the latest posts; an empty string while a static front page is shown and no posts page is live, since no page lists them. Read the first time a template asks, never otherwise. |
 | `$feedUrl` | `string` | The address of the site's main feed in the page's language, made now from the current site address; for a footer's feed link. Read the first time a template asks, never otherwise. |
 | `$archives` | `array<string, string>` | The address of each public type's archive page, by type key, in the page's language; the first public type's, which lists the latest posts, is `$postsUrl` and has no key while that is empty. Read the first time a template asks, never otherwise. |
+| `regionCards()` | `(string $name): list<Block>` | One of the theme's regions card by card, in order, for a design that stands an editor's cards among its own parts: each with its `type`, `attrs` and `html`, safe to print unescaped. |
+| `regionHasContent()` | `(string $name): bool` | Whether a region has anything to draw: the same answer `@regionHasContent` gives, as a value to join with others. |
 
 ### SocialLink
 
@@ -593,6 +598,14 @@ The fields a comment form must carry for its submission to be read: the item's a
 `<x-teme::document>`: core's document shell around every public page, so a template writes only its own markup. It writes the `lang` and `dir`, the colour scheme, the title, the head's typed entries (DocumentMeta, the robots value among them), the one preloaded font, `@font-face` rules from the manifest's fonts (skipped when a font sets `face` false), the theme's tokens and custom tokens with the chosen style overlaid, `--teme-brand` from `design.brand`, and when the theme opts in with `use_brand_colour` the site's brand as accent (lightened for the dark scheme), the theme's assets, the styles of the cards the page drew, the page's JSON-LD graph, the three placements, with their fragments, the skip link and its style, the speculation rules, and core's small script, which in a browser that signed in asks who is reading and adds the "Edit" link. It reads the page from ComposerRegistry, where PublicPage started it, never the template's variables.
 
 No attributes.
+
+### `<x-teme::faces>`
+
+`<x-teme::faces :people="$page->authors" :size="40" />`: each person's picture, round and `size` pixels wide, or their initials when they have none; the first three of several, overlapping (issue 1944). It says nothing to screen readers, so always draw it beside the names. Nothing for nobody. Each is a `.teme-face` in a `.teme-faces`, in core's own layer, so a theme's CSS may change how they look.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `size` | `int` | 40 | how wide each is, in pixels, from 16 to 200 |
 
 ### `<x-teme::icon>`
 

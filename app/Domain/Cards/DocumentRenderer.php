@@ -99,22 +99,28 @@ final readonly class DocumentRenderer
      * The document's top-level blocks, each as the page draws it: its node
      * type, its attributes (a card's with its declared defaults) and its
      * HTML, from the same prose and card renderers html() uses, so a block's
-     * HTML is the piece of the body it stands for. Plugin insertions are
-     * not blocks: they are placed by html() alone.
+     * HTML is the piece of the body it stands for. The context's plugin
+     * insertions stand among them where html() places them, each `inserted`
+     * and of no type (issue 1943); a context with none gives blocks alone.
      *
      * @param  array<mixed>  $document
      *
-     * @return list<array{type: string, attrs: array<string, mixed>, html: string}>
+     * @return list<array{type: string, attrs: array<string, mixed>, html: string, inserted: bool}>
      */
     public function blocks(array $document, ?RenderContext $context = null): array
     {
         $context ??= new RenderContext(app(LinkResolver::class));
+        $at = $context->target === 'web' ? ($context->insertions?->at() ?? []) : [];
+        $placed = fn (int $index): array => array_map(fn (string $html): array => ['type' => '', 'attrs' => [], 'html' => $html, 'inserted' => true], $at[$index] ?? []);
+        $content = array_values((array) ($document['content'] ?? []));
         $context = new RenderContext($context->links, $context->target, $this->media->forDocument($document), $context->usage, $context->leadNodeId, null, $context->linkAttributes, $context->region, $context->headings ?? $this->headingIds($context->target));
         $editor = $this->editor($context);
         $blocks = [];
         $heading = 1;
 
-        foreach (array_values((array) ($document['content'] ?? [])) as $node) {
+        foreach ($content as $index => $node) {
+            array_push($blocks, ...$placed($index));
+
             if (! is_array($node)) {
                 continue;
             }
@@ -127,17 +133,17 @@ final readonly class DocumentRenderer
                     $heading = (int) ($node['attrs']['level'] ?? 2);
                 }
 
-                $blocks[] = ['type' => $type, 'attrs' => (array) ($node['attrs'] ?? []), 'html' => $this->wrapTables($editor->setContent(['type' => 'doc', 'content' => [$node]])->getHTML(), $context)];
+                $blocks[] = ['type' => $type, 'attrs' => (array) ($node['attrs'] ?? []), 'html' => $this->wrapTables($editor->setContent(['type' => 'doc', 'content' => [$node]])->getHTML(), $context), 'inserted' => false];
 
                 continue;
             }
 
             $context->usage?->record($card->name());
             $attrs = $this->withDefaults($card, (array) ($node['attrs'] ?? []));
-            $blocks[] = ['type' => $type, 'attrs' => $attrs, 'html' => $this->drawn($card, $attrs, $context, $heading)];
+            $blocks[] = ['type' => $type, 'attrs' => $attrs, 'html' => $this->drawn($card, $attrs, $context, $heading), 'inserted' => false];
         }
 
-        return $blocks;
+        return [...$blocks, ...$placed(count($content))];
     }
 
     /**

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Cards\DocumentRenderer;
+use App\Domain\Cards\HeadingIds;
 use App\Domain\Cards\LinkResolver;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Site\Insertions\InsertionCleaner;
@@ -53,6 +54,35 @@ it('draws a new position where it belongs, with the insertion cleaned as an arti
     'after the last paragraph' => [Position::afterParagraphFromEnd(1), 'Three', null],
     'before the last paragraph' => [Position::beforeParagraphFromEnd(1), 'Item', 'Three'],
 ]);
+
+it('gives the same body in parts, what a plugin placed among them, and joined they are the body exactly (issue 1943)', function (Position ...$places): void {
+    $document = ['type' => 'doc', 'content' => [
+        ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'First']]],
+        docText('One'),
+        docText('Two'),
+        ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [docText('Item')]]]],
+        docText('Three'),
+    ]];
+    $given = array_map(fn (Position $at, int $index): Insertion => new Insertion("ad{$index}", $at, "<aside data-test=\"ins\">Ad {$index}</aside>"), $places, array_keys($places));
+    $plan = PlanBuilder::for($document, new ArticleFacts('c', 'post', [], 'en', [], 4, 3), $given);
+    $context = fn (): RenderContext => new RenderContext(app(LinkResolver::class), insertions: $plan, headings: new HeadingIds);
+    $parts = app(DocumentRenderer::class)->blocks($document, $context());
+
+    expect(implode('', array_column($parts, 'html')))->toBe(app(DocumentRenderer::class)->html($document, $context()))
+        ->and(array_values(array_filter($parts, fn (array $part): bool => $part['inserted'])))->toHaveCount(count($places))
+        ->and(array_column(array_filter($parts, fn (array $part): bool => ! $part['inserted']), 'type'))->toBe(['heading', 'paragraph', 'paragraph', 'bulletList', 'paragraph']);
+})->with([
+    'one in the middle' => [Position::beforeParagraph(2)],
+    'one at the end' => [Position::afterParagraphFromEnd(1)],
+    'two in one place, and one elsewhere' => [Position::beforeParagraph(2), Position::beforeParagraph(2), Position::afterBlock('list')],
+]);
+
+it('draws every kind of node the same alone as in the whole body', function (string $file): void {
+    $document = json_decode((string) file_get_contents($file), true);
+    $context = fn (): RenderContext => new RenderContext(app(LinkResolver::class), headings: new HeadingIds);
+
+    expect(implode('', array_column(app(DocumentRenderer::class)->blocks($document, $context()), 'html')))->toBe(app(DocumentRenderer::class)->html($document, $context()));
+})->with(fn (): array => array_combine(array_map(basename(...), $files = glob(dirname(__DIR__, 3).'/Fixtures/Documents/*.json') ?: []), array_map(fn (string $file): array => [$file], $files)));
 
 it('draws nothing for a position the article does not reach', function (Position $at): void {
     $document = ['type' => 'doc', 'content' => [

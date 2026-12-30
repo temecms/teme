@@ -19,7 +19,7 @@
             @if ($page->standfirst !== null && $page->standfirst !== '')
                 <p class="standfirst">{{ $page->standfirst }}</p>
             @endif
-            <p class="meta byline">@include('theme::partials.byline', ['authors' => $page->authors, 'published' => $page->published, 'publishedText' => $page->publishedText, 'updated' => $page->updated, 'updatedText' => $page->updatedText, 'readingMinutes' => ($themeSettings['show_reading_time'] ?? true) ? $page->readingMinutes : null])</p>
+            <p class="meta byline">@include('theme::partials.byline', ['authors' => $page->authors, 'published' => $page->published, 'publishedText' => $page->publishedText, 'updated' => $page->updated, 'updatedText' => $page->updatedText, 'readingMinutes' => ($themeSettings['show_reading_time'] ?? true) ? $page->readingMinutes : null, 'faces' => ($themeSettings['show_writer_picture'] ?? false) ? 40 : 0])</p>
         </header>
 
         @include('theme::partials.featured-media')

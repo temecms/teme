@@ -92,16 +92,41 @@ it('leaves a language with nothing published out of the home page\'s alternates'
     expect(LanguageTheme::read(addrGet('/')->assertOk())['alternates'])->toBe([]);
 });
 
-it('gives an author page, a search page, a later page of a listing and a 404 no alternates', function (): void {
-    app(PathProjection::class)->syncUser($this->site->editor);
+it('gives a later page of a listing no alternates', function (): void {
     cmSettings(['posts_per_page' => 1], 'reading');
     LanguageSite::version($this->site->editor, 'Howdy', null, null, [], publish: true);
 
-    foreach (['/'.addrCurrent('user', (string) $this->site->editor->id).'/', '/?s=hello', '/page/2/'] as $address) {
-        expect(LanguageTheme::read(addrGet($address)->assertOk())['alternates'])->toBe([], $address);
-    }
+    expect(LanguageTheme::read(addrGet('/page/2/')->assertOk())['alternates'])->toBe([]);
+});
 
-    expect(LanguageTheme::read(addrGet('/nothing-here/')->assertNotFound())['alternates'])->toBe([]);
+it('gives a search the same words in each language, on its later pages too, and tells search engines of none (issue 1941)', function (): void {
+    cmSettings(['posts_per_page' => 1], 'reading');
+    LanguageSite::version($this->site->editor, 'Hello again', null, null, [], publish: true);
+
+    expect(vdAlternates('/?s=hello+%26+more'))->toBe(['en-GB' => ['/?s=hello%20%26%20more', true, true], 'fr' => ['/fr/?s=hello%20%26%20more', false, false]])
+        ->and(vdAlternates('/fr/?s=hello'))->toBe(['en-GB' => ['/?s=hello', false, true], 'fr' => ['/fr/?s=hello', true, false]])
+        ->and(vdAlternates('/page/2/?s=hello')['fr'][0])->toBe('/fr/?s=hello')
+        ->and((string) addrGet('/?s=hello')->getContent())->not->toContain('<link rel="alternate" hreflang');
+});
+
+it('gives a page that isn’t found each language’s home, and tells search engines of none (issue 1941)', function (): void {
+    $page = addrGet('/fr/nothing-here/')->assertNotFound();
+    $addresses = array_map(fn (array $one): array => [$one['tag'], $one['url'], $one['current']], LanguageTheme::read($page)['alternates']);
+
+    expect($addresses)->toBe([['en-GB', 'http://localhost/', false], ['fr', 'http://localhost/fr/', true]])
+        ->and((string) $page->getContent())->not->toContain('<link rel="alternate" hreflang');
+});
+
+it('gives a writer’s page the languages something credits them in (issue 1941)', function (): void {
+    app(PathProjection::class)->syncUser($this->site->editor);
+    app(PathProjection::class)->syncUser($this->site->admin);
+    $path = addrCurrent('user', (string) $this->site->editor->id);
+    LanguageSite::version($this->site->admin, 'Only English', null, null, [], publish: true);
+
+    expect(vdAlternates("/{$path}/"))->toBe(['en-GB' => ["/{$path}/", true, true], 'fr' => ["/fr/{$path}/", false, false]])
+        ->and(vdAlternates("/fr/{$path}/")['fr'])->toBe(["/fr/{$path}/", true, false])
+        ->and((string) addrGet("/{$path}/")->getContent())->toContain('hreflang="fr"')
+        ->and(LanguageTheme::read(addrGet('/'.addrCurrent('user', (string) $this->site->admin->id).'/')->assertOk())['alternates'])->toBe([]);
 });
 
 it('records the group\'s purge tag and each version\'s own', function (): void {

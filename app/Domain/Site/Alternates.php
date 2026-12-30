@@ -3,9 +3,10 @@
 /**
  * Every shown language version of the page being drawn that a reader can
  * open, this page included, in the site's language order (I-3360): an
- * item's or a term's group, each language's home on the home page, and on a
- * type's archive the languages that have its items. Empty when there is
- * only the page itself, and on every other page. Read once a page, so the
+ * item's or a term's group, each language's home on the home page and on one
+ * that isn't found, the same search in each, and on a type's archive or a
+ * writer's page the languages that have its items or theirs. Empty when
+ * there is only the page itself, and on every other page. Read once a page, so the
  * view data, the head and the API agree; scoped, so each request starts
  * afresh.
  *
@@ -19,6 +20,7 @@ declare(strict_types=1);
 namespace App\Domain\Site;
 
 use App\Domain\Addresses\Addresses;
+use App\Domain\Addresses\ListingTypes;
 use App\Domain\Addresses\PublicRequestPath;
 use App\Domain\Addresses\TypeArchives;
 use App\Domain\Api\Live;
@@ -27,6 +29,8 @@ use App\Domain\Cache\RenderRecord;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Languages\SiteLanguages;
+use App\Domain\People\Credit;
+use App\Domain\People\Credits;
 use App\Domain\Site\Document\DocumentPage;
 use App\Domain\Site\ViewModels\Alternate;
 use App\Domain\Site\ViewModels\ArticleView;
@@ -161,6 +165,11 @@ final class Alternates
         $kind = $page->intent?->kind;
         $listing = $model instanceof LatestView ? $model->feed : ($model instanceof ListingView ? $model : null);
 
+        // Every page of a search leads to the first in each language: the words are the same, the results aren't.
+        if ($kind === 'search' && $model instanceof ListingView) {
+            return $this->searches($model);
+        }
+
         // A later page of a listing lists other items in each language (I-3360).
         if ($listing !== null && $listing->pagination->current > 1) {
             return [];
@@ -172,8 +181,79 @@ final class Alternates
             $kind === 'latest' => $this->versions(($id = $this->targetHere('content')) === null ? [] : $this->ofItem($id)),
             $kind === 'taxonomy' => $this->versions(($id = $this->targetHere('term')) === null ? [] : $this->ofTerm($id)),
             $kind === 'archive' && $page->intent->type !== null => $this->archives((string) $page->intent->type),
+            $kind === 'author' => $this->writers(),
+            $kind === 'notfound' => $this->forReaders($this->homes()),
             default => [],
         };
+    }
+
+    /**
+     * These versions for the switcher alone: search engines are told of
+     * none of them, as they list neither a search nor a page that isn't there.
+     *
+     * @param  list<Alternate>  $versions
+     *
+     * @return list<Alternate>
+     */
+    private function forReaders(array $versions): array
+    {
+        $this->unlisted = array_map(fn (Alternate $alternate): string => $alternate->tag, $versions);
+
+        return $versions;
+    }
+
+    /**
+     * The same words searched in each shown language that has something published (issue 1941).
+     *
+     * @return list<Alternate>
+     */
+    private function searches(ListingView $search): array
+    {
+        $section = $search->search?->section;
+
+        return $this->forReaders($this->homes('?s='.rawurlencode($search->search->query ?? '').($section === null ? '' : '&section='.rawurlencode($section))));
+    }
+
+    /**
+     * The writer's page in each shown language in which something credits
+     * them (issue 1941), the page's own language always among them. Their
+     * page has one address, after each language's prefix (I-3360).
+     *
+     * @return list<Alternate>
+     */
+    private function writers(): array
+    {
+        $path = PublicRequestPath::normalise(request()->getPathInfo());
+        $prefix = $this->languages->prefix($this->page->tag());
+        $path = $prefix !== '' && str_starts_with($path, $prefix.'/') ? substr($path, strlen($prefix) + 1) : $path;
+        $writer = DB::table('paths')->where('path', $path)->whereIn('target_type', ['user', 'person'])->where('is_current', true)->first(['target_type', 'target_id']);
+
+        if ($writer === null) {
+            return [];
+        }
+
+        $id = (string) $writer->target_id;
+        app(RenderRecord::class)->tag(PageTags::author($id));
+        [$sql, $bindings] = app(Credits::class)->itemIdsSql($writer->target_type === 'user' ? Credit::account((int) $id) : Credit::person($id));
+        $entries = [];
+
+        foreach ($this->languages->shown() as $tag) {
+            $here = $tag === $this->page->tag();
+
+            if (! ListingViews::inLanguage(ListingViews::archive(ListingTypes::withArchive())->whereRaw("contents.id IN ({$sql})", $bindings), $this->languages->stored($tag))->exists()) {
+                if (! $here) {
+                    continue;
+                }
+
+                // As a home with nothing in it: offered to readers, never to search engines.
+                $this->unlisted[] = $tag;
+            }
+
+            $prefix = $this->languages->prefix($tag);
+            $entries[$tag] = Addresses::toUrl($prefix === '' ? $path : $prefix.'/'.$path);
+        }
+
+        return $this->alternatesOf($entries);
     }
 
     /**
@@ -181,9 +261,11 @@ final class Alternates
      * own language always among them. Tagged with every public type's list,
      * so a cached home page follows a language's first and last items.
      *
+     * @param  string  $query  what follows each address, such as a search's `?s=heron`
+     *
      * @return list<Alternate>
      */
-    private function homes(): array
+    private function homes(string $query = ''): array
     {
         $record = app(RenderRecord::class);
 
@@ -198,7 +280,7 @@ final class Alternates
             $entries[$tag] = $prefix === '' ? '/' : '/'.$prefix.'/';
         }
 
-        return $this->alternatesOf($entries);
+        return $this->alternatesOf($entries, $query);
     }
 
     /**
@@ -334,10 +416,11 @@ final class Alternates
      * Site-relative addresses by language tag as alternates, [] for one.
      *
      * @param  array<string, string>  $entries
+     * @param  string  $query  what follows each address, encoded already
      *
      * @return list<Alternate>
      */
-    private function alternatesOf(array $entries): array
+    private function alternatesOf(array $entries, string $query = ''): array
     {
         if (count($entries) < 2) {
             return [];
@@ -349,7 +432,7 @@ final class Alternates
         $alternates = [];
 
         foreach ($entries as $tag => $url) {
-            $alternates[] = new Alternate($tag, $this->languages->native($tag), $root.PublicRequestPath::encode($url), $tag === $current, $tag === $default);
+            $alternates[] = new Alternate($tag, $this->languages->native($tag), $root.PublicRequestPath::encode($url).$query, $tag === $current, $tag === $default);
         }
 
         return $alternates;

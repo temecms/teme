@@ -227,6 +227,17 @@ it('draws a byline’s people as links with nothing between them and what follow
         ->and(Blade::render('<x-teme::people :people="$people" :links="false" />', ['people' => $people]))->toBe('Ada &lt;b&gt; and Mara');
 });
 
+it('draws up to three people’s pictures, or their initials, saying nothing to screen readers (issue 1944)', function (): void {
+    $people = [new Person('Ada Bello', '', null, ['url' => '/pictures/ada.jpg?a=1&b=2', 'alt' => 'Ada Bello']), new Person('Ludwig van Beethoven', '', null), new Person('Tunde', '', null), new Person('Zoe Adams', '', null)];
+    $dom = dtDom(Blade::render('<x-teme::faces :people="$people" :size="32" />', ['people' => $people]));
+
+    expect($people[1]->initials)->toBe('LB')
+        ->and($dom->query('//span[@class="teme-faces"][@aria-hidden="true"]/*')->length)->toBe(3)
+        ->and($dom->query('//img[@class="teme-face"][@src="/pictures/ada.jpg?a=1&b=2"][@alt=""][@width="32"]')->length)->toBe(1)
+        ->and(array_map(fn (DOMNode $node): string => $node->textContent, iterator_to_array($dom->query('//span[@class="teme-face"]'))))->toBe(['LB', 'T'])
+        ->and(trim(Blade::render('<x-teme::faces :people="[]" />')))->toBe('');
+});
+
 it('writes a number as the page’s language does (issue 1970)', function (): void {
     $draw = function (string $locale, string $template): string {
         app()->setLocale($locale);
