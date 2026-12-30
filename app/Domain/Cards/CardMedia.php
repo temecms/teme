@@ -32,7 +32,7 @@ final class CardMedia
      * Each ID this request or job has asked about: its item, or null when
      * it is missing or in the trash.
      *
-     * @var array<string, array{variants: array<string, array{path: string, url: string, width: int, height: int, bytes: int}>, width: int, height: int, alt: string|null, title: string, focalX: int, focalY: int, kind: string, fileUrl: string|null, mimeType: string, uploadedAt: string}|null>
+     * @var array<string, array{variants: array<string, array{path: string, url: string, width: int, height: int, bytes: int}>, width: int, height: int, alt: string|null, title: string, credit: string|null, focalX: int, focalY: int, kind: string, fileUrl: string|null, mimeType: string, uploadedAt: string}|null>
      */
     private array $known = [];
 
@@ -41,7 +41,7 @@ final class CardMedia
 
     /**
      * Every live media item among the IDs, keyed by ID: its full variants map
-     * with each variant's URL added, its size, alt text, title and focal
+     * with each variant's URL added, its size, alt text, title, credit and focal
      * point, its kind, media type and upload time, and the file's own public
      * address for anything but an image. A trashed or missing item is left
      * out, and a card naming it renders as nothing. Only IDs this request or job hasn't asked about
@@ -49,7 +49,7 @@ final class CardMedia
      *
      * @param  list<string>  $ids
      *
-     * @return array<string, array{variants: array<string, array{path: string, url: string, width: int, height: int, bytes: int}>, width: int, height: int, alt: string|null, title: string, focalX: int, focalY: int, kind: string, fileUrl: string|null, mimeType: string, uploadedAt: string}>
+     * @return array<string, array{variants: array<string, array{path: string, url: string, width: int, height: int, bytes: int}>, width: int, height: int, alt: string|null, title: string, credit: string|null, focalX: int, focalY: int, kind: string, fileUrl: string|null, mimeType: string, uploadedAt: string}>
      */
     public function forIds(array $ids): array
     {
@@ -112,7 +112,7 @@ final class CardMedia
      *
      * @param  array<mixed>  $document
      *
-     * @return array<string, array{variants: array<string, array{path: string, url: string, width: int, height: int, bytes: int}>, width: int, height: int, alt: string|null, title: string, focalX: int, focalY: int, kind: string, fileUrl: string|null, mimeType: string, uploadedAt: string}>
+     * @return array<string, array{variants: array<string, array{path: string, url: string, width: int, height: int, bytes: int}>, width: int, height: int, alt: string|null, title: string, credit: string|null, focalX: int, focalY: int, kind: string, fileUrl: string|null, mimeType: string, uploadedAt: string}>
      */
     public function forDocument(array $document): array
     {
@@ -147,7 +147,7 @@ final class CardMedia
         $images = app(ImageServices::class);
 
         foreach (DB::table('media')->whereIn('id', $ids)->whereNull('deleted_at')
-            ->get(['id', 'kind', 'mime_type', 'original_path', 'title', 'alt', 'width', 'height', 'variants', 'focal_x', 'focal_y', 'created_at', 'file_version', 'name', 'extension', 'colour']) as $item) {
+            ->get(['id', 'kind', 'mime_type', 'original_path', 'title', 'alt', 'credit', 'width', 'height', 'variants', 'focal_x', 'focal_y', 'created_at', 'file_version', 'name', 'extension', 'colour']) as $item) {
             $variants = [];
 
             // Every width and the thumbnail are named before the copy exists: it is made when first asked for (issue 1012).
@@ -169,6 +169,7 @@ final class CardMedia
                 'height' => (int) $item->height,
                 'alt' => $item->alt === null ? null : (string) $item->alt,
                 'title' => (string) $item->title,
+                'credit' => trim((string) $item->credit) === '' ? null : trim((string) $item->credit),
                 'focalX' => (int) $item->focal_x,
                 'focalY' => (int) $item->focal_y,
                 'kind' => (string) $item->kind,
