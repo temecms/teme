@@ -39,7 +39,11 @@ Menus and regions can differ by language as well. Editors choose a menu for each
 
 ## The theme's words
 
-Every word your templates print goes through `__()`, so a reader sees it in the page's language: `{{ __('Next') }}`, never the bare word. Dates and numbers follow the page's locale too.
+Every word your templates print goes through `__()`, so a reader sees it in the page's language: `{{ __('Next') }}`, never the bare word.
+
+Dates come ready in the page's language, as `$page->publishedText`. A number you print yourself goes through `@number`: `@number($page->total)` prints 14,000 on an English page and 14.000 on a German one, and `@number($share, 1)` keeps one decimal place. PHP's own `number_format()` always writes the English way. Inside a sentence, where a directive can't go, Laravel's `Illuminate\Support\Number` gives the same text: call its `format()` with the number and `locale: app()->getLocale()`.
+
+Names in a row differ by language too: `<x-teme::people :people="$page->authors" />` prints "Ada, Mara and Tunde" in English and "Ada、Mara、Tunde" in Japanese, each name a link to that person's page. Add `:links="false"` for the names alone.
 
 Put the translations in your theme's own `lang` folder, one JSON file per locale named as the locale is, such as `lang/fr.json` or `lang/pt_BR.json`, mapping each English text to its translation. Core reads the active theme's files after its own, only on the public site, so your file may also word one of core's texts your own way. A text with no translation shows in English. The names your manifest gives its regions, and their groups, are read from the same files for the admin.
 

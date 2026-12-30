@@ -113,7 +113,7 @@ final class ManifestValidator
         'manifest', 'code', 'name', 'version', 'description', 'requires', 'author_url', 'homepage', 'templates', 'navigations', 'regions',
         'settings', 'assets', 'title_separator', 'layout', 'images', 'fonts', 'tokens', 'tokens_dark',
         'custom_tokens', 'custom_tokens_dark', 'styles',
-        'speculation', 'breadcrumbs', 'screenshot', 'cards', 'overrides', 'composers', 'per_page', 'csp', 'icon', 'site_icon', 'screenshots',
+        'speculation', 'breadcrumbs', 'screenshot', 'cards', 'overrides', 'composers', 'per_page', 'related', 'csp', 'icon', 'site_icon', 'screenshots',
         'plugin_styles', 'plugin_scripts',
     ];
 
@@ -206,6 +206,12 @@ final class ManifestValidator
 
         if (! is_int($perPage) || $perPage < 1 || $perPage > 100) {
             $errors[] = 'per_page must be a whole number from 1 to 100.';
+        }
+
+        $related = $manifest['related'] ?? Manifest::RELATED;
+
+        if (! is_int($related) || $related < 0 || $related > Manifest::MOST_RELATED) {
+            $errors[] = 'related must be a whole number from 0 to '.Manifest::MOST_RELATED.'.';
         }
 
         if (! is_file($themePath.'/views/templates/index.blade.php')) {

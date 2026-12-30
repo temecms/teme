@@ -2,13 +2,13 @@
 title: Addresses, listings and bodies in a template
 type: how-to
 audience: theme
-summary: The values and tags a template can read for the site's logo and its own addresses, breadcrumbs, a page's siblings, a type's items, a listing's totals, reading time, search sections, heading ids and a contents list, the body's blocks, and for knowing which region a card is drawn in.
+summary: The values and tags a template can read for the site's logo, its publisher and its own addresses, bylines, categories, breadcrumbs, a page's siblings, a type's items, a listing's totals, reading time, search sections, heading ids and a contents list, the body's blocks, and for knowing which region a card is drawn in.
 rests_on: [app/Domain/Site/SiteAddresses.php, app/Domain/Site/SiteLogo.php, app/Domain/Site/ViewModels, app/Domain/Site/Breadcrumbs.php, app/Domain/Site/PageFamily.php, app/View/Components/Teme/Items.php, app/Domain/Regions/RegionDrawing.php, app/Domain/Cards/DocumentRenderer.php, resources/css/cards, docs/reference/theme.md, themes/default]
 ---
 
 # Addresses, listings and bodies in a template
 
-This page covers what a template can read beyond the basics, so it needn't count, parse or hard-code. Every value is worked out for the page's language and for what a reader may see: nothing unpublished, private or in the trash reaches a template, and every address is made from the site's current address when the page is drawn, so none is stored. Each type and field is listed in the [theme reference](../../../reference/theme.md). It describes `main` today.
+This page covers what a template can read beyond the basics, so it needn't count, parse or hard-code. Every value is worked out for the page's language and for what a reader may see: nothing unpublished, private or in the trash reaches a template, and every address is made from the site's current address when the page is drawn, so none is stored. An `url` starts with a slash, without the site's own name, unless its entry in the reference says otherwise. Each type and field is listed in the [theme reference](../../../reference/theme.md). It describes `main` today.
 
 ## Theme settings a template reads
 
@@ -52,6 +52,38 @@ The logo is read from the database only the first time a template reads it.
 ```blade
 @if ($author->picture) <img src="{{ $author->picture['url'] }}" alt="{{ $author->picture['alt'] }}" width="40" height="40"> @endif
 ```
+
+## Who wrote it
+
+`<x-teme::people :people="$page->authors" />` prints a byline's names, each a link to that person's page, joined as the page's language writes a list. A person on a byline also has what they chose to show under their profile: `role`, `coverage` and `links`. They are read together for everyone on the page the first time a template asks, so a list whose bylines show only names pays nothing.
+
+```blade
+{{ __('By') }} <x-teme::people :people="$page->authors" />@if ($page->authors[0]?->role ?? null), {{ $page->authors[0]->role }}@endif
+```
+
+Each of a person's `links` has its `label`, its `url`, its `network` and `icon()`, as the site's social links do. An author's own page has the same on `$page->subject`, with their `picture`.
+
+## Who publishes the site
+
+`$site->publisher` is who Settings › Search and social says publishes the site: a `name` and a `url`, or `null` when it names nobody. `$site->publisherOwner` is the organization that owns it, the same way. Use them in a footer, so what readers see and what search engines are told is the same:
+
+```blade
+<p>© {{ $site->year }} {{ $site->publisher?->name ?? $site->name }}</p>
+```
+
+## Around a category
+
+- `$page->subject->children` lists the categories under this one, and `$page->subject->siblings` those under the same parent, each with something published. A category at the top has no siblings.
+- `$page->subject->topics` lists up to 12 tags its newest stories use most, the most used first.
+- `$term->ancestors()` on any link to a category lists the ones it is under, the top one first, so a card can take its colour from its section however deep its category is: `$item->kicker?->ancestors()[0] ?? $item->kicker`.
+
+Siblings, topics and ancestors are read only when a template asks, and ancestors once for every category the page links to.
+
+## An article's whole address, its related posts and a card's updated date
+
+- `$page->fullUrl` is the article's address with the site's own in front, for a share link. `<x-teme::network-icon name="facebook" />` draws a network's icon beside it; its names are those of a navigation item's `network`.
+- `$page->related` holds three posts, or the number `related` gives in `teme-theme.json`, from 0 to 12. At 0 none are read.
+- `$item->updated` and `$item->updatedText` on a listing item are `null` until the item was changed a day or more after it was published, exactly as on its article.
 
 ## Breadcrumbs through a type's archive
 
@@ -197,7 +229,9 @@ Nobody wrote those words as a summary, so don't label them as one. A list that n
 
 The icon is hidden from screen readers. When you show it without the name, put the name in the link's `aria-label`. The list is empty until someone adds a link.
 
-## A picture's main colour
+## A picture's size and main colour
+
+Every image a template gets has its own `width` and `height` in pixels, so a card can draw a tall picture differently from a wide one. Both are `null` when Teme doesn't know them, as for some pictures still on another site.
 
 Every image a template gets, such as `$page->lead`, `$item->image`, `$site->logo` or a media field's, has `colour`: the picture's main colour as `#rrggbb`, for a card or a header that takes its colour from its photo, or a calm box behind a picture while it loads. A black and white picture gives a grey. It is `null` when Teme doesn't know it: for a picture still on another site, one that is all transparent, and one just added or imported whose copies aren't made yet. The page is drawn again when the colour is known.
 
@@ -213,8 +247,10 @@ It says only what colour the picture is. How light or dark to make it, and which
 - `$site->published` is the number of published items on the site, in the page's language, of every type with an archive page.
 
 ```blade
-<a href="{{ $term->url }}">{{ __('All :count stories', ['count' => number_format($term->count())]) }}</a>
+<a href="{{ $term->url }}">{{ $term->name }} (@number($term->count()))</a>
 ```
+
+`@number` writes a number as the page's language does; see [the theme's words](languages.md#the-themes-words).
 
 Each is read only when you ask, and the page is drawn again when the number changes. A count on a page readers open often makes that page change with every item published, so ask only where you show it.
 

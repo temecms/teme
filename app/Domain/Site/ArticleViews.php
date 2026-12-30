@@ -45,15 +45,14 @@ use App\Domain\Site\ViewModels\Crumb;
 use App\Domain\Site\ViewModels\ItemLink;
 use App\Domain\Site\ViewModels\TermLink;
 use App\Domain\Taxonomy\PrimaryCategory;
+use App\Domain\Themes\ActiveTheme;
+use App\Domain\Themes\Manifest;
 use App\Domain\Types\ContentTypeRegistry;
 use Teme\Contracts\Insertions\ArticleFacts;
 use Teme\Contracts\Insertions\Insertion;
 
 final readonly class ArticleViews
 {
-    /** A revision this much newer than the first publication shows as updated. */
-    private const int UPDATED_AFTER_HOURS = 24;
-
     public function __construct(
         private ListingViews $listings,
         private LeadImage $leads,
@@ -136,7 +135,7 @@ final readonly class ArticleViews
         // A draft never published has no first publication yet: the revision's own time stands in.
         $published = SiteDates::inSite($content->published_at ?? $revision->created_at);
         $saved = SiteDates::inSite($revision->created_at);
-        $updated = $saved->greaterThanOrEqualTo($published->addHours(self::UPDATED_AFTER_HOURS)) ? $saved : null;
+        $updated = SiteDates::updated($published, $saved);
 
         [$kicker, $tags, $section] = $this->terms((string) $content->type, $termIds, $termLinks, $fields[BuiltInFields::PRIMARY_CATEGORY] ?? null);
         [$ancestors, $parent, $children] = $this->family($content);
@@ -159,7 +158,7 @@ final readonly class ArticleViews
             leadIsFeatured: $lead['ref'] !== null && $lead['nodeId'] === null,
             bodyHtml: $body,
             tags: $tags,
-            related: $this->related->for($content),
+            related: $this->related->for($content, app(ActiveTheme::class)->get()?->manifest?->related() ?? Manifest::RELATED),
             comments: $withComments ? app(CommentViews::class)->forItem($content, 1, $url, array_values(array_map(fn (object $person): int => (int) $person->id, array_filter($credits, fn (object $person): bool => $person->kind === Credit::ACCOUNT)))) : null,
             revisionId: (string) $revision->id,
             fields: $fields,

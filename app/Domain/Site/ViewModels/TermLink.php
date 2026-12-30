@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
+use App\Domain\Site\TermAncestors;
 use Closure;
 
 /**
@@ -21,7 +22,7 @@ final readonly class TermLink
 {
     /**
      * @param  string  $name  the term's name
-     * @param  string  $url  the term's address
+     * @param  string  $url  the term's address, site-relative
      * @param  string  $taxonomy  the key of the term's taxonomy
      * @param  Closure(): int|null  $counted  reads how many published items its page lists
      * @param  string|null  $id  the term's ID, which `<x-teme::items>` takes as `:term`; it stays the same when the term is renamed
@@ -43,5 +44,17 @@ final readonly class TermLink
     public function count(): int
     {
         return $this->counted === null ? 0 : ($this->counted)();
+    }
+
+    /**
+     * The terms it is under, the top one first, its parent last: `ancestors()[0] ?? $term` is the section it belongs to. None for a top term, and in a taxonomy whose terms don't nest. Read when first asked for, for every term the page links to at once.
+     *
+     * @return list<TermLink>
+     *
+     * @since next
+     */
+    public function ancestors(): array
+    {
+        return $this->id === null ? [] : app(TermAncestors::class)->of($this->taxonomy, $this->id);
     }
 }

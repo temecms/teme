@@ -93,6 +93,21 @@ final class CardMedia
     }
 
     /**
+     * The picture's own width and height in pixels (issue 1950), from what
+     * forIds() remembers or reads; each null when it isn't known.
+     *
+     * @return array{width: int|null, height: int|null}
+     *
+     * @since next
+     */
+    public function sizeOf(string $id): array
+    {
+        $media = $this->forIds([$id])[$id] ?? ['width' => 0, 'height' => 0];
+
+        return ['width' => $media['width'] ?: null, 'height' => $media['height'] ?: null];
+    }
+
+    /**
      * The media the document's cards name, as forIds() returns it.
      *
      * @param  array<mixed>  $document

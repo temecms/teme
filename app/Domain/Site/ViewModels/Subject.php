@@ -14,12 +14,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
+use App\Domain\Site\Deferred;
+
 /**
  * What a listing is about: a term, an author, a date, the latest posts at
  * the posts page (`posts`), or a search, with its title, a description and
  * an image; a term's also with its taxonomy, its parent and its children.
  */
-final readonly class Subject
+final class Subject
 {
     /**
      * @param  string  $kind  term, author, date, type, posts or search
@@ -34,19 +36,54 @@ final readonly class Subject
      * @param  string|null  $coverage  an author's coverage line, when they filled it; null for any other subject
      * @param  list<ProfileLink>  $links  the links an author chose to show, at most six; none for any other subject
      * @param  int|null  $publishedCount  how many items an author's page lists, in the page's language; null for any other subject, and when there are more than the page counts
+     * @param  array<string, Deferred>  $later  the values read only when a template asks: picture, siblings and topics
      */
     public function __construct(
-        public string $kind,
-        public string $title,
-        public ?string $description = null,
-        public ?ImageRef $image = null,
-        public ?string $url = null,
-        public ?string $taxonomy = null,
-        public ?TermLink $parent = null,
-        public array $children = [],
-        public ?string $role = null,
-        public ?string $coverage = null,
-        public array $links = [],
-        public ?int $publishedCount = null,
+        public readonly string $kind,
+        public readonly string $title,
+        public readonly ?string $description = null,
+        public readonly ?ImageRef $image = null,
+        public readonly ?string $url = null,
+        public readonly ?string $taxonomy = null,
+        public readonly ?TermLink $parent = null,
+        public readonly array $children = [],
+        public readonly ?string $role = null,
+        public readonly ?string $coverage = null,
+        public readonly array $links = [],
+        public readonly ?int $publishedCount = null,
+        private readonly array $later = [],
     ) {}
+
+    /**
+     * An author's picture, as a byline's `picture` is: its address on this site and its alt text; null for any other subject, and for an author with none, when a theme draws their initials. Read the first time a template asks, never otherwise.
+     *
+     * @var array{url: string, alt: string}|null
+     *
+     * @since next
+     */
+    public ?array $picture {
+        get => ($this->later['picture'] ?? null)?->value();
+    }
+
+    /**
+     * The terms under the same parent as this one, itself among them, that hold at least one published item, by name, at most 100: what a child category's page offers beside it. None for a top term and any other subject. Read from the database the first time a template asks, never otherwise.
+     *
+     * @var list<TermLink>
+     *
+     * @since next
+     */
+    public array $siblings {
+        get => ($this->later['siblings'] ?? null)?->value() ?? [];
+    }
+
+    /**
+     * The tags its newest items use most, the most used first, at most 12: a hierarchical taxonomy's term's, from its newest 1,000 published items. None for any other subject. Read from the database the first time a template asks, never otherwise.
+     *
+     * @var list<TermLink>
+     *
+     * @since next
+     */
+    public array $topics {
+        get => ($this->later['topics'] ?? null)?->value() ?? [];
+    }
 }

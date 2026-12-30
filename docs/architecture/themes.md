@@ -32,6 +32,7 @@ The default theme's source is `themes/default` in this repository, installed thr
 | `assets` | `manifest`, a relative path inside the theme; `entries`, the Vite entries its pages load | validator |
 | `composers` | class names; each a `ViewComposer` asking only for `Teme\Contracts` interfaces | validator; registry |
 | `per_page` | 1–100; 10 when absent | validator |
+| `related` | 0–12, how many related posts `$page->related` holds; 3 when absent, and none are read at 0 | validator |
 | `title_separator` | a string; `–` when absent | validator |
 | `layout` | `content` and `wide` widths in pixels, `full` null for the viewport | validator |
 | `images` | context → `sizes`: lengths in px, vw or rem, every entry but the last with a `(…)` condition, such as `"content": "(min-width: 720px) 680px, 100vw"` | validator |

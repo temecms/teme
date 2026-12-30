@@ -32,6 +32,7 @@ use App\Domain\People\Credit;
 use App\Domain\People\Credits;
 use App\Domain\People\Pictures\PeoplePictures;
 use App\Domain\People\PublicProfile;
+use App\Domain\People\PublicProfiles;
 use App\Domain\People\Queries\People;
 use App\Domain\People\Queries\Writers;
 use App\Domain\Site\Insertions\PageInsertions;
@@ -60,6 +61,12 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final readonly class ListingViews
 {
+    /** How many of a category's newest items its topics are read from. */
+    private const int TOPICS_FROM = 1000;
+
+    /** The most topics a category's page gets. */
+    private const int MOST_TOPICS = 12;
+
     public function __construct(
         private TaxonomyRegistry $taxonomies,
         private SiteLanguage $language,
@@ -83,12 +90,24 @@ final readonly class ListingViews
         $items = self::filedUnder(self::inLanguage(self::archive($types), $term->language), $within);
 
         $url = Addresses::relativeUrl($term);
-        [$parent, $children] = $this->family($term, $types);
+        $nests = $this->taxonomies->has((string) $term->taxonomy) && $this->taxonomies->get((string) $term->taxonomy)->hierarchical;
         $count = $this->countWithin((string) $term->taxonomy, $within, $types, $term->language);
 
         return new ListingView(
-            new Subject('term', (string) $term->name, self::text($term->description), url: $url, taxonomy: (string) $term->taxonomy, parent: $parent, children: $children),
-            $this->page($items, $page, 'archives'),
+            new Subject(
+                'term',
+                (string) $term->name,
+                self::text($term->description),
+                url: $url,
+                taxonomy: (string) $term->taxonomy,
+                parent: $nests && $term->parent_id !== null ? $this->term((string) $term->parent_id) : null,
+                children: $nests ? $this->under((string) $term->taxonomy, (string) $term->id, $types) : [],
+                later: $nests ? [
+                    'siblings' => new Deferred(fn (): array => $term->parent_id === null ? [] : $this->under((string) $term->taxonomy, (string) $term->parent_id, $types)),
+                    'topics' => new Deferred(fn (): array => $this->topics(clone $items, $types)),
+                ] : [],
+            ),
+            $this->page(clone $items, $page, 'archives'),
             $this->pagination($page, $count, $url ?? '/', ListSorts::query('archives')),
             breadcrumbs: $this->trail->wanted() ? $this->trail->toTerm((string) $term->id, $term->language) : null,
             total: $count,
@@ -97,25 +116,17 @@ final readonly class ListingViews
     }
 
     /**
-     * A hierarchical taxonomy's term's parent, published items or not, and
-     * its children whose own pages list a published item of these types
-     * (I-3348, issue 1891), by
-     * name, at most 100, each at its address now, in a statement each; a
-     * flat taxonomy's term has neither, and asks nothing. What is filed
-     * under each child is recorded, listed or not.
+     * The terms under this one in a hierarchical taxonomy whose own pages
+     * list a published item of these types (I-3348, issue 1891), by name, at
+     * most 100, each at its address now, in one statement. What is filed
+     * under each is recorded, listed or not.
      *
      * @param  list<string>  $types  the types the taxonomy's pages list
      *
-     * @return array{0: TermLink|null, 1: list<TermLink>}
+     * @return list<TermLink>
      */
-    private function family(Term $term, array $types): array
+    private function under(string $taxonomy, string $parentId, array $types): array
     {
-        $taxonomy = (string) $term->taxonomy;
-
-        if (! $this->taxonomies->has($taxonomy) || ! $this->taxonomies->get($taxonomy)->hierarchical) {
-            return [null, []];
-        }
-
         $children = [];
 
         if ($types !== []) {
@@ -137,7 +148,7 @@ final readonly class ListingViews
             // changes when it gains its first published item.
             foreach (self::termsWithPaths()
                 ->where('terms.taxonomy', $taxonomy)
-                ->where('terms.parent_id', $term->id)
+                ->where('terms.parent_id', $parentId)
                 ->selectRaw('exists('.$beneath.$listed->toSql().') as listed', $listed->getBindings())
                 ->orderByDesc('listed')
                 ->orderBy('terms.name')
@@ -153,14 +164,42 @@ final readonly class ListingViews
             }
         }
 
-        $parent = null;
+        return $children;
+    }
 
-        if ($term->parent_id !== null) {
-            $row = self::termsWithPaths()->where('terms.id', $term->parent_id)->first(['terms.id', 'terms.name', 'terms.taxonomy', 'paths.path']);
-            $parent = $row === null ? null : self::linkOf($row);
+    /**
+     * The terms of these types' flat taxonomies that the newest of these
+     * items carry most, the most carried first (issue 1984). Only the newest
+     * TOPICS_FROM are looked at, so a category of any size costs the same.
+     *
+     * @param  Builder  $items  the items the term's page lists
+     * @param  list<string>  $types
+     *
+     * @return list<TermLink>
+     */
+    private function topics(Builder $items, array $types): array
+    {
+        $flat = array_values(array_unique(array_merge(...array_map($this->flatTaxonomies(...), $types) ?: [[]])));
+
+        if ($flat === []) {
+            return [];
         }
 
-        return [$parent, $children];
+        $ids = DB::query()
+            ->fromSub($items->select('contents.id')->orderByDesc('contents.published_at')->orderByDesc('contents.id')->limit(self::TOPICS_FROM), 'newest')
+            ->join('content_terms', 'content_terms.content_id', '=', 'newest.id')
+            ->join('terms', 'terms.id', '=', 'content_terms.term_id')
+            ->where('content_terms.scope', 'published')
+            ->whereIn('terms.taxonomy', $flat)
+            ->groupBy('terms.id', 'terms.name')
+            ->orderByRaw('count(*) desc')
+            ->orderBy('terms.name')
+            ->orderBy('terms.id')
+            ->limit(self::MOST_TOPICS)
+            ->pluck('terms.id')->map(fn (mixed $id): string => (string) $id)->all();
+        $links = $this->termLinks($ids);
+
+        return array_values(array_filter(array_map(fn (string $id): ?TermLink => $links[$id] ?? null, $ids)));
     }
 
     /**
@@ -337,7 +376,7 @@ final readonly class ListingViews
         $exact = $count < PathResolver::LAST_PAGE * $this->perPage() ? $count : null;
 
         return new ListingView(
-            new Subject('author', $shown->name, $shown->bio, url: $url, role: $profile['role'], coverage: $profile['coverage'], links: $profile['links'], publishedCount: $exact),
+            new Subject('author', $shown->name, $shown->bio, url: $url, role: $profile['role'], coverage: $profile['coverage'], links: $profile['links'], publishedCount: $exact, later: ['picture' => new Deferred(fn (): ?array => $this->picturesOf([$shown])[(int) $credit->id] ?? null)]),
             $this->page(clone $items, $page, 'authors'),
             $this->pagination($page, $count, $url ?? '/', ListSorts::query('authors')),
             breadcrumbs: $this->trail->wanted() ? $this->trail->to($shown->name, $url ?? '', $language) : null,
@@ -451,7 +490,7 @@ final readonly class ListingViews
             ->whereNull('contents.deleted_at')
             // Private items are read in the admin, never here (I-1700).
             ->where('contents.visibility', '<>', 'private')
-            ->get(['contents.id', 'contents.type', 'contents.language', 'contents.author_id', 'contents.published_at', 'contents.fields', 'content_revisions.title', 'content_revisions.word_count', 'paths.path', 'contents.visibility'])
+            ->get(['contents.id', 'contents.type', 'contents.language', 'contents.author_id', 'contents.published_at', 'contents.fields', 'content_revisions.title', 'content_revisions.word_count', 'content_revisions.created_at as saved_at', 'paths.path', 'contents.visibility'])
             ->keyBy('id');
 
         $fields = $rows->map(fn (object $row): array => (array) json_decode((string) $row->fields, true))->all();
@@ -486,6 +525,7 @@ final readonly class ListingViews
 
             $published = SiteDates::forView((string) $row->published_at);
             $protected = $row->visibility === 'protected';
+            $updated = $protected ? null : SiteDates::updated((string) $row->published_at, (string) $row->saved_at);
             $featured = $fields[$id][BuiltInFields::FEATURED_IMAGE] ?? null;
 
             $items[(string) $id] = new ListingItem(
@@ -499,7 +539,7 @@ final readonly class ListingViews
                 publishedText: SiteDates::show($published, $this->language->of($row->language)),
                 image: match (true) {
                     $protected => null,
-                    is_array($featured) && in_array((string) ($featured['id'] ?? ''), $images, true) => new ImageRef((string) $featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false), colour: $this->media->colourOf((string) $featured['id'])),
+                    is_array($featured) && in_array((string) ($featured['id'] ?? ''), $images, true) => new ImageRef((string) $featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false), ...$this->media->sizeOf((string) $featured['id']), colour: $this->media->colourOf((string) $featured['id'])),
                     // An outside picture, while an import copies its file (#716).
                     default => MediaField::outside($featured),
                 },
@@ -509,6 +549,8 @@ final readonly class ListingViews
                 readingMinutes: $protected ? null : ReadingTime::minutes((int) $row->word_count),
                 tags: $tags[(string) $id] ?? [],
                 opening: $protected ? null : fn (): ?string => $opening->of((string) $id),
+                updated: $updated === null ? null : SiteDates::forView($updated),
+                updatedText: $updated === null ? null : SiteDates::show($updated, $this->language->of($row->language)),
             );
         }
 
@@ -556,12 +598,15 @@ final readonly class ListingViews
     public function people(array $shown, ?array $pictures = null, ?string $language = null): array
     {
         $pictures ??= $this->picturesOf($shown);
+        // So the first question about what any of them shows of themselves answers for them all.
+        app(PublicProfiles::class)->named(...array_map(fn (object $person): int => (int) $person->id, array_values(array_filter($shown, fn (object $person): bool => $person->kind === Credit::ACCOUNT))));
 
         return array_map(fn (object $person): Person => new Person(
             $person->name,
             $person->path === null ? '' : Addresses::toUrl(self::prefixed($language, $person->path)),
             $person->bio,
-            $person->kind === 'user' ? ($pictures[(int) $person->id] ?? null) : null,
+            $person->kind === Credit::ACCOUNT ? ($pictures[(int) $person->id] ?? null) : null,
+            $person->kind === Credit::ACCOUNT ? (int) $person->id : null,
         ), $shown);
     }
 

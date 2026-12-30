@@ -110,8 +110,14 @@
         "<x-teme::navigation> slot": {
             "type": "string"
         },
+        "<x-teme::network-icon> name": {
+            "type": "?string"
+        },
         "<x-teme::password-form> page": {
             "type": "ProtectedView"
+        },
+        "<x-teme::people> links": {
+            "type": "bool"
         },
         "<x-teme::region> name": {
             "type": "string"
@@ -190,6 +196,9 @@
         },
         "ArticleView::$firstImageId": {
             "type": "?string"
+        },
+        "ArticleView::$fullUrl": {
+            "type": "string"
         },
         "ArticleView::$headings": {
             "type": "list<array{level: int, text: string, id: string}>"
@@ -458,8 +467,14 @@
         "ImageRef::$decorative": {
             "type": "bool"
         },
+        "ImageRef::$height": {
+            "type": "?int"
+        },
         "ImageRef::$id": {
             "type": "string"
+        },
+        "ImageRef::$width": {
+            "type": "?int"
         },
         "ItemLink::$title": {
             "type": "string"
@@ -514,6 +529,12 @@
         },
         "ListingItem::$type": {
             "type": "string"
+        },
+        "ListingItem::$updated": {
+            "type": "?DateTimeImmutable"
+        },
+        "ListingItem::$updatedText": {
+            "type": "?string"
         },
         "ListingItem::$url": {
             "type": "string"
@@ -593,11 +614,20 @@
         "Person::$bio": {
             "type": "?string"
         },
+        "Person::$coverage": {
+            "type": "?string"
+        },
+        "Person::$links": {
+            "type": "list<ProfileLink>"
+        },
         "Person::$name": {
             "type": "string"
         },
         "Person::$picture": {
             "type": "array{url: string, alt: string}|null"
+        },
+        "Person::$role": {
+            "type": "?string"
         },
         "Person::$url": {
             "type": "string"
@@ -605,8 +635,14 @@
         "ProfileLink::$label": {
             "type": "string"
         },
+        "ProfileLink::$network": {
+            "type": "?string"
+        },
         "ProfileLink::$url": {
             "type": "string"
+        },
+        "ProfileLink::icon()": {
+            "type": "(): string"
         },
         "ProtectedView::$error": {
             "type": "?string"
@@ -625,6 +661,12 @@
         },
         "ProtectedView::withError()": {
             "type": "(string $error): self"
+        },
+        "Publisher::$name": {
+            "type": "string"
+        },
+        "Publisher::$url": {
+            "type": "string"
         },
         "RespondView::$context": {
             "type": "?CommentView"
@@ -725,6 +767,12 @@
         "SiteView::$published": {
             "type": "int"
         },
+        "SiteView::$publisher": {
+            "type": "?Publisher"
+        },
+        "SiteView::$publisherOwner": {
+            "type": "?Publisher"
+        },
         "SiteView::$social": {
             "type": "list<SocialLink>"
         },
@@ -770,17 +818,26 @@
         "Subject::$parent": {
             "type": "?TermLink"
         },
+        "Subject::$picture": {
+            "type": "array{url: string, alt: string}|null"
+        },
         "Subject::$publishedCount": {
             "type": "?int"
         },
         "Subject::$role": {
             "type": "?string"
         },
+        "Subject::$siblings": {
+            "type": "list<TermLink>"
+        },
         "Subject::$taxonomy": {
             "type": "?string"
         },
         "Subject::$title": {
             "type": "string"
+        },
+        "Subject::$topics": {
+            "type": "list<TermLink>"
         },
         "Subject::$url": {
             "type": "?string"
@@ -796,6 +853,9 @@
         },
         "TermLink::$url": {
             "type": "string"
+        },
+        "TermLink::ancestors()": {
+            "type": "(): list<TermLink>"
         },
         "TermLink::count()": {
             "type": "(): int"
