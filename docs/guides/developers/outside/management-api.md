@@ -129,7 +129,7 @@ An app signs in one of two ways:
 
 An app must use PKCE with the S256 method, and is only sent back to an address it registered: over HTTPS, to the person's own computer, or to an app's own scheme. One that nobody allows is forgotten after a week.
 
-The server offers tools only, no resources or prompts, and no stream: a `GET` that asks for one is answered `405`. A page of the site's own at `/mcp` is still served to browsers.
+The server offers tools only, no resources or prompts, and no stream: a request that asks for one is answered `405`. A page of the site's own at `/mcp` is still served to browsers.
 
 ## Problems
 
