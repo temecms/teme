@@ -148,7 +148,10 @@ it('moves a plugin and takes it out from its own page, with Undo each time (issu
     expect($held())->toBe(['nav.pinned' => ['plugin.workbench']]);
 
     // Taken out: the button is Add to menu again, with the focus on it.
-    $page->click('[data-test="in-your-menu"]')->click('[data-test="place-none"]');
+    // First until the menu has closed and let go of the page: a press before that is lost.
+    cmWaitUntil($page, 'document.querySelector(\'[role="menu"]\') === null && document.body.style.pointerEvents !== "none" && document.querySelector(\'[data-test="in-your-menu"]\')?.disabled === false');
+    $page->click('[data-test="in-your-menu"]');
+    shellSettled($page, '[role="menu"]')->click('[data-test="place-none"]');
     cmWaitUntil($page, 'document.body.innerText.includes("is out of your menu. Open it from Plugins.") && document.activeElement?.dataset.test === "add-to-menu"');
     expect($held())->toBe(['nav.left_out' => ['plugin.workbench']]);
     $page->script('[...document.querySelectorAll(\'[data-test="flash-toast"]\')].find((toast) => toast.textContent.includes("is out of your menu")).querySelector("button").click()');
