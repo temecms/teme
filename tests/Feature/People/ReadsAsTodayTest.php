@@ -30,7 +30,7 @@ beforeEach(function (): void {
 });
 
 it('shows the owner as the article\'s author, as before', function (): void {
-    expect(app(ArticleViews::class)->published($this->article)->authors)->toEqual([new Person('Ada Lovelace', $this->adaPage, 'Writes about engines.')])
+    expect(app(ArticleViews::class)->published($this->article)->authors)->toEqual([new Person('Ada Lovelace', $this->adaPage, 'Writes about engines.', account: (int) $this->ada->id)])
         ->and(DB::table('people')->count())->toBe(0);
 });
 
@@ -38,7 +38,7 @@ it('lists the article on its owner\'s author page, counted', function (): void {
     $view = app(ListingViews::class)->forAuthor($this->ada, 1);
 
     expect(array_map(fn ($item): string => $item->title, $view->items))->toBe(['Harbour news'])
-        ->and($view->items[0]->authors)->toEqual([new Person('Ada Lovelace', $this->adaPage, 'Writes about engines.')])
+        ->and($view->items[0]->authors)->toEqual([new Person('Ada Lovelace', $this->adaPage, 'Writes about engines.', account: (int) $this->ada->id)])
         ->and($view->pagination->total)->toBe(1)
         ->and($view->subject->title)->toBe('Ada Lovelace')
         ->and($view->subject->description)->toBe('Writes about engines.');

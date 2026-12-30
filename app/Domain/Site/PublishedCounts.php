@@ -36,6 +36,9 @@ final class PublishedCounts
      */
     public static function link(string $id, string $name, string $url, string $taxonomy): TermLink
     {
+        // So the first question about what any of the page's terms is under answers for them all.
+        app(TermAncestors::class)->linked($taxonomy, $id);
+
         return new TermLink($name, $url, $taxonomy, fn (): int => app(self::class)->term($taxonomy, $id), $id);
     }
 

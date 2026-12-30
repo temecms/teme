@@ -47,6 +47,7 @@ Every rename, change of type or removal is named in `CHANGELOG.md` under *Theme 
 | `cards` | object | no | Cards the theme styles itself, and cards it brings for its own regions. |
 | `composers` | array | no | Class names of the theme's view composers, each asking only for Teme\Contracts interfaces. |
 | `per_page` | integer | no | Items per page of a listing; 10 when absent. |
+| `related` | integer | no | How many related posts an article gets as $page->related; 3 when absent. 0 for a theme that draws none, so none are read. |
 | `csp` | object | no | Outside hosts the theme's pages load from, by kind. Each is a host name or *.host; https is implied. A theme's own files are always allowed. |
 
 ## Kinds of page
@@ -111,7 +112,7 @@ One article as its template sees it, as `$page`, from its published revision, or
 | `$id` | `string` | The item's ID. |
 | `$type` | `string` | The item's content type key. |
 | `$title` | `string` | The item's title. |
-| `$url` | `string` | The item's address. |
+| `$url` | `string` | The item's address, site-relative; `fullUrl` is the whole one. |
 | `$template` | `?string` | The page template the item chose, or null for the theme's default. |
 | `$standfirst` | `?string` | Only an excerpt someone wrote; never generated. |
 | `$kicker` | `?TermLink` | Its primary category: the chosen one while it is ticked, else the first in the type's first hierarchical taxonomy. |
@@ -125,7 +126,7 @@ One article as its template sees it, as `$page`, from its published revision, or
 | `$leadIsFeatured` | `bool` | Whether the lead is the featured image, which the template draws, or an image card in the body. |
 | `$bodyHtml` | `string` | The body as HTML, drawn by core. |
 | `$tags` | `list<TermLink>` | the terms of the type's flat taxonomies |
-| `$related` | `list<array{item: ListingItem, reason: string}>` | Up to three related posts, each with the reason it is shown; empty when nothing is shared. |
+| `$related` | `list<array{item: ListingItem, reason: string}>` | Related posts, each with the reason it is shown, up to the `related` number in the theme's manifest, three when it gives none; empty when nothing is shared. |
 | `$comments` | `?CommentsView` | the item's thread, or null while comments are off, the item is Hidden, its type takes none, or it's a preview |
 | `$revisionId` | `string` | The revision shown: the published one, or the one a preview shares. |
 | `$fields` | `array<string, mixed>` | The revision's stored values by field key, which core's head reads; a template reads `field()` instead. |
@@ -138,6 +139,7 @@ One article as its template sees it, as `$page`, from its published revision, or
 | `$ancestors` | `list<ItemLink>` | the items above it that readers can see, the top first; the trail is made from them |
 | `$children` | `list<ItemLink>` | the published items under it, in their order, at most 100 |
 | `$headings` | `list<array{level: int, text: string, id: string}>` | the body's level-2–4 headings in order, each with the HTML id bodyHtml writes |
+| `$fullUrl` | `string` | The item's whole address, starting with the site's own, such as `https://example.com/news/herons-return/`: for a share link, or anything read away from the site. An empty string while it has no address. |
 | `$siblings` | `list<ItemLink>` | The published items of its type under the same parent, itself among them, in menu order, at most 100. Top-level pages are siblings of each other. None for a type that doesn't nest. Read from the database the first time a template asks, never otherwise. |
 | `$previous` | `?ItemLink` | The sibling before it in menu order; null for the first, and for a type that doesn't nest. Read when a template asks. |
 | `$next` | `?ItemLink` | The sibling after it in menu order; null for the last, and for a type that doesn't nest. Read when a template asks. |
@@ -205,7 +207,7 @@ A later page of an item's comments, as its template sees it, as `$page`: the ite
 | Name | Type | Description |
 |---|---|---|
 | `$title` | `string` | the item's title |
-| `$url` | `string` | the item's address, which "Read the story" links to |
+| `$url` | `string` | the item's address, site-relative, which "Read the story" links to |
 | `$kicker` | `?TermLink` | the item's kicker, as its article shows it |
 | `$comments` | `CommentsView` | this page of the thread |
 
@@ -269,6 +271,8 @@ An image a template draws with `<x-teme::image>`: the media item, the alt text f
 | `$caption` | `?string` | its caption, when known |
 | `$credit` | `?string` | its credit, when known |
 | `$colour` | `?string` | the picture's main colour as `#rrggbb`, a grey for a picture with hardly any colour; null when it isn't known |
+| `$width` | `?int` | the picture's own width in pixels, before any copy is made; null when it isn't known |
+| `$height` | `?int` | its own height in pixels, so a template can tell a tall picture from a wide one; null when it isn't known |
 
 ### ItemLink
 
@@ -298,7 +302,7 @@ One item in a listing, from its published revision: its title and address, the e
 | Name | Type | Description |
 |---|---|---|
 | `$title` | `string` | the item's published title |
-| `$url` | `string` | the item's address |
+| `$url` | `string` | the item's address, site-relative |
 | `$standfirst` | `?string` | the excerpt someone wrote; null for none, and for a protected item |
 | `$kicker` | `?TermLink` | the item's kicker, as its article shows it |
 | `$authors` | `list<Person>` | The people the item credits, its bylines, in order, the main one first; none when it credits no one. A person need not have an account here. |
@@ -309,6 +313,8 @@ One item in a listing, from its published revision: its title and address, the e
 | `$fieldViews` | `array<string, FieldView>` | its published fields as a template draws them, by handle; none for a protected item |
 | `$readingMinutes` | `?int` | the minutes its body takes to read, the estimate its article gives; null for a protected item |
 | `$tags` | `list<TermLink>` | the terms in the item's type's flat taxonomies, as its article's `$tags` are, in the item's order; none for none |
+| `$updated` | `?DateTimeImmutable` | when it was last changed, in the site's time zone, only when that is at least a day after it was published, as its article's `$updated` is; null otherwise, and for a protected item |
+| `$updatedText` | `?string` | the updated date as words, in the item's language; null when `$updated` is |
 | `opening()` | `(): ?string` | The item's opening words, as plain text cut at the end of a sentence or at about 200 characters (issue 1406): for a list to show where `$standfirst` is null. |
 | `field()` | `(string $handle): ?FieldView` | One of the item's fields by its handle, as a FieldView that prints as its text; null for a handle its type doesn't have, and for every handle on a protected item's card. |
 
@@ -372,6 +378,9 @@ A person an item credits, as a page shows them.
 | `$url` | `string` | the address of their author page, site-relative; `''` when they have none |
 | `$bio` | `?string` | the bio they wrote, or null |
 | `$picture` | `array{url: string, alt: string}\|null` | their picture, the one they uploaded or else their Gravatar when Settings › Sign-in chooses it, as an address on this site and its alt text; null for none, and for a person with no account, when a theme draws their initials |
+| `$role` | `?string` | Their role line, such as "Senior reporter", when they filled it; null otherwise, and for a person with no account. Read the first time a template asks for anyone's, for everyone the page credits at once. |
+| `$coverage` | `?string` | Their coverage line, what they write about, when they filled it; null otherwise. Read as `role` is. |
+| `$links` | `list<ProfileLink>` | The links they chose to show, at most six; none for a person with no account. Read as `role` is. |
 
 ### ProfileLink
 
@@ -381,6 +390,8 @@ A link a person chose to show on their public author page.
 |---|---|---|
 | `$label` | `string` | what the link is called, as the person wrote it |
 | `$url` | `string` | the address it leads to, an https:// or http:// address on another site |
+| `$network` | `?string` | the network's key, as one of the site's social links' `network` is; null for any other site |
+| `icon()` | `(): string` | The network's icon as an inline SVG in the text's colour, 1em wide and hidden from screen readers, a plain link's for any other site: name the link beside it, or with `aria-label`. |
 
 ### ProtectedView
 
@@ -394,6 +405,15 @@ An item protected by a password, as a reader without its key sees it: its title 
 | `$error` | `?string` | why the last password was turned away, or null |
 | `lead()` | `(): string` | The line that says why the form is here. |
 | `withError()` | `(string $error): self` | The same view with the error. |
+
+### Publisher
+
+Who publishes the site, or who owns that publisher (issue 1946), from `$site->publisher` and `$site->publisherOwner`.
+
+| Name | Type | Description |
+|---|---|---|
+| `$name` | `string` | what it is called |
+| `$url` | `string` | its address, absolute: this site's home page for an organization that publishes it, the person's page for a person, and the owner's own site for an owner |
 
 ### RespondView
 
@@ -456,10 +476,12 @@ The site as every theme view sees it, as `$site`: its name and tagline, its home
 |---|---|---|
 | `$name` | `string` | the site's name |
 | `$tagline` | `string` | the site's tagline |
-| `$url` | `string` | the site's home address |
+| `$url` | `string` | the site's home address, the whole of it |
 | `$locale` | `string` | the site's default language as a locale for PHP, such as pt_BR |
 | `$language` | `string` | the site's default language as the BCP 47 tag `lang` takes, such as pt-BR |
 | `$year` | `int` | the current year on the site's clock |
+| `$publisher` | `?Publisher` | Who publishes the site, as Settings › Search and social tells search engines, with a `name` and a `url`: an organization's name, or the site's while none is typed, and the home page; a person's name and their author page. Null while the setting names nobody. For a footer's copyright line, so the page and its structured data say the same. Read the first time a template asks, never otherwise. |
+| `$publisherOwner` | `?Publisher` | The organization that owns the publisher, with its `name` and the `url` of its own website; null when none is named there. Read as `publisher` is. |
 | `$social` | `list<SocialLink>` | The site's social links, in the order they were put in under Settings › General, each with its `url`, `name`, `network` and `icon()`. Read the first time a template asks, never otherwise. |
 | `$published` | `int` | How many published items the site has, in the page's language, of the types with an archive page; for a line such as "Search 14,000 stories". Read the first time a template asks, never otherwise. |
 | `$logo` | `?ImageRef` | The site's logo, chosen under Settings › Design, with the site's name as its alt text, for `<x-teme::image>` with the `logo` context; null when none is chosen or it is in the trash, when a theme draws the site's name instead. Read the first time a template asks, never otherwise. |
@@ -496,6 +518,9 @@ What a listing is about: a term, an author, a date, the latest posts at the post
 | `$coverage` | `?string` | an author's coverage line, when they filled it; null for any other subject |
 | `$links` | `list<ProfileLink>` | the links an author chose to show, at most six; none for any other subject |
 | `$publishedCount` | `?int` | how many items an author's page lists, in the page's language; null for any other subject, and when there are more than the page counts |
+| `$picture` | `array{url: string, alt: string}\|null` | An author's picture, as a byline's `picture` is: its address on this site and its alt text; null for any other subject, and for an author with none, when a theme draws their initials. Read the first time a template asks, never otherwise. |
+| `$siblings` | `list<TermLink>` | The terms under the same parent as this one, itself among them, that hold at least one published item, by name, at most 100: what a child category's page offers beside it. None for a top term and any other subject. Read from the database the first time a template asks, never otherwise. |
+| `$topics` | `list<TermLink>` | The tags its newest items use most, the most used first, at most 12: a hierarchical taxonomy's term's, from its newest 1,000 published items. None for any other subject. Read from the database the first time a template asks, never otherwise. |
 
 ### TermLink
 
@@ -504,10 +529,11 @@ A term as a link: its name, its address, and its taxonomy's key.
 | Name | Type | Description |
 |---|---|---|
 | `$name` | `string` | the term's name |
-| `$url` | `string` | the term's address |
+| `$url` | `string` | the term's address, site-relative |
 | `$taxonomy` | `string` | the key of the term's taxonomy |
 | `$id` | `?string` | the term's ID, which `<x-teme::items>` takes as `:term`; it stays the same when the term is renamed |
 | `count()` | `(): int` | How many published items the term's own page lists (issue 1405). |
+| `ancestors()` | `(): list<TermLink>` | The terms it is under, the top one first, its parent last: `ancestors()[0] ?? $term` is the section it belongs to. |
 
 ## Field values
 
@@ -637,6 +663,14 @@ No attributes.
 | `slot` | `string` | — | the theme's navigation slot to draw, such as primary |
 | `label` | `?string` | null | the landmark's name for screen readers; the slot's label when null |
 
+### `<x-teme::network-icon>`
+
+`<x-teme::network-icon name="facebook" />`: the network's icon, the same one `$site->social` gives (issue 1986), in the text's colour, 1em wide and hidden from screen readers: name the link beside it, or with `aria-label`. Nothing for a network Teme doesn't know, or null.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `name` | `?string` | null | the network's key, as a navigation item's `network` is, such as `facebook`, `x` or `rss` |
+
 ### `<x-teme::password-form>`
 
 `<x-teme::password-form>`: core's form for an item protected by a password, which a theme places and styles.
@@ -644,6 +678,14 @@ No attributes.
 | Attribute | Type | Default | Description |
 |---|---|---|---|
 | `page` | `ProtectedView` | — | the protected item's page |
+
+### `<x-teme::people>`
+
+`<x-teme::people :people="$page->authors" />`: the names of these people joined as the page's language writes a list, such as "Ada Bello, Mara Linden and Tunde Ajayi" (issue 1968). Each is a link to their page when they have one; `:links="false"` prints the names alone, for use inside a link. Nothing for nobody.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `links` | `bool` | true | whether a name links to that person's page |
 
 ### `<x-teme::region>`
 

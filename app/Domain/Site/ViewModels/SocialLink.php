@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
+use App\Domain\Site\NetworkIcons;
+
 /**
  * One of the site's social links (issue 1345), from `$site->social`, in the
  * order someone put them in under Settings › General.
@@ -36,6 +38,6 @@ final readonly class SocialLink
      */
     public function icon(): string
     {
-        return '<svg class="teme-social-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="'.$this->path.'"/></svg>';
+        return NetworkIcons::svg($this->path);
     }
 }

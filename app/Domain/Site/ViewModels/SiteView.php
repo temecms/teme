@@ -18,6 +18,7 @@ namespace App\Domain\Site\ViewModels;
 use App\Domain\Site\PublishedCounts;
 use App\Domain\Site\SiteAddresses;
 use App\Domain\Site\SiteLogo;
+use App\Domain\Site\SitePublisher;
 use App\Domain\Site\SocialLinks;
 
 /**
@@ -32,7 +33,7 @@ final class SiteView
     /**
      * @param  string  $name  the site's name
      * @param  string  $tagline  the site's tagline
-     * @param  string  $url  the site's home address
+     * @param  string  $url  the site's home address, the whole of it
      * @param  string  $locale  the site's default language as a locale for PHP, such as pt_BR
      * @param  string  $language  the site's default language as the BCP 47 tag `lang` takes, such as pt-BR
      * @param  int  $year  the current year on the site's clock
@@ -48,7 +49,26 @@ final class SiteView
         private readonly ?SiteLogo $siteLogo = null,
         private readonly ?PublishedCounts $counts = null,
         private readonly ?SocialLinks $links = null,
+        private readonly ?SitePublisher $whoPublishes = null,
     ) {}
+
+    /**
+     * Who publishes the site, as Settings › Search and social tells search engines, with a `name` and a `url`: an organization's name, or the site's while none is typed, and the home page; a person's name and their author page. Null while the setting names nobody. For a footer's copyright line, so the page and its structured data say the same. Read the first time a template asks, never otherwise.
+     *
+     * @since next
+     */
+    public ?Publisher $publisher {
+        get => $this->whoPublishes?->publisher();
+    }
+
+    /**
+     * The organization that owns the publisher, with its `name` and the `url` of its own website; null when none is named there. Read as `publisher` is.
+     *
+     * @since next
+     */
+    public ?Publisher $publisherOwner {
+        get => $this->whoPublishes?->owner();
+    }
 
     /**
      * The site's social links, in the order they were put in under Settings › General, each with its `url`, `name`, `network` and `icon()`. Read the first time a template asks, never otherwise.

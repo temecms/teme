@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\People;
 
+use App\Domain\Menus\SocialNetwork;
 use App\Domain\Site\ViewModels\ProfileLink;
 use Illuminate\Support\Facades\DB;
 
@@ -137,7 +138,7 @@ final class PublicProfile
 
         foreach (array_slice($clean['links'] ?? [], 0, self::MOST_LINKS) as $link) {
             if ($link['label'] !== '' && self::isAddress($link['url'])) {
-                $links[] = new ProfileLink($link['label'], $link['url']);
+                $links[] = new ProfileLink($link['label'], $link['url'], SocialNetwork::of($link['url']));
             }
         }
 

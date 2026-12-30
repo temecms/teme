@@ -99,6 +99,7 @@
 | `cards.provides.*.fields[].label` | string | yes | The name people see. |  |
 | `composers` | array | no | Class names of the theme's view composers, each asking only for Teme\Contracts interfaces. |  |
 | `per_page` | integer | no | Items per page of a listing; 10 when absent. |  |
+| `related` | integer | no | How many related posts an article gets as $page->related; 3 when absent. 0 for a theme that draws none, so none are read. |  |
 | `csp` | object | no | Outside hosts the theme's pages load from, by kind. Each is a host name or *.host; https is implied. A theme's own files are always allowed. |  |
 | `csp.style` | array | no |  |  |
 | `csp.font` | array | no |  |  |
