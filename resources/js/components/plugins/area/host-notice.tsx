@@ -38,7 +38,7 @@ export function HostNotice({
                 title={__('Host agreed.')}
             >
                 {__(
-                    ':plugin may reach :host. Anyone who manages plugins can remove it on the Plugins page, under Details and access.',
+                    ':plugin may reach :host. Anyone who manages plugins can remove it on the Plugins page, under What it may do.',
                     { plugin: plugin.name, host: agreed },
                 )}
             </Notice>

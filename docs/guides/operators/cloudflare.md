@@ -37,6 +37,10 @@ Behind Cloudflare, the request that reaches Teme has passed through two proxies.
    - --entryPoints.websecure.forwardedHeaders.trustedIPs=<the list above>
    ```
 
+On Stackstead, the proxy in front of Teme replaces the chain with Cloudflare's address, and it has no setting yet to trust Cloudflare. Until it has one, set the site's DNS record to **DNS only** in Cloudflare if readers' real addresses matter to you: for sign-in limits, address rules and the security log.
+
+Teme says so on **Status** when the address it takes for a reader is one of Cloudflare's own: either `TRUSTED_PROXIES` lacks `cloudflare`, or the proxy in front is the one to change. The banner's words name which.
+
 Cloudflare publishes its own list, and it changes now and then. Teme's list and Traefik's list must stay equal to it, and to each other: update both together when Cloudflare's changes.
 
 ## To turn purges on

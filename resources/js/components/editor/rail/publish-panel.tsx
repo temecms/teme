@@ -482,7 +482,8 @@ export function PublishPanel({
                                             className="text-ink-2 text-caption"
                                         >
                                             {__(
-                                                "The last part of this post's address.",
+                                                'The last part of the :noun’s address.',
+                                                { noun },
                                             )}
                                         </p>
                                         <div className="relative">

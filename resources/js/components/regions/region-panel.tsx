@@ -64,6 +64,7 @@ function CardRow({
     onMove,
     onRemove,
     onDragStart,
+    onDragEnd,
     onDrop,
 }: {
     row: RegionRowItem;
@@ -77,6 +78,8 @@ function CardRow({
     onMove: (to: number) => void;
     onRemove: () => void;
     onDragStart: () => void;
+    /** The drag is over, dropped on a row or not. */
+    onDragEnd: () => void;
     onDrop: () => void;
 }) {
     const Icon = lucideIcon(row.icon);
@@ -91,6 +94,7 @@ function CardRow({
                 event.dataTransfer.setData('text/plain', row.key);
                 onDragStart();
             }}
+            onDragEnd={onDragEnd}
             onDragOver={(event) => {
                 event.preventDefault();
                 event.dataTransfer.dropEffect = 'move';
@@ -455,6 +459,7 @@ export function RegionPanel({
                                 }
                                 onRemove={() => remove(row)}
                                 onDragStart={() => setDragged(row.index)}
+                                onDragEnd={() => setDragged(null)}
                                 onDrop={() => {
                                     if (dragged !== null) {
                                         change(

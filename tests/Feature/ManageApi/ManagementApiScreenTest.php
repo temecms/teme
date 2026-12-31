@@ -43,6 +43,24 @@ it('shows the switch, the limits and what is connected, never a secret', functio
             ->where('connections.0.changes', 0));
 });
 
+it('offers whoever is looking, and accounts with a role before readers’, on a site of more than five hundred (issue 1620)', function (): void {
+    User::factory()->count(501)->create(['name' => 'Aaron Reader', 'password' => 'not-hashed-again']);
+
+    $labels = [];
+    $this->actingAs($this->admin)->get(route('settings.management-api'))->assertInertia(function (Assert $page) use (&$labels): void {
+        $labels = array_column($page->toArray()['props']['people'], 'label');
+    });
+
+    expect($labels)->toHaveCount(500)->toContain('Ada Admin', 'Wyn Writer')
+        ->and(array_slice($labels, -1))->toBe(['Wyn Writer']);
+
+    // With more than five hundred who have one, the person looking is there still.
+    DB::statement("INSERT INTO model_has_roles (role_id, model_type, model_id) SELECT (SELECT id FROM roles WHERE name = 'author'), ?, id FROM users WHERE name = 'Aaron Reader'", [(new User)->getMorphClass()]);
+    $this->admin->forceFill(['name' => 'Zed Admin'])->save();
+
+    $this->actingAs($this->admin)->get(route('settings.management-api'))->assertInertia(fn (Assert $page) => $page->has('people', 501)->where('people.500.value', (string) $this->admin->id));
+});
+
 it('says exactly what a token from before 5.0 may do, which no tick does', function (): void {
     ManageApiFixture::key($this->writer, ['site.read', 'content.write'], 'Importer');
 

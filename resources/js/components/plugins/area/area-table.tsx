@@ -81,6 +81,8 @@ export function AreaTable({
     onAsk: (next: AreaTableAsk) => void;
 }) {
     const [selected, setSelected] = useState<Set<string>>(new Set());
+    /** What each row ticked so far is called: it may be on a page no longer shown (issue 1702). */
+    const [titles, setTitles] = useState<Record<string, string>>({});
     const [deleting, setDeleting] = useState<string[] | null>(null);
     const [confirming, setConfirming] = useState<{
         action: AreaCustomRowAction;
@@ -288,18 +290,33 @@ export function AreaTable({
                       }));
             });
 
-    const toggle = (id: string, on: boolean) =>
+    /** Keeps what these rows are called, for the question asked once another page is shown. */
+    const remember = (rows: Row[]) =>
+        setTitles((current) => ({
+            ...current,
+            ...Object.fromEntries(rows.map((row) => [row.id, titleOf(row)])),
+        }));
+
+    const titleFor = (id: string): string => {
+        const row = data.rows.find((one) => one.id === id);
+
+        return row === undefined ? (titles[id] ?? id) : titleOf(row);
+    };
+
+    const toggle = (row: Row, on: boolean) => {
+        remember([row]);
         setSelected((current) => {
             const next = new Set(current);
 
             if (on) {
-                next.add(id);
+                next.add(row.id);
             } else {
-                next.delete(id);
+                next.delete(row.id);
             }
 
             return next;
         });
+    };
 
     const columns: Column<Row>[] = [
         ...(block.bulkActions.length > 0
@@ -316,15 +333,16 @@ export function AreaTable({
                                   data.rows.length > 0 &&
                                   data.rows.every((row) => selected.has(row.id))
                               }
-                              onCheckedChange={(checked) =>
+                              onCheckedChange={(checked) => {
+                                  remember(data.rows);
                                   setSelected(
                                       checked === true
                                           ? new Set(
                                                 data.rows.map((row) => row.id),
                                             )
                                           : new Set(),
-                                  )
-                              }
+                                  );
+                              }}
                           />
                       ),
                       label: __('Select'),
@@ -336,7 +354,7 @@ export function AreaTable({
                               })}
                               checked={selected.has(row.id)}
                               onCheckedChange={(checked) =>
-                                  toggle(row.id, checked === true)
+                                  toggle(row, checked === true)
                               }
                           />
                       ),
@@ -476,6 +494,16 @@ export function AreaTable({
     const from =
         data.rows.length === 0 ? 0 : (pageNumber - 1) * block.perPage + 1;
     const to = from === 0 ? 0 : from + data.rows.length - 1;
+    const pastTheLast = pages !== null && pageNumber > pages;
+
+    // The last page's last row was deleted, so the page before it is shown (issue 1701).
+    useEffect(() => {
+        if (pastTheLast) {
+            onAsk({ ...ask, page: pages === 1 ? undefined : String(pages) });
+        }
+        // Once for each reading: what it asks is the reading's own.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pastTheLast]);
 
     return (
         <section
@@ -632,18 +660,25 @@ export function AreaTable({
                     ) : (
                         <EmptyState
                             kind="nothing-yet"
-                            title={__('No :plural yet.', {
-                                plural: record.plural.toLowerCase(),
-                            })}
+                            title={
+                                pageNumber > 1
+                                    ? __('No :plural on this page.', {
+                                          plural: record.plural.toLowerCase(),
+                                      })
+                                    : __('No :plural yet.', {
+                                          plural: record.plural.toLowerCase(),
+                                      })
+                            }
                         />
                     )
                 }
                 footer={
-                    data.rows.length > 0 &&
-                    (pageNumber > 1 || hasNext || data.total !== null) ? (
+                    pageNumber > 1 ||
+                    (data.rows.length > 0 &&
+                        (hasNext || data.total !== null)) ? (
                         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4">
                             <p className="text-small text-ink-3 tabular-nums">
-                                {data.total === null
+                                {data.total === null || from === 0
                                     ? __('Page :page', { page: pageNumber })
                                     : __(':from to :to of :total', {
                                           from,
@@ -736,15 +771,7 @@ export function AreaTable({
                 title={
                     (deleting?.length ?? 0) === 1
                         ? __('Delete :title?', {
-                              title: titleOf(
-                                  data.rows.find(
-                                      (row) => row.id === deleting?.[0],
-                                  ) ?? {
-                                      id: deleting?.[0] ?? '',
-                                      cells: {},
-                                      unavailable: [],
-                                  },
-                              ),
+                              title: titleFor(deleting?.[0] ?? ''),
                           })
                         : __('Delete :count :plural?', {
                               count: deleting?.length ?? 0,
@@ -752,15 +779,7 @@ export function AreaTable({
                           })
                 }
                 description={__('This can’t be undone.')}
-                items={(deleting ?? []).map((id) =>
-                    titleOf(
-                        data.rows.find((row) => row.id === id) ?? {
-                            id,
-                            cells: {},
-                            unavailable: [],
-                        },
-                    ),
-                )}
+                items={(deleting ?? []).map(titleFor)}
                 listLabel={__(':plural to delete', { plural: record.plural })}
                 confirmLabel={__('Delete')}
                 processing={busy}

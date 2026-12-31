@@ -110,7 +110,7 @@ it('warns when an old address or a redirect starts with /api/, which no longer l
 
     $banner = app(ApiAddressTaken::class)->banner();
 
-    expect($banner?->message)->toBe('Teme’s API now answers every address starting /api/, so the old address /api/docs/ no longer leads anywhere. Point the links to it at the new address, or remove it in Settings › Redirects.')
+    expect($banner?->message)->toBe('Teme’s API now answers every address starting /api/, so the old address /api/docs/ no longer leads anywhere. Point the links to it at the new address, or remove it in Tools › Redirects.')
         ->and($banner?->actionLabel)->toBe('Open Redirects')
         ->and($banner?->actionUrl)->toBe(route('tools.redirects.index', [], false));
 })->with(['an old address', 'a redirect']);

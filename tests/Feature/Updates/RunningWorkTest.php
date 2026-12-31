@@ -90,6 +90,21 @@ it('counts each export holding its lock, from any session, and none once it ends
         ->and($after)->toBe([]);
 });
 
+it('counts no export of another site on the same database server (issue 1574)', function (): void {
+    $probe = DB::connectUsing('export_other_site_probe', [...DB::connection()->getConfig(), 'name' => 'export_other_site_probe', 'database' => 'postgres'], force: true);
+
+    try {
+        $probe->beginTransaction();
+        ExportsRunning::hold($probe);
+
+        expect(app(RunningWork::class)->kinds())->toBe([]);
+
+        $probe->rollBack();
+    } finally {
+        DB::purge('export_other_site_probe');
+    }
+});
+
 it('leaves out ended work, work put off until later, and jobs that aren’t long-running work', function (): void {
     foreach (['finished', 'failed', 'cancelled'] as $state) {
         JobsFixtures::job(['kind' => ImportJobKind::KEY, 'state' => $state, 'ended_at' => now()]);

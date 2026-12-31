@@ -14,8 +14,9 @@ namespace Teme\Contracts\Hooks;
 
 /**
  * A hook that lets listeners refuse something before it happens. A listener
- * is `fn (TheHook $hook): ?Veto`; the first Veto stops it, and a listener
- * that fails refuses it too, to be safe.
+ * is `fn (TheHook $hook): ?Veto`; the first Veto stops it. A listener that
+ * fails, or takes too long, is recorded and passed over, and what it was
+ * asked about goes ahead.
  *
  * @since 0.5.0
  */

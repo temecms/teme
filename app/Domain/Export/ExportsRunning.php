@@ -36,10 +36,12 @@ final readonly class ExportsRunning
     public function count(): int
     {
         // An eight-byte key is split in pg_locks: its high half is classid, its low half objid, and objsubid is 1.
+        // The view lists every database's locks, and each Teme site on the server has this key (issue 1574).
         return (int) DB::scalar(<<<'SQL'
             SELECT count(DISTINCT pid)
             FROM pg_locks
             WHERE locktype = 'advisory'
+              AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
               AND granted
               AND objsubid = 1
               AND classid = ((hashtext(?)::bigint >> 32) & 4294967295)::oid

@@ -206,6 +206,13 @@ it('answers Teme’s error page when a handler throws', function (): void {
     $this->get('/inbound/throw')
         ->assertStatus(500)
         ->assertHeader('X-Teme-Template');
+
+    // An answer no server can send is the handler's fault too (issue 1723).
+    app()->instance('inbound.zero', true);
+
+    $this->get('/inbound/throw')
+        ->assertStatus(500)
+        ->assertHeader('X-Teme-Template');
 });
 
 /**

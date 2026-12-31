@@ -144,7 +144,7 @@ it('indexes the table by tag and by expiry, for purges and pruning', function ()
 });
 
 it('is on everywhere but a developer\'s machine unless PAGE_CACHE_ENABLED says otherwise, and off in the suite (I-460)', function (): void {
-    expect((string) file_get_contents(config_path('page_cache.php')))->toContain("'enabled' => (bool) env('PAGE_CACHE_ENABLED', env('APP_ENV', 'production') !== 'local')")
+    expect((string) file_get_contents(config_path('page_cache.php')))->toContain("'enabled' => filter_var(env('PAGE_CACHE_ENABLED', env('APP_ENV', 'production') !== 'local'), FILTER_VALIDATE_BOOLEAN)")
         // Named, never set: a production .env copied from it can't turn the cache off.
         ->and((string) file_get_contents(base_path('.env.example')))->not->toMatch('/^PAGE_CACHE_ENABLED=/m')->toContain('# PAGE_CACHE_ENABLED=')
         ->and((string) file_get_contents(base_path('phpunit.xml')))->toContain('<env name="PAGE_CACHE_ENABLED" value="false"/>');

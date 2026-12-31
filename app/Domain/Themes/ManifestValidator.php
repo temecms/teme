@@ -1145,7 +1145,8 @@ final class ManifestValidator
 
         $overrides = $manifest['overrides'];
 
-        if (! is_array($overrides) || array_is_list($overrides)) {
+        // An empty map, {}, reads as an empty list (issue 1633).
+        if (! is_array($overrides) || ($overrides !== [] && array_is_list($overrides))) {
             return ['overrides must map each component the theme overrides to {"contract": N}.'];
         }
 
@@ -1202,7 +1203,8 @@ final class ManifestValidator
             $errors[] = 'overrides.comment-form: the view must include <x-teme::comment-form-fields :form="$form" /> inside its form.';
         }
 
-        if (preg_match('/<form\b[^>]*\baction\s*=\s*["\']\{\{\s*\$form->action\s*\}\}["\']/i', $view) !== 1) {
+        // Whole {{ }} values are stepped over, wherever the action stands among them (issue 1626).
+        if (preg_match('/<form\b(?:(?>\{\{.*?\}\})|[^>{]|\{(?!\{))*?\baction\s*=\s*["\']\{\{\s*\$form->action\s*\}\}["\']/is', $view) !== 1) {
             $errors[] = 'overrides.comment-form: the form must post to {{ $form->action }}.';
         }
 

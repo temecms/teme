@@ -7,7 +7,7 @@
  * removed while adminApi is 1.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

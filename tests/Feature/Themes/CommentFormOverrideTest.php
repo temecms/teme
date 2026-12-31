@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Addresses\Addresses;
 use App\Domain\Comments\Models\Comment;
 use App\Domain\Site\ViewModels\CommentFormView;
+use App\Domain\Themes\ManifestValidator;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,6 +77,17 @@ it('refuses a comment-form override that doesn\'t include core\'s fields or post
         ->expectsOutputToContain('$form->action')
         ->assertFailed();
 });
+
+it('finds the action after another value of the form’s own, whatever that value holds (issue 1626)', function (string $form, bool $good): void {
+    $errors = new ReflectionMethod(ManifestValidator::class, 'commentFormErrors')->invoke(app(ManifestValidator::class), $form."\n".'<x-teme::comment-form-fields :form="$form" /></form>');
+
+    expect(str_contains(implode("\n", $errors), 'must post to'))->toBe(! $good);
+})->with([
+    'a value with an arrow before it' => ['<form class="{{ $form->askWebsite ? \'wide\' : \'\' }}" method="post" action="{{ $form->action }}" data-teme-form>', true],
+    'over several lines' => ["<form\n    id=\"{{ \$form->path }}\"\n    action='{{ \$form->action }}'\n    data-teme-form>", true],
+    'an action inside another value only' => ['<form title="{{ \'action="{{ x\' }}" data-teme-form>', false],
+    'an action on another element' => ['<form method="post" data-teme-form><button action="{{ $form->action }}">Post</button>', false],
+]);
 
 it('refuses a comment-form override whose form lacks data-teme-form, and nothing else', function (): void {
     $this->artisan('teme:theme:check', ['code' => 'overrides-form-noattr'])

@@ -100,7 +100,8 @@ final class ProcessInboxActivity implements ShouldQueue
             return;
         }
 
-        $local = app(FediverseDocuments::class)->actorAt(self::id($object['object'] ?? null) ?? '');
+        // On or off: an account keeps its followers while it is off, so it must hear who left (issue 1612).
+        $local = app(FediverseDocuments::class)->actorAt(self::id($object['object'] ?? null) ?? '', offToo: true);
 
         // A Follow of an account that isn't this site's ends none of its follows.
         if ($local === null) {

@@ -423,9 +423,7 @@ export default function LanguagesSettings({
             minWidth: 200,
             cell: (row) => (
                 <div className="grid gap-1">
-                    <span lang={row.tag} className="text-ink font-semibold">
-                        {row.name}
-                    </span>
+                    <span className="text-ink font-semibold">{row.name}</span>
                     <span lang={row.tag} className="text-small text-ink-3">
                         {row.native}
                     </span>
@@ -560,9 +558,7 @@ export default function LanguagesSettings({
                                     {__('Language')}
                                 </dt>
                                 <dd className="text-ink flex flex-wrap items-center gap-2">
-                                    <span lang={defaultLanguage?.tag}>
-                                        {defaultName}
-                                    </span>
+                                    <span>{defaultName}</span>
                                     <StatusPill
                                         tone="neutral"
                                         flat

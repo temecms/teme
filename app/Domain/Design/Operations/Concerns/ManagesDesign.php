@@ -22,6 +22,7 @@ use App\Domain\Settings\SettingRules;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Themes\ManifestValidator;
 use App\Domain\Themes\Theme;
+use App\Domain\Themes\ThemeRegistry;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\Validator;
@@ -91,6 +92,36 @@ trait ManagesDesign
         }
 
         return ValidatorFacade::make($values, $rules, attributes: $labels);
+    }
+
+    /**
+     * Each theme group's keys whose manifest type is menu.
+     *
+     * @param  array<array-key, array-key>  $groups
+     *
+     * @return array<string, list<string>>
+     */
+    private function menuSettingKeys(ThemeRegistry $themes, array $groups): array
+    {
+        $keys = [];
+
+        foreach ($groups as $group) {
+            $group = (string) $group;
+
+            if (! str_starts_with($group, ThemeSlotSettings::GROUP_PREFIX)) {
+                continue;
+            }
+
+            $theme = $themes->find(substr($group, strlen(ThemeSlotSettings::GROUP_PREFIX)));
+
+            foreach ($theme?->manifest?->settings() ?? [] as $setting) {
+                if (($setting['type'] ?? null) === 'menu' && is_string($setting['key'] ?? null)) {
+                    $keys[$group][] = $setting['key'];
+                }
+            }
+        }
+
+        return $keys;
     }
 
     /**

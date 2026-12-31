@@ -514,7 +514,12 @@ export function AddExtension({
                   'Another plugin or theme is being changed. You can look around, and install once it is done.',
               );
 
+    /** Counts what was asked for, so a slow answer never replaces a later one's (issue 1638). */
+    const asked = useRef(0);
+
     const openListed = (listed: Listed) => {
+        const mine = ++asked.current;
+        setLooking(false);
         setOffer(null);
         setOfferError(null);
         setSheetOpen(true);
@@ -526,6 +531,10 @@ export function AddExtension({
             }),
         )
             .then((answer) => {
+                if (mine !== asked.current) {
+                    return;
+                }
+
                 const detail = answer.body.package as Detail | null | undefined;
 
                 if (detail) {
@@ -537,11 +546,16 @@ export function AddExtension({
                     );
                 }
             })
-            .catch(() => setOfferError(failed));
+            .catch(() => {
+                if (mine === asked.current) {
+                    setOfferError(failed);
+                }
+            });
     };
 
     const lookUp = (event: FormEvent) => {
         event.preventDefault();
+        const mine = ++asked.current;
         setLooking(true);
         setAddressError(null);
 
@@ -551,6 +565,10 @@ export function AddExtension({
             }),
         )
             .then((answer) => {
+                if (mine !== asked.current) {
+                    return;
+                }
+
                 const found = answer.body.package as
                     | (Pick<
                           Offer,
@@ -593,10 +611,16 @@ export function AddExtension({
                 });
                 setSheetOpen(true);
             })
-            .catch(() =>
-                setAddressError(__('GitHub didn’t answer. Try again.')),
-            )
-            .finally(() => setLooking(false));
+            .catch(() => {
+                if (mine === asked.current) {
+                    setAddressError(__('GitHub didn’t answer. Try again.'));
+                }
+            })
+            .finally(() => {
+                if (mine === asked.current) {
+                    setLooking(false);
+                }
+            });
     };
 
     const upload = (file: File | undefined) => {

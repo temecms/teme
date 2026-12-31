@@ -41,9 +41,9 @@ use Inertia\Response;
 
 final class ManagementApiController extends Controller
 {
-    public function show(ManagementApiScreen $screen): Response
+    public function show(Request $request, ManagementApiScreen $screen): Response
     {
-        return Inertia::render('settings/management-api', $screen->data());
+        return Inertia::render('settings/management-api', $screen->data($request->user()));
     }
 
     public function update(Request $request, UpdateSettings $updateSettings): RedirectResponse

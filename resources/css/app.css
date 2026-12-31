@@ -471,6 +471,11 @@
         line-height: var(--text-body--line-height);
     }
 
+    /* An open dialog takes the page's clicks away through the body; what a browser extension adds beside the admin, such as a password manager's panel, keeps its own (issue 1749). */
+    body[style*='pointer-events: none'] > :not(#app) {
+        pointer-events: auto;
+    }
+
     b,
     strong {
         font-weight: 600;

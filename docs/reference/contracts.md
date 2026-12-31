@@ -1542,7 +1542,7 @@ A hook that gathers items from every listener. A listener is `fn (TheHook $hook)
 
 `Teme\Contracts\Hooks\Failure`, enum. Since 0.5.0.
 
-What a listener's failure does, declared by core on the hook, never by the plugin. Only a Transform or a Collect may fail the operation; a Notification goes on, a Gate refuses and a Resolve answers nothing.
+What a listener's failure does, declared by core on the hook, never by the plugin. Only a Transform or a Collect may fail the operation; a Notification and a Gate go on, and a Resolve answers nothing.
 
 - case `SkipListener` — The failing listener is skipped and the rest go on. Since 0.5.0.
 - case `FailOperation` — The whole operation fails: for a check whose skipping would let it silently vanish. Since 0.5.0.
@@ -1551,7 +1551,7 @@ What a listener's failure does, declared by core on the hook, never by the plugi
 
 `Teme\Contracts\Hooks\Gate`, interface. Since 0.5.0.
 
-A hook that lets listeners refuse something before it happens. A listener is `fn (TheHook $hook): ?Veto`; the first Veto stops it, and a listener that fails refuses it too, to be safe.
+A hook that lets listeners refuse something before it happens. A listener is `fn (TheHook $hook): ?Veto`; the first Veto stops it. A listener that fails, or takes too long, is recorded and passed over, and what it was asked about goes ahead.
 
 ### Hook
 

@@ -4,7 +4,7 @@
  * The deployments the Stackstead driver asked Stackstead for, one row each, newest last.
  *
  * @package Teme
- * @since   next
+ * @since   1.13.0
  * @license MIT
  */
 

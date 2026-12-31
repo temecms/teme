@@ -9,6 +9,7 @@ use App\Domain\Types\TaxonomyRegistry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -108,10 +109,29 @@ it('opens Genres in edit with its terms, those under others, an example and whic
             ->where('termsUrl', '/admin/genres')
             ->where('made', fn ($made): bool => is_string($made) && preg_match('/^\d{1,2} \p{L}+ \d{4}$/u', $made) === 1)
             ->where('options.types', [
-                ['key' => 'post', 'plural' => 'Posts', 'locked' => false],
-                ['key' => 'page', 'plural' => 'Pages', 'locked' => false],
-                ['key' => 'film', 'plural' => 'Films', 'locked' => true],
+                ['key' => 'post', 'plural' => 'Posts', 'locked' => false, 'plugin' => false],
+                ['key' => 'page', 'plural' => 'Pages', 'locked' => false, 'plugin' => false],
+                ['key' => 'film', 'plural' => 'Films', 'locked' => true, 'plugin' => false],
             ]));
+});
+
+it('says which types a plugin brought, and refuses ticking or unticking one, changing nothing (issue 1615)', function (): void {
+    ($this->genres)();
+    DB::table('plugins')->insert(['id' => strtolower((string) Str::ulid()), 'name' => 'acme/films', 'code' => 'films', 'state' => 'enabled', 'version' => '1.0.0', 'consent' => '{}', 'consented_at' => now()]);
+    DB::table('content_type_definitions')->where('key', 'film')->update(['plugin' => 'acme/films']);
+    app(ContentTypeRegistry::class)->refreshStored();
+    $before = DB::table('content_type_definitions')->where('key', 'film')->value('definition');
+
+    $this->actingAs($this->admin)->get('/admin/taxonomies/genre')
+        ->assertInertia(fn (Assert $page) => $page->where('options.types.2.key', 'film')->where('options.types.2.plugin', true)->where('options.types.0.plugin', false));
+
+    $genre = ['singular' => 'Genre', 'plural' => 'Genres', 'segment' => 'genres', 'icon' => 'folder', 'hierarchical' => '1', 'public' => '1'];
+    $this->actingAs($this->admin)->put('/admin/taxonomies/genre', [...$genre, 'types' => ['post']])->assertSessionHasErrors('types');
+    $this->actingAs($this->admin)->post('/admin/taxonomies', [...$this->form, 'key' => 'studio'])->assertSessionHasErrors('types');
+    $this->actingAs($this->admin)->put('/admin/taxonomies/genre', [...$genre, 'plural' => 'Kinds', 'types' => ['post', 'film']])->assertSessionHasNoErrors();
+
+    expect(DB::table('content_type_definitions')->where('key', 'film')->value('definition'))->toBe($before)
+        ->and(DB::table(StoredTaxonomies::TABLE)->pluck('key')->all())->toBe(['genre']);
 });
 
 it('opens Categories read-only, and a new taxonomy blank', function (): void {
@@ -136,7 +156,7 @@ it('opens Categories read-only, and a new taxonomy blank', function (): void {
             ->where('taxonomy', ['key' => '', 'singular' => '', 'plural' => '', 'segment' => '', 'icon' => 'tag', 'hierarchical' => false, 'public' => true, 'base' => null, 'types' => []])
             ->where('made', null)
             ->where('terms', 0)
-            ->where('options.types.0', ['key' => 'post', 'plural' => 'Posts', 'locked' => false]));
+            ->where('options.types.0', ['key' => 'post', 'plural' => 'Posts', 'locked' => false, 'plugin' => false]));
 });
 
 it('shows every page read-only and offers no new taxonomy while locked', function (): void {

@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { useSyncExternalStore } from 'react';
 import { savePreferences } from '@/lib/preferences';
 
@@ -157,9 +158,21 @@ export function useAppearance(): UseAppearanceReturn {
         // Applied at once; saved as the person's preference, and put back if
         // the save fails.
         void savePreferences({ 'appearance.mode': mode }).then((saved) => {
-            if (!saved && currentAppearance === mode) {
-                syncAppearance(previous);
+            if (currentAppearance !== mode) {
+                return;
             }
+
+            if (!saved) {
+                syncAppearance(previous);
+
+                return;
+            }
+
+            // The page this browser keeps for Back holds the old mode, and would put it back (issue 1740).
+            router.replaceProp('preferences', (preferences: unknown) => ({
+                ...(preferences as Record<string, unknown>),
+                'appearance.mode': mode,
+            }));
         });
     };
 

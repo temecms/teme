@@ -192,7 +192,9 @@ function TaxonomyForm({
     const arrangementLocked = !creating && saved.hierarchical && page.under > 0;
     // Whether terms have public pages can't change while there are terms.
     const publicLocked = !creating && page.terms > 0;
-    const lockedTypes = page.options.types.filter((type) => type.locked);
+    const lockedTypes = page.options.types.filter(
+        (type) => type.locked && !type.plugin,
+    );
     // A taxonomy that isn't public and has no terms can be made public: it
     // takes the base typed here, as a new taxonomy does.
     const needsBase = isPublic && (creating || !saved.public);
@@ -383,7 +385,16 @@ function TaxonomyForm({
                                                 checked={types.includes(
                                                     type.key,
                                                 )}
-                                                disabled={type.locked}
+                                                disabled={
+                                                    type.locked || type.plugin
+                                                }
+                                                hint={
+                                                    type.plugin
+                                                        ? __(
+                                                              'Comes from a plugin, whose updates choose its taxonomies.',
+                                                          )
+                                                        : undefined
+                                                }
                                                 onCheckedChange={(checked) =>
                                                     setTypes((current) =>
                                                         toggle(

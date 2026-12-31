@@ -433,12 +433,10 @@ final readonly class ListingViews
             [$count, $exact] = $this->capped(clone $items);
         }
 
-        // The count is left out when it stopped at the page limit.
         $profile = PublicProfile::shown(is_array($shown->profile ?? null) ? $shown->profile : []);
-        $exact = $count < PathResolver::LAST_PAGE * $this->perPage() ? $count : null;
 
         return new ListingView(
-            new Subject('author', $shown->name, $shown->bio, url: $url, role: $profile['role'], coverage: $profile['coverage'], links: $profile['links'], publishedCount: $exact, later: ['picture' => new Deferred(fn (): ?array => $this->picturesOf([$shown])[self::whose($shown)] ?? null)]),
+            new Subject('author', $shown->name, $shown->bio, url: $url, role: $profile['role'], coverage: $profile['coverage'], links: $profile['links'], publishedCount: $exact ? $count : null, later: ['picture' => new Deferred(fn (): ?array => $this->picturesOf([$shown])[self::whose($shown)] ?? null)]),
             $this->page(clone $items, $page, 'authors'),
             $this->pagination($page, $count, $url ?? '/', ListSorts::query('authors')),
             breadcrumbs: $this->trail->wanted() ? $this->trail->to($shown->name, $url ?? '', $language) : null,

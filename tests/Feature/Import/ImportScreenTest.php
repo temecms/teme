@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\ImportRunState;
+use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Operations\ForgetImportSource;
@@ -102,6 +103,20 @@ it('lists the sites Teme knows, with where each stands', function (): void {
             'kind' => 'companion',
             'uploadedAt' => null,
         ]]));
+});
+
+it('lists a site by what it reads from now: the companion once it is connected after its file, else the file (issue 1570)', function (): void {
+    $source = ($this->site)();
+    $file = ImportFile::query()->create(['name' => 'old.xml', 'size_bytes' => 10, 'received_bytes' => 10, 'state' => 'ready', 'source_id' => $source->id, 'uploaded_by' => $this->admin->id]);
+    DB::table('import_files')->where('id', $file->id)->update(['created_at' => now()->subDay()]);
+
+    $this->actingAs($this->admin)->get('/admin/tools/import')
+        ->assertInertia(fn (Assert $page) => $page->where('sites.0.kind', 'companion')->where('sites.0.uploadedAt', null));
+
+    DB::table('import_files')->where('id', $file->id)->update(['created_at' => now()->addMinute()]);
+
+    $this->actingAs($this->admin)->get('/admin/tools/import')
+        ->assertInertia(fn (Assert $page) => $page->where('sites.0.kind', 'file')->where('sites.0.uploadedAt', $file->refresh()->created_at->utc()->toIso8601String()));
 });
 
 it('connects a site and opens its page, saying so', function (): void {

@@ -68,12 +68,12 @@ final readonly class FediverseDocuments
 
     /**
      * The enabled actor whose address, or one of whose old addresses, is
-     * this one, or null.
+     * this one, or null; one that is off too, when $offToo.
      */
-    public function actorAt(string $url): ?FediverseActor
+    public function actorAt(string $url, bool $offToo = false): ?FediverseActor
     {
         return FediverseActor::query()
-            ->where('enabled', true)
+            ->when(! $offToo, fn ($query) => $query->where('enabled', true))
             ->where(fn ($query) => $query->where('uri', $url)->orWhereRaw('aliases @> ?::jsonb', [json_encode([$url], JSON_THROW_ON_ERROR)]))
             ->first();
     }

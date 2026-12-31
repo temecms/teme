@@ -115,7 +115,7 @@ A listener that throws, or answers a value of the wrong type, never breaks the p
 
 - for a Notification, the other listeners still hear it;
 - for a Transform or a Collect, your listener is skipped and the others' work stands, unless the hook is marked to fail the change (`Failure` on the hook), when the whole change is refused instead;
-- for a Gate, the action is refused, with the words that your plugin couldn't check it, so it was stopped to be safe;
+- for a Gate, your listener is passed over and the action goes ahead, unless another plugin refuses it. Taking longer than its time counts as a failure too, so never rely on a Gate for what must not happen;
 - for a Resolve, the hook answers nothing, as if no listener had answered.
 
 A plugin whose `register()` throws is not started for that request, and anything it subscribed before throwing is removed. A job's handler that throws is reported and tried again, as [Jobs and schedules](../plugins/jobs.md) describes, and a public route's handler that throws answers the site's error page, as [Public routes](../plugins/public-routes.md) describes.

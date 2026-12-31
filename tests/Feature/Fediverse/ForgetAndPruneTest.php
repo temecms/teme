@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Comments\Models\Comment;
+use App\Domain\Fediverse\Models\Activity;
+use App\Domain\Fediverse\Models\Delivery;
 use App\Domain\Fediverse\Models\FediverseObject;
 use App\Domain\Fediverse\Models\Follower;
 use App\Domain\Fediverse\Models\RemoteActor;
@@ -95,6 +97,34 @@ it('prunes through teme:fediverse:prune, as the operator', function (): void {
 
     expect(RemoteActor::query()->whereKey($quiet->id)->exists())->toBeFalse()
         ->and(RemoteActor::query()->whereKey($this->alice->id)->exists())->toBeTrue();
+});
+
+it('prunes activities sent over 90 days ago with their deliveries, but for the newest twenty and any still to be delivered (issue 1610)', function (): void {
+    $sent = function (int $daysAgo, string $state): string {
+        $activity = Activity::query()->create(['local_actor_id' => $this->blog->id, 'type' => 'Create', 'object_uri' => 'https://example.com/'.$daysAgo, 'payload' => [], 'created_at' => now()->subDays($daysAgo)]);
+        Delivery::query()->create(['activity_id' => $activity->id, 'inbox_url' => 'https://remote.example/inbox', 'host' => 'remote.example', 'state' => $state, 'next_attempt_at' => now()]);
+
+        return $activity->id;
+    };
+
+    $newest = array_map(fn (int $day): string => $sent($day, 'sent'), range(100, 119));
+    $waiting = $sent(120, 'queued');
+    $sent(121, 'sent');
+    $sent(122, 'failed');
+
+    app(PruneFediverse::class)->execute(new PruneFediverseInput((string) $this->admin->id));
+
+    expect(Activity::query()->pluck('id')->all())->toEqualCanonicalizing([...$newest, $waiting])
+        ->and(Delivery::query()->count())->toBe(21);
+
+    // More than twenty newer ones: only those over 90 days old go.
+    foreach (range(1, 25) as $day) {
+        $sent($day, 'sent');
+    }
+
+    app(PruneFediverse::class)->execute(new PruneFediverseInput((string) $this->admin->id));
+
+    expect(Activity::query()->count())->toBe(26);
 });
 
 it('has teme:fediverse:prune on the daily schedule', function (): void {

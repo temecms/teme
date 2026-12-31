@@ -5,7 +5,7 @@
  * its entry, so a plugin never bundles a second React.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

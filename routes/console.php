@@ -60,6 +60,8 @@ Schedule::command('teme:jobs:prune')->daily();
 Schedule::command('teme:site-copies:prune')->daily();
 Schedule::command('teme:apps:prune')->daily();
 Schedule::command('teme:plugin-downloads:prune')->daily();
+// An archive chosen on Add plugin and never installed (issue 1581).
+Schedule::command('teme:extensions:prune-uploads')->daily()->onOneServer();
 // Spaces a model change retired a week ago go (issue 948).
 Schedule::job(new DropRetiredSpaces)->daily()->onOneServer();
 // A published item whose date arrives is learned then, never before (issue 948).

@@ -211,6 +211,9 @@ it('removes an empty language after asking, and shows the refusal for one that h
     Languages::set(['fr', 'es', 'de'], hidden: ['es']);
     $page = mlsLanguages($this);
 
+    // Only the name written in the language is read out in it (issue 1645).
+    $page->assertScript("[...document.querySelectorAll('tr[data-language=\"fr\"] [lang]')].map((part) => part.textContent.trim().toLowerCase()).join()", 'français');
+
     $page->click('tr[data-language="de"] [data-test="language-remove"]');
     shellSettled($page, '[data-test="language-remove-dialog"]');
     $page->click('[data-test="language-remove-confirm"]');

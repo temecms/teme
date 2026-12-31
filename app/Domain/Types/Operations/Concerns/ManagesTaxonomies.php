@@ -19,6 +19,7 @@ use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\StoredTaxonomies;
 use App\Domain\Types\StoredTypes;
 use App\Domain\Types\TaxonomyDefinition;
+use App\Domain\Types\TypeOwners;
 use Illuminate\Support\Facades\DB;
 
 trait ManagesTaxonomies
@@ -148,6 +149,25 @@ trait ManagesTaxonomies
         };
 
         return ['types' => $message];
+    }
+
+    /**
+     * A type a plugin brought is changed by that plugin's updates alone, so
+     * whether it uses a taxonomy isn't chosen here (issue 1615).
+     *
+     * @param  list<string>  $types  the types a change would tick or untick
+     *
+     * @return array<string, string>
+     */
+    private static function pluginTypeProblems(array $types): array
+    {
+        $owners = array_intersect_key(TypeOwners::of('types'), array_flip($types));
+        $key = array_key_first($owners);
+
+        return $key === null ? [] : ['types' => __(':types come from the plugin :plugin, so only its updates choose their taxonomies.', [
+            'types' => app(ContentTypeRegistry::class)->has($key) ? app(ContentTypeRegistry::class)->get($key)->plural : $key,
+            'plugin' => TypeOwners::label($owners[$key]),
+        ])];
     }
 
     /**

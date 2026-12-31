@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cache\WarmAddresses;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,7 +47,22 @@ it('draws no more than --limit pages, the newest items before the older (D11)', 
         ->expectsOutputToContain('Warmed 3 pages: 3 drawn and stored, 0 already stored, 0 not stored.')
         ->assertSuccessful();
 
-    expect(cacheKept('/', '/category/news/', '/newer-story/', '/older-story/'))->toBe(['/', '/category/news/', '/newer-story/']);
+    expect(cacheKept('/', '/category/news/', '/newer-story/', '/older-story/'))->toBe(['/', '/newer-story/', '/older-story/']);
+});
+
+it('draws an archive after every three items, so neither takes the whole limit (issue 2071)', function (): void {
+    foreach (range(1, 6) as $n) {
+        typesTerm($this->editor, 'category', "Section {$n}");
+    }
+
+    foreach (range(1, 4) as $n) {
+        pageArticle($this->editor, "Story {$n}");
+    }
+
+    $kinds = array_map(fn (string $url): string => str_contains($url, '/category/') ? 'archive' : 'item', array_slice(app(WarmAddresses::class)->first(), 1));
+
+    expect(array_slice($kinds, 0, 8))->toBe(['item', 'item', 'item', 'archive', 'item', 'item', 'item', 'archive'])
+        ->and(array_count_values($kinds)['archive'])->toBeGreaterThanOrEqual(7);
 });
 
 it('draws nothing while the page cache is off, and says so', function (): void {

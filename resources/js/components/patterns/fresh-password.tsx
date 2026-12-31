@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { post, refusalLine } from '@/components/editor/editor-http';
@@ -50,6 +51,7 @@ function FreshPasswordFields({
     Text: typeof DialogDescription | 'p';
 }) {
     const id = useId();
+    const email = usePage().props.auth.user.email;
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -119,6 +121,16 @@ function FreshPasswordFields({
             <Text className="text-body text-ink-2">
                 {text ?? __('Type your password to carry on.')}
             </Text>
+            {/* Whose password it is, for a password manager, which else has to guess (issue 1749). */}
+            <input
+                type="text"
+                autoComplete="username"
+                value={email}
+                readOnly
+                tabIndex={-1}
+                aria-hidden="true"
+                className="sr-only"
+            />
             <Field
                 htmlFor={`${id}-password`}
                 label={__('Password')}

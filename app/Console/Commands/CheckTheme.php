@@ -87,6 +87,37 @@ final class CheckTheme extends Command
     }
 
     /**
+     * Every file a page with this entry loads: its own and its styles, and
+     * those of the scripts it imports, which the build shares between
+     * entries, each once (issue 1628).
+     *
+     * @param  array<array-key, mixed>  $chunks  the build's manifest
+     *
+     * @return list<string>
+     */
+    private static function builtFiles(array $chunks, string $entry): array
+    {
+        $files = [];
+        $seen = [];
+        $waiting = [$entry];
+
+        while ($waiting !== []) {
+            $name = array_shift($waiting);
+            $chunk = $chunks[$name] ?? null;
+
+            if (isset($seen[$name]) || ! is_array($chunk)) {
+                continue;
+            }
+
+            $seen[$name] = true;
+            array_push($files, ...array_values(array_filter([$chunk['file'] ?? null, ...array_values((array) ($chunk['css'] ?? []))], is_string(...))));
+            array_push($waiting, ...array_values(array_filter((array) ($chunk['imports'] ?? []), is_string(...))));
+        }
+
+        return array_values(array_unique($files));
+    }
+
+    /**
      * @return array{code: string, errors: list<string>, warnings: list<string>, files: list<array{file: string, bytes: int}>, css: int, js: int, headingsRan: bool}
      */
     private function check(Theme $theme): array
@@ -119,7 +150,7 @@ final class CheckTheme extends Command
                         continue;
                     }
 
-                    foreach ([$chunk['file'], ...array_filter((array) ($chunk['css'] ?? []), 'is_string')] as $file) {
+                    foreach (self::builtFiles($chunks, $entry) as $file) {
                         $bytes = $this->compressed(dirname($path).'/'.$file);
 
                         $bytes === null

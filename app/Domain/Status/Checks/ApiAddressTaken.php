@@ -160,7 +160,7 @@ final readonly class ApiAddressTaken implements StatusCheck
 
         return $path === null ? null : new StatusBanner(
             'warning',
-            __('Teme’s API now answers every address starting /api/, so the old address :path no longer leads anywhere. Point the links to it at the new address, or remove it in Settings › Redirects.', ['path' => Addresses::toUrl((string) $path)]),
+            __('Teme’s API now answers every address starting /api/, so the old address :path no longer leads anywhere. Point the links to it at the new address, or remove it in Tools › Redirects.', ['path' => Addresses::toUrl((string) $path)]),
             __('Open Redirects'),
             route('tools.redirects.index', [], false),
             self::PRIORITY,

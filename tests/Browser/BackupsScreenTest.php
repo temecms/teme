@@ -218,6 +218,8 @@ it('answers a restore’s pause: this server is now the site', function (): void
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/backups');
     ($this->seen)($page, 'Backups are paused because this site was restored');
+    // The held button says why (issue 1653).
+    $page->assertScript("document.getElementById(document.querySelector('[data-test=\"backup-now\"]').getAttribute('aria-describedby'))?.textContent.startsWith('Backups are paused')", true);
     $page->click('[data-test="restored-site"]');
     cmWaitUntil($page, $settled);
     $page->click('[role="dialog"] >> text="This server is now the site"');
