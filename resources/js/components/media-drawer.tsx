@@ -352,8 +352,11 @@ export function MediaViewer({
     };
 
     // At either end the button pressed can't be pressed again: focus goes to the other, never out of the dialog.
+    // The browser drops focus from the button only as it next draws, so until then it is still there.
     useEffect(() => {
-        if (document.activeElement === document.body) {
+        const at = document.activeElement;
+
+        if (at === document.body || at?.matches(':disabled') === true) {
             content.current?.focus();
         }
     }, [id]);
