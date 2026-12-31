@@ -25,7 +25,7 @@ No code is needed. The field shows on the lists of the content types your sectio
 - A plugin marks at most three fields, so the panel stays quick. Choose the ones people change on many items, one after another.
 - `text`, `textarea`, `url`, `email`, `date`, `number`, `boolean` and `select` can be marked. A `multiselect`, a `list`, and a `select` with `"choices": "plugin"` can't: they stay in the editor.
 - A field whose control your plugin [draws itself](pages.md) in the editor has Teme's own control here.
-- A Teme before 5.0 refuses a manifest with `quickEdit`, so ask for `^5.0` in `requires`.
+- A Teme before 5.0 refuses a manifest with `quickEdit`, so ask for `^1.42`, the kit that brought it, in `requires`.
 
 ## What is saved
 
