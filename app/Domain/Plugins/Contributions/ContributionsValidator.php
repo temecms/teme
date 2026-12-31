@@ -374,7 +374,7 @@ final class ContributionsValidator implements ContributionsCheck
         }
 
         $columns = $contributes['columns'] ?? [];
-        $errors = [...$errors, ...$this->columnErrors(is_array($columns) ? $columns : [null])];
+        $errors = [...$errors, ...$this->columnErrors(is_array($columns) ? $columns : [null], $contributes)];
 
         $listFilters = $contributes['listFilters'] ?? [];
         $errors = [...$errors, ...$this->listFilterErrors(is_array($listFilters) ? $listFilters : [null])];
@@ -694,10 +694,11 @@ final class ContributionsValidator implements ContributionsCheck
 
     /**
      * @param  array<array-key, mixed>  $columns
+     * @param  array<array-key, mixed>  $contributes
      *
      * @return list<string>
      */
-    private function columnErrors(array $columns): array
+    private function columnErrors(array $columns, array $contributes): array
     {
         $errors = [];
 
@@ -708,7 +709,8 @@ final class ContributionsValidator implements ContributionsCheck
         $ids = [];
 
         foreach ($columns as $column) {
-            $errors = [...$errors, ...$this->oneColumnErrors(is_array($column) ? $column : [])];
+            $entry = is_array($column) ? $column : [];
+            $errors = [...$errors, ...$this->oneColumnErrors($entry), ...ShownTypes::errors($entry, $contributes, __('A column'))];
             $id = is_array($column) && is_string($column['id'] ?? null) ? $column['id'] : null;
 
             if ($id !== null && in_array($id, $ids, true)) {
@@ -735,7 +737,7 @@ final class ContributionsValidator implements ContributionsCheck
         }
 
         foreach (array_keys($column) as $key) {
-            if (! in_array($key, ['id', 'label', 'kind', 'width', 'types', 'sortable'], true)) {
+            if (! in_array($key, ['id', 'label', 'kind', 'width', 'types', 'typesFrom', 'sortable'], true)) {
                 $errors[] = __('A column can’t have :key.', ['key' => (string) $key]);
             }
         }
@@ -765,7 +767,7 @@ final class ContributionsValidator implements ContributionsCheck
                 $errors[] = __('A column’s type must be a lower-case content type key.');
             } else {
                 foreach ($types as $type) {
-                    if (! is_string($type) || preg_match(self::TYPE_KEY, $type) !== 1) {
+                    if ($type !== ShownTypes::EVERY && (! is_string($type) || preg_match(self::TYPE_KEY, $type) !== 1)) {
                         $errors[] = __('A column’s type must be a lower-case content type key.');
                         break;
                     }
