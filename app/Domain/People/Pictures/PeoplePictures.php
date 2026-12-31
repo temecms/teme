@@ -37,19 +37,26 @@ final class PeoplePictures
     ) {}
 
     /**
-     * Each account's public picture as an address and its alt text, keyed by account ID; an account with none is left out.
+     * Each person's public picture as an address and its alt text, keyed as they are named; one with none is left out.
      *
-     * @param  array<int, string>  $names  account ID => name, the alt text
+     * @param  array<int|string, string>  $names  an account's ID as a number, or the ID of a person with no account as text (issue 1903) => their name, the alt text
      *
-     * @return array<int, array{url: string, alt: string}>
+     * @return array<int|string, array{url: string, alt: string}>
      */
     public function for(array $names): array
     {
-        if ($names === []) {
-            return [];
+        $pictures = [];
+
+        foreach ($this->own->forPeople(array_values(array_filter(array_keys($names), is_string(...)))) as $id => $url) {
+            $pictures[$id] = ['url' => $url, 'alt' => $names[$id]];
         }
 
-        $pictures = [];
+        // Only an account has an email address to ask Gravatar with.
+        $names = array_filter($names, is_int(...), ARRAY_FILTER_USE_KEY);
+
+        if ($names === []) {
+            return $pictures;
+        }
 
         foreach ($this->own->for(array_keys($names)) as $id => $url) {
             $pictures[$id] = ['url' => $url, 'alt' => $names[$id]];

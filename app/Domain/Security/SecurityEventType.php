@@ -29,6 +29,7 @@ enum SecurityEventType: string
     case UserInvited = 'user.invited';
     case InvitationAccepted = 'user.invitation_accepted';
     case RoleChanged = 'user.role_changed';
+    case ProfileChangedForThem = 'user.profile_changed';
     case UserSuspended = 'user.suspended';
     case UserReactivated = 'user.reactivated';
     case UserDeleted = 'user.deleted';

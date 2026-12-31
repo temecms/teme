@@ -58,7 +58,7 @@ final class People
         }
 
         if ($guests !== []) {
-            $branches[] = "SELECT 'person' AS kind, p.id::text AS id, p.name, p.slug, p.bio, a.path, NULL::jsonb AS public_profile"
+            $branches[] = "SELECT 'person' AS kind, p.id::text AS id, p.name, p.slug, p.bio, a.path, p.public_profile"
                 .' FROM people p'
                 ." LEFT JOIN paths a ON a.target_type = 'person' AND a.target_id = p.id::text AND a.is_current"
                 .' WHERE p.id IN ('.self::placeholders($guests).') AND p.user_id IS NULL';
@@ -134,7 +134,7 @@ final class People
             'slug' => (string) $row->slug,
             'bio' => $bio,
             'path' => $row->path === null ? null : (string) $row->path,
-            // What an account chose to show on its author page, as stored; a person with no account has none.
+            // What their author page shows of them beside the biography, as stored.
             'profile' => is_string($row->public_profile ?? null) ? json_decode($row->public_profile, true) : null,
         ];
     }

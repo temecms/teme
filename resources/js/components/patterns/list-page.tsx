@@ -39,7 +39,8 @@ export function ListPage({
                 showTitle={showTitle}
                 as={titleAs}
             />
-            <div className="grid gap-4">{children}</div>
+            {/* One column that may be narrower than what it holds: a row of views scrolls, the page doesn't widen. */}
+            <div className="grid grid-cols-1 gap-4">{children}</div>
         </Page>
     );
 }

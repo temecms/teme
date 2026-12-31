@@ -53,7 +53,7 @@ it('keeps the departed writer\'s name on their articles, giving the items to som
     $feed = feedParse((string) addrGet('/feed/')->assertOk()->getContent());
     $people = array_values(array_filter(sdGraph('/harbour-news/'), fn (array $node): bool => ($node['@type'] ?? null) === 'Person'));
 
-    expect(app(ArticleViews::class)->published($article)->authors)->toEqual([new Person('Ada Lovelace', $page, 'Mathematician')])
+    expect(app(ArticleViews::class)->published($article)->authors)->toEqual([new Person('Ada Lovelace', $page, 'Mathematician', account: ($this->personOf)())])
         ->and(array_map(fn (DOMNode $node): string => $node->textContent, iterator_to_array($feed->query('//item/dc:creator') ?: [])))->toBe(['Ada Lovelace'])
         ->and(array_map(fn (array $node): array => [$node['name'], $node['url']], $people))->toBe([['Ada Lovelace', 'http://localhost'.$page]])
         ->and($this->getJson('/api/v1/items/'.$article->id)->assertOk()->json('data.author.name'))->toBe('Ada Lovelace')

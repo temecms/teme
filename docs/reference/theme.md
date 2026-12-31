@@ -380,11 +380,11 @@ A person an item credits, as a page shows them.
 | `$name` | `string` | the author's name |
 | `$url` | `string` | the address of their author page, site-relative; `''` when they have none |
 | `$bio` | `?string` | the bio they wrote, or null |
-| `$picture` | `array{url: string, alt: string}\|null` | their picture, the one they uploaded or else their Gravatar when Settings › Sign-in chooses it, as an address on this site and its alt text; null for none, and for a person with no account, when a theme draws their initials |
+| `$picture` | `array{url: string, alt: string}\|null` | their picture, the one chosen from Media or else an account's Gravatar when Settings › Sign-in chooses it, as an address on this site and its alt text; null for none, when a theme draws their initials |
 | `$initials` | `string` | Their initials, to draw where they have no picture, such as LB for Ludwig van Beethoven: the first letter of the first word and of the last, as beside a comment. |
-| `$role` | `?string` | Their role line, such as "Senior reporter", when they filled it; null otherwise, and for a person with no account. Read the first time a template asks for anyone's, for everyone the page credits at once. |
-| `$coverage` | `?string` | Their coverage line, what they write about, when they filled it; null otherwise. Read as `role` is. |
-| `$links` | `list<ProfileLink>` | The links they chose to show, at most six; none for a person with no account. Read as `role` is. |
+| `$role` | `?string` | Their role line, such as "Senior reporter", when it is filled in; null otherwise. Read the first time a template asks for anyone's, for everyone the page credits at once. |
+| `$coverage` | `?string` | Their coverage line, what they write about, when it is filled in; null otherwise. Read as `role` is. |
+| `$links` | `list<ProfileLink>` | The links they show, at most six. Read as `role` is. |
 
 ### ProfileLink
 

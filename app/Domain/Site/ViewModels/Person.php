@@ -24,15 +24,15 @@ final class Person
      * @param  string  $name  the author's name
      * @param  string  $url  the address of their author page, site-relative; `''` when they have none
      * @param  string|null  $bio  the bio they wrote, or null
-     * @param  array{url: string, alt: string}|null  $picture  their picture, the one they uploaded or else their Gravatar when Settings › Sign-in chooses it, as an address on this site and its alt text; null for none, and for a person with no account, when a theme draws their initials
-     * @param  int|null  $account  their account, whose profile is read when a template asks; null for a person with none
+     * @param  array{url: string, alt: string}|null  $picture  their picture, the one chosen from Media or else an account's Gravatar when Settings › Sign-in chooses it, as an address on this site and its alt text; null for none, when a theme draws their initials
+     * @param  int|string|null  $account  whose profile is read when a template asks: their account's ID, or as text the ID of a person with none; null for no one's
      */
     public function __construct(
         public readonly string $name,
         public readonly string $url,
         public readonly ?string $bio,
         public readonly ?array $picture = null,
-        private readonly ?int $account = null,
+        private readonly int|string|null $account = null,
     ) {}
 
     /**
@@ -45,7 +45,7 @@ final class Person
     }
 
     /**
-     * Their role line, such as "Senior reporter", when they filled it; null otherwise, and for a person with no account. Read the first time a template asks for anyone's, for everyone the page credits at once.
+     * Their role line, such as "Senior reporter", when it is filled in; null otherwise. Read the first time a template asks for anyone's, for everyone the page credits at once.
      *
      * @since next
      */
@@ -54,7 +54,7 @@ final class Person
     }
 
     /**
-     * Their coverage line, what they write about, when they filled it; null otherwise. Read as `role` is.
+     * Their coverage line, what they write about, when it is filled in; null otherwise. Read as `role` is.
      *
      * @since next
      */
@@ -63,7 +63,7 @@ final class Person
     }
 
     /**
-     * The links they chose to show, at most six; none for a person with no account. Read as `role` is.
+     * The links they show, at most six. Read as `role` is.
      *
      * @var list<ProfileLink>
      *

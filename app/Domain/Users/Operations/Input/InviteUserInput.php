@@ -19,6 +19,7 @@ final readonly class InviteUserInput implements OperationInput
 {
     /**
      * @param  bool  $deliver  false when the operator prints the link instead
+     * @param  string|null  $personId  the writer with no account this is, whose articles, page and profile the new account takes over (issue 1903)
      */
     public function __construct(
         public string $name,
@@ -26,6 +27,7 @@ final readonly class InviteUserInput implements OperationInput
         public string $role,
         public ?string $actorId,
         public bool $deliver = true,
+        public ?string $personId = null,
     ) {}
 
     public function actorId(): ?string
