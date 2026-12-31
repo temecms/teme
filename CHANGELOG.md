@@ -2,7 +2,9 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
-## [5.0.0] — 2027-01-01
+## [5.0.0-rc.1] — 2026-12-31
+
+A test version of Teme 5.0, to try before the release. Don't put it on a site you depend on.
 
 AI assistants and other apps can work on your site, as far as you let them. Home starts with what needs you. Pictures can be cropped, turned and flipped. The site's email is set up in Settings, pages are put in order in their tree, and more than 120 faults are fixed. Plugin kit 1.42.0.
 
