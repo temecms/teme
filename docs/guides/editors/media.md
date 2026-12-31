@@ -66,7 +66,7 @@ The file keeps its title, description and every use. For an image, its sizes are
 
 Open the picture and choose **Edit image**.
 
-- **Crop** puts a frame over the picture. Drag the frame or its corners, or use the arrow keys, with Shift to change its size. Choose a shape, such as 16 : 9, to keep the frame to it, or **Any shape**. Then choose **Use this crop**, or **Cancel**.
+- **Crop** puts a frame over the picture. Drag the frame, a corner or a side, or press beside the frame and drag to draw a new one. From the keyboard, Tab goes to the frame and to each corner and side, and the arrow keys move it, further with Shift. Choose a shape, such as 16 : 9, to keep the frame to it, or **Any shape**. Then choose **Use this crop**, or **Cancel**.
 - **Rotate** turns it a quarter turn to the right each time.
 - **Flip** swaps its left and right.
 
