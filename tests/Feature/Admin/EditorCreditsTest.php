@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Domain\Api\Llms\MarkdownDocument;
 use App\Domain\Cards\DocumentRenderer;
+use App\Domain\Feeds\FeedBody;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\UpdateMediaDetailsInput;
 use App\Domain\Media\Operations\UpdateMediaDetails;
+use App\Domain\Site\LeadImage;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,6 +64,46 @@ it('shows readers the library\'s credit under an image that has none of its own,
     'an empty one is none' => ['Photo: Ada Okafor', ' ', '<span class="credit">Photo: Ada Okafor</span>'],
     'its own' => ['Photo: Ada Okafor', 'Harbour Trust', '<span class="credit">Harbour Trust</span>'],
     'neither' => ['', null, ''],
+]);
+
+it('gives feeds, the Markdown of an article and the editor the credit readers see (issue 2013)', function (?string $own, bool $hidden, string $shown): void {
+    $media = ($this->credited)('Photo: Ada Okafor');
+    $attrs = ['id' => str_repeat('A', 26), 'mediaId' => $media->id, 'credit' => $own, 'hideCredit' => $hidden];
+    $document = docWith(['type' => 'image', 'attrs' => $attrs]);
+    docValidate($document);
+
+    $page = app(DocumentRenderer::class)->html($document);
+    $feed = app(FeedBody::class)->html($document);
+    $markdown = MarkdownDocument::of($document);
+
+    if ($shown === '') {
+        expect($page)->not->toContain('<figcaption>')
+            ->and($feed)->not->toContain('<figcaption>')
+            ->and($markdown)->toStartWith('![')->toEndWith(')')->not->toContain("\n");
+    } else {
+        expect($page)->toContain("<span class=\"credit\">{$shown}</span>")
+            ->and($feed)->toContain("<small>{$shown}</small>")
+            ->and($markdown)->toEndWith("\n\n{$shown}");
+    }
+
+    expect(guardCall('components/editor/cards/image-credit.ts', 'imageCredit', [[$attrs, ['credit' => 'Photo: Ada Okafor']]]))->toBe([$shown]);
+})->with([
+    'the library\'s' => [null, false, 'Photo: Ada Okafor'],
+    'its own' => ['Harbour Trust', false, 'Harbour Trust'],
+    'the library\'s hidden' => [null, true, ''],
+    'its own hidden' => ['Harbour Trust', true, ''],
+]);
+
+it('gives a theme the lead picture\'s credit as the image card shows it (issue 2013)', function (array $card, ?string $credit): void {
+    $media = ($this->credited)('Photo: Ada Okafor');
+    $content = lifecycleDraft($this->author, 'Harbour festival');
+    $document = docWith(['type' => 'image', 'attrs' => ['id' => str_repeat('A', 26), 'mediaId' => $media->id, ...$card]]);
+
+    expect(app(LeadImage::class)->for($content, $document, true)['ref']?->credit)->toBe($credit);
+})->with([
+    'the library\'s' => [[], 'Photo: Ada Okafor'],
+    'its own' => [['credit' => 'Harbour Trust'], 'Harbour Trust'],
+    'hidden' => [['hideCredit' => true], null],
 ]);
 
 it('changes the credit on a published page when it is changed in Media', function (): void {

@@ -160,6 +160,8 @@ it('describes each card\'s change in its own words', function (string $type, arr
     expect($blocks[0]->after)->toBe(e($line));
 })->with([
     'an image made decorative and wider' => ['image', ['mediaId' => 'A', 'decorative' => false, 'width' => 'column'], ['mediaId' => 'A', 'decorative' => true, 'width' => 'wide'], 'Image — marked decorative and width changed'],
+    'an image whose credit is hidden' => ['image', ['mediaId' => 'A'], ['mediaId' => 'A', 'hideCredit' => true], 'Image — credit hidden'],
+    'an image whose credit is shown again' => ['image', ['mediaId' => 'A', 'hideCredit' => true], ['mediaId' => 'A', 'hideCredit' => false], 'Image — credit shown again'],
     'a gallery with two more images' => ['gallery', ['mediaIds' => ['A', 'B']], ['mediaIds' => ['A', 'B', 'C', 'D']], 'Gallery — 2 images added'],
     'a gallery reordered' => ['gallery', ['mediaIds' => ['A', 'B']], ['mediaIds' => ['B', 'A']], 'Gallery — images reordered'],
     'a callout reworded and retoned' => ['callout', ['tone' => 'note', 'text' => 'One'], ['tone' => 'tip', 'text' => 'Two'], 'Callout — tone changed and text changed'],
