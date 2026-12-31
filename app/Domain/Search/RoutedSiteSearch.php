@@ -121,7 +121,7 @@ final readonly class RoutedSiteSearch implements SiteSearch
 
     /**
      * The engine's hits the visitor may see: published, public, of a searched type and in the language searched.
-     * Each snippet is escaped, and only a mark survives (the snippet is printed raw on the cached page).
+     * Each snippet is text, which Snippet::html() escapes as it writes it on the page.
      */
     private function shown(SearchHits $hits, SearchRequest $request): SearchHits
     {
@@ -158,19 +158,11 @@ final readonly class RoutedSiteSearch implements SiteSearch
 
         foreach ($hits->hits as $hit) {
             if (isset($allowed[$hit->contentId])) {
-                $kept[] = new SearchHit($hit->contentId, self::escaped($hit->snippetHtml));
+                $kept[] = $hit;
             }
         }
 
         return new SearchHits($kept, max(0, $hits->total - (count($hits->hits) - count($kept))), $hits->totalCapped, $counts);
-    }
-
-    /**
-     * An engine's snippet, escaped, with only the marks that highlight a match left as they are.
-     */
-    private static function escaped(string $snippet): string
-    {
-        return str_replace(['&lt;mark&gt;', '&lt;/mark&gt;'], ['<mark>', '</mark>'], htmlspecialchars($snippet, ENT_QUOTES, 'UTF-8'));
     }
 
     /**

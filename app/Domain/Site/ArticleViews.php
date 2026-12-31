@@ -30,12 +30,14 @@ use App\Domain\Design\SiteDesign;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\People\Credit;
 use App\Domain\People\Credits;
+use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\Site\Insertions\InsertionCleaner;
 use App\Domain\Site\Insertions\InsertionOrigins;
 use App\Domain\Site\Insertions\InsertionPlan;
 use App\Domain\Site\Insertions\InsertionPoints;
 use App\Domain\Site\Insertions\PageInsertions;
 use App\Domain\Site\Insertions\PlanBuilder;
+use App\Domain\Site\Insertions\PluginMarkup;
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
 use App\Domain\Site\Insertions\Websites\MarkupWebsites;
 use App\Domain\Site\Links\ArticleLinkAttributes;
@@ -230,13 +232,15 @@ final readonly class ArticleViews
         $cleaned = [];
         $origins = [];
         $hashes = [];
+        $owners = [];
 
         foreach (app(InsertionPoints::class)->owned($facts) as ['code' => $code, 'insertion' => $insertion]) {
+            $owners[$insertion->key] = $code;
             $result = InsertionCleaner::clean($insertion->html, $code === null ? [] : ApprovedScripts::for($code));
-            $cleaned[] = new Insertion($insertion->key, $insertion->at, $result['html']);
             $hashes = [...$hashes, ...$result['scripts']];
             // A plugin's markup loads only from websites a person allowed or its consent covers (issue 872).
             $found = $code === null ? $result['origins'] : app(MarkupWebsites::class)->for($code, $result['origins'], trim($result['html']) !== '');
+            $cleaned[] = new Insertion($insertion->key, $insertion->at, $code === null ? $result['html'] : app(PluginMarkup::class)->scripts($code, $result['html'], $found['script-src'] ?? []));
 
             foreach ($found as $directive => $hosts) {
                 $origins[$directive] = array_values(array_unique([...($origins[$directive] ?? []), ...$hosts]));
@@ -256,6 +260,15 @@ final readonly class ArticleViews
         // Origins wait for PublicPage to start the policy; PathResolver builds the article first.
         app(InsertionOrigins::class)->add($origins);
         app(InsertionOrigins::class)->addScriptHashes(array_values(array_unique($hashes)));
+
+        // What a plugin declared for an insertion is linked for one inside the article too (issue 2098).
+        foreach ($plan->drawn as $key) {
+            $code = $owners[$key] ?? null;
+
+            if ($code !== null && str_starts_with($key, $code.'.')) {
+                app(PluginStyleUsage::class)->record($code, 'insertion:'.substr($key, strlen($code) + 1));
+            }
+        }
 
         return new InsertionPlan($plan->at(), $origins);
     }

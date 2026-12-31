@@ -53,7 +53,7 @@ it('fails the operation when a transform core marked as checking fails', functio
     expect(fn () => app(HookDispatcher::class)->transform(new CheckedTitle('Start')))->toThrow(ListenerFailed::class);
 });
 
-it('stops at the first veto, and treats a failing gate listener as a veto', function (): void {
+it('stops at the first veto, and passes over a gate listener that fails (issue 820)', function (): void {
     hkRecordFaults();
     $ran = [];
     $one = hkSubscriber('acme/one');
@@ -72,7 +72,8 @@ it('stops at the first veto, and treats a failing gate listener as a veto', func
     $one->on(Guarded::class, fn () => throw new RuntimeException('Down.'), Order::early());
 
     expect(app(HookDispatcher::class)->gate(new Guarded))
-        ->toEqual(new Refusal('acme/one', 'acme/one couldn’t check this, so it was stopped to be safe.'))
+        // The failure is recorded, and the next listener is still asked.
+        ->toEqual(new Refusal('acme/two', 'Needs a summary.'))
         ->and(array_column(hkFaults(), 'id'))->toBe(['acme/one#Guarded#2']);
 });
 

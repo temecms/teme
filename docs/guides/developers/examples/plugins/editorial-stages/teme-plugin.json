@@ -5,7 +5,7 @@
     "label": "Pitch desk",
     "description": "Adds the editorial stages Pitch and Assigned to drafts.",
     "version": "1.0.0",
-    "requires": { "teme": "^1.20" },
+    "requires": { "teme": "^2.0" },
     "plugin": "Example\\PitchDesk\\PitchDesk",
     "capabilities": ["content.statuses"],
     "contributes": {

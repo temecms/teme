@@ -183,53 +183,69 @@ final class HookDispatcher
 
     /**
      * Returns the first refusal, or null when every listener lets it go
-     * ahead. A listener that fails refuses it, to be safe.
-     *
-     * With a budget, the gate fails open instead: a listener that fails,
+     * ahead. One rule for every gate (issue 820): a listener that fails,
      * answers the wrong type or runs over the budget is recorded and passed
-     * over, so the change goes ahead.
+     * over, so a plugin's fault never stops a person's work.
      *
      * A BeforeSave listener's warning is kept in $warnings and lets the save
-     * go ahead, and its FieldVeto refuses as a Veto does, naming its field;
-     * every other gate refuses what it does not answer with a Veto.
+     * go ahead, and its FieldVeto refuses as a Veto does, naming its field.
      *
      * @param  list<string>|null  $warnings
      */
     public function gate(Gate $hook, ?TimeBudget $budget = null, ?array &$warnings = null): ?Refusal
     {
-        if ($budget !== null) {
-            return $this->gateWithin($hook, $budget, $warnings);
-        }
-
         $listeners = $this->enter($hook);
 
         try {
             foreach ($listeners as $listener) {
+                $spent = $budget?->spentBefore($listener->owner);
+
+                if ($spent !== null) {
+                    $this->record($listener, $hook, $spent);
+
+                    continue;
+                }
+
+                $started = $budget?->start() ?? 0;
+
                 try {
                     $answer = ($listener->callback)($hook);
-
-                    if ($answer instanceof SaveWarning && $hook instanceof BeforeSave) {
-                        $warnings[] = $answer->reason;
-
-                        continue;
-                    }
-
-                    if ($answer instanceof FieldVeto && $hook instanceof BeforeSave) {
-                        return new Refusal($listener->owner, $answer->reason, $answer->field);
-                    }
-
-                    if ($answer !== null && ! $answer instanceof Veto) {
-                        throw $this->wrongType($hook, '?'.Veto::class, $answer);
-                    }
                 } catch (Throwable $failure) {
+                    $budget?->charge($listener->owner, $started);
                     $this->record($listener, $hook, $failure);
 
-                    return new Refusal($listener->owner, $listener->owner.' couldn’t check this, so it was stopped to be safe.');
+                    continue;
                 }
 
-                if ($answer instanceof Veto) {
-                    return new Refusal($listener->owner, $answer->reason);
+                $slow = $budget?->charge($listener->owner, $started);
+
+                if ($slow !== null) {
+                    $this->record($listener, $hook, $slow);
+
+                    continue;
                 }
+
+                if ($answer === null) {
+                    continue;
+                }
+
+                if ($answer instanceof SaveWarning && $hook instanceof BeforeSave) {
+                    $warnings[] = $answer->reason;
+
+                    continue;
+                }
+
+                if ($answer instanceof FieldVeto && $hook instanceof BeforeSave) {
+                    return new Refusal($listener->owner, $answer->reason, $answer->field);
+                }
+
+                if (! $answer instanceof Veto) {
+                    $this->record($listener, $hook, $this->wrongType($hook, '?'.Veto::class, $answer));
+
+                    continue;
+                }
+
+                return new Refusal($listener->owner, $answer->reason);
             }
         } finally {
             $this->depth--;
@@ -513,76 +529,6 @@ final class HookDispatcher
         if ($failOperation) {
             throw new ListenerFailed($failure->getMessage(), $failure, ['owner' => $listener->owner, 'hook' => $hook::class, 'listener' => $listener->id]);
         }
-    }
-
-    /**
-     * The gate that fails open, for a budget: each listener is asked within
-     * the budget, and one that fails, answers the wrong type or runs over is
-     * recorded and passed over; the first Veto still refuses.
-     */
-    /**
-     * @param  list<string>|null  $warnings
-     */
-    private function gateWithin(Gate $hook, TimeBudget $budget, ?array &$warnings = null): ?Refusal
-    {
-        $listeners = $this->enter($hook);
-
-        try {
-            foreach ($listeners as $listener) {
-                $spent = $budget->spentBefore($listener->owner);
-
-                if ($spent !== null) {
-                    $this->record($listener, $hook, $spent);
-
-                    continue;
-                }
-
-                $started = $budget->start();
-
-                try {
-                    $answer = ($listener->callback)($hook);
-                } catch (Throwable $failure) {
-                    $budget->charge($listener->owner, $started);
-                    $this->record($listener, $hook, $failure);
-
-                    continue;
-                }
-
-                $slow = $budget->charge($listener->owner, $started);
-
-                if ($slow !== null) {
-                    $this->record($listener, $hook, $slow);
-
-                    continue;
-                }
-
-                if ($answer === null) {
-                    continue;
-                }
-
-                if ($answer instanceof SaveWarning && $hook instanceof BeforeSave) {
-                    $warnings[] = $answer->reason;
-
-                    continue;
-                }
-
-                if ($answer instanceof FieldVeto && $hook instanceof BeforeSave) {
-                    return new Refusal($listener->owner, $answer->reason, $answer->field);
-                }
-
-                if (! $answer instanceof Veto) {
-                    $this->record($listener, $hook, $this->wrongType($hook, '?'.Veto::class, $answer));
-
-                    continue;
-                }
-
-                return new Refusal($listener->owner, $answer->reason);
-            }
-        } finally {
-            $this->depth--;
-        }
-
-        return null;
     }
 
     private function wrongType(Hook $hook, string $wanted, mixed $given): ListenerFailed

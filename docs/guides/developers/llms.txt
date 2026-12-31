@@ -20,6 +20,7 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [Rules for plugins and themes](rules/plugins-and-themes.md): The rules every plugin and theme lives by, both the ones Teme enforces and the ones authors must keep because Teme cannot check them.
 - [Listing your plugin or theme in Teme's directory](start/publishing.md): How a plugin or theme gets into Teme's free directory, so every Teme site can find and install it from Add plugin or Add theme.
 - [For agents](for-agents.md): How agents should read this handbook and llms.txt, choose a plugin's capabilities, and write an AGENTS.md for it.
+- [Move a plugin to developer kit 2](plugins/kit-2.md): What changed between developer kit 1 and 2, what to change in your plugin, and how long a plugin written for kit 1 keeps running.
 - [Plugins writing content](plugins/content-write.md): How a plugin granted content.write creates, changes, publishes, unpublishes and schedules items, with their slugs, credits and language versions, always on behalf of a named person.
 - [Reading content](plugins/content-read.md): How a plugin with content.read lists the site's published items a page at a time, reads a published item's card, and reads an item's draft and the queue of unpublished items for the person its work acts for.
 - [Finding files in the media library](plugins/media-read.md): How a plugin with media.read finds the pictures and files the media library already holds, for a person who may open it, and what it is never given.

@@ -24,7 +24,7 @@ The plugin lists its scripts under `contributes.scripts`, one per output:
 "contributes": { "scripts": [ { "output": "card:gallery", "file": "dist/gallery.js" } ] }
 ```
 
-- `output` is `card:` and the card's id, `insertion:` and the insertion's id, `insertions` for every insertion the plugin draws, or `group:` and a group's name (see below). The card must be one the plugin declares. Each output has at most one script, and there are at most 40 entries.
+- `output` is `card:` and the card's id, `insertion:` and the insertion's id, `insertions` for every insertion the plugin draws, inside an article or around the page (inside an article from Teme 5.0), or `group:` and a group's name (see below). The card must be one the plugin declares. Each output has at most one script, and there are at most 40 entries.
 - `file` is a `.js` file inside the package, relative to its root. A path with `..`, a leading slash or a backslash is refused at enable.
 - The file must be self-contained. Teme serves exactly the one file it names, with no chunks or imports beside it.
 
@@ -71,11 +71,13 @@ A plugin's scripts on one page are measured compressed. Past 20 KB, Teme writes 
 
 ## What is not in this release
 
-The size is measured per plugin, not per script, and only the scripts it declares are counted. The per-page fault is a report for the plugin, not a block, and the maintainers have deferred the rest of the budget work. A script can also be put in an insertion's markup directly, as before. Teme doesn't serve or switch those; it warns about them on the plugin's row, so a declared script is the supported way.
+The size is measured per plugin, not per script, and only the scripts it declares are counted. The per-page fault is a report for the plugin, not a block, and the maintainers have deferred the rest of the budget work.
 
 ## A script written straight into the markup
 
-When a plugin's insertion or card still carries a `<script src>` after cleaning, and the address isn't one of the plugin's own declared scripts, Teme keeps a fault on the plugin's own row once for each version, written after the page is sent, never while it is drawn. Enabling the plugin again empties it with its other faults. The Plugins screen then shows an amber line on the plugin's row, and the same line in its consent dialog: "Writes scripts straight into your pages without declaring them. Teme can’t tell where they are needed." The consent dialog can show it only once the plugin has drawn its insertions on a page, so it never shows at a plugin's first enable. The plugin stays enabled, and its markup is drawn as before. Declare the script under `contributes.scripts` instead, and the line goes with the next version that no longer writes it.
+A `<script src>` in a plugin's insertion or card stays when it comes from a website a person allowed for the plugin, or one its manifest names in `contributes.csp`, as an ad's script does. Any other is taken out of the page, and the rest of the markup is drawn. That includes a file your plugin serves from a public route of its own.
+
+Teme then keeps a fault on the plugin's own row once for each version, written after the page is sent, never while it is drawn. Enabling the plugin again empties it with its other faults. The Plugins screen shows an amber line on the plugin's row, and the same line in its consent dialog: "Writes scripts into your pages without declaring them. Teme leaves those out, except for a plugin made before Teme 5." The consent dialog can show it only once the plugin has drawn its insertions on a page, so it never shows at a plugin's first enable. The plugin stays enabled. A plugin that names [developer kit 1](kit-2.md) keeps its script and gets the line alone, until Teme 6. Declare the script under `contributes.scripts` instead, and the line goes with the next version that no longer writes it.
 
 ## Scripts that wait for consent
 

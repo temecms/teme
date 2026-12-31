@@ -56,6 +56,8 @@ afterEach(function (): void {
 it('changes the terms of the taxonomies named and leaves the others (issue 1305)', function (): void {
     taxonomyTerm('category', 'News');
     taxonomyTerm('category', 'Sea');
+    taxonomyTerm('tag', 'Boats');
+    taxonomyTerm('tag', 'Ferries');
     $item = ($this->make)(terms: ['category' => ['news'], 'tag' => ['Boats', 'Ferries']]);
     $terms = fn (): array => $this->reader->draft($item->id, $this->id)->terms;
 

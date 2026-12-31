@@ -449,7 +449,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [AddressAnswer::class, '1.42.0'],
     [EditorialStage::class, '1.42.0'],
     [EditorialStages::class, '1.42.0'],
-    [FiguresCache::class, '1.43.0'],
+    [FiguresCache::class, '2.0.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

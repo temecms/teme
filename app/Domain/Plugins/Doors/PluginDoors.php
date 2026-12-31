@@ -68,6 +68,7 @@ use App\Domain\Site\Insertions\CoreInsertionsChanged;
 use App\Domain\Site\Insertions\Scripts\PluginInlineScripts;
 use App\Domain\Site\Insertions\Websites\PluginWebsiteSuggestions;
 use App\Domain\Sitemaps\SitemapPartsOnSite;
+use App\Domain\Updates\TemeVersion;
 use App\Domain\Users\Queries\AuthorOptions;
 use Teme\Contracts\Accounts\ConnectedAccounts;
 use Teme\Contracts\Ai\SiteAi;
@@ -165,7 +166,7 @@ final readonly class PluginDoors implements PluginServices
         ];
 
         if (in_array(Capability::ContentWrite->value, $capabilities, true)) {
-            $offered[ContentWriter::class] = new PluginContentWriter($code);
+            $offered[ContentWriter::class] = new PluginContentWriter($code, in_array(Capability::TermsWrite->value, $capabilities, true) || TemeVersion::namesKitOne($this->registry->find($name)?->manifest?->teme() ?? ''));
         }
 
         // Its own stages, and drafts between them (docs/guides/developers/plugins/editorial-stages.md).

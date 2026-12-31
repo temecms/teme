@@ -6,7 +6,7 @@
     "description": "The handbook's list-actions example: a row and bulk action on the content lists that queues a job.",
     "version": "1.0.0",
     "requires": {
-        "teme": "^1.0"
+        "teme": "^2.0"
     },
     "plugin": "TemeExamples\\ListActions\\PingPlugin",
     "capabilities": ["jobs"],

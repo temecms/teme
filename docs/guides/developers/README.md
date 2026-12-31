@@ -23,6 +23,7 @@ It does not cover running a server or writing content. Those have their own guid
 
 ## Sockets for plugins and themes
 
+- [Move a plugin to developer kit 2](plugins/kit-2.md)
 - [Plugins writing content](plugins/content-write.md)
 - [Reading content](plugins/content-read.md)
 - [Finding files in the media library](plugins/media-read.md)

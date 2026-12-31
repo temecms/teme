@@ -6,7 +6,7 @@
     "description": "The handbook's cards example: an ad slot editors place in a theme's regions.",
     "version": "1.0.0",
     "requires": {
-        "teme": "^1.5"
+        "teme": "^2.0"
     },
     "plugin": "TemeExamples\\AdCards\\Ads",
     "capabilities": ["pages.insert"],

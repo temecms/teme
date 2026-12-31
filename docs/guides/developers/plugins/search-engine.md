@@ -22,6 +22,14 @@ The plugin lists the slot under `contributes.provides`:
 
 Its class implements `HasSearchEngine`, whose `engine()` returns a `SiteSearch`. The engine answers each search with a `SearchHits`. Each hit is a content ID and a snippet. The site checks each item's visibility before showing it, so an index that still holds a draft never shows it.
 
+A `SearchHit`'s `snippet` is plain text. Its `marks` say where the matches are, in order, each as where it starts and how long it is, in characters:
+
+```php
+new SearchHit($id, 'Où manger ce soir', [[3, 6]]);
+```
+
+Teme escapes the text and marks the matches. If your engine answers with HTML or its own markers, turn them into text and positions first: a tag in the snippet is shown as text.
+
 ## When core answers instead
 
 If no engine is chosen, or the engine fails, or it takes longer than 300 milliseconds to answer, core's PostgreSQL search answers. The engine's failure is recorded once, and the visitor sees the normal results.
