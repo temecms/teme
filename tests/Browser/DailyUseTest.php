@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Fixtures\Jobs\JobsFixtures;
 use Tests\Fixtures\Languages\Languages;
 
+require_once __DIR__.'/../Fixtures/Accounts/helpers.php';
+
 uses(RefreshDatabase::class);
 
 // Small faults people met every day (the first batch of 5.0's bugs), each as
