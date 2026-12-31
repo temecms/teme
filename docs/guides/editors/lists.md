@@ -5,6 +5,7 @@ kind: task
 who: Everyone who can see a list of items
 screens:
   - content.index
+  - content.tree
 sources:
   - resources/js/pages/content
   - resources/js/components/content

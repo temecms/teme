@@ -5,6 +5,7 @@ kind: task
 who: Authors, editors and administrators upload; editors and administrators edit any file
 screens:
   - media.index
+  - media.edit-image
 sources:
   - resources/js/pages/media
   - resources/js/components/media
