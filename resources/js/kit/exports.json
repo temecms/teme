@@ -166,6 +166,7 @@
         "ColumnChooser",
         "FilterRow",
         "Pager",
+        "SortableList",
         "StatusPill",
         "TermChips",
         "Badge",
@@ -176,6 +177,7 @@
         "PluginMark",
         "usePluginPage",
         "FullScreen",
+        "SitePreview",
         "openMediaPicker",
         "Icon"
     ]

@@ -68,3 +68,5 @@ Teme does not watch your data. Write the row when the value changes, in the same
 - A filter cannot be sorted by.
 - A migration that drops the index a filter relies on is refused when its database changes run, and the index stays.
 - A filter reads one table of the plugin's own. It cannot read another plugin's table or the site's settings.
+
+To let people change your own fields from the list, see [Fields in Quick edit](quick-edit.md).

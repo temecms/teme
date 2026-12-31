@@ -96,6 +96,7 @@ declare module '@teme/kit' {
     export const ColumnChooser: any;
     export const FilterRow: any;
     export const Pager: any;
+    export const SortableList: any;
     export const StatusPill: any;
     export const TermChips: any;
     export const Badge: any;
@@ -105,6 +106,7 @@ declare module '@teme/kit' {
     export const PanelHeader: any;
     export const PluginMark: any;
     export const FullScreen: any;
+    export const SitePreview: any;
     export const openMediaPicker: any;
     export const Icon: any;
 }

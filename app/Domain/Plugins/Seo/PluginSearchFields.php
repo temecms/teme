@@ -255,6 +255,69 @@ final readonly class PluginSearchFields
     }
 
     /**
+     * The fields each plugin also shows in Quick edit for a type (issue
+     * 1841), by its key, name and code; a plugin with none is left out. No
+     * plugin is asked anything, so a list costs the same with them.
+     *
+     * @return list<array{key: string, code: string, plugin: string, fields: list<array<string, mixed>>}>
+     */
+    public function quickEditFor(string $type): array
+    {
+        $groups = [];
+
+        foreach ($this->for($type) as $key => ['plugin' => $plugin, 'section' => $section]) {
+            $fields = array_values(array_filter($section['fields'], fn (array $field): bool => ($field['quickEdit'] ?? false) === true));
+
+            if ($fields !== []) {
+                $groups[] = ['key' => $key, 'code' => $plugin->code, 'plugin' => $plugin->label, 'fields' => $this->drawn($plugin, $fields)];
+            }
+        }
+
+        return $groups;
+    }
+
+    /**
+     * An item's values for the fields Quick edit shows, by each plugin's key.
+     *
+     * @param  list<array{key: string, code: string, plugin: string, fields: list<array<string, mixed>>}>  $groups  quickEditFor()'s
+     * @param  array<array-key, mixed>  $fields  the item's fields as stored
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function quickEditValues(array $groups, array $fields): array
+    {
+        $values = [];
+
+        foreach ($groups as $group) {
+            $values[$group['key']] = array_intersect_key(self::valuesOf($group['code'], $fields), array_flip(array_column($group['fields'], 'key')));
+        }
+
+        return $values;
+    }
+
+    /**
+     * Some of the plugins' values among the rest the item holds: each
+     * plugin's object whole, as a save sends it, so a value not given stays.
+     *
+     * @param  array<array-key, mixed>  $some  by each plugin's key, only the values to change
+     * @param  array<array-key, mixed>  $current  the fields the item holds now
+     *
+     * @return array<string, mixed>
+     */
+    public static function among(array $some, array $current): array
+    {
+        $whole = [];
+
+        foreach ($some as $key => $values) {
+            if (self::isPluginKey((string) $key) && is_array($values)) {
+                $whole[(string) $key] = [...(is_array($current[$key] ?? null) ? $current[$key] : []), ...$values];
+            }
+        }
+
+        return $whole;
+    }
+
+    /**
      * The sections as the editor draws them: each plugin's key, name and
      * code, its section's words, placement and place, and its fields.
      *
@@ -268,7 +331,6 @@ final readonly class PluginSearchFields
         foreach ($this->for($type) as $key => ['plugin' => $plugin, 'section' => $section]) {
             $words = ManifestText::for($plugin->code);
             $text = fn (mixed $english): string => is_string($english) ? $words->text($english, $locale) : '';
-            $summaryKeys = array_values(array_filter($section['fields'], fn (array $field): bool => ($field['summary'] ?? false) === true));
 
             $tabs[] = [
                 'key' => $key,
@@ -278,21 +340,39 @@ final readonly class PluginSearchFields
                 'description' => $text($section['description']),
                 'position' => $section['position'],
                 'placement' => $section['placement'],
-                'fields' => array_map(fn (array $field): array => [
-                    'key' => (string) $field['key'],
-                    'type' => (string) $field['type'],
-                    'label' => $text($field['label']),
-                    'description' => $text($field['description'] ?? null),
-                    'maxLength' => in_array($field['type'], ['text', 'textarea', 'url', 'email', 'list'], true) ? (is_int($field['maxLength'] ?? null) ? $field['maxLength'] : SeoValidator::FIELD_TYPES[$field['type']]) : null,
-                    'choices' => $field['choices'] ?? null,
-                    'options' => ($field['choices'] ?? null) === SeoValidator::PLUGIN_CHOICES ? $this->choices->of($plugin, (string) $field['key']) ?? [] : (is_array($field['options'] ?? null) ? array_map(fn (int|string $value, mixed $label): array => ['value' => (string) $value, 'label' => $text($label)], array_keys($field['options']), $field['options']) : []),
-                    'min' => $field['min'] ?? null,
-                    'max' => $field['max'] ?? null,
-                    'summary' => $summaryKeys === [] ? $field === $section['fields'][0] : ($field['summary'] ?? false) === true,
-                ], $section['fields']),
+                'fields' => $this->drawn($plugin, $section['fields']),
             ];
         }
 
         return $tabs;
+    }
+
+    /**
+     * A section's fields as a screen draws them, their words in the admin's
+     * language, and a select's options from the plugin where it lists them.
+     *
+     * @param  list<array<string, mixed>>  $fields
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function drawn(SeoPlugin $plugin, array $fields): array
+    {
+        $words = ManifestText::for($plugin->code);
+        $locale = app()->getLocale();
+        $text = fn (mixed $english): string => is_string($english) ? $words->text($english, $locale) : '';
+        $summaryKeys = array_values(array_filter($fields, fn (array $field): bool => ($field['summary'] ?? false) === true));
+
+        return array_map(fn (array $field): array => [
+            'key' => (string) $field['key'],
+            'type' => (string) $field['type'],
+            'label' => $text($field['label']),
+            'description' => $text($field['description'] ?? null),
+            'maxLength' => in_array($field['type'], ['text', 'textarea', 'url', 'email', 'list'], true) ? (is_int($field['maxLength'] ?? null) ? $field['maxLength'] : SeoValidator::FIELD_TYPES[$field['type']]) : null,
+            'choices' => $field['choices'] ?? null,
+            'options' => ($field['choices'] ?? null) === SeoValidator::PLUGIN_CHOICES ? $this->choices->of($plugin, (string) $field['key']) ?? [] : (is_array($field['options'] ?? null) ? array_map(fn (int|string $value, mixed $label): array => ['value' => (string) $value, 'label' => $text($label)], array_keys($field['options']), $field['options']) : []),
+            'min' => $field['min'] ?? null,
+            'max' => $field['max'] ?? null,
+            'summary' => $summaryKeys === [] ? $field === $fields[0] : ($field['summary'] ?? false) === true,
+        ], $fields);
     }
 }

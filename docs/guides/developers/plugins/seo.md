@@ -84,6 +84,8 @@ A `select` with `"choices": "plugin"` is for choices that belong somewhere else,
 
 A field marked `summary` is shown in the tab's one-line summary when the box is closed. Without one, the first field is.
 
+Up to three fields marked `quickEdit: true` also show in the content lists' Quick edit: see [Fields in Quick edit](quick-edit.md).
+
 A `text`, `textarea` or `list` field marked `search: true` adds its words to the item's search text, so the site's search finds the item by them. Like the rest of the search text, they count only while the item is published, and only the published version's values do. They are read when the item is saved or published, so turning the plugin off leaves them until the item is next saved, or the search index is rebuilt.
 
 The values are saved with each version of the item, in its fields under `plugin_` and the plugin's code, with hyphens as underscores: `plugin_seo_sockets` for the example. That key is the values' permanent home. Each is checked as a setting of its type is, and a value that doesn't fit refuses the save, naming the field. An empty value isn't stored. Restoring an earlier version brings back its values.

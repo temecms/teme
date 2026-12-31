@@ -98,6 +98,7 @@ export { BulkBar } from '@/components/list/bulk-bar';
 export { ColumnChooser } from '@/components/list/column-chooser';
 export { FilterRow } from '@/components/list/filter-row';
 export { Pager } from '@/components/list/pager';
+export { SortableList } from '@/components/patterns/sortable-list';
 export { StatusPill } from '@/components/ui/status-pill';
 export { TermChips } from '@/components/ui/term-chips';
 export { Badge } from '@/components/ui/badge';
@@ -108,6 +109,7 @@ export { PluginMark } from '@/components/ui/plugin-mark';
 export { usePluginPage } from './use-plugin-page';
 export type { PluginPage, PluginPageAnswer } from './use-plugin-page';
 export { FullScreen } from '@/components/plugins/full-screen';
+export { SitePreview } from '@/components/plugins/site-preview';
 export type {
     PluginEditor,
     EditorPartProps,

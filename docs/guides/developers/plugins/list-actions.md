@@ -41,3 +41,5 @@ When someone runs an action, Teme checks each item before the job is queued. An 
 The job receives its payload as `{"action": "<id>", "items": ["<content id>", …]}`. Only the items the person could edit are in it.
 
 Actions run in the job queue, so a second click on the same action and the same items returns the waiting job rather than queuing a second one.
+
+For a value people type or tick on one item, use [Fields in Quick edit](quick-edit.md) instead of an action.

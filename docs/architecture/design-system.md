@@ -825,6 +825,7 @@ What is core's and what is the SEO plugin's is I-3413. A plugin adds to the box 
 | **Avatar** | The top bar's 32px account circle, for the person signed in. A person's picture elsewhere is the component in 4.49. **No pictures in dense lists** (I-3399): authors are names |
 | **Disclosure** | Radix Collapsible (installed): a button with a chevron rotating 90° and its region; replaces `<details>` |
 | **Chart** | Plain SVG drawn by core from data: bars in `--chart-2` with the current one in `--chart-1`, a 1px `--line` axis, labels in `text-caption` `--ink-3`; sparklines 2px `--accent` over `--accent-soft`. Every chart has a text alternative (`role="img"` and a sentence). No chart library: charts are undecided until a screen draws one (I-3404) |
+| **List to put in order** | `patterns/sortable-list.tsx` (#1909), also in the plugins' kit: each item a `--surface` box, 1px `--line`, radius `md`, padding 4: a grip, the item, its two arrows, then what the screen adds at the end. Rows (gap 8, arrows up and down) or a grid that wraps (arrows back and on). Dragged by the grip with a mouse or a finger (`shadow-float` while held, Escape puts it back), or moved with the arrow keys, Home and End from the grip. Each move is said, and the focus stays on the item. No dependency |
 | **ScrollArea** | `ui/scroll-area.tsx`: a `div` with the scrollbar style (2.14), `overflow` on the axis asked for, `tabIndex=0` and a label when it holds no focusable content (so the keyboard can scroll it). No dependency |
 
 ### 4.41 Fresh-password prompt

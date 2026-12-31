@@ -43,7 +43,7 @@ A plugin adds something to Teme: a check in the editor, a column in a list, a se
 - A page that changes with what it found, with no script: [Pages from ready-made parts](../plugins/page-parts.md)
 - A screen you draw yourself: [A plugin's own admin pages](../plugins/pages.md), with [the component kit](../plugins/kit.md)
 - A panel on Home: [Panels on Home](../plugins/home-panels.md)
-- Something in the content lists: [columns](../plugins/list-columns.md), [filters](../plugins/list-filters.md) and [actions](../plugins/list-actions.md)
+- Something in the content lists: [columns](../plugins/list-columns.md), [filters](../plugins/list-filters.md), [actions](../plugins/list-actions.md) and [fields in Quick edit](../plugins/quick-edit.md)
 
 **Show something to readers**
 
