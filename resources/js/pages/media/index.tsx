@@ -161,6 +161,11 @@ export default function MediaIndex(page: MediaIndexPage) {
                 rows: [...extra, ...next.rows],
                 older: next.older,
             });
+        } catch {
+            showToast({
+                type: 'error',
+                message: __('Couldn’t load more files. Try again.'),
+            });
         } finally {
             setFetching(false);
         }

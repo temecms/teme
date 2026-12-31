@@ -3,8 +3,9 @@ import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 import ConnectedAccountsController from '@/actions/App/Http/Admin/Settings/ConnectedAccountsController';
 import { ConfirmAction } from '@/components/confirm-action';
-import { send } from '@/components/editor/editor-http';
+import { refusalLine, send } from '@/components/editor/editor-http';
 import { SettingsPanel } from '@/components/fields/settings-panel';
+import { showToast } from '@/components/flash-toast';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
@@ -476,7 +477,25 @@ function AppKeys({
                 setClientId('');
                 setSecret('');
                 router.reload({ only: ['providers'] });
+
+                return;
             }
+
+            // A server that failed says nothing by itself (issue 1642).
+            showToast({
+                type: 'error',
+                message: refusalLine(
+                    reply,
+                    __('The keys could not be saved. Try again.'),
+                ),
+            });
+        } catch {
+            showToast({
+                type: 'error',
+                message: __(
+                    'Teme couldn’t reach the server. Check your connection, then try again.',
+                ),
+            });
         } finally {
             setBusy(false);
         }

@@ -112,6 +112,32 @@ it('waits for a part’s health when the host can read it', function (): void {
         ->and(($this->entry)('worker')['detail'])->toBeNull();
 });
 
+it('switches back when every part is healthy but the site stops answering at the last check', function (): void {
+    ($this->use)(new FakeUpdaterPlatformWithHealth);
+    ($this->request)();
+    $this->site = '0.1.0-rc.15';
+    ($this->tick)();
+    updDeployed('0.1.0-rc.15', 0);
+
+    foreach (range(1, 20) as $ignored) {
+        ($this->tick)();
+
+        if (($this->states)()['check'] === 'started') {
+            break;
+        }
+    }
+
+    $this->site = 'nothing';
+    ($this->ticks)(3);
+    expect(($this->states)()['check'])->toBe('started');
+
+    $this->travel(16)->minutes();
+    ($this->tick)();
+
+    expect(($this->entry)('check')['state'])->toBe('failed')
+        ->and(($this->entry)('check')['detail'])->toBe('The site didn’t answer with Teme 0.1.0-rc.15 within 15 minutes of the last check.');
+});
+
 it('asks the host’s own updater to restart after the site is proven, when the host runs one', function (): void {
     ($this->use)($host = new FakeUpdaterPlatformWithUpdater);
     $host->deployments[] = new Deployment('old', DeploymentState::Succeeded, null, new DateTimeImmutable, new DateTimeImmutable);

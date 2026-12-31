@@ -17,6 +17,7 @@ namespace App\Domain\Redirects\Queries;
 
 use App\Domain\Addresses\Addresses;
 use App\Domain\Addresses\AddressSettings;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
@@ -47,7 +48,7 @@ final readonly class RedirectList
     /** The columns a row is drawn from. */
     private const array COLUMNS = ['id', 'source', 'kind', 'status', 'target_kind', 'target', 'note', 'origin', 'plugin', 'hits', 'last_hit_at', 'enabled'];
 
-    public function __construct(private RedirectStates $states, private PluginRegistry $plugins) {}
+    public function __construct(private RedirectStates $states, private PluginRegistry $plugins, private SiteLanguages $languages) {}
 
     /**
      * Returns a page of redirects, newest first, at most $perPage (1 to
@@ -225,7 +226,7 @@ final readonly class RedirectList
     /**
      * Each item's title, and its address now: `/` for the page chosen as
      * the home page, none while it has none (a draft, a trashed or an
-     * unpublished item).
+     * unpublished item, or one in a hidden language).
      *
      * @param  list<string>  $ids
      *
@@ -251,7 +252,8 @@ final readonly class RedirectList
 
             $items[(string) $row->id] = [
                 'title' => (string) $row->title,
-                'address' => $front ? '/' : ($row->path === null ? null : Addresses::toUrl((string) $row->path, (string) $row->type)),
+                // One in a hidden language has none readers can open, as RedirectLookup answers (issue 1553).
+                'address' => $front ? '/' : ($row->path === null || $this->languages->isHiddenPath((string) $row->path) ? null : Addresses::toUrl((string) $row->path, (string) $row->type)),
             ];
         }
 

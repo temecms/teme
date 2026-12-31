@@ -9,6 +9,7 @@ use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\ReindexSearch;
 use App\Domain\Meaning\Jobs\EmbedContent;
 use App\Domain\Meaning\Jobs\EmbedDueContent;
+use App\Domain\Meaning\Jobs\EmbedMissingContent;
 use App\Domain\Meaning\MeaningProgress;
 use App\Domain\Meaning\Operations\Input\StartMeaningInput;
 use App\Domain\Meaning\Operations\StartMeaning;
@@ -178,6 +179,29 @@ it('sends nothing for a published item dated in the future, and learns it when i
     // A second pass finds nothing new to send.
     app()->call([new EmbedDueContent, 'handle']);
     expect($this->texts->sent)->toHaveCount($sent + 1);
+});
+
+it('learns again, within a day, a published item whose learning was lost, and asks nothing for the rest (issue 1711)', function (): void {
+    MeaningFixtures::switchOn();
+    $lost = MeaningFixtures::publish($this->admin, 'Tomatoes', 'Growing tomatoes in pots.');
+    MeaningFixtures::publish($this->admin, 'Roses', 'Pruning roses.');
+    $space = $this->store->activeSpace();
+    $this->store->forget((string) $lost->id);
+    $sent = count($this->texts->sent);
+
+    app()->call([new EmbedMissingContent, 'handle']);
+
+    expect($this->store->rows[$space->id])->toHaveKey($lost->id)
+        ->and($this->texts->sent)->toHaveCount($sent + 1);
+
+    // The walk is over for the day: one lost now waits for the next.
+    $this->store->forget((string) $lost->id);
+    app()->call([new EmbedMissingContent, 'handle']);
+    expect($this->store->rows[$space->id])->not->toHaveKey($lost->id);
+
+    $this->travel(25)->hours();
+    app()->call([new EmbedMissingContent, 'handle']);
+    expect($this->store->rows[$space->id])->toHaveKey($lost->id);
 });
 
 it('removes a readable item’s row when its date moves into the future, and learns it again when it moves back (issue 948)', function (): void {

@@ -144,7 +144,12 @@ it('fails by type alone, never carrying the service\'s words (I-314)', function 
         $caught = $failure;
     }
 
-    expect($caught?->type)->toBe(AiFailureType::from($type))
+    // An answer that came is billed, whatever was wrong with it, so its tokens are carried (issue 1710).
+    $billed = in_array($case, ['declined', 'cut off', 'empty', 'not the shape asked for'], true);
+
+    expect($caught?->usage !== null)->toBe($billed)
+        ->and($billed && $caught?->usage?->output === 0)->toBeFalse()
+        ->and($caught?->type)->toBe(AiFailureType::from($type))
         ->and($caught?->retryAfterSeconds)->toBe($retryAfter)
         ->and($caught?->getPrevious())->toBeNull()
         ->and((string) $caught?->getMessage())->toStartWith('AI provider')

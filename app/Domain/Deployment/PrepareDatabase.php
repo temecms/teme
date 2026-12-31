@@ -25,6 +25,8 @@ final class PrepareDatabase
     /** The longest name PostgreSQL keeps for a role. */
     private const int NAME_LIMIT = 63;
 
+    private const string PREFIX = 'teme_app_';
+
     /**
      * Returns the login Teme runs as.
      *
@@ -44,7 +46,7 @@ final class PrepareDatabase
                 return new DatabaseLogin($given['host'], $given['port'], $given['database'], $given['username'], $given['password'], $spareDatabase, created: false);
             }
 
-            $login = self::loginFor($given['database']);
+            $login = self::loginOn($session, $given['database']);
             $password = hash_hmac('sha256', "teme-database-login:{$given['database']}", $appKey);
             $verify = $spareDatabase ?? "{$given['database']}_verify";
 
@@ -71,9 +73,44 @@ final class PrepareDatabase
      */
     public static function loginFor(string $database): string
     {
-        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower($database)), '_');
+        $plain = self::PREFIX.self::slug($database);
 
-        return substr('teme_app_'.$slug, 0, self::NAME_LIMIT);
+        // "my-site" and "my_site" clean to one name, so a name that was changed or cut carries a mark of the whole one (issue 1575).
+        return self::slug($database) === $database && strlen($plain) <= self::NAME_LIMIT ? $plain : self::marked($database);
+    }
+
+    /**
+     * Returns the login this site's database already belongs to, so a site made before names carried a mark keeps
+     * its own; for a new site loginFor()'s name, marked too when another site's database holds the plain one.
+     */
+    private static function loginOn(Connection $session, string $database): string
+    {
+        $plain = substr(self::PREFIX.self::slug($database), 0, self::NAME_LIMIT);
+        $owners = [];
+
+        foreach ($session->select('SELECT datname, pg_get_userbyid(datdba) AS owner FROM pg_database WHERE pg_get_userbyid(datdba) IN (?, ?)', [self::marked($database), $plain]) as $row) {
+            $owners[(string) $row->owner][] = (string) $row->datname;
+        }
+
+        foreach ([self::marked($database), $plain] as $login) {
+            if (array_intersect([$database, "{$database}_verify"], $owners[$login] ?? []) !== []) {
+                return $login;
+            }
+        }
+
+        return isset($owners[$plain]) ? self::marked($database) : self::loginFor($database);
+    }
+
+    private static function slug(string $database): string
+    {
+        return trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower($database)), '_');
+    }
+
+    private static function marked(string $database): string
+    {
+        $mark = '_'.substr(hash('sha256', $database), 0, 8);
+
+        return substr(self::PREFIX.self::slug($database), 0, self::NAME_LIMIT - strlen($mark)).$mark;
     }
 
     /**

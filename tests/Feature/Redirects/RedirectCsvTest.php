@@ -136,6 +136,22 @@ it('exports nginx rules for the redirects that are on and not waiting, every reg
     ]);
 });
 
+it('exports nginx rules in the order Teme tries them, since nginx takes the first that matches: exact ones, then the most specific pattern (issue 1552)', function (): void {
+    rdSaved('/blog/[...rest]', '/news/');
+    rdSaved('/blog/[slug]', '/stories/[slug]/');
+    rdSaved('/blog/2019/[slug]', '/archive/[slug]/');
+    rdSaved('/blog/fares', '/fares/');
+
+    $rules = array_values(array_filter(($this->lines)(app(RedirectExport::class)->nginx()), fn (string $line): bool => str_starts_with($line, 'location')));
+
+    expect($rules)->toBe([
+        'location ~* "^/blog/fares/?$" { return 301 "/fares/"; }',
+        'location ~* "^/blog/2019/([^/]+)/?$" { return 301 "/archive/$1/"; }',
+        'location ~* "^/blog/([^/]+)/?$" { return 301 "/stories/$1/"; }',
+        'location ~* "^/blog/(.+)/?$" { return 301 "/news/"; }',
+    ]);
+});
+
 it('finds each exported item\'s address through the paths index, never reading every address (I-872)', function (): void {
     $fares = addrPublished($this->editor, 'Ferry fares');
     rdSaved('/old-fares', item: $fares->id);

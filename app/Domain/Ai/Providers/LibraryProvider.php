@@ -577,21 +577,9 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
     {
         $last = $response->steps->last();
         $finish = $last instanceof Step ? $last->finishReason : null;
-
-        if ($finish === FinishReason::ContentFilter) {
-            throw AiFailure::refused();
-        }
-
-        if ($finish === FinishReason::Length) {
-            throw AiFailure::invalidOutput();
-        }
-
-        if ($finish === FinishReason::Error) {
-            throw AiFailure::unavailable();
-        }
-
         [$searches, $sources] = $request->maxSearches > 0 ? $this->searched($response, $request->maxSearches) : [0, []];
 
+        // Read first: the service bills an answer it refused, cut off or left empty too (issue 1710).
         // Output already includes reasoning, so it's charged once, as output (I-1360).
         $usage = new AiUsage(
             input: max(0, $response->usage->uncachedInputTokens()),
@@ -600,15 +588,28 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
             cacheWrite: $response->usage->cacheWriteInputTokens ?? 0,
             searches: $searches,
         );
+
+        if ($finish === FinishReason::ContentFilter) {
+            throw AiFailure::refused($usage);
+        }
+
+        if ($finish === FinishReason::Length) {
+            throw AiFailure::invalidOutput($usage);
+        }
+
+        if ($finish === FinishReason::Error) {
+            throw AiFailure::unavailable()->withUsage($usage);
+        }
+
         $model = $response->meta->model !== null && $response->meta->model !== '' ? $response->meta->model : $request->model;
 
         if ($request->schema !== null) {
             $data = $response instanceof StructuredAgentResponse ? $response->structured : [];
 
-            return $data === [] ? throw AiFailure::invalidOutput() : new AiResult($model, $usage, $latencyMs, data: $data, sources: $sources);
+            return $data === [] ? throw AiFailure::invalidOutput($usage) : new AiResult($model, $usage, $latencyMs, data: $data, sources: $sources);
         }
 
-        return trim($response->text) === '' ? throw AiFailure::invalidOutput() : new AiResult($model, $usage, $latencyMs, text: $response->text, sources: $sources);
+        return trim($response->text) === '' ? throw AiFailure::invalidOutput($usage) : new AiResult($model, $usage, $latencyMs, text: $response->text, sources: $sources);
     }
 
     /**

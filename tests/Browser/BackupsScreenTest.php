@@ -200,6 +200,11 @@ it('checks a recovery key in its dialog, place by place', function (): void {
         $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
         ($this->seen)($page, 'Opens the backups at This server.');
         $page->assertScript('document.querySelector(\'[role="dialog"]\').innerText.includes("This is Recovery key.")');
+
+        // A connection that drops says so (issue 1651).
+        $page->script("XMLHttpRequest.prototype.send = function () { setTimeout(() => this.dispatchEvent(new Event('error')), 10); }");
+        $page->click('[data-test="check-key-submit"]');
+        ($this->seen)($page, 'The key could not be checked. Check your connection and try again.');
     } finally {
         $ready->delete();
     }

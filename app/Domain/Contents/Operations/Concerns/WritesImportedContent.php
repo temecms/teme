@@ -92,6 +92,20 @@ trait WritesImportedContent
     }
 
     /**
+     * Whether stored fields hold what the import brings, in any key order:
+     * "10" and "10.0" are different words, as they are not under PHP's loose
+     * comparison (issue 1548). Compared as they would be stored, since a
+     * whole number kept as 5.0 comes back as 5.
+     *
+     * @param  array<mixed>  $stored
+     * @param  array<mixed>  $fields
+     */
+    private static function sameFields(array $stored, array $fields): bool
+    {
+        return BlockIds::same($stored, (array) json_decode((string) json_encode($fields), true));
+    }
+
+    /**
      * Writes the item as decided: a revision of the import's when its words,
      * fields, terms or title differ from its working revision's, the same
      * words with new block IDs counting as unchanged; its row's
@@ -118,7 +132,7 @@ trait WritesImportedContent
         }
 
         // Key order is ignored, since JSONB gives keys back in its own order; values compare strictly.
-        $revised = $current !== null && ($current->title !== $item->title || ! BlockIds::same((array) $current->document, $document) || $current->fields != $fields || $current->terms !== $terms);
+        $revised = $current !== null && ($current->title !== $item->title || ! BlockIds::same((array) $current->document, $document) || ! self::sameFields((array) $current->fields, $fields) || $current->terms !== $terms);
 
         $revision = $current === null || $revised ? ContentRevision::query()->create([
             'content_id' => $content->id,
@@ -153,7 +167,7 @@ trait WritesImportedContent
             'author_sort' => AuthorSort::of(User::query()->whereKey($item->authorId)->value('name')),
             'comment_status' => $item->discussion,
             // The array cast compares with ===, and JSONB reorders keys: the same fields are kept as they were read.
-            'fields' => $content->fields == $fields ? $content->fields : $fields,
+            'fields' => self::sameFields((array) $content->fields, $fields) ? $content->fields : $fields,
             'published_at' => $item->publishedAt,
             'scheduled_for' => $item->status === 'scheduled' ? $item->publishedAt : null,
             'deleted_at' => $item->trashedAt,

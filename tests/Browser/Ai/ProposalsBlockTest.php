@@ -198,9 +198,27 @@ it('puts a proposal aside after the Undo window, and Undo keeps it waiting', fun
     expect(($this->state)($kept))->toBe('waiting');
 
     $page->click('[data-test="proposal-discard"]');
+    cmWaitUntil($page, 'document.body.innerText.includes("Proposal discarded.")');
+    // The pointer over the message keeps it: it goes all the same once the discard is sent (issue 1646).
+    $page->hover('[data-test="flash-toast"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="proposal-state"]\')?.innerText.includes("Discarded")');
+    cmWaitUntil($page, '!document.body.innerText.includes("Proposal discarded.")');
 
     expect(($this->state)($kept))->toBe('discarded');
+});
+
+it('says so when the connection drops, and leaves the proposal to be used again (issue 1647)', function (): void {
+    $id = ($this->propose)();
+    $page = ($this->open)();
+
+    $page->script("(() => { const send = XMLHttpRequest.prototype.send; window.back = () => { XMLHttpRequest.prototype.send = send; }; XMLHttpRequest.prototype.send = function () { setTimeout(() => this.dispatchEvent(new Event('error')), 10); }; })()");
+    $page->click('[data-test="proposal-use"]');
+    cmWaitUntil($page, 'document.body.innerText.includes("Teme couldn’t reach the server.") && document.querySelector(\'[data-test="proposal-use"]\')?.disabled === false');
+    expect(($this->state)($id))->toBe('waiting');
+
+    $page->script('window.back()');
+    $page->click('[data-test="proposal-use"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="proposal-state"]\')?.innerText.includes("Used")');
 });
 
 it('takes a used change back with Undo, restoring the item and saying so on the card', function (): void {

@@ -342,9 +342,10 @@ function RowsBox({
 }
 
 /**
- * A small numeric box for a page number: Enter goes to that page, and a
- * number past the last goes to the last. On a phone it holds the current
- * page; beside the numbers it starts empty.
+ * A small numeric box for a page number: Enter goes to that page, and so
+ * does leaving the box, since an iPhone's number pad has only Done (issue
+ * 1683). A number past the last goes to the last. On a phone it holds the
+ * current page; beside the numbers it starts empty.
  */
 function PageBox({
     page,
@@ -360,7 +361,7 @@ function PageBox({
     const [value, setValue] = useState(page === null ? '' : String(page));
 
     const go = () => {
-        const number = Number.parseInt(value, 10);
+        const number = Math.min(Number.parseInt(value, 10), last);
 
         if (!Number.isFinite(number) || number < 1 || number === page) {
             setValue(page === null ? '' : String(page));
@@ -368,7 +369,9 @@ function PageBox({
             return;
         }
 
-        router.visit(href({ page: String(Math.min(number, last)) }));
+        // Beside the numbers the box is empty again, so leaving it goes nowhere twice.
+        setValue(page === null ? '' : String(number));
+        router.visit(href({ page: String(number) }));
     };
 
     return (
@@ -381,6 +384,7 @@ function PageBox({
             onChange={(event) =>
                 setValue(event.target.value.replace(/\D/g, '').slice(0, 6))
             }
+            onBlur={go}
             onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                     event.preventDefault();

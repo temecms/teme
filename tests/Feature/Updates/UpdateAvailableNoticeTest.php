@@ -13,7 +13,10 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -90,6 +93,27 @@ it('sends one Inbox entry per person and release, once, to those who may update'
     expect(($this->bell)($this->admin))->toBe(2);
     expect(DB::table('inbox_items')->where('user_id', $this->admin->id)->where('kind', 'updates.available')->get()->map(fn (object $row): string => json_decode((string) $row->body, true)['title'])->sort()->values()->all())
         ->toBe(['Teme 0.1.0-rc.14 is available', 'Teme 0.1.0-rc.15 is available']);
+});
+
+it('tells the others when one person’s notice can’t be sent, and tries that person again on the next check', function (): void {
+    Exceptions::fake();
+    $second = User::factory()->create()->assignRole('administrator');
+    $items = [updItem('0.1.0-rc.14'), updItem('0.1.0-rc.13')];
+    $broken = true;
+    Event::listen(NotificationSending::class, function (NotificationSending $sending) use (&$broken): void {
+        if ($broken && $sending->notifiable->is($this->admin)) {
+            throw new RuntimeException('The mail service is down.');
+        }
+    });
+
+    ($this->check)($items);
+    expect(($this->bell)($this->admin))->toBe(0)->and(($this->bell)($second))->toBe(1);
+    Exceptions::assertReported(RuntimeException::class);
+
+    $broken = false;
+    ($this->check)($items);
+    ($this->check)($items);
+    expect(($this->bell)($this->admin))->toBe(1)->and(($this->bell)($second))->toBe(1);
 });
 
 it('says a security release fixes a security problem in the bell', function (): void {
