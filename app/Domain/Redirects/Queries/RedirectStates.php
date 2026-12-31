@@ -14,7 +14,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Redirects\Queries;
 
+use App\Domain\Addresses\AddressSettings;
 use App\Domain\Addresses\Paths;
+use App\Domain\Addresses\TypeArchives;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
@@ -22,11 +25,12 @@ use App\Domain\Redirects\RedirectState;
 use App\Domain\Redirects\RedirectTarget;
 use App\Domain\Types\ContentTypeRegistry;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RedirectStates
 {
-    public function __construct(private ContentTypeRegistry $types) {}
+    public function __construct(private ContentTypeRegistry $types, private SiteLanguages $languages) {}
 
     /**
      * Returns each known redirect's state and its words, by ID; an unknown
@@ -69,9 +73,10 @@ final readonly class RedirectStates
     /**
      * Which of these exact sources the site answers itself, and how: a
      * current address whose item is live, a term's or an author's, with an
-     * account or without, or a date archive, makes a redirect wait for a
-     * page; an old address of those kinds whose target has a current one,
-     * for that old address (I-858). A kind a later release adds, which
+     * account or without, a date archive or a content type's own archive
+     * page, makes a redirect wait for a page; an old address of those kinds
+     * whose target has a current one readers can open, for that old address
+     * (I-858). A kind a later release adds, which
      * Paths::KINDS doesn't list, or an account's row whose ID is no
      * account's (Paths::account()), is not found here, so a redirect there
      * answers.
@@ -85,10 +90,18 @@ final readonly class RedirectStates
         $answered = [];
 
         foreach ($sources as $source) {
+            $rest = $this->withoutPrefix($source);
+
             // PathResolver answers a valid year, month or day, even with nothing in it.
-            if (preg_match('#^(\d{4})(?:/(\d{2})(?:/(\d{2}))?)?$#', $source, $date) === 1
+            if (preg_match('#^(\d{4})(?:/(\d{2})(?:/(\d{2}))?)?$#', $rest, $date) === 1
                 && (! isset($date[2]) || ((int) $date[2] >= 1 && (int) $date[2] <= 12))
                 && (! isset($date[3]) || checkdate((int) $date[2], (int) $date[3], (int) $date[1]))) {
+                $answered[$source] = RedirectState::WaitingForPage;
+            }
+
+            // An archive page has no row in the path table, and comes before an old address (issue 1554).
+            // A language's home page has none either.
+            if ($rest === '' || TypeArchives::at($rest) !== null) {
                 $answered[$source] = RedirectState::WaitingForPage;
             }
         }
@@ -108,22 +121,42 @@ final readonly class RedirectStates
                     WHERE c.id = p.target_id AND c.status = 'published' AND c.deleted_at IS NULL
                       AND c.published_revision_id IS NOT NULL AND c.published_at <= ?::timestamptz
                 )))
-                OR (NOT p.is_current AND p.target_type IN (%s) AND (p.target_type <> 'user' OR p.target_id ~ ?) AND EXISTS (
-                    SELECT 1 FROM paths q WHERE q.target_type = p.target_type AND q.target_id = p.target_id AND q.is_current
-                )))
+                OR (NOT p.is_current AND p.target_type IN (%s) AND (p.target_type <> 'user' OR p.target_id ~ ?)))
                 SQL, implode(', ', array_fill(0, count(Paths::KINDS), '?'))), [Paths::ACCOUNT_ID, CarbonImmutable::now()->format('Y-m-d H:i:s.uP'), ...Paths::KINDS, Paths::ACCOUNT_ID])
-            ->get(['p.path', 'p.is_current']);
+            ->select(['p.path', 'p.is_current', 'p.target_type', 'p.target_id'])
+            ->selectRaw('(SELECT q.path FROM paths q WHERE NOT p.is_current AND q.target_type = p.target_type AND q.target_id = p.target_id AND q.is_current LIMIT 1) AS now_at')
+            ->get();
 
         foreach ($rows as $row) {
-            $answered[(string) $row->path] = (bool) $row->is_current ? RedirectState::WaitingForPage : RedirectState::WaitingForOldAddress;
+            // Where it leads now: an archive page has no current row, only its setting (issue 1554).
+            $leadsTo = $row->target_type === TypeArchives::TARGET ? TypeArchives::path((string) $row->target_id) : $row->now_at;
+
+            if ((bool) $row->is_current) {
+                $answered[(string) $row->path] = RedirectState::WaitingForPage;
+            } elseif ($leadsTo !== null && ! $this->languages->isHiddenPath((string) $leadsTo)) {
+                $answered[(string) $row->path] ??= RedirectState::WaitingForOldAddress;
+            }
         }
 
-        return $answered;
+        // Nothing answers in a hidden language, so a redirect from an address in one does (issue 1553).
+        return array_filter($answered, fn (string|int $path): bool => ! $this->languages->isHiddenPath((string) $path), ARRAY_FILTER_USE_KEY);
     }
 
     /**
-     * Each of these items that still exists: On while it is live, else
-     * waiting for it, with its type's singular.
+     * An address without the prefix of the language it is in, as
+     * PathResolver reads one: '' for that language's own home page.
+     */
+    private function withoutPrefix(string $source): string
+    {
+        [$first, $rest] = [...explode('/', $source, 2), ''];
+
+        return $this->languages->byPrefix($first) === null ? $source : $rest;
+    }
+
+    /**
+     * Each of these items that still exists: On while it is live, waiting
+     * for its language while that is hidden, else waiting for it, with its
+     * type's singular.
      *
      * @param  list<string>  $ids
      *
@@ -134,14 +167,26 @@ final readonly class RedirectStates
         $items = [];
         $now = CarbonImmutable::now();
 
-        foreach (DB::table('contents')->whereIn('id', $ids)->get(['id', 'type', 'status', 'deleted_at', 'published_revision_id', 'published_at']) as $row) {
+        $settings = AddressSettings::current();
+        $rows = DB::table('contents as c')
+            // As text, as paths.target_id is, so the join reads its index rather than every address.
+            ->leftJoin('paths as p', fn (JoinClause $join): JoinClause => $join->on('p.target_id', '=', DB::raw('c.id::text'))->where('p.target_type', RedirectTarget::CONTENT)->where('p.is_current', true))
+            ->whereIn('c.id', $ids)
+            ->get(['c.id', 'c.type', 'c.status', 'c.deleted_at', 'c.published_revision_id', 'c.published_at', 'p.path']);
+
+        foreach ($rows as $row) {
             $live = $row->status === 'published' && $row->deleted_at === null && $row->published_revision_id !== null
                 && $row->published_at !== null && CarbonImmutable::parse((string) $row->published_at)->lessThanOrEqualTo($now);
             $type = (string) $row->type;
 
-            $items[(string) $row->id] = $live
-                ? [RedirectState::On, null]
-                : [RedirectState::WaitingForItem, $this->types->has($type) ? $this->types->get($type)->singular : null];
+            // The page chosen as the home page is at the site's own address, in no language's folder.
+            $front = $settings->frontShows === AddressSettings::FRONT_PAGE && $settings->frontPageId === (string) $row->id;
+
+            $items[(string) $row->id] = match (true) {
+                ! $live => [RedirectState::WaitingForItem, $this->types->has($type) ? $this->types->get($type)->singular : null],
+                ! $front && $this->languages->isHiddenPath((string) $row->path) => [RedirectState::WaitingForLanguage, null],
+                default => [RedirectState::On, null],
+            };
         }
 
         return $items;

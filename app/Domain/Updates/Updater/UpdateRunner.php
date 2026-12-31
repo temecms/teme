@@ -503,6 +503,13 @@ final readonly class UpdateRunner
             return;
         }
 
+        // Every part is healthy, but the site itself must answer too, and not for ever (issue 1577).
+        if ($this->age($entry) > (int) config('teme.updater.part_timeout') && $this->probe->version() !== $update->to) {
+            $this->startSwitchBack($update, UpdateStep::Check, "The site didn’t answer with Teme {$update->to} within 15 minutes of the last check.");
+
+            return;
+        }
+
         $this->probeToward($update, UpdateStep::Check, $entry, $update->to, UpdateStep::DONE);
     }
 

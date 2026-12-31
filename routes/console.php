@@ -13,6 +13,7 @@ declare(strict_types=1);
 use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Meaning\Jobs\DropRetiredSpaces;
 use App\Domain\Meaning\Jobs\EmbedDueContent;
+use App\Domain\Meaning\Jobs\EmbedMissingContent;
 use App\Domain\Updates\Operations\AskForReleaseCheck;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -63,6 +64,8 @@ Schedule::command('teme:plugin-downloads:prune')->daily();
 Schedule::job(new DropRetiredSpaces)->daily()->onOneServer();
 // A published item whose date arrives is learned then, never before (issue 948).
 Schedule::job(new EmbedDueContent)->everyFiveMinutes()->onOneServer();
+// An item whose learning failed for good is found and queued again (issue 1711).
+Schedule::job(new EmbedMissingContent)->hourly()->onOneServer();
 Schedule::command('teme:plugins:run-due-schedules')->everyMinute()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:fediverse:prune')->daily();
 

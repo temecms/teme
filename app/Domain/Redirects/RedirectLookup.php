@@ -105,6 +105,19 @@ final class RedirectLookup
     }
 
     /**
+     * Returns the enabled pattern redirects' IDs in the order they are
+     * tried, for whatever else has to try them so, as nginx does.
+     *
+     * @since 5.0.0
+     *
+     * @return list<string>
+     */
+    public function patternOrder(): array
+    {
+        return array_column($this->patterns(), 'id');
+    }
+
+    /**
      * Returns where an old WordPress file address sends readers: for a path
      * below wp-content/uploads/, in any case, of a file an import brought,
      * the item's public address now. A resized copy (-{w}x{h} before the

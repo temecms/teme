@@ -16,6 +16,7 @@ use App\Domain\Addresses\Addresses;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Redirects\RedirectTarget;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Figures\FiguresItem;
 
@@ -28,26 +29,27 @@ final class FiguresItems
     public const int PER_RUN = 500;
 
     /**
-     * Up to PER_RUN published, public items, those least recently fetched first (never fetched first of all), each with its paths.
+     * Up to PER_RUN published, public items, those this source was asked about least recently first (never asked first of all), each with its paths and the last day it was asked for.
      *
-     * @return list<FiguresItem>
+     * @return list<array{item: FiguresItem, askedTo: string|null}>
      */
-    public function forSync(): array
+    public function forSync(string $plugin): array
     {
-        $ids = DB::table('contents')
-            ->leftJoin('item_figures', 'item_figures.item_id', '=', 'contents.id')
+        $asked = DB::table('contents')
+            ->leftJoin('figures_asked', fn (JoinClause $join): JoinClause => $join->on('figures_asked.item_id', '=', 'contents.id')->where('figures_asked.plugin', $plugin))
             ->whereNull('contents.deleted_at')
             ->where('contents.status', 'published')
             ->where('contents.visibility', '!=', 'private')
-            ->groupBy('contents.id')
-            ->orderByRaw('max(item_figures.fetched_at) asc nulls first')
+            ->orderByRaw('figures_asked.asked_at asc nulls first')
             ->orderBy('contents.id')
             ->limit(self::PER_RUN)
-            ->pluck('contents.id')
-            ->map(fn (mixed $id): string => (string) $id)
+            ->pluck('figures_asked.asked_to', 'contents.id')
             ->all();
 
-        return $this->forIds($ids);
+        return array_map(
+            fn (FiguresItem $item): array => ['item' => $item, 'askedTo' => isset($asked[$item->item->id]) ? (string) $asked[$item->item->id] : null],
+            $this->forIds(array_map(strval(...), array_keys($asked))),
+        );
     }
 
     /**

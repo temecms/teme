@@ -106,7 +106,9 @@ function FlashToastView({
 /**
  * Shows a toast. The server's flashes come through showFlashToast(); a
  * screen that makes a result of its own, such as one the browser undoes,
- * calls this. Sonner keeps the toast while the pointer is over it.
+ * calls this. Sonner keeps the toast while the pointer is over it, so a
+ * screen whose action stops being possible takes it away with the function
+ * this returns.
  */
 export function showToast({
     type,
@@ -116,8 +118,8 @@ export function showToast({
     type: FlashToast['type'];
     message: string;
     action?: Action;
-}): void {
-    toast.custom(
+}): () => void {
+    const shown = toast.custom(
         (id) => (
             <FlashToastView
                 id={id}
@@ -128,6 +130,10 @@ export function showToast({
         ),
         { duration: action ? DURATION_WITH_ACTION : DURATION },
     );
+
+    return () => {
+        toast.dismiss(shown);
+    };
 }
 
 /**

@@ -7,12 +7,16 @@ use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\UnpublishContent;
 use App\Domain\Media\Operations\Input\MediaActionInput;
 use App\Domain\Media\Operations\TrashMedia;
+use App\Domain\Redirects\Queries\RedirectExport;
+use App\Domain\Redirects\Queries\RedirectList;
 use App\Domain\Redirects\Queries\RedirectStates;
 use App\Domain\Redirects\RedirectState;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Fixtures\Languages\Languages;
+use Tests\Fixtures\Languages\LanguageSite;
 
 uses(RefreshDatabase::class);
 
@@ -68,6 +72,42 @@ it('says what each redirect does now: on, off, or waiting for a page, an old add
 
     // A live page only ever makes an exact redirect wait (I-858); the live item it was is unchanged.
     expect($live->refresh()->status)->toBe('published');
+});
+
+it('waits at a content type’s archive page and at the address it had before (issue 1554)', function (): void {
+    ltTypes();
+    archMove(User::factory()->create()->assignRole('administrator'), ['film' => 'movies']);
+    $now = rdSaved('/movies', '/news/');
+    $before = rdSaved('/films', '/news/');
+
+    expect(($this->states)($now, $before))->toBe([
+        $now => [RedirectState::WaitingForPage, 'Waiting: a page answers this address'],
+        $before => [RedirectState::WaitingForOldAddress, 'Waiting: this old address already sends readers on'],
+    ])
+        ->and(addrLocation(addrGet('/films/')->assertStatus(301)))->toBe('/movies/');
+});
+
+it('says a redirect to an item in a hidden language waits, and gives it no address, as readers find it (issue 1553)', function (): void {
+    // Added before the site had the language: none can be from such an address after.
+    $from = rdSaved('/fr/salut', '/news/');
+    Languages::set(['fr']);
+    $item = LanguageSite::version($this->editor, 'Salut', 'fr', null, [], publish: true);
+    $id = rdSaved('/bonjour', item: $item);
+    $rules = fn (): string => implode('', iterator_to_array(app(RedirectExport::class)->nginx(), false));
+
+    expect(($this->states)($id)[$id][0])->toBe(RedirectState::On)
+        ->and(($this->states)($from)[$from][0])->toBe(RedirectState::WaitingForPage)
+        ->and(app(RedirectList::class)->find($id)['to']['address'])->toBe('/fr/salut/')
+        ->and($rules())->toContain('/bonjour');
+
+    Languages::set(['fr'], hidden: ['fr']);
+
+    expect(($this->states)($id)[$id])->toBe([RedirectState::WaitingForLanguage, 'Waiting: its language is hidden from readers'])
+        ->and(($this->states)($from)[$from][0])->toBe(RedirectState::On)
+        ->and(app(RedirectList::class)->find($id)['to']['address'])->toBeNull()
+        ->and($rules())->not->toContain('/bonjour')
+        ->and(addrGet('/bonjour/')->getStatusCode())->toBe(404)
+        ->and(addrLocation(addrGet('/fr/salut/')->assertStatus(301)))->toBe('/news/');
 });
 
 it('reads the same few statements for a page of redirects, however many', function (): void {

@@ -10,6 +10,7 @@ use App\Domain\Figures\Operations\Input\PruneFiguresInput;
 use App\Domain\Figures\Operations\Input\SyncFiguresInput;
 use App\Domain\Figures\Operations\PruneFigures;
 use App\Domain\Figures\Operations\SyncFigures;
+use App\Domain\Figures\Queries\FiguresItems;
 use App\Domain\Figures\Queries\FiguresReport;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\LoadedPlugins;
@@ -128,6 +129,44 @@ it('keeps the provider’s answer in the cache, backfilling 30 days the first ti
     figuresSync();
 
     expect(Figurer::$asked[0]->from)->toBe(figuresToday(1));
+});
+
+it('asks 30 days for an item never asked about, and from the last day held after an outage', function (): void {
+    $old = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([]);
+    figuresSync();
+    $from = fn (string $id): ?string => collect(Figurer::$asked)->first(fn (FiguresQuery $query): bool => collect($query->items)->contains(fn ($item): bool => $item->item->id === $id))?->from;
+
+    $new = cmItem($this->author, 'Ferry fares');
+    Figurer::$asked = [];
+    figuresSync();
+
+    expect($from($new->id))->toBe(figuresToday(29))->and($from($old->id))->toBe(figuresToday(1));
+
+    // Ten days without an answer: the site and its items are asked from the day it stopped, which wasn't over.
+    $this->travel(10)->days();
+    Figurer::$asked = [];
+    figuresSync();
+
+    expect(Figurer::$asked[0]->items)->toBe([])
+        ->and(Figurer::$asked[0]->from)->toBe(figuresToday(10))
+        ->and($from($old->id))->toBe(figuresToday(10));
+});
+
+it('asks next about the items it asked about longest ago, though the provider had nothing to say of some', function (): void {
+    $silent = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([]);
+    figuresSync();
+    $this->travel(1)->minutes();
+    $new = cmItem($this->author, 'Ferry fares');
+
+    $order = fn (): array => array_map(fn (array $one): string => $one['item']->item->id, app(FiguresItems::class)->forSync('tests/figurer'));
+
+    expect(DB::table('figures_asked')->where('item_id', $silent->id)->count())->toBe(1)
+        ->and(DB::table('contents')->leftJoin('figures_asked', 'item_id', '=', 'id')->orderByRaw('asked_at asc nulls first')->value('id'))->toBe($new->id)
+        ->and($order())->toContain($silent->id, $new->id);
 });
 
 it('gives the provider each item’s current and older paths', function (): void {

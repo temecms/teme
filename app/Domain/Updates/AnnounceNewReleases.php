@@ -18,6 +18,7 @@ use App\Domain\Notices\NoticeMail;
 use App\Domain\Notices\SendOnce;
 use App\Domain\Updates\Queries\UpdateAdministrators;
 use Teme\Contracts\Notices\NoticeMessage;
+use Throwable;
 
 final readonly class AnnounceNewReleases
 {
@@ -28,10 +29,16 @@ final readonly class AnnounceNewReleases
     /**
      * Sends the notice for each of $releases, newest last, to everyone who may update, unless they already got it.
      *
+     * One person's notice that can't be sent is reported and stops no one else's.
+     *
      * @param  list<array{version: string, security: bool}>  $releases
+     *
+     * @return list<string> the versions someone's notice couldn't be sent for
      */
-    public function send(array $releases): void
+    public function send(array $releases): array
     {
+        $unsent = [];
+
         foreach ($releases as $release) {
             $notice = new NoticeMail(self::KIND, new NoticeMessage(
                 subject: __('Teme :version is available', ['version' => $release['version']]),
@@ -42,8 +49,15 @@ final readonly class AnnounceNewReleases
 
             foreach ($this->administrators->all() as $person) {
                 // The key is the whole once-only rule: a person has the notice for a version one time.
-                $this->once->to(null, $person, $notice, self::KIND.':'.$release['version']);
+                try {
+                    $this->once->to(null, $person, $notice, self::KIND.':'.$release['version']);
+                } catch (Throwable $failure) {
+                    report($failure);
+                    $unsent[] = $release['version'];
+                }
             }
         }
+
+        return array_values(array_unique($unsent));
     }
 }

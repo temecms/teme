@@ -120,6 +120,15 @@ final class SyncFigures extends BaseOperation
             DB::table('item_figures')->upsert($chunk, ['item_id', 'day'], ['views', 'visitors', 'fetched_at']);
         }
 
+        // Every item asked about, answered or not, so the next run asks about others first (issue 1514).
+        foreach (DB::table('contents')->whereIn('id', $fetched->asked)->pluck('id')->chunk(500) as $chunk) {
+            DB::table('figures_asked')->upsert(
+                $chunk->map(fn (mixed $id): array => ['plugin' => $fetched->plugin, 'item_id' => (string) $id, 'asked_to' => $fetched->to, 'asked_at' => $stamp])->values()->all(),
+                ['plugin', 'item_id'],
+                ['asked_to', 'asked_at'],
+            );
+        }
+
         DB::table('figures_sources')->upsert([[
             'plugin' => $fetched->plugin,
             'as_of' => $fetched->asOf ?? $stamp,
@@ -142,8 +151,8 @@ final class SyncFigures extends BaseOperation
     {
         $zone = $this->settings->string('general', 'timezone');
         $today = CarbonImmutable::now($zone)->startOfDay();
-        $first = DB::table('figures_sources')->where('plugin', $plugin->name)->value('backfilled_to') === null;
-        $from = $today->subDays(($first ? self::BACKFILL_DAYS : self::RECENT_DAYS) - 1)->toDateString();
+        $heldTo = DB::table('figures_sources')->where('plugin', $plugin->name)->value('backfilled_to');
+        $from = $this->since($heldTo === null ? null : (string) $heldTo, $today);
         $to = $today->toDateString();
 
         $running = $plugin->running;
@@ -152,7 +161,14 @@ final class SyncFigures extends BaseOperation
             return new FiguresFetched($plugin->name, $from, $to, true);
         }
 
-        $items = $this->items->forSync();
+        $asked = [];
+        $bySince = [];
+
+        foreach ($this->items->forSync($plugin->name) as ['item' => $item, 'askedTo' => $askedTo]) {
+            $asked[] = $item->item->id;
+            $bySince[$this->since($askedTo, $today)][] = $item;
+        }
+
         $site = null;
         $byItem = [];
         $asOf = null;
@@ -164,11 +180,13 @@ final class SyncFigures extends BaseOperation
             $asOf = $this->time($answer);
             $freshness = $answer->freshness;
 
-            foreach (array_chunk($items, FiguresItems::PER_CALL) as $chunk) {
-                $answered = $running->figures(new FiguresQuery($chunk, $from, $to, true));
+            foreach ($bySince as $since => $items) {
+                foreach (array_chunk($items, FiguresItems::PER_CALL) as $chunk) {
+                    $answered = $running->figures(new FiguresQuery($chunk, (string) $since, $to, true));
 
-                foreach ($answered->items as $id => $figures) {
-                    $byItem[(string) $id] = $figures;
+                    foreach ($answered->items as $id => $figures) {
+                        $byItem[(string) $id] = $figures;
+                    }
                 }
             }
         } catch (Throwable $failure) {
@@ -186,8 +204,21 @@ final class SyncFigures extends BaseOperation
             $byItem,
             $asOf,
             $freshness,
-            array_map(fn ($item): string => $item->item->id, $items),
+            $asked,
         );
+    }
+
+    /**
+     * The first day to ask for: the last one held, which wasn't over then,
+     * at least the last RECENT_DAYS and at most BACKFILL_DAYS back, which is
+     * also what is asked when none is held (issue 1515).
+     */
+    private function since(?string $heldTo, CarbonImmutable $today): string
+    {
+        $most = $today->subDays(self::BACKFILL_DAYS - 1)->toDateString();
+        $least = $today->subDays(self::RECENT_DAYS - 1)->toDateString();
+
+        return $heldTo === null ? $most : max($most, min($least, $heldTo));
     }
 
     /**

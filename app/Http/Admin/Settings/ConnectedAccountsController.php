@@ -61,12 +61,22 @@ final class ConnectedAccountsController extends Controller
         return Inertia::location($address);
     }
 
+    /**
+     * Sends the person to the service to sign in again, or says why it can't:
+     * a button has no field to show a refusal under (issue 1641).
+     */
     public function reconnect(Request $request, string $account, AccountAuthorizations $authorizations, RegisterAccountApp $register): BaseResponse
     {
-        $row = $authorizations->accountToSignInAgain($account);
-        $this->ensureApp($row['provider'], $row['server'], $request, $register);
+        try {
+            $row = $authorizations->accountToSignInAgain($account);
+            $this->ensureApp($row['provider'], $row['server'], $request, $register);
 
-        $address = $authorizations->begin($request->session(), $row['provider'], $row['server'], $account, route('settings.accounts.callback'));
+            $address = $authorizations->begin($request->session(), $row['provider'], $row['server'], $account, route('settings.accounts.callback'));
+        } catch (ValidationException $refused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
+
+            return to_route('settings.accounts');
+        }
 
         return Inertia::location($address);
     }

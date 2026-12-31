@@ -78,6 +78,16 @@ it('will not start for a server that is not a name', function (): void {
         ->assertSessionHasErrors('server');
 });
 
+it('says why Reconnect can’t start, since its button has no field to say it under (issue 1641)', function (): void {
+    useKeysProvider();
+    $account = makeAccount(['provider' => 'example-social', 'server' => null, 'state' => 'reconnect']);
+
+    $this->actingAs($this->admin)->post(route('settings.accounts.reconnect', $account->id))
+        ->assertRedirect(route('settings.accounts'))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.message', 'Set the app keys for Example Social first.');
+});
+
 it('connects on the callback and says who is connected, then refuses the same callback used again', function (): void {
     setAppKeys();
     fakeMastodon();

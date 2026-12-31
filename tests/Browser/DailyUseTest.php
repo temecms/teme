@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Fixtures\Jobs\JobsFixtures;
 use Tests\Fixtures\Languages\Languages;
 
+require_once __DIR__.'/../Fixtures/Accounts/helpers.php';
+
 uses(RefreshDatabase::class);
 
 // Small faults people met every day (the first batch of 5.0's bugs), each as
@@ -100,6 +102,31 @@ it('says at once that a list is loading its new number of rows (issue 2043)', fu
     $page->fill('[data-test="pager-rows"] input', '2')->keys('[data-test="pager-rows"] input', 'Enter');
 
     cmWaitUntil($page, "window.sawBusy && document.querySelectorAll('table tbody tr').length === 2 && document.querySelector('[data-test=\"pager-rows-busy\"]') === null");
+});
+
+it('goes to the page typed on a phone when the box is left, as Done on a number pad does (issue 1683)', function (): void {
+    foreach (range(1, 4) as $number) {
+        lifecycleDraft($this->admin, "Note {$number}");
+    }
+
+    $this->admin->forceFill(['preferences' => ['lists.per_page' => 1]])->save();
+    $page = cmNavigate(cmSignIn($this->admin)->resize(375, 812), '/admin/posts');
+    cmWaitUntil($page, "document.querySelector('[aria-label=\"Page number\"]') !== null");
+    $page->fill('[aria-label="Page number"]', '3');
+    $page->script("document.querySelector('[aria-label=\"Page number\"]').focus()");
+    $page->script('document.activeElement.blur()');
+
+    cmWaitUntil($page, "new URLSearchParams(window.location.search).get('page') === '3' && document.querySelector('[aria-label=\"Page number\"]').value === '3'");
+});
+
+it('says so when a network’s keys can’t be saved, and keeps what was typed (issue 1642)', function (): void {
+    useKeysProvider();
+    $page = cmNavigate(cmSignIn($this->admin)->resize(1280, 900), '/admin/settings/connected_accounts');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"accounts-keys-open-example-social\"]') !== null");
+    $page->click('[data-test="accounts-keys-open-example-social"]')->fill('#accounts-client-id-example-social', 'id-1')->fill('#accounts-client-secret-example-social', 'secret-1');
+    $page->script("XMLHttpRequest.prototype.send = function () { setTimeout(() => this.dispatchEvent(new Event('error')), 10); }");
+    $page->click('[data-test="accounts-keys-save-example-social"]');
+    cmWaitUntil($page, "document.body.innerText.includes('Teme couldn’t reach the server.') && document.querySelector('#accounts-client-id-example-social').value === 'id-1'");
 });
 
 it('counts a language among the filters, and clears it (issue 1636)', function (): void {

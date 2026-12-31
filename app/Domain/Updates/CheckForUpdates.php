@@ -20,12 +20,18 @@ use App\Domain\Updates\Operations\RecordReleaseWords;
 use App\Domain\Updates\Queries\UpdateState;
 use App\Domain\Updates\WhatsNew\WhatsNew;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 final readonly class CheckForUpdates
 {
     /** The most newer releases whose own words are fetched, the newest first, as many as the page shows. */
     public const int MOST_WORDS = 10;
+
+    /** How long a notice that couldn't be sent is tried again: less than SendOnce::HOURS. */
+    private const int TRY_HOURS = 20;
+
+    private const string UNSENT = 'teme.updates.unsent-notices';
 
     public function __construct(
         private GitHubReleases $github,
@@ -52,15 +58,40 @@ final readonly class CheckForUpdates
         $this->record->execute(new RecordReleaseCheckInput($check, CarbonImmutable::now(), is_string($token) && $token !== ''));
 
         // A release that wasn't waiting before this check is announced to those who may update.
-        $appeared = array_reverse(array_values(array_filter($this->state->newerSummaries(), fn (array $release): bool => ! in_array($release['version'], $before, true))));
+        // One whose notice couldn't be sent to someone is tried again on the next checks (issue 1578).
+        $until = array_filter((array) Cache::get(self::UNSENT, []), fn (mixed $time): bool => is_int($time) && $time > now()->getTimestamp());
+        $announced = array_reverse(array_values(array_filter(
+            $this->state->newerSummaries(),
+            fn (array $release): bool => isset($until[$release['version']]) || ! in_array($release['version'], $before, true),
+        )));
 
-        if ($appeared !== []) {
-            $this->announce->send($appeared);
+        if ($announced !== []) {
+            $this->tryAgain($this->announce->send($announced), $until);
         }
 
         $this->fetchWords();
 
         return $check;
+    }
+
+    /**
+     * Keeps the versions to announce again, each for its first tries' hours and
+     * no longer: SendOnce's marks, which keep whoever has the notice from
+     * getting it twice, outlast them.
+     *
+     * @param  list<string>  $unsent
+     * @param  array<array-key, int>  $until
+     */
+    private function tryAgain(array $unsent, array $until): void
+    {
+        $end = now()->addHours(self::TRY_HOURS)->getTimestamp();
+        $kept = [];
+
+        foreach ($unsent as $version) {
+            $kept[$version] = $until[$version] ?? $end;
+        }
+
+        Cache::put(self::UNSENT, $kept, now()->addHours(self::TRY_HOURS));
     }
 
     /**

@@ -158,6 +158,19 @@ it('brings an edit that only loose comparison would call the same, such as 10 to
         ->and($document['content'][0]['content'][0]['text'])->toBe('10.0');
 });
 
+it('brings an edit of a field that only loose comparison would call the same', function (): void {
+    [$content, $written] = upcImported($this->author, ['fields' => [BuiltInFields::SEO_TITLE => '10']]);
+
+    $result = upcUpdate($content, $written, ContentImports::item($this->author, [
+        'fields' => [BuiltInFields::SEO_TITLE => '10.0'], 'modifiedAt' => CarbonImmutable::parse('2019-06-01 10:00:00', 'UTC'),
+    ]));
+    $content->refresh();
+
+    expect($result['wrote'])->toBeTrue()
+        ->and($content->fields[BuiltInFields::SEO_TITLE])->toBe('10.0')
+        ->and(ContentRevision::query()->findOrFail($content->working_revision_id)->fields[BuiltInFields::SEO_TITLE])->toBe('10.0');
+});
+
 it('keeps a person’s change, whatever they changed, and says so', function (string $change): void {
     [$content, $written] = upcImported($this->author);
 
