@@ -24,6 +24,7 @@ use Tests\Fixtures\Import\ImportRecords;
 use Tests\Fixtures\Jobs\JobsFixtures;
 use Tests\Fixtures\Jobs\RecordingJobKind;
 use Tests\Fixtures\Languages\LanguageSite;
+use Tests\Fixtures\People\Credited;
 use Tests\Fixtures\Plugins\Placard\PlacardArea;
 use Tests\Fixtures\Plugins\PluginFixtures;
 use Tests\Fixtures\Plugins\Workbench\Workbench;
@@ -140,6 +141,11 @@ function ltLists(): array
             app(InviteUser::class)->execute(new InviteUserInput(name: 'Ivy Invited', email: 'ivy@example.com', role: 'contributor', actorId: (string) $admin->id, deliver: false));
 
             return '/admin/users?view=invited';
+        }],
+        'writers with no account' => ['components/people/writers-list.tsx', function (): string {
+            Credited::guest('Hanne Brandt', 'hanne-brandt');
+
+            return '/admin/users?view=writers';
         }],
         'connected accounts' => ['pages/settings/connected-accounts.tsx', function (User $admin): string {
             makeAccount(['connected_by' => $admin->id]);
