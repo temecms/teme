@@ -13,7 +13,7 @@ A plugin can give drafts a stage: "Pitch", "Assigned", "Ready to edit". A stage 
 ## What you need
 
 - The capability `content.statuses` in `teme-plugin.json`.
-- A `contributes.statuses` entry for each stage.
+- A `contributes.statuses` entry for each stage every site gets, or `EditorialStages` for stages people make in your plugin.
 
 ## The manifest entry
 
@@ -32,7 +32,20 @@ A plugin can give drafts a stage: "Pitch", "Assigned", "Ready to edit". A stage 
 - `order` sorts the stages in menus and filters.
 - `permission` is optional: the id of one of your own declared permissions. Without it, anyone who may edit the draft may move it to that stage.
 
-A plugin declares at most 12 stages.
+A plugin has at most 12 stages, declared and made.
+
+## Stages made while your plugin runs
+
+When each site makes its own stages on your plugin's screen, ask for `Teme\Contracts\Content\EditorialStages` in a constructor (since `teme/contracts` 1.42.0). It needs `content.statuses` and no manifest entry.
+
+- `save(new EditorialStage('fact-check', 'Fact check', 'warn', 20))` makes a stage, or changes the one with that key. Renaming one keeps the drafts in it, since only the key is stored.
+- `all()` lists your stages, declared and made, in their order.
+- `drafts('fact-check')` counts the drafts in one. Ask the person where they go before you remove it.
+- `remove('fact-check', 'assigned')` removes a stage you made and moves its drafts to another of yours; `null` leaves them plain drafts. No hook is sent for them.
+
+They follow the rules of the manifest entry above, and show in the same places, for every content type. A stage your manifest declares is changed in the manifest only. A refusal is a `WriteRefused` with one plain sentence you can show.
+
+Teme doesn't ask who may make a stage: your screen's own permission does.
 
 ## Where people see a stage
 
@@ -43,6 +56,8 @@ When your plugin is turned off, drafts keep their stage. They show it in grey as
 ## Moving a draft
 
 Teme moves a draft through one operation, which checks the stage's permission and the person's right to edit the draft. After the change is committed, it fires the `ContentStageChanged` hook with the item, the old stage, the new stage and who moved it. The hook needs the `content.read` capability.
+
+`EditorialStages::move($item, 'pitch', $personId)` runs the same operation for a person, as when they drag a card on your board; `null` makes it a plain draft. To fill such a board, read the queue with `stages` ([Reading content](content-read.md)).
 
 ## Importing
 

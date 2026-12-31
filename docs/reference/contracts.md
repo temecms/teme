@@ -61,6 +61,7 @@ Teme builds a plugin's class with only these, each when the plugin was granted, 
 | `Teme\Contracts\Site\AddressAnswers` | granted `content.read` | 1.42.0 |
 | `Teme\Contracts\Cards\ThemeRegions` | granted `pages.insert` | 1.42.0 |
 | `Teme\Contracts\Insertions\ApprovalStates` | granted `content.insert` or `pages.insert` | 1.42.0 |
+| `Teme\Contracts\Content\EditorialStages` | granted `content.statuses` | 1.42.0 |
 
 ## Teme\Contracts\Accounts
 
@@ -850,6 +851,26 @@ How a plugin granted content.write creates and changes items, publishes and sche
 - `submitForReview(ItemRef $item, string $actingPersonId): ItemRef` — Puts the item's latest revision in review, as a person submitting it would. Since 1.30.0.
 - `linkTranslations(array $itemIds, string $actingPersonId): void` — Links existing items as language versions of one another: every version each already has joins one group. Since 1.0.0.
 
+### EditorialStage
+
+`Teme\Contracts\Content\EditorialStage`, class. Since 1.42.0.
+
+One editorial stage of a plugin: a kind of draft it names, such as "Fact check". Teme keeps it on the item as `{code}:{key}`.
+
+- `__construct(string $key, string $label, string $tone = 'neutral', int $order = 1000, ?string $permission = null)`. Since 1.42.0.
+
+### EditorialStages
+
+`Teme\Contracts\Content\EditorialStages`, interface. Since 1.42.0.
+
+How a plugin granted content.statuses makes stages while it runs, and moves drafts between them: for stages people make on the plugin's own screen, beside those its manifest declares. They show wherever a declared one does, for every content type. A plugin has at most 12 in all.
+
+- `all(): array` — The plugin's stages, declared and made, in their order. Since 1.42.0.
+- `drafts(string $key): int` — How many drafts are in the stage now, so a person can be asked where they go before it is removed. Since 1.42.0.
+- `save(EditorialStage $stage): void` — Makes the stage, or changes the made one that has its key: its label, its tone, its order and its permission. Since 1.42.0.
+- `remove(string $key, ?string $draftsTo): void` — Removes a made stage. Since 1.42.0.
+- `move(ItemRef $item, ?string $key, string $actingPersonId): void` — Moves a draft to one of the plugin's stages, or to none, as a person does in the editor: they must be allowed to edit it and hold the stage's permission, and ContentStageChanged is sent. Since 1.42.0.
+
 ### FeaturedImage
 
 `Teme\Contracts\Content\FeaturedImage`, class. Since 1.9.0.
@@ -1068,7 +1089,7 @@ One page of ContentReader::queue(): its items, and the cursor for the next page.
 
 Which unpublished items ContentReader::queue() lists, and from where.
 
-- `__construct(array $statuses = …, array $types = [], ?string $after = null, int $limit = 100, ?DateTimeImmutable $scheduledFrom = null, ?DateTimeImmutable $scheduledTo = null, ?string $search = null, string $sort = 'id', bool $descending = false, ?bool $submissions = null, array $visibility = [])`. Since 1.0.0.
+- `__construct(array $statuses = …, array $types = [], ?string $after = null, int $limit = 100, ?DateTimeImmutable $scheduledFrom = null, ?DateTimeImmutable $scheduledTo = null, ?string $search = null, string $sort = 'id', bool $descending = false, ?bool $submissions = null, array $visibility = [], array $stages = [])`. Since 1.0.0.
 
 ### QueuedItem
 
@@ -1076,7 +1097,7 @@ Which unpublished items ContentReader::queue() lists, and from where.
 
 One unpublished item in ContentReader::queue(): the item, whose status says where it waits, and when it is scheduled for.
 
-- `__construct(ItemRef $item, ?DateTimeImmutable $scheduledFor)`. Since 1.0.0.
+- `__construct(ItemRef $item, ?DateTimeImmutable $scheduledFor, ?string $stage = null)`. Since 1.0.0.
 
 ### ReadRefused
 

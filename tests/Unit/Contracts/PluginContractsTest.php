@@ -51,6 +51,8 @@ use Teme\Contracts\Content\BeforeSaveChange;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\EditorialStage;
+use Teme\Contracts\Content\EditorialStages;
 use Teme\Contracts\Content\FeaturedImage;
 use Teme\Contracts\Content\FieldVeto;
 use Teme\Contracts\Content\ImageSize;
@@ -444,6 +446,8 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ApprovalStates::class, '1.42.0'],
     [AddressAnswers::class, '1.42.0'],
     [AddressAnswer::class, '1.42.0'],
+    [EditorialStage::class, '1.42.0'],
+    [EditorialStages::class, '1.42.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
