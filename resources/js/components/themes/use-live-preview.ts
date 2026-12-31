@@ -32,7 +32,15 @@ export function useLivePreview(
     const [publishing, setPublishing] = useState(false);
     const latest = useRef(0);
 
-    const path = pages.find((row) => row.key === pageKey)?.path ?? '/';
+    // The language the theme's words are written in, which the page shown follows; null for the default (issue 1940).
+    const [language, setLanguage] = useState<string | null>(null);
+
+    const path =
+        page.words?.languages.find((each) => each.tag === language)?.paths[
+            pageKey
+        ] ??
+        pages.find((row) => row.key === pageKey)?.path ??
+        '/';
     const count = design.draft?.count ?? 0;
     const frameUrl = frame?.url ?? null;
 
@@ -184,6 +192,13 @@ export function useLivePreview(
         changePage: (key: string) => {
             setCovered(true);
             setPageKey(key);
+        },
+        language,
+        changeLanguage: (tag: string) => {
+            if (tag !== (language ?? page.words?.languages[0]?.tag)) {
+                setCovered(true);
+                setLanguage(tag);
+            }
         },
         width,
         setWidth,

@@ -48,6 +48,7 @@ export default function ThemeSettingsPage(page: LiveSettingsPage) {
 
     return (
         <Workspace
+            label={__('Preview')}
             top={
                 <PreviewTopBar
                     name={name}

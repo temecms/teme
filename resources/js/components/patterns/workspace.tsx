@@ -11,6 +11,7 @@ export function Workspace({
     top,
     side,
     foot,
+    label,
     children,
 }: {
     /** The bar across the top. */
@@ -19,6 +20,8 @@ export function Workspace({
     side: ReactNode;
     /** The bar under the left column. */
     foot: ReactNode;
+    /** The pane's name: it scrolls on a phone and may hold nothing to focus, so the keyboard reaches the pane itself. */
+    label: string;
     /** The pane beside it. */
     children: ReactNode;
 }) {
@@ -33,7 +36,11 @@ export function Workspace({
                     <ScrollArea className="min-h-0 flex-1">{side}</ScrollArea>
                     {foot}
                 </div>
-                <ScrollArea axis="both" className="min-h-0 min-w-0 flex-1">
+                <ScrollArea
+                    axis="both"
+                    label={label}
+                    className="min-h-0 min-w-0 flex-1 focus-visible:-outline-offset-2"
+                >
                     {children}
                 </ScrollArea>
             </div>

@@ -536,7 +536,7 @@ final class ManifestValidator
             $errors[] = match ($type) {
                 'select' => "The setting \"{$key}\" has a default that isn't one of its options.",
                 'boolean' => "The setting \"{$key}\" needs a default of true or false.",
-                'text', 'textarea' => "The setting \"{$key}\" needs a default that is text.",
+                'text', 'textarea' => "The setting \"{$key}\" needs a default that is text, or a list of words by language, such as {\"en\": \"Subscribe\", \"fr\": \"S’abonner\"}, each language one Teme knows.",
                 'menu' => "The setting \"{$key}\" needs a default that is an empty string.",
                 'number' => "The setting \"{$key}\" needs a default that is a whole number".(isset($setting['min'], $setting['max']) ? ' between its min and max.' : '.'),
                 'image' => "The setting \"{$key}\" needs a default of \"\".",
@@ -627,7 +627,7 @@ final class ManifestValidator
         return match ($type) {
             'select' => is_string($default) && array_key_exists($default, $options),
             'boolean' => is_bool($default),
-            'text', 'textarea' => is_string($default),
+            'text', 'textarea' => is_string($default) || $this->validWords($default),
             'menu' => $default === '',
             'image' => $default === '',
             'url' => $default === '' || (is_string($default) && preg_match('~^https?://[^\s]+$~i', $default) === 1),
@@ -639,6 +639,14 @@ final class ManifestValidator
             'terms' => $default === [],
             default => $default === '' || (is_string($default) && preg_match(self::COLOR, $default) === 1),
         };
+    }
+
+    /** Whether a text's default is words by language, none empty, each language one a site may have (issue 1940). */
+    private function validWords(mixed $default): bool
+    {
+        return is_array($default) && $default !== [] && ! array_is_list($default)
+            && array_diff_key($default, (array) config('languages')) === []
+            && array_filter($default, fn (mixed $words): bool => ! is_string($words) || trim($words) === '') === [];
     }
 
     /** Whether a links setting's default is a short list of labelled addresses. */

@@ -1,0 +1,1 @@
+<x-teme::document><main id="main"><p id="words">{{ $themeSettings['header_line'] }}|{{ $themeSettings['button_words'] }}|{{ $themeSettings['button_link'] }}|{{ $themeSettings['footer_note'] }}</p></main></x-teme::document>

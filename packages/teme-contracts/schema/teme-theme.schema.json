@@ -221,7 +221,7 @@
                         "description": "A number setting's unit, shown beside its field."
                     },
                     "default": {
-                        "description": "A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text; a menu's or image's is \"\"; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}; a term's is \"\" and a terms' is []."
+                        "description": "A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text, or the theme's words by language, such as {\"en\": \"Subscribe\", \"fr\": \"S’abonner\"}; a menu's or image's is \"\"; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}; a term's is \"\" and a terms' is []."
                     },
                     "visible_when": {
                         "type": "object",

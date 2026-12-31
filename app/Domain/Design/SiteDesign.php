@@ -119,8 +119,10 @@ final class SiteDesign
      * group holds them (a design preview's drafts over the live values),
      * without its menu places; [] with no usable theme or no such group.
      * Every theme view gets them as `$themeSettings` (ThemeSettingsComposer).
-     * Built once per page. An image is `{url, alt}`; a menu is its items as
-     * navigation slots give them; every other type keeps its stored value.
+     * Built once per page. Its words are those of the page's language, an
+     * empty box filled as ThemeWords says. An image is `{url, alt}`; a menu
+     * is its items as navigation slots give them; every other type keeps its
+     * stored value.
      *
      * @return array<string, mixed>
      */
@@ -142,6 +144,7 @@ final class SiteDesign
             ARRAY_FILTER_USE_KEY,
         );
 
+        $values = app(ThemeWords::class)->fill($group, $values);
         $types = $this->declaredTypes();
 
         foreach ($values as $key => $value) {

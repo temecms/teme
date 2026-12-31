@@ -14,6 +14,14 @@ This page covers what a template can read beyond the basics, so it needn't count
 
 `$themeSettings` is the active theme's own settings, key to value, without its menu places. An `image` setting is `{url, alt}` or `null` when none is chosen; a `menu` setting is the menu's tree (each item with `label`, `url`, `current`, and the rest) or `null`; a `links` setting is a list of `{label, address}`; a `term` setting (which names a `taxonomy`, such as `category`, in its declaration, with a default of `""`) is a term link, with `name`, `url` and `taxonomy`, or `null` when none is chosen or the term is gone; a `terms` setting (default `[]`) is a list of them, in the order chosen; numbers, text, urls and the older types keep the stored value. The list is built once per page.
 
+A `text`, `textarea` or `url` setting can differ in each of the site's languages, and `$themeSettings` gives the page's own. Your theme can bring its words in several: give a `text` or `textarea` setting's `default` as a list by language.
+
+```json
+{ "key": "button_words", "type": "text", "label": "Button words", "fieldset": "site", "default": { "en": "Subscribe", "fr": "S’abonner" } }
+```
+
+A page shows the first of these that isn't empty: what the site wrote in the page's language, your words in that language, what the site wrote in its default language, and your English (or your first). Your template reads one key and needs no fallback of its own. For words the site shouldn't change, use the theme's language files instead.
+
 In `teme-theme.json`, a setting may carry a `group`, a short label. Settings that share one are drawn together as a foldable section inside their fieldset, in manifest order; a setting with no group stays at the top. The group only changes how the screen draws them. It has no effect on `$themeSettings`.
 
 `site_icon` is a manifest key, not a setting: a path inside the theme's `public` folder to the picture the site shows as its icon until a person chooses one. The icon chosen under Settings › Design always wins over it. A chosen picture is made into PNG icons in the background, so the page names each icon with the size it really has, and a picture smaller than a size gives a smaller icon.

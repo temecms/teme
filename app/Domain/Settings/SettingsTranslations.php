@@ -44,6 +44,26 @@ final readonly class SettingsTranslations
     }
 
     /**
+     * What stored() answers, with the drafts of a design preview over it: a
+     * drafted empty box takes that language's words out (issue 1940).
+     *
+     * @return array<string, array<string, mixed>>
+     *
+     * @since next
+     */
+    public static function shown(string $group): array
+    {
+        $words = self::stored($group);
+
+        // Asked for at each read: what the settings' cache holds outlives a request.
+        foreach (DesignPreview::covers($group) ? DraftedWords::in(app(DesignPreview::class)->draft($group)) : [] as $language => $drafted) {
+            $words[$language] = array_filter([...($words[$language] ?? []), ...$drafted], fn (mixed $value): bool => $value !== '');
+        }
+
+        return $words;
+    }
+
+    /**
      * The group's words in this language, keyed by setting; the default
      * language's values of the same settings; and the group's version.
      *

@@ -106,7 +106,8 @@ final readonly class ThemeSettings
         $key = (string) $declared['key'];
         $label = (string) $declared['label'];
         $description = (string) ($declared['description'] ?? $label);
-        $default = $declared['default'];
+        // Words by language are ThemeWords' to give: the setting itself is empty until the site writes its own.
+        $default = in_array($declared['type'], ['text', 'textarea'], true) && is_array($declared['default']) ? '' : $declared['default'];
 
         $setting = match ($declared['type']) {
             'select' => Setting::select($key, $label, $description, '0.1.0', array_map(strval(...), (array) $declared['options']))->default((string) $default),
