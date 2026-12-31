@@ -44,6 +44,7 @@ use App\Http\Admin\Contents\CardMediaController;
 use App\Http\Admin\Contents\ContentActionController;
 use App\Http\Admin\Contents\ContentEditorController;
 use App\Http\Admin\Contents\ContentListController;
+use App\Http\Admin\Contents\ContentParentController;
 use App\Http\Admin\Contents\ContentPreviewController;
 use App\Http\Admin\Contents\ContentTreeController;
 use App\Http\Admin\Contents\ConvertImportedBlockController;
@@ -680,6 +681,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::post('content/{content}/visibility', [ContentEditorController::class, 'visibility'])->name('content.visibility');
         Route::post('content/{content}/stage', [ContentEditorController::class, 'stage'])->name('content.stage');
         Route::post('content/{content}/author', [ContentEditorController::class, 'author'])->name('content.author');
+        // Under: the page a page sits beneath, in the editor and Quick edit (issue 57).
+        Route::get('content/{content}/parents', [ContentParentController::class, 'index'])->name('content.parents');
+        Route::post('content/{content}/parent', [ContentParentController::class, 'store'])->name('content.parent');
         Route::get('content/{content}/structured-data', StructuredDataController::class)->name('content.structured-data');
         // The plugins' checks on one revision, beside core's (docs/guides/developers/plugins/seo.md).
         Route::get('content/{content}/plugin-checks', PluginChecksController::class)->middleware('throttle:editor-panels')->name('content.plugin-checks');
@@ -958,7 +962,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->where(['type' => ContentTypeRegistry::segmentPattern()])
             ->group(function (): void {
                 Route::get('{type}', [ContentListController::class, 'index'])->name('content.index');
-                Route::get('{type}/tree', ContentTreeController::class)->name('content.tree');
+                Route::get('{type}/tree', [ContentTreeController::class, 'show'])->name('content.tree');
+                Route::post('{type}/{content}/place', [ContentTreeController::class, 'place'])->name('content.place');
                 Route::post('{type}', [ContentListController::class, 'store'])->name('content.store');
                 Route::post('{type}/bulk', BulkContentController::class)->name('content.bulk');
                 Route::post('{type}/bulk/matching', BulkMatchingController::class)->name('content.bulk-matching');

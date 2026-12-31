@@ -29,6 +29,9 @@ use App\Domain\Contents\Operations\UnpublishContent;
 use App\Domain\Contents\Operations\UpdateContentDetails;
 use App\Domain\Contents\Queries\ContentPointers;
 use App\Domain\Contents\RestoredContent;
+use App\Domain\Contents\Tree\SubtreeMoves;
+use App\Domain\Contents\Tree\SubtreeWords;
+use App\Domain\Contents\Tree\TreePlace;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Media\Queries\MissingAltText;
 use App\Domain\Redirects\Queries\TrashedAddress;
@@ -80,6 +83,8 @@ final class ContentActionController extends Controller
                 terms: $terms,
                 publishedAt: $request->filled('published_at') ? $request->string('published_at')->toString() : null,
                 fields: $fields,
+                // Sent only when it changed; empty is the top level (issue 57).
+                place: $request->has('parent_id') ? new TreePlace($request->filled('parent_id') ? $request->string('parent_id')->toString() : null) : null,
                 pluginValues: is_array($request->input('plugin_values')) ? $request->input('plugin_values') : null,
             ));
         } catch (StaleRevisionException) {
@@ -94,7 +99,8 @@ final class ContentActionController extends Controller
             default => __('Saved.'),
         };
 
-        return $this->done($type, $message);
+        // A new address or parent takes the pages under it along: say so.
+        return $this->done($type, app(SubtreeWords::class)->after($message, app(SubtreeMoves::class)->all()));
     }
 
     public function action(Request $request, string $type, string $content, string $action, ContentPointers $pointers, MissingAltText $missingAlt, TrashedAddress $trashed): RedirectResponse

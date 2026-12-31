@@ -330,6 +330,11 @@ export type ContentEditPage = {
     can: EditorSession['can'];
     /** The people an item may be credited to, for someone who may change who wrote it; null for anyone else. */
     authors: EditorAuthorChoice[] | null;
+    /** The item it sits under, and whether this person may change that; null for a type that doesn't nest (issue 57). */
+    place: {
+        parent: { id: string; title: string } | null;
+        canMove: boolean;
+    } | null;
     /** 'region' for a theme's region, which opens in the editor's theme-region mode (1.6e). */
     kind: 'content' | 'region';
     /** A theme region's cards: the only ones its menus offer. Null for any other item. */

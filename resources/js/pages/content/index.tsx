@@ -23,6 +23,8 @@ import ReviewController from '@/actions/App/Http/Admin/Contents/ReviewController
 import PluginListActionController from '@/actions/App/Http/Admin/PluginListActionController';
 import { CommentsCell } from '@/components/comments/comments-cell';
 import { ConfirmAction } from '@/components/confirm-action';
+import { ParentPicker } from '@/components/content/parent-picker';
+import type { ParentPage } from '@/components/content/parent-picker';
 import {
     changedValues,
     PluginQuickFields,
@@ -199,6 +201,7 @@ function QuickEdit({
         0,
     );
     const [picking, setPicking] = useState(false);
+    const [parent, setParent] = useState<ParentPage | null>(row.parent ?? null);
     const shownDate =
         row.publishedAt === null || row.publishedAt === undefined
             ? ''
@@ -393,6 +396,33 @@ function QuickEdit({
                                     message={errors.slug}
                                 />
                             </div>
+                            {/* As the author is: whoever may edit everyone's (issue 57). Sent only when changed. */}
+                            {page.hasParent && page.can.changeAuthor && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor={`parent-${row.id}`}>
+                                        {__('Under')}
+                                    </Label>
+                                    <ParentPicker
+                                        id={`parent-${row.id}`}
+                                        content={row.id}
+                                        value={parent}
+                                        onChange={setParent}
+                                        describedBy={`parent-${row.id}-error`}
+                                        invalid={errors.parent !== undefined}
+                                    />
+                                    {parent?.id !== row.parent?.id && (
+                                        <input
+                                            type="hidden"
+                                            name="parent_id"
+                                            value={parent?.id ?? ''}
+                                        />
+                                    )}
+                                    <InputError
+                                        id={`parent-${row.id}-error`}
+                                        message={errors.parent}
+                                    />
+                                </div>
+                            )}
                             <div className="grid items-start gap-4 sm:grid-cols-2">
                                 {page.can.changeAuthor && (
                                     <div className="grid gap-2">

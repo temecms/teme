@@ -7,6 +7,8 @@ screens:
   - content.index
 sources:
   - resources/js/pages/content
+  - resources/js/components/content
+  - resources/js/components/flash-toast.tsx
   - resources/js/components/list
   - app/Domain/Contents/Queries
   - app/Domain/Types
@@ -14,7 +16,7 @@ sources:
 
 # Lists of items
 
-Posts, pages and every other kind of item has a list: **Posts**, **Pages** and so on. The list is where you find an item, change a few things about it without opening it, and move it to the trash.
+Posts, pages and every other kind of item has a list: **Posts**, **Pages** and so on. The list is where you find an item, change a few things about it without opening it, and move it to the trash. Pages have a tree too.
 
 ## To find an item
 
@@ -51,7 +53,21 @@ To choose how many items a page holds, type a number from 1 to 100 in **Rows on 
 
 Choose **Quick edit** under the item's title. A panel opens beside the list with the title, the **Address**, the author, the date it was **Published**, the **Discussion** setting, the categories and tags, and the **Featured image**. A plugin may add a few fields of its own at the end, under its name. Choose **Save**, or **Cancel** to leave it alone.
 
-Changing a published address takes effect at once, and the old one stops working. See [redirects](redirects.md) to send it somewhere.
+Changing a published address takes effect at once, and the old one sends readers to the new one.
+
+For a page, **Under** is the page it sits beneath. Editors and administrators see it.
+
+## To put pages under one another, and in order
+
+On **Pages**, choose **Tree** beside the filters. Each page is drawn under the one it belongs to, in the order your site lists them. Editors and administrators can move them.
+
+- Drag a page by the handle at its start. Let go between two pages to put it there, or on a page to put it under that one. Esc gives the drag up.
+- With the keyboard, go to the handle: the up and down arrows reorder the page, the right arrow puts it under the page above, and the left arrow takes it out again.
+- Or open the menu at the end of its row: **Move up**, **Move down**, or **Move under…** to choose from every page. It shows the address the page will have before you choose **Move**.
+
+A page's address follows the pages above it, so About's team page is at `/about/team/`. When you move a page, its address changes at once, and so do those of the pages under it. The old ones send readers on. The message that follows says where it is now, and **Undo** puts it back.
+
+Pages go eight levels deep at most. **Find a page** narrows the tree, and the arrow beside a page hides those under it. A site with more than 500 pages sees the first 500, which can be put under one another but not in order.
 
 ## To change several items at once
 
