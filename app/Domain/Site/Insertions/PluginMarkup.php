@@ -74,7 +74,7 @@ final readonly class PluginMarkup
      *
      * @param  list<string>  $allowed  the origins its scripts may load from
      *
-     * @since next
+     * @since 5.0.0
      */
     public function scripts(string $code, string $html, array $allowed): string
     {

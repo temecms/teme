@@ -30,6 +30,7 @@ use App\Domain\Design\SiteDesign;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\People\Credit;
 use App\Domain\People\Credits;
+use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\Site\Insertions\InsertionCleaner;
 use App\Domain\Site\Insertions\InsertionOrigins;
 use App\Domain\Site\Insertions\InsertionPlan;
@@ -231,8 +232,10 @@ final readonly class ArticleViews
         $cleaned = [];
         $origins = [];
         $hashes = [];
+        $owners = [];
 
         foreach (app(InsertionPoints::class)->owned($facts) as ['code' => $code, 'insertion' => $insertion]) {
+            $owners[$insertion->key] = $code;
             $result = InsertionCleaner::clean($insertion->html, $code === null ? [] : ApprovedScripts::for($code));
             $hashes = [...$hashes, ...$result['scripts']];
             // A plugin's markup loads only from websites a person allowed or its consent covers (issue 872).
@@ -257,6 +260,15 @@ final readonly class ArticleViews
         // Origins wait for PublicPage to start the policy; PathResolver builds the article first.
         app(InsertionOrigins::class)->add($origins);
         app(InsertionOrigins::class)->addScriptHashes(array_values(array_unique($hashes)));
+
+        // What a plugin declared for an insertion is linked for one inside the article too (issue 2098).
+        foreach ($plan->drawn as $key) {
+            $code = $owners[$key] ?? null;
+
+            if ($code !== null && str_starts_with($key, $code.'.')) {
+                app(PluginStyleUsage::class)->record($code, 'insertion:'.substr($key, strlen($code) + 1));
+            }
+        }
 
         return new InsertionPlan($plan->at(), $origins);
     }

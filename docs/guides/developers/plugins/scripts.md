@@ -24,7 +24,7 @@ The plugin lists its scripts under `contributes.scripts`, one per output:
 "contributes": { "scripts": [ { "output": "card:gallery", "file": "dist/gallery.js" } ] }
 ```
 
-- `output` is `card:` and the card's id, `insertion:` and the insertion's id, `insertions` for every insertion the plugin draws, or `group:` and a group's name (see below). The card must be one the plugin declares. Each output has at most one script, and there are at most 40 entries.
+- `output` is `card:` and the card's id, `insertion:` and the insertion's id, `insertions` for every insertion the plugin draws, inside an article or around the page (inside an article from Teme 5.0), or `group:` and a group's name (see below). The card must be one the plugin declares. Each output has at most one script, and there are at most 40 entries.
 - `file` is a `.js` file inside the package, relative to its root. A path with `..`, a leading slash or a backslash is refused at enable.
 - The file must be self-contained. Teme serves exactly the one file it names, with no chunks or imports beside it.
 

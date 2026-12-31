@@ -19,10 +19,12 @@ final readonly class InsertionPlan
     /**
      * @param  array<int, list<string>>  $at  index => cleaned HTML fragments
      * @param  array<string, list<string>>  $origins  CSP directive => https origins
+     * @param  list<string>  $drawn  the keys of the insertions with markup that found their place
      */
     public function __construct(
         private array $at,
         public array $origins = [],
+        public array $drawn = [],
     ) {}
 
     /**

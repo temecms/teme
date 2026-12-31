@@ -120,7 +120,7 @@ A plugin or theme that names kit 1 in `requires` keeps running on Teme 5, as kit
 
 **Plugins and themes**
 
-- A script that waits for a visitor's consent waits also when a plugin places it inside an article. It ran at once there (#2097).
+- A script that waits for a visitor's consent waits also when a plugin places it inside an article. It ran at once there (#2097). A script or stylesheet declared for an insertion is linked when the insertion is inside an article too (#2098).
 - A saved source can be removed (#1486), and uploads that were never installed are deleted after a day (#1581).
 - The question before a plugin is turned on says only what it asks for (#1538), and messages name the right place (#1699). Later stays in the directory (#2048), and a slow answer no longer swaps the plugin you are looking at (#1638).
 - Plugin tables name what they will delete (#1702), and never leave you on an empty page (#1701). An export of a plugin's records can always be imported again (#1600).

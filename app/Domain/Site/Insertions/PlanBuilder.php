@@ -57,16 +57,21 @@ final class PlanBuilder
         $layout = ['paragraphs' => $paragraphs, 'lengths' => $lengths, 'headings' => $headings, 'blocks' => $blocks, 'end' => count($content)];
         /** @var array<int, list<string>> $at */
         $at = [];
+        $drawn = [];
 
         foreach ($insertions as $insertion) {
             foreach (self::indexes($insertion->at, $layout) as $index) {
                 $at[$index][] = $insertion->html;
+
+                if (trim($insertion->html) !== '') {
+                    $drawn[$insertion->key] = true;
+                }
             }
         }
 
         ksort($at);
 
-        return new InsertionPlan($at);
+        return new InsertionPlan($at, drawn: array_map(strval(...), array_keys($drawn)));
     }
 
     /**
