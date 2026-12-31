@@ -30,7 +30,7 @@ When nothing waits, it says so in one line.
 
 ## To see how your posts do
 
-- **Readers** shows views, visitors and what is read most, for **7 days** or **28 days**, with the change from as many days before. A plugin counts them. Until one is chosen, the panel says so, and an administrator sees **Choose what counts them**.
+- **Readers** shows views, visitors and what is read most, for **7 days** or **28 days**, with the change from as many days before. A plugin counts them. Until one is chosen, the panel says so, and an administrator sees **Choose what counts them**. Visitors show when the plugin counts them. With Teme Counter, someone who comes on two days counts once on each.
 - **Latest posts** shows the last five published, each with its comments and, when something counts them, its views over 30 days.
 - **Publishing** shows how many went out this week and last week, and how many are published, drafts and scheduled.
 - **Coming up** shows what is scheduled, the soonest first.

@@ -90,6 +90,11 @@ final class SyncFigures extends BaseOperation
             return ['plugin' => $fetched->plugin, 'rows' => 0, 'failed' => true];
         }
 
+        // Cleared since the plugin was asked: its answer holds the numbers it deleted (issue 1902). The next run asks again.
+        if (DB::table('figures_sources')->where('plugin', $fetched->plugin)->lockForUpdate()->value('cleared_at') !== $fetched->clearedAt) {
+            return ['plugin' => $fetched->plugin, 'rows' => 0, 'failed' => false];
+        }
+
         $rows = [];
 
         foreach ($this->dayRows($fetched->site) as $day => $row) {
@@ -151,7 +156,8 @@ final class SyncFigures extends BaseOperation
     {
         $zone = $this->settings->string('general', 'timezone');
         $today = CarbonImmutable::now($zone)->startOfDay();
-        $heldTo = DB::table('figures_sources')->where('plugin', $plugin->name)->value('backfilled_to');
+        $held = DB::table('figures_sources')->where('plugin', $plugin->name)->first(['backfilled_to', 'cleared_at']);
+        $heldTo = $held?->backfilled_to;
         $from = $this->since($heldTo === null ? null : (string) $heldTo, $today);
         $to = $today->toDateString();
 
@@ -205,6 +211,7 @@ final class SyncFigures extends BaseOperation
             $asOf,
             $freshness,
             $asked,
+            $held?->cleared_at === null ? null : (string) $held->cleared_at,
         );
     }
 

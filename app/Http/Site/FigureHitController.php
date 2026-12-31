@@ -40,7 +40,9 @@ final class FigureHitController extends Controller
         }
 
         // After the response has gone: the reader never waits on the provider.
-        app()->terminating(fn () => $beacon->deliver($path, $itemId));
+        $ip = $request->ip();
+        $browser = $request->userAgent();
+        app()->terminating(fn () => $beacon->deliver($path, $itemId, $ip, $browser));
 
         return response('', 204);
     }

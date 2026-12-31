@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use App\Domain\Cache\PageKey;
 use App\Domain\Figures\Beacon\Beacon;
+use App\Domain\Figures\Beacon\VisitorCode;
 use App\Domain\Figures\FiguresSource;
 use App\Domain\Figures\ListSorts;
+use App\Domain\Figures\Operations\ClearFigures;
+use App\Domain\Figures\Operations\Input\ClearFiguresInput;
 use App\Domain\Figures\Operations\Input\PruneFiguresInput;
 use App\Domain\Figures\Operations\Input\SyncFiguresInput;
 use App\Domain\Figures\Operations\PruneFigures;
@@ -13,6 +16,7 @@ use App\Domain\Figures\Operations\SyncFigures;
 use App\Domain\Figures\Queries\FiguresItems;
 use App\Domain\Figures\Queries\FiguresReport;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
+use App\Domain\Plugins\Doors\PluginFiguresCache;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\ChooseSlotProvider;
 use App\Domain\Plugins\Operations\EnablePlugin;
@@ -24,6 +28,7 @@ use App\Domain\Plugins\Slots\PluginSlots;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -346,6 +351,95 @@ it('counts a signed view from an ordinary browser', function (): void {
 
     expect(Figurer::$hits)->toHaveCount(1);
 });
+
+it('gives a counted view a code that is one reader’s for one day, and says nothing of who they are (issue 1056)', function (): void {
+    figurerChosen();
+    $code = function (string $ip, string $browser = 'Firefox', string $path = '/heron-count/'): ?string {
+        $this->withServerVariables(['REMOTE_ADDR' => $ip])->withHeaders(['User-Agent' => $browser])
+            ->post('/_teme/hit', ['p' => $path, 's' => Beacon::sign($path, null)])->assertNoContent();
+
+        return end(Figurer::$hits)->visitor;
+    };
+
+    $first = $code('203.0.113.7');
+
+    expect($first)->toMatch('/^[0-9a-f]{32}$/')
+        ->and($code('203.0.113.7', path: '/about/'))->toBe($first)
+        ->and($code('203.0.113.8'))->not->toBe($first)
+        ->and($code('203.0.113.7', 'Safari'))->not->toBe($first)
+        // An IPv6 reader's device changes its address within its /64.
+        ->and($code('2001:db8:1:2:aaaa::1'))->toBe($code('2001:db8:1:2:bbbb::9'))
+        ->and($code('2001:db8:1:3::1'))->not->toBe($code('2001:db8:1:2::1'))
+        ->and(json_encode(Figurer::$hits))->not->toContain('203.0.113')->not->toContain('Firefox');
+
+    // The next day on the site's clock, not on UTC's.
+    $zone = app(SettingsReader::class)->string('general', 'timezone');
+    $this->travelTo(now($zone)->endOfDay()->subMinute());
+    $late = $code('203.0.113.7');
+    $this->travelTo(now($zone)->addMinutes(2));
+
+    expect($code('203.0.113.7'))->not->toBe($late);
+});
+
+it('forgets the secret behind the codes once the day is over, and makes none without an address (issue 1056)', function (): void {
+    $codes = app(VisitorCode::class);
+    $day = CarbonImmutable::now();
+
+    expect($codes->for(null, 'Firefox', $day))->toBeNull()
+        ->and($codes->for('not an address', 'Firefox', $day))->toBeNull();
+
+    $code = $codes->for('203.0.113.7', 'Firefox', $day);
+    expect($codes->for('::ffff:203.0.113.7', 'Firefox', $day))->toBe($code);
+
+    $this->travel(2)->days();
+
+    // Asked again about that day, it can't make the same code: nobody can.
+    expect($codes->for('203.0.113.7', 'Firefox', $day))->not->toBe($code);
+});
+
+it('clears what it keeps when the plugin that supplies it says so, and asks for 30 days again (issue 1902)', function (): void {
+    $post = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([figuresToday() => 30], [$post->id => [figuresToday() => 9]]);
+    figuresSync();
+    expect(DB::table('item_figures')->count())->toBe(2);
+
+    // Another plugin's door does nothing.
+    expect(new PluginFiguresCache('other')->clear())->toBeFalse()
+        ->and(DB::table('item_figures')->count())->toBe(2)
+        ->and(fn () => app(ClearFigures::class)->execute(new ClearFiguresInput('other')))->toThrow(AuthorizationException::class);
+
+    expect(new PluginFiguresCache('figurer')->clear())->toBeTrue()
+        ->and(DB::table('item_figures')->count())->toBe(0)
+        ->and(DB::table('figures_asked')->count())->toBe(0)
+        ->and(app(FiguresReport::class)->lineFor($post->id))->toBe(['week' => 0, 'month' => 0]);
+
+    figuresAnswering([figuresToday() => 1]);
+    Figurer::$asked = [];
+    figuresSync();
+
+    expect(Figurer::$asked[0]->from)->toBe(figuresToday(29))
+        ->and(DB::table('item_figures')->pluck('views')->all())->toBe([1]);
+});
+
+it('throws away an answer from before the clearing (issue 1902)', function (bool $syncedBefore): void {
+    figurerChosen();
+
+    if ($syncedBefore) {
+        figuresAnswering([figuresToday() => 30]);
+        figuresSync();
+    }
+
+    // The plugin deletes its counts while Teme is still asking it.
+    Figurer::$answer = function (): FiguresAnswer {
+        new PluginFiguresCache('figurer')->clear();
+
+        return new FiguresAnswer([], new ItemFigures(30, null, [figuresToday() => 30]), now()->toIso8601String());
+    };
+
+    expect(figuresSync()['rows'])->toBe(0)
+        ->and(DB::table('item_figures')->count())->toBe(0);
+})->with(['after an earlier sync' => [true], 'on the first' => [false]]);
 
 it('refuses a plugin that declares figures without the capability or the slot', function (): void {
     $errors = fn (array $contributes, array $capabilities) => app(ContributionsValidator::class)->errors($contributes, '1.0.0', $capabilities);

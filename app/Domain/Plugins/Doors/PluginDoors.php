@@ -90,6 +90,7 @@ use Teme\Contracts\Content\Submissions;
 use Teme\Contracts\Directory\VerifiedDirectory;
 use Teme\Contracts\Fediverse\FediverseFollowers;
 use Teme\Contracts\Fediverse\FediverseSender;
+use Teme\Contracts\Figures\FiguresCache;
 use Teme\Contracts\Hooks\HookSender;
 use Teme\Contracts\Http\OutboundDelete;
 use Teme\Contracts\Http\OutboundDownloads;
@@ -214,6 +215,11 @@ final readonly class PluginDoors implements PluginServices
         // What the library holds, for a person who may open it (docs/guides/developers/plugins/media-read.md).
         if (in_array(Capability::MediaRead->value, $capabilities, true)) {
             $offered[MediaReader::class] = new PluginMediaReader;
+        }
+
+        // What Teme keeps of its views and visitors (docs/guides/developers/plugins/figures.md).
+        if (in_array(Capability::FiguresProvide->value, $capabilities, true)) {
+            $offered[FiguresCache::class] = new PluginFiguresCache($code);
         }
 
         if (in_array(Capability::FediverseRead->value, $capabilities, true)) {
