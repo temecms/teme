@@ -22,7 +22,9 @@ use App\Domain\Import\Operations\Input\StartImportUploadInput;
 use App\Domain\Import\Operations\ReceiveImportPiece;
 use App\Domain\Import\Operations\ResolveImportReaderRows;
 use App\Domain\Import\Operations\StartImportUpload;
+use App\Domain\Import\Phases\ImportPhase;
 use App\Domain\Import\Source\FileReader;
+use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\DisablePlugin;
@@ -1105,6 +1107,11 @@ it('imports a reader’s two-language sample: adds the missing language, keeps e
         ->and($actualites?->language)->toBe('fr')
         ->and($actualites?->translation_group)->toBe($news?->translation_group)
         ->and(addrGet('/fr/bonjour/')->getStatusCode())->toBe(200);
+
+    // The steps the import page draws are the ones it went through, the languages' among them (issue 1566).
+    $steps = array_map(fn (ImportPhase $phase): string => $phase->key(), app(ImportRunJobs::class)->stepsFor($run));
+
+    expect($steps)->toContain('languages', 'translations')->not->toContain('language-words', 'fediverse');
 });
 
 it('imports a reader item whose language Teme doesn’t offer in the site’s default language, and says so', function (): void {

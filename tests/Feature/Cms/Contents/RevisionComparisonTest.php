@@ -201,6 +201,22 @@ it('lists nothing for fields and terms when two revisions hold the same ones', f
         ->and($comparison['terms'])->toBe([]);
 });
 
+it('names the primary category before and after, and one deleted since, never by an ID (issue 1550)', function (): void {
+    $news = taxonomyTerm('category', 'News');
+    $sport = taxonomyTerm('category', 'Sport');
+    $content = lifecycleDraft($this->author, 'Harbour festival');
+    docSave($content, $this->author, docWith(docText('Music.')), [BuiltInFields::PRIMARY_CATEGORY => $news->id], [$news->id, $sport->id]);
+    $before = $content->refresh()->working_revision_id;
+    docSave($content->refresh(), $this->author, docWith(docText('Music.')), [BuiltInFields::PRIMARY_CATEGORY => $sport->id], [$news->id, $sport->id]);
+
+    $change = fn (): array => array_intersect_key(RevisionComparison::between($content->id, $this->author, $before, null)['fields'][0], ['before' => 1, 'after' => 1]);
+
+    expect($change())->toBe(['before' => 'News', 'after' => 'Sport']);
+
+    DB::table('terms')->where('id', $news->id)->delete();
+    expect($change())->toBe(['before' => 'A term deleted since', 'after' => 'Sport']);
+});
+
 it('shows a field that is no longer registered by its key, rather than failing', function (): void {
     $gone = '01K5Z0F1ED00000000000000X9';
     $content = lifecycleDraft($this->author, 'Harbour festival');

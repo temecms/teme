@@ -21,6 +21,7 @@ import { IconTile } from '@/components/ui/icon-tile';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
+import { PluginMark } from '@/components/ui/plugin-mark';
 import { RadioGroup, RadioGroupChoice } from '@/components/ui/radio-group';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __, __n } from '@/lib/i18n';
@@ -101,7 +102,16 @@ export default function TaxonomiesShow(page: TaxonomyPage) {
                 {page.mode === 'view' && page.source === 'code' && (
                     <CodeNote page={page} />
                 )}
-                {page.mode === 'view' && page.source !== 'code' && <LockNote />}
+                {page.plugin !== null && (
+                    <PluginNote
+                        plugin={page.plugin}
+                        plural={page.taxonomy.plural}
+                        enabled={page.pluginEnabled}
+                    />
+                )}
+                {page.mode === 'view' &&
+                    page.source !== 'code' &&
+                    page.plugin === null && <LockNote />}
                 {page.source === 'refused' && page.reason !== null && (
                     <Notice tone="danger">
                         <p>Can’t be used: {page.reason}</p>
@@ -704,6 +714,39 @@ function CodeNote({ page }: { page: TaxonomyPage }) {
     );
 }
 
+/** A plugin's taxonomy: only looked at here, as its types are. */
+function PluginNote({
+    plugin,
+    plural,
+    enabled,
+}: {
+    plugin: string;
+    plural: string;
+    enabled: boolean;
+}) {
+    return (
+        <Notice tone="info">
+            <p className="flex flex-wrap items-center gap-1">
+                <PluginMark name={plugin} />
+                <span>
+                    {__(
+                        'Comes from :plugin. Its key, names and address change with the plugin’s updates, not here.',
+                        { plugin },
+                    )}
+                </span>
+            </p>
+            {!enabled && (
+                <p>
+                    {__(
+                        ':plugin isn’t enabled, so :plural are hidden from the menu, the editor and the site. Their terms are kept, and come back when it’s enabled again.',
+                        { plugin, plural },
+                    )}
+                </p>
+            )}
+        </Notice>
+    );
+}
+
 function LockNote() {
     return (
         <Notice tone="info">
@@ -734,8 +777,12 @@ function headerLine(page: TaxonomyPage): string {
         page.made === null
             ? __('Made here.')
             : __('Made here on :date.', { date: page.made });
+    const count =
+        page.terms === 0
+            ? __('No terms yet.')
+            : __n(':count term.|:count terms.', page.terms);
 
-    return `${made} ${page.terms === 0 ? __('No terms yet.') : __n(':count term.|:count terms.', page.terms)}`;
+    return page.plugin === null ? `${made} ${count}` : count;
 }
 
 /** Why a nested taxonomy with terms under others can't become flat. */

@@ -14,6 +14,8 @@ use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\PluginData\PluginDataGoneStep;
 use App\Domain\Import\PluginData\PluginDataPhase;
 use App\Domain\Import\PluginData\PluginOptionsStep;
+use App\Domain\Import\PluginData\RunScope;
+use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Queries\ImportScreen;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\DisablePlugin;
@@ -248,6 +250,13 @@ it('tells the plugin what an imported post and person became', function (): void
     pdRun($this->source);
 
     expect(pdReceived()['post:3'])->toMatchArray(['parentItem' => $item->id, 'parentTitle' => 'The parent', 'authorPerson' => (string) $person->id, 'catchUp' => false]);
+
+    // A person deleted since is nobody, not an ID that leads nowhere (issue 1565).
+    $context = new ImportContext('run', $this->source->id, ImportRunKind::Full, JobActor::operator(), null, 0, []);
+    $scope = new RunScope($context, app(ImportMap::class), 'importer');
+    expect($scope->personFor(1))->toBe((string) $person->id);
+    $person->delete();
+    expect($scope->personFor(1))->toBeNull();
 });
 
 it('lists, on a catch-up, a record WordPress no longer has, and changes nothing', function (): void {

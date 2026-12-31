@@ -849,7 +849,7 @@ final readonly class ImportScreen
      */
     private function steps(ImportRun $run): array
     {
-        $steps = $this->tracking->steps($run->kind, $run->file_id !== null, LeftBehind::of($run->choices)->phaseKeys());
+        $steps = $this->tracking->stepsFor($run);
         $position = array_search($run->phase, array_map(fn (ImportPhase $phase): string => $phase->key(), $steps), true);
         $rows = [];
 

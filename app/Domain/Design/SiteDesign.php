@@ -20,6 +20,7 @@ namespace App\Domain\Design;
 use App\Domain\Addresses\Addresses;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Languages\PageLanguage;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Menus\Models\Navigation;
@@ -197,10 +198,13 @@ final class SiteDesign
         }
 
         $found = [];
+        $language = app(PageLanguage::class)->stored();
 
         foreach ($slugs as $taxonomy => $some) {
             foreach (DB::table('terms')->leftJoin('paths', fn ($join) => $join->on('paths.target_id', '=', DB::raw('terms.id::text'))->where('paths.target_type', 'term')->where('paths.is_current', true))
                 ->where('terms.taxonomy', $taxonomy)->whereIn('terms.slug', array_values($some))
+                // Two languages may share a slug (issue 1516): the last one read stays, the page's own, else the default language's.
+                ->orderByRaw('CASE WHEN terms.language IS NOT DISTINCT FROM ? THEN 2 WHEN terms.language IS NULL THEN 1 ELSE 0 END', [$language])
                 ->get(['terms.id', 'terms.name', 'terms.slug', 'paths.path']) as $term) {
                 app(RenderRecord::class)->tag(PageTags::term((string) $term->id));
                 $found[$taxonomy][(string) $term->slug] = PublishedCounts::link((string) $term->id, (string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), $taxonomy);

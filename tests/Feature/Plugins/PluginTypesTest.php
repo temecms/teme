@@ -386,6 +386,25 @@ it('refuses changes in Settings › Types to a plugin’s type, taxonomy and fie
             && collect($types)->firstWhere('key', 'recipe')['plugin'] === 'Recipe box'));
 });
 
+it('shows a plugin’s taxonomy as the plugin’s, to look at only, and offers no term screen while the plugin is off (issue 1510)', function (): void {
+    ($this->enable)();
+    $row = fn ($taxonomies): array => collect($taxonomies)->firstWhere('key', 'cuisine');
+    $segment = (string) ($this->file)()['taxonomies'][0]['segment'];
+
+    $this->actingAs($this->admin)->get('/admin/taxonomies')
+        ->assertInertia(fn (Assert $page) => $page->where('taxonomies', fn ($all): bool => $row($all)['source'] === 'plugin' && $row($all)['plugin'] === 'Recipe box' && $row($all)['pluginEnabled'] && $row($all)['termsUrl'] === '/admin/'.$segment));
+    $this->actingAs($this->admin)->get('/admin/taxonomies/cuisine')
+        ->assertInertia(fn (Assert $page) => $page->where('mode', 'view')->where('source', 'plugin')->where('plugin', 'Recipe box')->where('pluginEnabled', true));
+
+    ($this->disable)();
+    app()->forgetScopedInstances();
+
+    $this->actingAs($this->admin)->get('/admin/taxonomies')
+        ->assertInertia(fn (Assert $page) => $page->where('taxonomies', fn ($all): bool => $row($all)['plugin'] === 'Recipe box' && ! $row($all)['pluginEnabled'] && $row($all)['termsUrl'] === null));
+    $this->actingAs($this->admin)->get('/admin/taxonomies/cuisine')
+        ->assertInertia(fn (Assert $page) => $page->where('mode', 'view')->where('pluginEnabled', false)->where('termsUrl', null));
+});
+
 it('refuses an import that would change a plugin’s type, and leaves the plugin’s out of the export', function (): void {
     ($this->enable)();
     $file = ($this->file)();

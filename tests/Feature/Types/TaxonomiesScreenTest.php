@@ -48,7 +48,7 @@ it('lists code’s taxonomies first, then the site’s, each with how its terms 
             ->where('taxonomies.0.address', '/category/{slug}/')
             ->where('taxonomies.1.key', 'tag')
             ->where('taxonomies.1.hierarchical', false)
-            ->where('taxonomies.2', ['key' => 'genre', 'singular' => 'Genre', 'plural' => 'Genres', 'segment' => 'genres', 'icon' => 'folder', 'source' => 'stored', 'reason' => null, 'hierarchical' => true, 'usedBy' => ['Posts', 'Films'], 'address' => '/kind/{slug}/', 'terms' => 2, 'termsUrl' => '/admin/genres']));
+            ->where('taxonomies.2', ['key' => 'genre', 'singular' => 'Genre', 'plural' => 'Genres', 'segment' => 'genres', 'icon' => 'folder', 'source' => 'stored', 'reason' => null, 'hierarchical' => true, 'usedBy' => ['Posts', 'Films'], 'address' => '/kind/{slug}/', 'terms' => 2, 'termsUrl' => '/admin/genres', 'plugin' => null, 'pluginEnabled' => false]));
 });
 
 it('lists a taxonomy that isn’t public with no address, and one made later after the older ones', function (): void {

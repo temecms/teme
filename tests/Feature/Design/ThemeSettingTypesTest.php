@@ -15,6 +15,8 @@ declare(strict_types=1);
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
 use App\Domain\Design\Operations\SaveDesignDraft;
 use App\Domain\Design\SiteDesign;
+use App\Domain\Languages\PageLanguage;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Menus\Operations\CreateNavigation;
 use App\Domain\Menus\Operations\Input\CreateNavigationInput;
 use App\Domain\Menus\SlotMenus;
@@ -28,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Settings\SettingsReader;
+use Tests\Fixtures\Languages\Languages;
 
 uses(RefreshDatabase::class);
 
@@ -366,6 +369,25 @@ it('round-trips a terms setting and gives the template term links in the order c
     expect($settings['topic']->name)->toBe('News')
         ->and($settings['topic']->taxonomy)->toBe('category')
         ->and(array_map(fn ($link): string => $link->name, $settings['topics']))->toBe(['Tides', 'Herons']);
+});
+
+it('links a chosen term to the page’s own language when two languages share its slug, else to the default’s (issue 1516)', function (): void {
+    $group = typedTheme([['key' => 'topic', 'type' => 'term', 'taxonomy' => 'category', 'label' => 'Topic', 'fieldset' => 'site', 'default' => '']]);
+    Languages::set(['fr']);
+    $english = taxonomyTerm('category', 'Sport');
+    $french = taxonomyTerm('category', 'Le sport');
+    DB::table('terms')->where('id', $french->id)->update(['slug' => $english->slug, 'language' => 'fr']);
+    DB::table('settings')->updateOrInsert(['group_key' => $group], ['overrides' => json_encode(['topic' => $english->slug]), 'version' => 1]);
+    Cache::memo()->forget(SettingsRepository::cacheKey($group));
+    $topic = function (string $tag): string {
+        app()->forgetScopedInstances();
+        app(PageLanguage::class)->use($tag);
+
+        return app(SiteDesign::class)->themeSettings()['topic']->name;
+    };
+
+    expect($topic('fr'))->toBe('Le sport')
+        ->and($topic(app(SiteLanguages::class)->defaultTag()))->toBe('Sport');
 });
 
 it('refuses a term that its taxonomy does not have, writing nothing', function (): void {

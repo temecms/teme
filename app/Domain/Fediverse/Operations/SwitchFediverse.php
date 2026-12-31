@@ -17,10 +17,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Fediverse\Operations;
 
-use App\Domain\Fediverse\ActivityPub;
 use App\Domain\Fediverse\FediverseSettingsGroup;
 use App\Domain\Fediverse\FediverseSwitch;
-use App\Domain\Fediverse\Models\FediverseActor;
 use App\Domain\Fediverse\Operations\Concerns\MakesLocalActors;
 use App\Domain\Fediverse\Operations\Input\SwitchFediverseInput;
 use App\Domain\Settings\Modules;
@@ -80,27 +78,9 @@ final class SwitchFediverse extends BaseOperation
         $on = $input->value === Modules::ON;
 
         if ($on) {
-            $this->makeSiteActors();
+            $this->makeSiteActors(FediverseSettingsGroup::blogFollowable());
         }
 
         return ['on' => $on, 'changed' => $on !== $was];
-    }
-
-    /**
-     * The blog's and the application's accounts, each made once: an
-     * imported blog account is kept as it is.
-     */
-    private function makeSiteActors(): void
-    {
-        $base = rtrim(url('/'), '/').'/'.ActivityPub::PREFIX;
-
-        if (! FediverseActor::query()->where('kind', FediverseActor::BLOG)->exists()) {
-            $this->makeLocalActor(FediverseActor::BLOG, 'blog', $base.'/blog', FediverseSettingsGroup::blogFollowable());
-        }
-
-        if (! FediverseActor::query()->where('kind', FediverseActor::APPLICATION)->exists()) {
-            $host = (string) (parse_url(url('/'), PHP_URL_HOST) ?: 'localhost');
-            $this->makeLocalActor(FediverseActor::APPLICATION, $host, $base.'/application');
-        }
     }
 }

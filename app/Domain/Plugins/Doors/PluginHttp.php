@@ -289,7 +289,7 @@ final readonly class PluginHttp implements OutboundDelete, OutboundDownloads, Ou
         $uri = $this->parsed($url);
         $host = $this->allowedHost($uri);
         $body = $body === null ? null : $body($host);
-        [$request] = $this->prepared($url, array_filter($headers, fn (string $name): bool => ! $ownContentType || strcasecmp($name, 'content-type') !== 0, ARRAY_FILTER_USE_KEY), $timeoutSeconds, new CurlHandler, $limit);
+        [$request] = $this->prepared($url, array_filter($headers, fn (string $name): bool => ! $ownContentType || strcasecmp($name, 'content-type') !== 0, ARRAY_FILTER_USE_KEY), $timeoutSeconds, new CurlHandler, $limit, bodyless: $method === 'HEAD');
 
         // A download's bytes go straight to its file, which the transport's progress check keeps within the limit.
         if ($sink !== null) {
@@ -337,7 +337,7 @@ final readonly class PluginHttp implements OutboundDelete, OutboundDownloads, Ou
      *
      * @return array{0: PendingRequest, 1: Uri, 2: string}
      */
-    private function prepared(string $url, array $headers, int $timeoutSeconds, CurlHandler|CurlMultiHandler $handler, int $limit): array
+    private function prepared(string $url, array $headers, int $timeoutSeconds, CurlHandler|CurlMultiHandler $handler, int $limit, bool $bodyless = false): array
     {
         if (SiteCopy::holdsOutbound()) {
             throw new RequestFailed(__('This site is a copy, so it makes no outside calls.'));
@@ -356,7 +356,7 @@ final readonly class PluginHttp implements OutboundDelete, OutboundDownloads, Ou
             ->withoutRedirecting()
             ->timeout($seconds)
             ->connectTimeout(min($seconds, 5))
-            ->withOptions(self::transport($host, $address, $limit));
+            ->withOptions(self::transport($host, $address, $limit, $bodyless));
 
         return [$request, $uri, $host];
     }
@@ -435,11 +435,12 @@ final readonly class PluginHttp implements OutboundDelete, OutboundDownloads, Ou
      * whatever the environment names, through Guzzle's own options, which
      * set curl's; no answer decoded, so a small compressed one can't grow;
      * and no answer past $maxBytes, stopped as its headers say so or as it
-     * arrives.
+     * arrives. The answer to a HEAD is $bodyless: the length it names is the
+     * file's, which is what it was asked for (issue 1494).
      *
      * @return array<string, mixed>
      */
-    public static function transport(string $host, string $address, int $maxBytes = self::MOST_BYTES): array
+    public static function transport(string $host, string $address, int $maxBytes = self::MOST_BYTES, bool $bodyless = false): array
     {
         $pinned = str_contains($address, ':') ? "[{$address}]" : $address;
         $tooLarge = fn (): AnswerTooLarge => new AnswerTooLarge(self::tooLargeWords($host, $maxBytes));
@@ -452,8 +453,8 @@ final readonly class PluginHttp implements OutboundDelete, OutboundDownloads, Ou
             'protocols' => ['https'],
             'proxy' => ['no' => ['*']],
             'decode_content' => false,
-            'on_headers' => function (ResponseInterface $answer) use ($tooLarge, $maxBytes): void {
-                if ((int) $answer->getHeaderLine('Content-Length') > $maxBytes) {
+            'on_headers' => function (ResponseInterface $answer) use ($tooLarge, $maxBytes, $bodyless): void {
+                if (! $bodyless && (int) $answer->getHeaderLine('Content-Length') > $maxBytes) {
                     throw $tooLarge();
                 }
             },

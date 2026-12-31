@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Contents\ContentCounts;
 use App\Domain\Contents\Exceptions\StaleRevisionException;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
@@ -114,6 +115,18 @@ it('marks it up to date with a new revision, leaving the others as they were', f
         ->and($revision->document)->toBe(ContentRevision::query()->findOrFail($before)->document)
         ->and(odState($this->group, $this->french->id)['outOfDate'])->toBeFalse()
         ->and(odState($this->group, $spanish->id)['outOfDate'])->toBeTrue();
+});
+
+it('counts it in the month it was marked, not the one it was last written in (issue 1545)', function (): void {
+    $this->travelTo('2027-03-20 10:00:00');
+    docSave($this->french, $this->site->editor, docWith(docText('Seul, réécrit')));
+    odSourceChanges($this->source, $this->site->editor, publish: true);
+
+    $this->travelTo('2027-04-02 10:00:00');
+    odMark($this->site->editor, $this->french);
+
+    expect(collect(ContentCounts::months('post', 'draft'))->firstWhere('month', '2027-04')['count'] ?? 0)->toBe(1)
+        ->and(ContentCounts::for('post'))->toBe(lifecycleTruth('post'));
 });
 
 it('reads a whole group\'s state in one statement', function (): void {

@@ -16,7 +16,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Fediverse\Import\Operations;
 
-use App\Domain\Fediverse\ActivityPub;
 use App\Domain\Fediverse\FediverseSettingsGroup;
 use App\Domain\Fediverse\Import\FediverseExport;
 use App\Domain\Fediverse\Import\Operations\Input\ImportFediverseInput;
@@ -150,7 +149,8 @@ final class ImportFediverse extends BaseOperation
         }
 
         if ($export['active']) {
-            $this->siteActors($followable);
+            // As switching the fediverse on makes them, when the import brought none.
+            self::stored(fn (): null => $this->makeSiteActors($followable !== FediverseSettingsGroup::AUTHORS));
         }
 
         array_push($messages, ...self::unkept($export));
@@ -246,45 +246,16 @@ final class ImportFediverse extends BaseOperation
     }
 
     /**
-     * The blog's and the application's accounts at Teme's own addresses, as
-     * switching the fediverse on makes them, when the import brought none.
-     */
-    private function siteActors(string $followable): void
-    {
-        $base = rtrim(url('/'), '/').'/'.ActivityPub::PREFIX;
-
-        if (! FediverseActor::query()->where('kind', FediverseActor::BLOG)->exists() && ! self::taken('blog')) {
-            self::stored(fn (): FediverseActor => $this->makeLocalActor(FediverseActor::BLOG, 'blog', $base.'/blog', $followable !== FediverseSettingsGroup::AUTHORS));
-        }
-
-        if (FediverseActor::query()->where('kind', FediverseActor::APPLICATION)->exists()) {
-            return;
-        }
-
-        // The plugin names the blog after the host by default, as Teme names the application: then it is "application".
-        $host = (string) (parse_url(url('/'), PHP_URL_HOST) ?: 'localhost');
-        $name = self::taken($host) ? 'application' : $host;
-
-        if (! self::taken($name)) {
-            self::stored(fn (): FediverseActor => $this->makeLocalActor(FediverseActor::APPLICATION, $name, $base.'/application'));
-        }
-    }
-
-    /**
-     * Whether one of the site's accounts is called this already.
-     */
-    private static function taken(string $username): bool
-    {
-        return FediverseActor::query()->whereRaw('lower(username) = ?', [mb_strtolower($username)])->exists();
-    }
-
-    /**
      * Stores an account, and when the database refuses it, says so without
      * the statement, whose values hold the key.
      *
-     * @param  Closure(): FediverseActor  $store
+     * @template T
+     *
+     * @param  Closure(): T  $store
+     *
+     * @return T
      */
-    private static function stored(Closure $store): FediverseActor
+    private static function stored(Closure $store): mixed
     {
         try {
             return $store();

@@ -13,6 +13,7 @@ import { ListPage } from '@/components/patterns/list-page';
 import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Notice } from '@/components/ui/notice';
+import { PluginMark } from '@/components/ui/plugin-mark';
 import { StatusPill } from '@/components/ui/status-pill';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __ } from '@/lib/i18n';
@@ -183,6 +184,21 @@ function TaxonomyCell({ row, locked }: { row: TaxonomyRow; locked: boolean }) {
                 <code className="text-caption text-ink-2 font-mono break-all">
                     {row.key}
                 </code>
+                {row.plugin !== null && (
+                    <p className="text-ink-2 text-caption mt-1 flex flex-wrap items-center gap-1">
+                        <PluginMark name={row.plugin} />
+                        <span>
+                            {row.pluginEnabled
+                                ? __('Comes from :plugin', {
+                                      plugin: row.plugin,
+                                  })
+                                : __(
+                                      'Comes from :plugin, which isn’t enabled: hidden, with its terms kept',
+                                      { plugin: row.plugin },
+                                  )}
+                        </span>
+                    </p>
+                )}
                 {row.source === 'refused' && row.reason !== null && (
                     <p className="text-danger-ink text-caption flex items-start gap-1 text-pretty">
                         <span className="flex h-lh shrink-0 items-center">
@@ -198,6 +214,10 @@ function TaxonomyCell({ row, locked }: { row: TaxonomyRow; locked: boolean }) {
 }
 
 function SourceBadge({ source }: { source: TaxonomyRow['source'] }) {
+    if (source === 'plugin') {
+        return <StatusPill tone="neutral">{__('Plugin')}</StatusPill>;
+    }
+
     if (source === 'code') {
         return <StatusPill tone="neutral">{__('Code')}</StatusPill>;
     }
@@ -211,14 +231,19 @@ function SourceBadge({ source }: { source: TaxonomyRow['source'] }) {
 
 /** A taxonomy made here with no terms: the only kind that can go. */
 function deletable(row: TaxonomyRow, locked: boolean): boolean {
-    return !locked && row.source !== 'code' && row.terms === 0;
+    return (
+        !locked &&
+        row.source !== 'code' &&
+        row.plugin === null &&
+        row.terms === 0
+    );
 }
 
 /** Under the name, always shown: View or Edit, and Open the terms. */
 function lineActions(row: TaxonomyRow, locked: boolean): RowAction[] {
     const href = show.url(row.key);
     const items: RowAction[] = [
-        row.source === 'code' || locked
+        row.source === 'code' || row.plugin !== null || locked
             ? { id: 'view', owner: 'core', label: __('View'), href }
             : {
                   id: 'edit',

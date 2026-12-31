@@ -21,8 +21,10 @@ use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Fields\Field;
 use App\Domain\Fields\FieldRegistry;
 use App\Domain\Fields\Types\BlocksField;
+use App\Domain\Fields\Types\EntryField;
 use App\Domain\Fields\Types\MediaField;
 use App\Domain\Fields\Types\SelectField;
+use App\Domain\Fields\Types\TermField;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\Taxonomy;
 use App\Domain\Types\TaxonomyRegistry;
@@ -64,7 +66,7 @@ final class RevisionComparison
             'from' => self::summary($older),
             'to' => self::summary($newer),
             'blocks' => app(DocumentDiff::class)->between((array) $older->document, (array) $newer->document),
-            'fields' => self::fieldChanges($content->type, (array) $older->fields, (array) $newer->fields),
+            'fields' => self::fieldChanges($content->type, (array) $older->fields, (array) $newer->fields, $viewer),
             'terms' => self::termChanges($content->type, array_map('strval', (array) $older->terms), array_map('strval', (array) $newer->terms)),
         ];
     }
@@ -79,16 +81,28 @@ final class RevisionComparison
      *
      * @return list<array{key: string, label: string, before: string|null, after: string|null}>
      */
-    private static function fieldChanges(string $type, array $before, array $after): array
+    private static function fieldChanges(string $type, array $before, array $after, User $viewer): array
     {
         $registry = app(FieldRegistry::class);
         $others = array_values(array_unique([...array_keys($before), ...array_keys($after)]));
         sort($others);
         $keys = array_values(array_unique([...array_map(fn (Field $field): string => $field->key, $registry->forType($type)), ...$others]));
         $changes = [];
+        $names = self::names($registry, $keys, [$before, $after], $viewer);
 
         foreach ($keys as $key) {
             $field = $registry->find($key);
+
+            // A term or an item is stored by its ID, and shown by its name (issue 1550).
+            if ($field?->type instanceof TermField || $field?->type instanceof EntryField) {
+                [$old, $new] = [$before[$key] ?? null ?: null, $after[$key] ?? null ?: null];
+
+                if ($old !== $new) {
+                    $changes[] = ['key' => $key, 'label' => $field->label, 'before' => is_string($old) ? $names[$old] : null, 'after' => is_string($new) ? $names[$new] : null];
+                }
+
+                continue;
+            }
 
             if ($field?->type instanceof MediaField) {
                 $what = self::mediaChange($before[$key] ?? null, $after[$key] ?? null);
@@ -111,6 +125,49 @@ final class RevisionComparison
         }
 
         return $changes;
+    }
+
+    /**
+     * The name of every term and item these revisions' fields hold, by ID,
+     * read once for both: an item the viewer may not see by its title says
+     * so, and one deleted since says that.
+     *
+     * @param  list<string>  $keys
+     * @param  list<array<string, mixed>>  $revisions
+     *
+     * @return array<string, string>
+     */
+    private static function names(FieldRegistry $registry, array $keys, array $revisions, User $viewer): array
+    {
+        $terms = [];
+        $items = [];
+
+        foreach ($keys as $key) {
+            $type = $registry->find($key)?->type;
+
+            foreach ($revisions as $fields) {
+                $id = $fields[$key] ?? null;
+
+                if (is_string($id) && $id !== '') {
+                    if ($type instanceof TermField) {
+                        $terms[$id] = __('A term deleted since');
+                    } elseif ($type instanceof EntryField) {
+                        $items[$id] = __('An item deleted since');
+                    }
+                }
+            }
+        }
+
+        foreach ($terms === [] ? [] : DB::table('terms')->whereIn('id', array_map(strval(...), array_keys($terms)))->pluck('name', 'id') as $id => $name) {
+            $terms[(string) $id] = (string) $name;
+        }
+
+        foreach ($items === [] ? [] : DB::table('contents')->whereIn('id', array_map(strval(...), array_keys($items)))->get(['id', 'title', 'type', 'author_id', 'visibility']) as $row) {
+            $title = PrivateTitles::shown((string) $row->title, (string) $row->type, $row->author_id === null ? null : (int) $row->author_id, (string) $row->visibility, $viewer);
+            $items[(string) $row->id] = $title === '' ? __('Untitled') : $title;
+        }
+
+        return $terms + $items;
     }
 
     /**

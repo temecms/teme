@@ -173,6 +173,20 @@ it('makes no chain of the old site’s chains, in either order, and refuses a lo
         ->and(DB::table('import_messages')->where('code', 'redirect.refused')->value('message'))->toBe('Teme couldn’t add its redirect from /y: it would send readers back to /y.');
 });
 
+it('follows a changed rule whose redirect the import itself had sent on, never taking that for a person’s change (issue 1559)', function (): void {
+    rsRun($this->source, $this->run, (new OldSite)->redirects('redirection', [rsRule(1, '/a', '/b')]));
+    $this->travel(1)->minutes();
+    // The second rule moves the first one's redirect on, a minute after it was written.
+    rsRun($this->source, $this->run, (new OldSite)->redirects('redirection', [rsRule(1, '/a', '/b'), rsRule(2, '/b', '/c')]));
+    expect(rsTargets())->toBe(['a' => '/c', 'b' => '/c']);
+
+    $this->travel(1)->minutes();
+    rsRun($this->source, $this->run, (new OldSite)->redirects('redirection', [rsRule(1, '/a', '/d'), rsRule(2, '/b', '/c')]));
+
+    expect(rsTargets())->toBe(['a' => '/d', 'b' => '/c'])
+        ->and(rsCodes($this->source, 'redirection:1'))->toBe([]);
+});
+
 it('writes nothing again for an unchanged rule, follows a changed one, and keeps what a person changed or deleted since', function (): void {
     $rules = [rsRule(1, '/a', '/new-a'), rsRule(2, '/b', '/new-b'), rsRule(3, '/c', '/new-c')];
     rsRun($this->source, $this->run, (new OldSite)->redirects('redirection', $rules));

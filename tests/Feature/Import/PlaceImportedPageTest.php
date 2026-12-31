@@ -135,6 +135,20 @@ it('leaves a page whose parent wasn\'t imported, is in the trash, or is another 
     }, 'page.parent-type', '“Team”\'s parent “News” is a different kind of item here, so it stays where it is.'],
 ]);
 
+it('drops the note once the parent is back, though the page never had to move (issue 1560)', function (): void {
+    placeImported($this->source->id, 11);
+    $about = $this->pages[10];
+    // Trashed and restored as rows: the page under it keeps its place.
+    DB::table('contents')->where('id', $about->id)->update(['deleted_at' => now()]);
+    placeImported($this->source->id, 11);
+    expect(placedFacts($this->source->id, 11))->toHaveKey('parent_note');
+
+    DB::table('contents')->where('id', $about->id)->update(['deleted_at' => null]);
+
+    expect(placeImported($this->source->id, 11)->status)->toBe(PlacedPage::UNCHANGED)
+        ->and(placedFacts($this->source->id, 11))->not->toHaveKey('parent_note');
+});
+
 it('leaves a page whose nested address something else holds, with a note', function (): void {
     $post = addrPublished($this->editor, 'Holder');
     DB::table('paths')->where('path', 'about/team')->delete();

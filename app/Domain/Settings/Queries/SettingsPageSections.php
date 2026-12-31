@@ -18,6 +18,7 @@ namespace App\Domain\Settings\Queries;
 use App\Domain\Addresses\AddressSettings;
 use App\Domain\Addresses\ListingTypes;
 use App\Domain\Design\Contrast;
+use App\Domain\Design\SiteDesign;
 use App\Domain\Media\MediaVariants;
 use App\Domain\Media\Queries\MediaRegenerationCard;
 use App\Domain\People\Pictures\PeoplePictures;
@@ -32,7 +33,7 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final readonly class SettingsPageSections
 {
-    public function __construct(private ActiveTheme $active, private ContentTypeRegistry $types, private SettingsReader $settings) {}
+    public function __construct(private ActiveTheme $active, private ContentTypeRegistry $types, private SettingsReader $settings, private SiteDesign $design) {}
 
     /**
      * The sections this page draws, as this person sees them, each null
@@ -129,14 +130,16 @@ final readonly class SettingsPageSections
     {
         $manifest = $this->active->get()?->manifest;
         $value = $this->settings->string('design', 'brand');
+        // The chosen style's background, where the theme draws its accent in the brand colour (issue 1517).
+        $style = $this->design->usesBrandAsAccent() ? $this->design->style() : null;
 
         return [
             'value' => $value,
             'themeAccent' => $manifest?->tokens()['accent'] ?? null,
-            'bases' => Contrast::bases($manifest),
+            'bases' => Contrast::bases($manifest, $style),
             'onColors' => Contrast::ON_COLORS,
             // The server's answer is the authority: it's what the site draws.
-            'schemes' => $value === '' ? null : Contrast::accentSchemes($value, $manifest),
+            'schemes' => $value === '' ? null : Contrast::accentSchemes($value, $manifest, $style),
             'version' => (int) (SettingsGroupRecord::query()->whereKey('design')->value('version') ?? 0),
             'canChange' => $viewer->can('settings.design.manage'),
         ];
