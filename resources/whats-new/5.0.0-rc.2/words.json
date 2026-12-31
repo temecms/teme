@@ -1,0 +1,59 @@
+{
+    "highlights": [
+        {
+            "title": "Let an AI assistant work on your site",
+            "words": "Connect any app that supports MCP, the open standard for connecting AI apps. You choose what each one may do, from only reading to publishing. You see what it did, and can undo most of it. It is off until you switch it on.",
+            "where": "Settings › Apps and AI assistants",
+            "opens": "settings.management-api",
+            "picture": {
+                "file": "apps.png",
+                "alt": "What an assistant did: two drafts written and a title changed, each with an Undo button"
+            }
+        },
+        {
+            "title": "A new Home that starts with what needs you",
+            "words": "What waits for you comes first, then how your posts do, your latest posts and your recent work. If you arranged your own Home, it stays as it is: choose Customise, then Reset, to try the new one.",
+            "where": "Home",
+            "opens": "dashboard",
+            "picture": {
+                "file": "home.png",
+                "alt": "Home, with two comments waiting, the week’s views and visitors, and the most read posts"
+            }
+        },
+        {
+            "title": "Crop, turn and flip a picture",
+            "words": "Open a picture in Media and choose Edit image. Every place that shows it shows the new one once you save. The original is kept, and you can go back to it at any time.",
+            "where": "Media",
+            "opens": "media.index",
+            "picture": {
+                "file": "edit-image.webp",
+                "alt": "A picture of a snowy village with a crop frame over it, and the shapes to choose from below"
+            }
+        }
+    ],
+    "small": [
+        "Set up your site’s email in Settings › Email, and send a test to see that it works.",
+        "Teme Counter 0.2 counts visitors as well as views. Teme SEO 1.4 has the target keyword on the Search tab and in Quick edit.",
+        "Drag pages into order in the Pages tree, or put one under another. Old addresses lead to the new ones.",
+        "Change another person’s profile from People, and look after writers who have no account.",
+        "Bulk edit is shorter, says what will change first, and has Undo.",
+        "Write the home page’s own title and description for search engines, and choose its picture for shared links.",
+        "Featured posts can leave out posts already shown on the page, and be put in the order you choose.",
+        "A menu item can have an icon, where your theme shows them.",
+        "Hide a card in a region, such as the footer, and show it again later with everything in it.",
+        "SVG pictures can be added to Media, and used as the logo.",
+        "A picture’s credit in Media shows in articles that give none of their own. You can leave it out of one article.",
+        "A theme’s words can be written in each of your site’s languages.",
+        "Show the writer’s picture beside their name, in the default theme’s settings.",
+        "This page is shorter, and says how long your last update took.",
+        "A plugin update that asks for more access needs one yes, not two.",
+        "A plugin’s page has In your menu: move it, or take it out.",
+        "Long titles and addresses no longer push the buttons out of sight in lists.",
+        "Tools › Jobs lists each schedule once, and Mine holds only what you started.",
+        "Tools › Page cache shows how many pages are saved, clears one address, and can prepare pages before readers ask.",
+        "AI activity can be downloaded as a spreadsheet.",
+        "A new picture’s title and alt text can start from its file name.",
+        "The packages Teme is built on are up to date, with their security fixes.",
+        "More than 120 faults are fixed, in the editor, media, comments, imports, plugins, themes and updates."
+    ]
+}
