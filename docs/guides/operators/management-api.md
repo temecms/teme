@@ -136,6 +136,8 @@ curl -X PATCH -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json
 - optionally `language`, one of the codes from `/languages`, and `translation_of`, the ID of the item this one translates;
 - `status`: `draft`, `published` or `scheduled`, with `publish_at` for a scheduled item, a date and time with its offset such as `2026-11-10T09:30:00Z`. Publishing or scheduling needs `content.publish`.
 
+Pictures in the body at addresses on other sites are copied into the media library once the item is saved, if the key has `media.write` and its person may upload. An item that is live or scheduled stays so. To leave a site's pictures where they are, such as those of a CDN you trust, name it in *Settings › Media*, under *Sites whose pictures stay where they are*.
+
 It needs `content.write`. A request that is refused writes nothing. If the draft is made but publishing it is then refused, the draft stays, and the answer is `202` with the draft and the problem that stopped it.
 
 ```sh

@@ -54,6 +54,7 @@ final readonly class ItemActions
         private ItemParts $parts,
         private CreditablePeople $people,
         private ChangeLog $changes,
+        private SentPictures $pictures,
     ) {}
 
     /**
@@ -84,6 +85,10 @@ final readonly class ItemActions
         $terms = $this->parts->terms($change->terms);
         $was = self::details($content);
 
+        if ($change->document !== null) {
+            $this->pictures->check($caller, $change->document, $change->basedOn);
+        }
+
         // One change: a refused address leaves the text as it was, too.
         $this->run($caller, $content, fn () => DB::transaction(function () use ($caller, $content, $change, $fields, $terms): void {
             $revisionId = $change->basedOn;
@@ -99,6 +104,7 @@ final readonly class ItemActions
                     actorId: $caller->personId,
                     terms: $change->terms === [] ? array_map(strval(...), (array) $now->terms) : $this->termsAfter($now, array_keys($change->terms), $terms),
                     via: $caller->via(),
+                    addsOutsidePictures: true,
                 ))->working_revision_id;
             }
 
@@ -124,6 +130,10 @@ final readonly class ItemActions
             ...($change->changesRevision() ? ['before' => $change->basedOn] : []),
             ...array_map(fn (string $name): array => ['before' => $was[$name], 'after' => $is[$name]], array_filter(['slug' => 'slug', 'author' => 'author', 'credits' => 'credits'], fn (string $name): bool => $was[$name] !== null && $was[$name] !== $is[$name])),
         ], $change->parts());
+
+        if ($change->document !== null) {
+            $this->pictures->copy($caller, (string) $content->id);
+        }
 
         return $this->now($content);
     }
@@ -216,6 +226,8 @@ final readonly class ItemActions
         )));
         $now = $this->now($content);
         $this->note($caller, ChangeKind::ItemReverted, $content, ['revision' => $now['revision'], 'before' => $basedOn]);
+        // It may be from before its pictures were copied.
+        $this->pictures->copy($caller, (string) $content->id);
 
         return $now;
     }

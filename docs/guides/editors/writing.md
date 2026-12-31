@@ -136,7 +136,7 @@ Under the text, the count line gives the words, the characters and the minutes i
 
 ## To check an item before you publish
 
-Open **Checks** in the side panel. It reads the writing and lists what it finds: the title's length, the excerpt, the featured image's alt text, images in the text with no alt text, headings that skip a level, and links to items readers can't reach. Choose **Show** to go to a problem. Then it says how many search checks want a look; choose that line to open **Search and social**. Nothing here stops you from publishing; it tells you what you may want to fix first.
+Open **Checks** in the side panel. It reads the writing and lists what it finds: the title's length, the excerpt, the featured image's alt text, images in the text with no alt text, headings that skip a level, images still shown from another site, and links to items readers can't reach. Choose **Show** to go to a problem. An image shown from another site is lost if that site takes it down, so replace it with one from the media library. Then it says how many search checks want a look; choose that line to open **Search and social**. Nothing here stops you from publishing; it tells you what you may want to fix first.
 
 ## If someone else is editing the item
 

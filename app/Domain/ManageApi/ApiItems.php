@@ -59,6 +59,7 @@ final readonly class ApiItems
         private CreditablePeople $people,
         private ChangeLog $changes,
         private SiteItems $items,
+        private SentPictures $pictures,
     ) {}
 
     /**
@@ -84,6 +85,7 @@ final readonly class ApiItems
 
         $credits = $request->authorIds === null ? null : $this->parts->credits($request->authorIds);
         $original = $request->translationOf === null ? null : $this->original($caller, $request->translationOf);
+        $this->pictures->check($caller, $document ?? []);
         $this->changes->ready($caller);
 
         try {
@@ -98,6 +100,7 @@ final readonly class ApiItems
                     terms: $terms,
                     language: $request->language,
                     via: $caller->via(),
+                    addsOutsidePictures: true,
                 ));
 
                 if ($credits !== null) {
@@ -183,7 +186,7 @@ final readonly class ApiItems
         }
     }
 
-    /** Notes the new item among what the caller did; undoing it moves it to the trash. */
+    /** Notes the new item among what the caller did, undoing which moves it to the trash, and has its pictures copied. */
     private function note(ApiCaller $caller, Content $content, string $status): void
     {
         $this->changes->made($caller, ChangeKind::ItemCreated, (string) $content->id, (string) $content->title, ['revision' => (string) $content->working_revision_id], match ($status) {
@@ -191,6 +194,7 @@ final readonly class ApiItems
             'scheduled' => [ChangeKind::SCHEDULED],
             default => [],
         });
+        $this->pictures->copy($caller, (string) $content->id);
     }
 
     /**

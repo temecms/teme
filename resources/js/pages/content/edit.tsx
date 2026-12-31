@@ -53,7 +53,10 @@ import {
     featuredMissingAlt,
     regionFacts,
 } from '@/components/editor/rail/checks';
-import { writingChecks } from '@/components/editor/rail/writing-checks';
+import {
+    outsideCards,
+    writingChecks,
+} from '@/components/editor/rail/writing-checks';
 import type { CheckId } from '@/components/editor/rail/checks';
 import { AssistantProvider } from '@/components/editor/assistant/assistant-context';
 import { DocumentOverview } from '@/components/editor/rail/document-panel';
@@ -1166,6 +1169,7 @@ export default function ContentEdit(page: ContentEditPage) {
                 hasMetaDescription,
                 hasFeaturedImageField: featured !== undefined,
                 noun,
+                pictureHosts: page.pictureHosts,
             }),
         [
             title,
@@ -1177,6 +1181,7 @@ export default function ContentEdit(page: ContentEditPage) {
             hasMetaDescription,
             featured,
             noun,
+            page.pictureHosts,
         ],
     );
     const searchCount = searchToCheck(search.checks);
@@ -1307,7 +1312,7 @@ export default function ContentEdit(page: ContentEditPage) {
         }
     };
 
-    const goToCheck = (check: CheckId) => {
+    const goToCheck = (check: CheckId | 'outside') => {
         if (check === 'title') {
             document.getElementById('editor-title')?.focus();
         } else if (check === 'excerpt') {
@@ -1378,8 +1383,14 @@ export default function ContentEdit(page: ContentEditPage) {
                     .scrollIntoView()
                     .run();
             }
-        } else if (check === 'alt' && editor !== null) {
-            const [first] = cardsMissingAlt(body, media);
+        } else if (
+            (check === 'alt' || check === 'outside') &&
+            editor !== null
+        ) {
+            const first =
+                check === 'alt'
+                    ? cardsMissingAlt(body, media)[0]
+                    : outsideCards(body, page.pictureHosts)[0]?.id;
             let found: number | null = null;
 
             editor.state.doc.descendants((node, pos) => {

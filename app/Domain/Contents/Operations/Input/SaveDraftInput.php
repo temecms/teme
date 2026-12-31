@@ -36,6 +36,8 @@ final readonly class SaveDraftInput implements OperationInput
         /** The revision a restore is taken from; set, the new revision's kind is `restore`. */
         public ?string $restoredFromId = null,
         public ?string $via = null,
+        /** Whether it may add pictures from other sites: only for a caller that has them copied into the library (issue 587). */
+        public bool $addsOutsidePictures = false,
     ) {}
 
     public function actorId(): ?string
@@ -53,6 +55,6 @@ final readonly class SaveDraftInput implements OperationInput
      */
     public function with(string $title, array $fields): self
     {
-        return new self($this->contentId, $title, $this->document, $fields, $this->expectedRevisionId, $this->actorId, $this->terms, $this->kind, $this->restoredFromId, $this->via);
+        return new self($this->contentId, $title, $this->document, $fields, $this->expectedRevisionId, $this->actorId, $this->terms, $this->kind, $this->restoredFromId, $this->via, $this->addsOutsidePictures);
     }
 }

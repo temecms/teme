@@ -19,6 +19,7 @@ use App\Domain\Media\Images\InterventionImageEngine;
 use App\Domain\Media\MediaCopyFormat;
 use App\Domain\Media\MediaRegenerationJobKind;
 use App\Domain\Media\Models\Media;
+use App\Domain\Media\PictureHosts;
 use App\Domain\Media\Policies\MediaPolicy;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Gate;
@@ -58,6 +59,8 @@ final class MediaServiceProvider extends ServiceProvider
                     ->default(50)->min(1)->max(200)->unit('megapixels')->required(),
                 Setting::boolean('words_from_name', 'Start a new picture’s title and alt text from its file name', 'So harbour-at-dawn-1024x768.jpg becomes “Harbour at dawn”. Check the words: a file’s name may not say what the picture shows, and Teme no longer lists that picture as missing alt text. A name with no words, such as IMG_2041, fills in nothing.', '5.0.0')
                     ->default(false),
+                Setting::textarea(PictureHosts::SETTING, 'Sites whose pictures stay where they are', 'When an app or an assistant sends an article, Teme copies its pictures from other sites into Media. Name a site here, one on each line, such as images.example.com, and its pictures are shown from there instead.', '5.0.0')
+                    ->maxLength(2000),
                 Setting::select('copy_format', 'Copies in', 'The format of the smaller copies Teme makes of each image. Changing it affects new copies only; use Regenerate copies, below, to remake the ones that exist.', '1.20.1', MediaCopyFormat::choices())
                     ->default(MediaCopyFormat::WEBP)->required(),
                 Setting::number('import_downloads', 'Files fetched at once in an import', 'The most media files an import from an export file downloads at the same time. It goes only as fast as the queue workers allow: each worker fetches one file, so set the server’s workers to match. The old site gets that many requests at once.', '1.5.0')

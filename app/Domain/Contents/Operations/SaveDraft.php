@@ -120,7 +120,8 @@ final class SaveDraft extends BaseOperation implements RequiresElevation
 
     private function check(SaveDraftInput $input): void
     {
-        DraftChecks::validate($input->contentId, $input->title, $input->document, $input->fields, $input->terms);
+        // An older revision comes back with the pictures it showed.
+        DraftChecks::validate($input->contentId, $input->title, $input->document, $input->fields, $input->terms, addsOutsidePictures: $input->addsOutsidePictures || $input->restoredFromId !== null);
 
         // Asked before the transaction opens, so a refusal writes nothing (BeforeSaveCheck).
         $content = Content::query()->findOrFail($input->contentId);

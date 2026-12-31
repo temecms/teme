@@ -35,8 +35,9 @@ final class DraftChecks
      * @param  array<mixed>  $document
      * @param  array<string, mixed>  $fields
      * @param  list<string>  $terms
+     * @param  bool  $addsOutsidePictures  whether the document may show pictures from other sites it didn't show before
      */
-    public static function validate(string $contentId, string $title, array $document, array $fields, array $terms, bool $allowUnfinishedCards = false): void
+    public static function validate(string $contentId, string $title, array $document, array $fields, array $terms, bool $allowUnfinishedCards = false, bool $addsOutsidePictures = false): void
     {
         // Only IDs added since the last save must exist. A term deleted in
         // the meantime stays in the list and is dropped by the projection, so
@@ -72,7 +73,10 @@ final class DraftChecks
         )->validate();
 
         // An outside picture is the import's to write: a person keeps one, never adds one (#716).
-        OutsidePictures::refuseAdded($document, (array) ($working->document ?? []));
+        if (! $addsOutsidePictures) {
+            OutsidePictures::refuseAdded($document, (array) ($working->document ?? []));
+        }
+
         OutsidePictures::refuseAddedFields($fields, (array) ($working->fields ?? []));
 
         // The editor shows a field's error under that field, by `fields.` and its key (issue 55).
