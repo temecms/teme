@@ -3,9 +3,7 @@ title: People
 audience: editors
 kind: task
 who: Administrators
-screens:
-  - users.index
-  - users.profile.edit
+screens: []
 sources:
   - resources/js/pages/users
   - resources/js/components/people
