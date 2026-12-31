@@ -25,7 +25,8 @@ A panel needs the `content.read` and `jobs` capabilities. Declare up to two unde
 - `id`, 2 to 24 lower-case letters, digits and hyphens. The tool's id is `plugin.` then the plugin's code, a dot and the panel's id, such as `plugin.linkfinder.links`.
 - `label`, up to 40 characters, and `description`, up to 160, shown at the top of the panel.
 - `icon`, one of the Tools links' icons or `sparkles`, `pen-line` and `list-checks`.
-- `types`, the content types whose editor shows it, at least one. Enabling refuses a type the site doesn't have.
+- `types`, the content types whose editor shows it, at least one. Enabling refuses a type the site doesn't have. From Teme 5.0, `["*"]` alone means every content type, those the site makes later among them.
+- `typesFrom`, from Teme 5.0: the key of one of your [`type` settings](settings.md). Of the types above, the panel then shows only on those chosen there, and on none while nothing is chosen. With `"types": ["*"], "typesFrom": "show_on"` the site's administrator decides.
 - `permission`, one of [your permissions](admin-area.md), when only some people should see the panel.
 - `actions`, up to three, each with an `id`, a `label`, the `job` it queues, an optional `confirm` sentence, and up to four `fields`: `text` (up to 500 characters), `textarea` (up to 2,000), `select` with its `options` or with `"choices": "plugin"`, `boolean`, and `number` with `min` and `max`. Each field has a `key` and a `label`, and may have `required` and a `default`.
 

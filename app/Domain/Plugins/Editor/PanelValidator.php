@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Editor;
 
 use App\Domain\Plugins\Contributions\ContributionsValidator;
+use App\Domain\Plugins\Contributions\ShownTypes;
 use App\Domain\Types\ContentTypeRegistry;
 use Teme\Contracts\Admin\OffersFieldChoices;
 use Teme\Contracts\Editor\EditorPanel;
@@ -104,7 +105,7 @@ final class PanelValidator
             }
 
             $ids[] = $id;
-            $errors = [...$errors, ...$this->panelErrors($entry, $permissions, $capabilities === null ? null : $ownTypes)];
+            $errors = [...$errors, ...$this->panelErrors($entry, $permissions, $capabilities === null ? null : $ownTypes), ...ShownTypes::errors($entry, $contributes, __('An editor panel'))];
         }
 
         return $errors;
@@ -200,7 +201,7 @@ final class PanelValidator
         $errors = [];
 
         foreach (array_keys($panel) as $key) {
-            if (! in_array($key, ['id', 'label', 'description', 'icon', 'types', 'permission', 'actions'], true)) {
+            if (! in_array($key, ['id', 'label', 'description', 'icon', 'types', 'typesFrom', 'permission', 'actions'], true)) {
                 $errors[] = __('An editor panel can’t have :key.', ['key' => (string) $key]);
             }
         }
@@ -225,6 +226,10 @@ final class PanelValidator
             $errors[] = __('An editor panel must name at least one content type.');
         } else {
             foreach ($types as $type) {
+                if ($type === ShownTypes::EVERY) {
+                    continue;
+                }
+
                 if (! is_string($type) || preg_match(ContributionsValidator::TYPE_KEY, $type) !== 1) {
                     $errors[] = __('An editor panel’s type must be a lower-case content type key.');
                 } elseif ($ownTypes !== null && ! in_array($type, $ownTypes, true) && ! app(ContentTypeRegistry::class)->has($type)) {

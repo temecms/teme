@@ -45,6 +45,17 @@ export type ToolsIndexPage = {
 
 export type PageCachePage = {
     on: boolean;
+    /** How many pages are saved now; null when the store can't be read. */
+    stored: {
+        all: number;
+        items: number;
+        searches: number;
+        notFound: number;
+    } | null;
+    /** How far a warming that runs now has got. */
+    warming: { done: number; total: number } | null;
+    /** The most pages one warming draws. */
+    warms: number;
     keptIn: string;
     lives: { any: string; search: string; notFound: string };
     cdn: string | null;

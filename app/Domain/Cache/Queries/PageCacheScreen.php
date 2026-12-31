@@ -2,8 +2,8 @@
 
 /**
  * What Tools › Page cache shows (I-467, I-500): whether the page cache is
- * on, where it keeps pages, how long they live, the CDN in front of it,
- * and when it was last cleared from the admin and by whom, read from the
+ * on, how many pages it holds, whether it is being warmed, where it keeps
+ * pages, how long they live, the CDN in front of it, and when it was last cleared from the admin and by whom, read from the
  * security log for display only.
  *
  * @package Teme
@@ -15,27 +15,36 @@ declare(strict_types=1);
 
 namespace App\Domain\Cache\Queries;
 
+use App\Domain\Cache\Operations\WarmPageCache;
 use App\Domain\Cache\PageCache;
+use App\Domain\Cache\PageStore;
+use App\Domain\Cache\PageTags;
+use App\Domain\Cache\WarmAddresses;
 use App\Domain\Security\SecurityEventType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Settings\SettingsReader;
+use Throwable;
 
 final readonly class PageCacheScreen
 {
-    public function __construct(private SettingsReader $settings) {}
+    public function __construct(private SettingsReader $settings, private PageStore $store) {}
 
     /**
-     * Returns the page's props: `on`; `keptIn`, in words; `lives`, any
+     * Returns the page's props: `on`; `stored`, how many pages are saved
+     * now, in all and of each kind, or null when the store can't be read;
+     * `warming`, how far a warming that runs now has got, or null;
+     * `warms`, the most pages one draws; `keptIn`, in words; `lives`, any
      * page's, a search's and a "not found" page's, in words, each capped at
      * any page's; `cdn`, its name, or null; `cleared`, when (ISO 8601, UTC)
      * and by whom, or null; and `siteTimezone`.
      *
-     * @return array{on: bool, keptIn: string, lives: array{any: string, search: string, notFound: string}, cdn: string|null, cleared: array{at: string, by: string}|null, siteTimezone: string}
+     * @return array{on: bool, stored: array{all: int, items: int, searches: int, notFound: int}|null, warming: array{done: int, total: int}|null, warms: int, keptIn: string, lives: array{any: string, search: string, notFound: string}, cdn: string|null, cleared: array{at: string, by: string}|null, siteTimezone: string}
      */
     public function data(): array
     {
+        $warming = WarmPageCache::running();
         $life = PageCache::lifetime();
         $cdn = (string) config('page_cache.cdn.driver');
         $last = DB::table('security_events')
@@ -46,6 +55,9 @@ final readonly class PageCacheScreen
 
         return [
             'on' => PageCache::enabled(),
+            'stored' => $this->stored(),
+            'warming' => $warming === null ? null : ['done' => $warming->done, 'total' => (int) $warming->total],
+            'warms' => WarmAddresses::MOST,
             'keptIn' => match ((string) config('page_cache.driver')) {
                 'redis' => __('Redis, shared by every server'),
                 'static' => __('Files on this server, sent by the web server itself'),
@@ -68,6 +80,30 @@ final readonly class PageCacheScreen
             ],
             'siteTimezone' => $this->settings->string('general', 'timezone'),
         ];
+    }
+
+    /**
+     * @return array{all: int, items: int, searches: int, notFound: int}|null
+     */
+    private function stored(): ?array
+    {
+        try {
+            $items = $this->store->count(PageTags::KIND_ITEM);
+            $searches = $this->store->count(PageTags::KIND_SEARCH);
+            $notFound = $this->store->count(PageTags::KIND_NOT_FOUND);
+
+            return [
+                'all' => $items + $searches + $notFound + $this->store->count(PageTags::KIND_OTHER),
+                'items' => $items,
+                'searches' => $searches,
+                'notFound' => $notFound,
+            ];
+        } catch (Throwable $failure) {
+            // Valkey is down, say: the rest of the screen still answers.
+            report($failure);
+
+            return null;
+        }
     }
 
     /**

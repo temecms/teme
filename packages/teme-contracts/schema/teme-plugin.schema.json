@@ -1004,9 +1004,14 @@
                                 "type": "array",
                                 "items": {
                                     "type": "string",
-                                    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                                    "pattern": "^(\\*|[a-z][a-z0-9_]{0,31})$"
                                 },
-                                "description": "Content type keys; absent means every listed type."
+                                "description": "Content type keys; absent, or [\"*\"] alone, means every listed type."
+                            },
+                            "typesFrom": {
+                                "type": "string",
+                                "$comment": "@since 1.42.0",
+                                "description": "One of the plugin's content type settings: of the types above, the column is offered only on those chosen there, and on none while nothing is."
                             }
                         }
                     }
@@ -1422,9 +1427,14 @@
                                 "minItems": 1,
                                 "items": {
                                     "type": "string",
-                                    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                                    "pattern": "^(\\*|[a-z][a-z0-9_]{0,31})$"
                                 },
-                                "description": "The content types whose editor shows the panel."
+                                "description": "The content types whose editor shows the panel, or [\"*\"] alone for every content type."
+                            },
+                            "typesFrom": {
+                                "type": "string",
+                                "$comment": "@since 1.42.0",
+                                "description": "One of the plugin's content type settings: of the types above, the panel shows only on those chosen there, and on none while nothing is."
                             },
                             "permission": {
                                 "type": "string",

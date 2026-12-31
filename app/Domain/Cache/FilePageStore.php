@@ -470,6 +470,12 @@ final readonly class FilePageStore implements PageStore
         return $keys;
     }
 
+    public function count(string $tag): int
+    {
+        // One row to a page and a tag, so rows are pages.
+        return DB::table('page_cache_tags')->where('tag', $tag)->where('expires_at', '>', self::at(now()->getTimestamp()))->count();
+    }
+
     /**
      * Where the page stored under this key lives: two levels of folders,
      * named from its hash, keep any one folder small.

@@ -265,6 +265,11 @@ it('never lets a failing store break a page', function (): void {
         {
             return [];
         }
+
+        public function count(string $tag): int
+        {
+            return 0;
+        }
     });
     pageArticle($this->author, 'Big story');
 

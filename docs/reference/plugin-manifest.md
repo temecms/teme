@@ -146,7 +146,8 @@
 | `contributes.columns[].label` | string | yes | The heading and the name in Columns. |  |
 | `contributes.columns[].kind` | enum | yes | What a cell holds; group is several small counts and icons. | "text", "number", "badge", "group" |
 | `contributes.columns[].width` | enum | no |  | "narrow", "medium", "wide" |
-| `contributes.columns[].types` | array | no | Content type keys; absent means every listed type. |  |
+| `contributes.columns[].types` | array | no | Content type keys; absent, or ["*"] alone, means every listed type. |  |
+| `contributes.columns[].typesFrom` | string | no | One of the plugin's content type settings: of the types above, the column is offered only on those chosen there, and on none while nothing is. |  |
 | `contributes.feedLinks` | array | no | Links core writes in every feed, after its own rel="self". Needs feeds.links. |  |
 | `contributes.feedLinks[].rel` | enum | yes |  | "hub" |
 | `contributes.feedLinks[].href` | string | yes | An https:// address, or {key} naming one of the plugin's own url or urls settings (a urls setting gives a link for each address, at most 5). | ^(https://.+\|\{[a-z][a-z0-9_]{1,40}\})$ |
@@ -196,7 +197,8 @@
 | `contributes.editorPanels[].label` | string | yes | The panel's name in the editor's Tools and at the head of its pane. |  |
 | `contributes.editorPanels[].description` | string | no | One line at the top of the panel. |  |
 | `contributes.editorPanels[].icon` | enum | no | The tool's icon. | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line", "sparkles", "pen-line", "list-checks", "mail", "inbox", "layout", "list", "user", "globe", "code", "grid" |
-| `contributes.editorPanels[].types` | array | yes | The content types whose editor shows the panel. |  |
+| `contributes.editorPanels[].types` | array | yes | The content types whose editor shows the panel, or ["*"] alone for every content type. |  |
+| `contributes.editorPanels[].typesFrom` | string | no | One of the plugin's content type settings: of the types above, the panel shows only on those chosen there, and on none while nothing is. |  |
 | `contributes.editorPanels[].permission` | string | no | One of the plugin's permissions, which a person must hold to see the panel. | ^[a-z][a-z0-9-]{1,23}$ |
 | `contributes.editorPanels[].actions` | array | no | What the panel can be asked to do: each queues one of the plugin's jobs on the item, as the person. |  |
 | `contributes.editorPanels[].actions[].id` | string | yes | The action's id, in the job's payload. | ^[a-z][a-z0-9-]{1,23}$ |

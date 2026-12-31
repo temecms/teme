@@ -21,7 +21,6 @@ import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
 import { PluginMark } from '@/components/ui/plugin-mark';
 import { Progress } from '@/components/ui/progress';
 import { SelectField } from '@/components/ui/select-field';
-import { SoonTag } from '@/components/ui/soon-tag';
 import { StatusPill } from '@/components/ui/status-pill';
 import {
     costWords,
@@ -33,7 +32,7 @@ import {
 import { __, __n } from '@/lib/i18n';
 import { show as showSettings } from '@/routes/settings';
 import { index as toolsIndex } from '@/routes/tools';
-import { index } from '@/routes/tools/ai-activity';
+import { exportMethod as exportCsv, index } from '@/routes/tools/ai-activity';
 import type {
     AiActivityPage,
     AiActivityRow,
@@ -782,17 +781,19 @@ export default function AiActivity(page: AiActivityPage) {
                             </Link>
                         </Button>
                     )}
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        className="ms-auto"
-                        disabled
-                        data-test="ai-export"
-                    >
-                        <Download aria-hidden="true" />
-                        {__('Export CSV')}
-                        <SoonTag />
-                    </Button>
+                    {rows.length > 0 && (
+                        <Button variant="ghost" className="ms-auto" asChild>
+                            {/* A file, not a page: the browser downloads it. */}
+                            <a
+                                href={exportCsv({ query: keep }).url}
+                                download
+                                data-test="ai-export"
+                            >
+                                <Download aria-hidden="true" />
+                                {__('Export CSV')}
+                            </a>
+                        </Button>
+                    )}
                 </div>
 
                 <DataTable

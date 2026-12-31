@@ -25,6 +25,7 @@ use App\Domain\Support\Queries\Cursor;
 use App\Domain\Support\Queries\ListPages;
 use App\Domain\Types\ContentTypeRegistry;
 use Carbon\CarbonImmutable;
+use Generator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +112,31 @@ final readonly class AiActivityList
                 $last !== null && ($backwards || $more) ? self::cursorAt($last) : null,
             ),
         ];
+    }
+
+    /**
+     * Every request the filters leave, newest first, MOST rows read at a
+     * time, for the export: its page, cursors and page size are passed by.
+     *
+     * @return Generator<int, ActivityRow>
+     */
+    public function every(AiActivityRequest $request): Generator
+    {
+        $last = null;
+
+        do {
+            $found = $this->filtered($request)->select(self::COLUMNS)
+                ->when($last !== null, fn (Builder $query): Builder => $query->whereRaw('(a.created_at, a.id) < (?::timestamptz, ?)', [(string) $last?->created_at, (string) $last?->id]))
+                ->orderByDesc('a.created_at')->orderByDesc('a.id')
+                ->limit(self::MOST)
+                ->get();
+            $last = $found->last();
+
+            // Not `yield from`, whose keys would start again with each batch.
+            foreach ($this->shown($found) as $row) {
+                yield $row;
+            }
+        } while ($found->count() === self::MOST);
     }
 
     /**

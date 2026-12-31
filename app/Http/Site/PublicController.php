@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Http\Site;
 
 use App\Domain\Cache\PageCache;
+use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Languages\SiteLanguages;
@@ -92,9 +93,16 @@ final class PublicController extends Controller
             $response->headers->set('Cache-Control', 'no-store, private');
         }
 
+        $shown = $answer['kind'] === 'view' ? ($answer['intent'] ?? null)?->kind : null;
+
         // A search page is for readers, not for search engines' indexes (1.6h).
-        if ($answer['kind'] === 'view' && ($answer['intent'] ?? null)?->kind === 'search') {
+        if ($shown === 'search') {
             $response->headers->set('X-Robots-Tag', 'noindex, follow');
+        }
+
+        // What Tools › Page cache counts it as (issue 205).
+        if ($shown === 'search' || $shown === 'single') {
+            $request->attributes->set(PageCache::KIND, $shown === 'search' ? PageTags::KIND_SEARCH : PageTags::KIND_ITEM);
         }
 
         // Which rule answered, outside production, beside the template headers.

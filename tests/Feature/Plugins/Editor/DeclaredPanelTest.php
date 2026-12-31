@@ -143,7 +143,7 @@ it('states in the schema the validator’s bounds, icons and patterns', function
     expect($panels['maxItems'])->toBe(PanelValidator::MOST)
         ->and($panel['id']['pattern'])->toBe($between(PanelValidator::ID))
         ->and($panel['icon']['enum'])->toBe(PanelValidator::icons())
-        ->and($panel['types']['items']['pattern'])->toBe($between(ContributionsValidator::TYPE_KEY))
+        ->and($panel['types']['items']['pattern'])->toBe('^(\\*|'.trim($between(ContributionsValidator::TYPE_KEY), '^$').')$')
         ->and($panel['actions']['maxItems'])->toBe(PanelValidator::MOST_ACTIONS)
         ->and($action['id']['pattern'])->toBe($between(PanelValidator::ID))
         ->and($action['fields']['maxItems'])->toBe(PanelValidator::MOST_FIELDS)

@@ -131,6 +131,11 @@ it('forgets a page it wrote as a purge of one of its tags landed', function (): 
         {
             return [];
         }
+
+        public function count(string $tag): int
+        {
+            return $this->files->count($tag);
+        }
     });
 
     addrGet('/cache-race/tides')->assertOk()->assertHeader('X-Teme-Cache', 'BYPASS (purged while drawn)');
