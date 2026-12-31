@@ -19,10 +19,16 @@ use App\Domain\Comments\Operations\SubmitComment;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Operations\CreateDraft;
 use App\Domain\Contents\Operations\Input\CreateDraftInput;
+use App\Domain\Contents\Operations\Input\PlaceContentInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
+use App\Domain\Contents\Operations\PlaceContent;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Fields\BuiltInFields;
+use App\Domain\Mail\EmailServices;
+use App\Domain\Mail\Operations\Input\EmailSettingsInput;
+use App\Domain\Mail\Operations\SaveEmailSettings;
+use App\Domain\Mail\SiteEmail;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\UpdateMediaDetailsInput;
 use App\Domain\Media\Operations\Input\UploadMediaInput;
@@ -61,8 +67,8 @@ use Tests\Fixtures\Backups\BackupRecords;
 /**
  * The demo publication, Northwind Journal, made only through Teme's
  * Operations: an administrator and two authors, three categories, eight
- * published articles with pictures, a draft, an About page, a primary menu
- * and an approved comment. The screenshots and any later demo share it.
+ * published articles with pictures, a draft, an About page with two pages
+ * under it and one beside it, a primary menu and an approved comment. The screenshots and any later demo share it.
  */
 final class DemoSite
 {
@@ -72,11 +78,19 @@ final class DemoSite
     /** The pictures, in tests/Fixtures/demo/images; CREDITS.md there names each one's source. */
     public const string IMAGES = 'tests/Fixtures/demo/images';
 
+    /** The pages beside About: each one's text, and whether it sits under About. */
+    private const array PAGES = [
+        'Our writers' => ['Clara Benning writes about travel and markets. Theo Marsh writes about kitchens and workshops.', true],
+        'How we work' => ['We go there, we ask, and we write down what we find. When we get something wrong, we say so at the top of the story.', true],
+        'Privacy' => ['We keep only what we need to run this site, and we never sell it.', false],
+    ];
+
     /**
      * Presents the demo as a released, live site for a run: it reports the
      * newest released version and the production environment, which is what
-     * a site that is set up properly says, with its scheduler running. Only the values the admin reads
-     * are set; nothing about how they are read changes.
+     * a site that is set up properly says, with its scheduler running and its email
+     * set up in Settings. Only the values the admin reads are set; nothing about
+     * how they are read changes.
      */
     public static function asReleased(): void
     {
@@ -85,6 +99,23 @@ final class DemoSite
 
         // The scheduler runs, as it does on a site set up properly.
         app(Heartbeats::class)->beat(Heartbeats::SCHEDULER);
+
+        // The email goes through a service set up in Settings › Email, not the tests' own mailer.
+        config(['mail.default' => SiteEmail::MAILER]);
+        app()->instance(Elevation::class, new OperatorElevation);
+
+        try {
+            app(SaveEmailSettings::class)->execute(new EmailSettingsInput([
+                'service' => EmailServices::OTHER,
+                'host' => 'smtp.northwind.example',
+                'port' => 587,
+                'username' => 'journal',
+                'from_name' => '',
+                'from_address' => 'hello@northwind.example',
+            ], 'demo', (int) (SettingsGroupRecord::query()->find(SiteEmail::GROUP)->version ?? 0), (string) User::query()->where('email', 'rowan@northwind.test')->sole()->id));
+        } finally {
+            app()->forgetInstance(Elevation::class);
+        }
     }
 
     /**
@@ -252,6 +283,15 @@ final class DemoSite
             self::heading('Write to us'),
             self::paragraph('If you know a place, a dish or a maker we should meet, we would love to hear about it.'),
         ]), [], []);
+
+        // Two pages under About and one beside it, so the pages have a tree.
+        foreach (self::PAGES as $title => [$text, $underAbout]) {
+            $page = self::publish($admin, 'page', $title, self::doc([self::paragraph($text)]), [], []);
+
+            if ($underAbout) {
+                app(PlaceContent::class)->execute(new PlaceContentInput($page->id, $about->id, PlaceContentInput::LAST, $adminId));
+            }
+        }
 
         self::menu($admin, $categories, $about);
 

@@ -33,6 +33,7 @@ final class GuideScreens
         'content.edit' => 'The editor',
         'dashboard' => 'Home',
         'navigation.edit' => 'A menu',
+        'users.profile.edit' => 'A person’s profile',
     ];
 
     /** The folder the pictures and their index are kept in, from the repository's root. */

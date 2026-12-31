@@ -250,6 +250,10 @@ it('pictures every screen the guides point at', function (): void {
         'content.compare' => route('content.compare', ['content' => $article->id], false),
         'content.revisions.index' => route('content.revisions.index', ['content' => $article->id], false),
         'content.index' => route('content.index', ['type' => 'posts'], false),
+        'content.tree' => route('content.tree', ['type' => 'pages'], false),
+        'media.edit-image' => route('media.edit-image', ['media' => $this->site['media']['village']->id], false),
+        // Its colon is written %3A: the test browser takes one before a digit for a port.
+        'users.profile.edit' => '/admin/users/profile/user%3A'.$this->site['authors'][0]->id,
         'terms.index' => route('terms.index', ['taxonomy' => 'categories'], false),
         'navigation.edit' => route('navigation.edit', ['id' => $navigation->id], false),
         'settings.show' => route('settings.show', ['group' => 'general'], false),
@@ -272,11 +276,11 @@ it('pictures every screen the guides point at', function (): void {
         cmWaitUntil($page, "document.querySelector('main h1, h1') !== null && document.querySelector('main h1, h1').innerText.trim() !== ''");
         ($this->settle)($page);
 
-        // What differs from run to run is set to what a real site would show: this run's own address and folder, the hour's greeting, and the environment word after the version.
+        // What differs from run to run is set to what a real site would show: this run's own address and folder, the hour's greeting and the browser's own day on Home, and the environment word after the version.
         $steady = <<<'JS'
             () => {
                 const origin = location.origin;
-                const fix = (text) => text.split(origin).join('https://northwind.example').split(__BASE__).join('/var/www/teme').replace(/ · production\b/, '').replace(/^Good (afternoon|evening), /, 'Good morning, ');
+                const fix = (text) => text.split(origin).join('https://northwind.example').split(__BASE__).join('/var/www/teme').replace(/ · production\b/, '').replace(/^Good (afternoon|evening), /, 'Good morning, ').replace(/^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d{1,2} [A-Z][a-z]+$/, 'Friday 20 November');
                 const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
                 for (let node = walker.nextNode(); node; node = walker.nextNode()) { node.nodeValue = fix(node.nodeValue); }
                 document.querySelectorAll('input, textarea').forEach((field) => { field.value = fix(field.value); });

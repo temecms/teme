@@ -5,6 +5,7 @@ kind: task
 who: Administrators change settings; other roles can read this page to know what exists
 screens:
   - settings.show
+  - settings.email
   - settings.discussion
   - settings.seo
   - settings.addresses.show
