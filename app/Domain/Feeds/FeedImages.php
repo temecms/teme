@@ -60,6 +60,7 @@ final readonly class FeedImages
                 'png' => 'image/png',
                 'gif' => 'image/gif',
                 'avif' => 'image/avif',
+                'svg' => 'image/svg+xml',
                 default => null,
             },
             'width' => $best['width'],

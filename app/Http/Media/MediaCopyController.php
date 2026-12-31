@@ -19,6 +19,7 @@ use App\Domain\Media\MediaCopyAnswer;
 use App\Domain\Media\MediaCopyFormat;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\ServeMediaCopy;
+use App\Domain\Media\SvgCleaner;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -33,6 +34,8 @@ final class MediaCopyController extends Controller
             MediaCopyAnswer::FILE => new Response(MediaDisks::public()->get((string) $answer->path), 200, [
                 'Content-Type' => MediaCopyFormat::mimeOf((string) $answer->extension),
                 'Cache-Control' => 'public, max-age=31536000, immutable',
+                'X-Content-Type-Options' => 'nosniff',
+                ...($answer->extension === SvgCleaner::EXTENSION ? ['Content-Security-Policy' => SvgCleaner::POLICY] : []),
             ]),
             // Not cached: the next request should find the copy, which is on its way.
             MediaCopyAnswer::REDIRECT => new Response('', 302, ['Location' => (string) $answer->address, 'Cache-Control' => 'no-store']),

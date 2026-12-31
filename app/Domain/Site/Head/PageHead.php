@@ -22,6 +22,7 @@ use App\Domain\Cards\LinkResolver;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\Rules\CanonicalChoice;
 use App\Domain\Media\MediaCopies;
+use App\Domain\Media\SvgCleaner;
 use App\Domain\Plugins\Images\ImageServices;
 use App\Domain\Plugins\Seo\PluginPageTitle;
 use App\Domain\Seo\HomePageWords;
@@ -386,6 +387,11 @@ final class PageHead
 
         if ($media === null) {
             return null;
+        }
+
+        // No network draws an SVG on its card, so the site's own picture stands in (issue 926).
+        if ($media->extension === SvgCleaner::EXTENSION) {
+            return $id === SocialCards::defaultImage() ? null : $this->image([], null);
         }
 
         $variants = MediaCopies::forRow($media);

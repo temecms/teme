@@ -844,6 +844,7 @@ function DetailBody({
 
                 <section className="flex flex-wrap gap-2">
                     {item.kind === 'image' &&
+                        item.extension !== 'svg' &&
                         item.previewUrl &&
                         item.can.edit &&
                         !item.trashed && (

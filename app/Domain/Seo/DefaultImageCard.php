@@ -17,6 +17,7 @@ namespace App\Domain\Seo;
 
 use App\Domain\Media\Jobs\GenerateMediaVariants;
 use App\Domain\Media\MediaCopies;
+use App\Domain\Media\SvgCleaner;
 use App\Domain\Settings\Events\SettingsChanged;
 use App\Domain\Support\Security\JobActor;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ final class DefaultImageCard
             return;
         }
 
-        foreach (DB::table('media')->whereIn('id', $chosen)->where('kind', 'image')->whereNull('deleted_at')->whereNull('variants->social')->get(['id', 'file_version']) as $image) {
+        foreach (DB::table('media')->whereIn('id', $chosen)->where('kind', 'image')->where('extension', '!=', SvgCleaner::EXTENSION)->whereNull('deleted_at')->whereNull('variants->social')->get(['id', 'file_version']) as $image) {
             GenerateMediaVariants::dispatch((string) $image->id, (int) $image->file_version, JobActor::person($change->actorId), null, MediaCopies::extraKeys(true, false));
         }
     }

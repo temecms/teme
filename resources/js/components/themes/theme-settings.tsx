@@ -291,7 +291,7 @@ export function ThemeSettings({
                                 field={siteField(
                                     'site_logo',
                                     __('Logo'),
-                                    __('A PNG, JPEG or WebP picture.'),
+                                    __('A PNG, JPEG, WebP or SVG picture.'),
                                 )}
                                 value={design.designValues.site_logo}
                                 media={media.site_logo}

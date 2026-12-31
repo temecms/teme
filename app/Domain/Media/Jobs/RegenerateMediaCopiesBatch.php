@@ -31,6 +31,7 @@ use App\Domain\Media\Operations\Input\RecordMediaVariantsInput;
 use App\Domain\Media\Operations\RecordMediaRegenerationStep;
 use App\Domain\Media\Operations\RecordMediaVariants;
 use App\Domain\Media\StorageKeys;
+use App\Domain\Media\SvgCleaner;
 use App\Domain\Support\Security\JobActor;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -134,6 +135,11 @@ final class RegenerateMediaCopiesBatch implements ShouldQueue
         if (! MediaCopies::onDemand()) {
             MediaCopies::queueWarmUp($id, $version, (int) $media->width, $this->actor);
 
+            return;
+        }
+
+        // An SVG's copy is the drawing itself: no format or quality makes another of it.
+        if ($media->extension === SvgCleaner::EXTENSION) {
             return;
         }
 

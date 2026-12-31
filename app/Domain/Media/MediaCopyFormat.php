@@ -27,7 +27,7 @@ final class MediaCopyFormat
     public const string AVIF = 'avif';
 
     /** The extensions a copy may be made in, by the request's own extension. */
-    public const array EXTENSIONS = ['webp', 'jpg', 'png', 'avif'];
+    public const array EXTENSIONS = ['webp', 'jpg', 'png', 'avif', SvgCleaner::EXTENSION];
 
     /**
      * The setting's value: webp, original or avif. An unknown value reads as webp.
@@ -43,10 +43,15 @@ final class MediaCopyFormat
      * The extension copies of an original with this extension are made in,
      * under the site's setting: jpg, png, webp or avif, never anything else.
      * "Same as the original" keeps JPEG, PNG and WebP; every other original
-     * (GIF stills, BMP, HEIC) falls back to WebP.
+     * (GIF stills, BMP, HEIC) falls back to WebP. An SVG stays one under
+     * every setting: its copy is the drawing itself, sharp at any size.
      */
     public static function extensionFor(string $originalExtension, ?string $setting = null): string
     {
+        if (strtolower($originalExtension) === SvgCleaner::EXTENSION) {
+            return SvgCleaner::EXTENSION;
+        }
+
         $setting ??= self::setting();
 
         if ($setting === self::AVIF) {
@@ -74,6 +79,7 @@ final class MediaCopyFormat
             'jpg' => 'image/jpeg',
             'png' => 'image/png',
             'avif' => 'image/avif',
+            SvgCleaner::EXTENSION => SvgCleaner::TYPE,
             default => 'image/webp',
         };
     }

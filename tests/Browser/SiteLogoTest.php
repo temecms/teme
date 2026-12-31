@@ -94,7 +94,7 @@ it('passes axe on Logo and icon in both schemes', function (string $scheme): voi
 
     cmWaitUntil($page, "document.querySelector('[data-test=\"logo-and-icon\"] [data-test=\"media-preview\"]') !== null");
 
-    $page->assertSeeIn('[data-test="logo-and-icon"]', 'A PNG, JPEG or WebP picture.');
+    $page->assertSeeIn('[data-test="logo-and-icon"]', 'A PNG, JPEG, WebP or SVG picture.');
 
     // The site in the preview frame is the theme's, and has its own checks.
     expect(cmAxeViolations($page))->toBe([]);

@@ -80,7 +80,7 @@ final class ReplaceMediaFile extends BaseOperation
         $old = $media->original_path;
         $oldCopies = MediaCopies::onDemand() && $media->isImage() ? MediaCopies::pathsOf($media) : [];
 
-        $stream = fopen($input->path, 'rb');
+        $stream = $file->open($input->path);
         $disk->writeStream($path, $stream);
 
         if (is_resource($stream)) {

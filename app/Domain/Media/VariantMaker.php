@@ -49,6 +49,10 @@ final class VariantMaker
             return null;
         }
 
+        if ($item['extension'] === SvgCleaner::EXTENSION) {
+            return $this->drawing($item);
+        }
+
         $format ??= MediaCopyFormat::extensionFor($item['extension']);
 
         // A large image in GD needs width × height × 4 bytes, several times over.
@@ -104,6 +108,30 @@ final class VariantMaker
 
             @rmdir($work);
         }
+    }
+
+    /**
+     * An SVG's copies: the drawing itself, which was cleaned before it was
+     * stored, under each of its names. It has no share images and no icon
+     * sizes, which are pixels.
+     *
+     * @param  array{id: string, fileVersion: int, originalPath: string, name: string, extension: string, width: int, height: int}  $item
+     *
+     * @return array<string, array{path: string, width: int, height: int, bytes: int}>
+     */
+    private function drawing(array $item): array
+    {
+        $contents = (string) MediaDisks::originals()->get($item['originalPath']);
+        $made = [];
+
+        foreach (MediaVariants::keysOf($item['extension'], $item['width']) as $key) {
+            $path = StorageKeys::variant($item['id'], $item['fileVersion'], $item['name'], $key, SvgCleaner::EXTENSION);
+            [$width, $height] = MediaCopies::sizeOf($key, $item['width'], $item['height']);
+            $this->place($path, $contents);
+            $made[$key] = ['path' => $path, 'width' => $width, 'height' => $height, 'bytes' => strlen($contents)];
+        }
+
+        return $made;
     }
 
     /**

@@ -313,13 +313,13 @@ it('takes a file its bytes say the library accepts, whatever its name or the typ
 it('refuses a file its bytes say the library doesn\'t accept, or that isn\'t an image when only images will do', function (string $case, string $reason, string $words): void {
     ($this->serve)([
         'photos.example/page.jpg' => Http::response('<!DOCTYPE html><html><head><title>Not found</title></head><body><p>Sorry.</p></body></html>', 200, ['Content-Type' => 'image/jpeg']),
-        'photos.example/logo.svg' => Http::response('<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>', 200, ['Content-Type' => 'image/svg+xml']),
+        'photos.example/logo.png' => Http::response("#!/bin/sh\necho hello\n", 200, ['Content-Type' => 'image/png']),
         'photos.example/report.pdf' => Http::response((string) file_get_contents(mediaPdf()), 200),
     ]);
 
     $address = match ($case) {
         'a web page named .jpg' => 'https://photos.example/page.jpg',
-        'an SVG' => 'https://photos.example/logo.svg',
+        'a script named .png' => 'https://photos.example/logo.png',
         default => 'https://photos.example/report.pdf',
     };
     $refusal = ($this->refused)($address, imagesOnly: true);
@@ -329,7 +329,7 @@ it('refuses a file its bytes say the library doesn\'t accept, or that isn\'t an 
         ->and(($this->leftovers)())->toBe([]);
 })->with([
     'a web page named .jpg' => ['a web page named .jpg', DownloadRefused::WEB_PAGE, 'This address leads to a web page, not a file.'],
-    'an SVG' => ['an SVG', DownloadRefused::NOT_ACCEPTED, 'This file isn’t a type the media library accepts.'],
+    'a script named .png' => ['a script named .png', DownloadRefused::NOT_ACCEPTED, 'This file isn’t a type the media library accepts.'],
     'a PDF, when only images will do' => ['a PDF, when only images will do', DownloadRefused::NOT_IMAGE, 'This file isn’t an image.'],
 ]);
 

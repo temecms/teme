@@ -143,7 +143,7 @@ Open **Themes**. A theme draws the site; it adds no features of its own.
 
 ## To set the logo and the site icon
 
-Open **Themes**, then **Customise**. Under **Logo and icon**, choose a **Logo** and a **Site icon** from the media library, then choose **Save**. The logo is a PNG, JPEG or WebP picture. The theme shows it in its header, linked to the home page, and shows the site title when there is none. A theme that shows only the site title says so there; the logo is still given to search engines when the publisher under Settings › Search and social has no logo of its own. Moving the logo to the trash puts the site title back in the header.
+Open **Themes**, then **Customise**. Under **Logo and icon**, choose a **Logo** and a **Site icon** from the media library, then choose **Save**. The logo is a PNG, JPEG, WebP or SVG picture; an SVG stays sharp at any size. The theme shows it in its header, linked to the home page, and shows the site title when there is none. A theme that shows only the site title says so there; the logo is still given to search engines when the publisher under Settings › Search and social has no logo of its own. Moving the logo to the trash puts the site title back in the header.
 
 ## What each Settings page is for
 

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The site logo (issue 22): design.site_logo, a PNG, JPEG or WebP picture;
+ * The site logo (issue 22): design.site_logo, a PNG, JPEG, WebP or SVG picture;
  * `$site->logo` for themes, null when unset or trashed; every page purged
  * when it changes; the media library told it is the logo; the
  * Organization node's logo when it has none of its own; and Settings ›
@@ -69,11 +69,11 @@ function siteLogoGif(User $actor): string
     return (string) mediaUpload($actor, $path, 'logo.gif', allowDuplicate: true)->id;
 }
 
-it('refuses a logo that isn\'t a live image, or isn\'t a PNG, JPEG or WebP picture, and drafts nothing', function (): void {
+it('refuses a logo that isn\'t a live image, or isn\'t a PNG, JPEG, WebP or SVG picture, and drafts nothing', function (): void {
     $pdf = mediaUpload($this->admin, mediaPdf(), 'notes.pdf');
 
     expect(fn () => siteLogoPublish($this->admin, $pdf->id))->toThrow(ValidationException::class)
-        ->and(fn () => siteLogoPublish($this->admin, siteLogoGif($this->admin)))->toThrow(ValidationException::class, 'The logo must be a PNG, JPEG or WebP picture.')
+        ->and(fn () => siteLogoPublish($this->admin, siteLogoGif($this->admin)))->toThrow(ValidationException::class, 'The logo must be a PNG, JPEG, WebP or SVG picture.')
         ->and(DB::table('settings')->where('group_key', 'design')->value('draft_values'))->toBeNull()
         ->and(app(SettingsReader::class)->string('design', 'site_logo'))->toBe('');
 });
@@ -166,12 +166,19 @@ it('says on Settings › Design whether the active theme draws the logo, and a t
     expect(app(DesignScreen::class)->data()['themeShowsLogo'])->toBeTrue();
 });
 
-it('refuses an SVG logo by its type, though the library holds it as an image', function (): void {
-    $svg = pageImage($this->admin, 300, 300);
-    DB::table('media')->where('id', $svg->id)->update(['mime_type' => 'image/svg+xml']);
+it('takes an SVG logo, which the header draws from one file at every size (issue 926)', function (): void {
+    $logo = mediaUpload($this->admin, mediaSvg('<circle cx="60" cy="20" r="10"/>'), 'logo.svg');
+    config(['teme.theme_paths' => []]);
+    themeActivate('default');
+    siteLogoPublish($this->admin, $logo->id);
+    addrPublished($this->admin, 'Harbour');
 
-    expect(fn () => siteLogoPublish($this->admin, $svg->id))->toThrow(ValidationException::class, 'The logo must be a PNG, JPEG or WebP picture.')
-        ->and(app(SettingsReader::class)->string('design', 'site_logo'))->toBe('');
+    $html = (string) addrGet('/harbour/')->assertOk()->getContent();
+    preg_match('~<img[^>]*'.$logo->id.'[^>]*>~', $html, $image);
+
+    expect($image[0] ?? '')->toContain("/{$logo->id}/v1/logo-w120.svg\"")
+        ->toContain('width="120" height="40"')
+        ->not->toContain('srcset');
 });
 
 it('gives the Organization a site logo of exactly 112 pixels, but not one a pixel short either way', function (int $width, int $height, bool $taken): void {

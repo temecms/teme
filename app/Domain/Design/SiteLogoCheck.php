@@ -1,9 +1,8 @@
 <?php
 
 /**
- * The site logo's own check (issue 22): a PNG, JPEG or WebP picture, since
- * an SVG needs a cleaning step of its own first (issue 926). Anything that
- * isn't a live image is left to the media type's own rule.
+ * The site logo's own check (issue 22): a PNG, JPEG, WebP or SVG picture.
+ * Anything that isn't a live image is left to the media type's own rule.
  *
  * @package Teme
  * @since   1.17.0
@@ -39,6 +38,6 @@ final class SiteLogoCheck implements SettingsCheck
             return [];
         }
 
-        return ['values.'.SiteLogoUse::KEY => __('The logo must be a PNG, JPEG or WebP picture.')];
+        return ['values.'.SiteLogoUse::KEY => __('The logo must be a PNG, JPEG, WebP or SVG picture.')];
     }
 }

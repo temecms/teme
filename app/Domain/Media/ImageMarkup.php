@@ -77,11 +77,13 @@ final readonly class ImageMarkup
         }
 
         $text = $decorative ? '' : (trim((string) $alt) !== '' ? trim((string) $alt) : (string) ($item['alt'] ?? ''));
-        $attributes = [
-            'src="'.e($this->nearest($widths)['url']).'"',
-            'srcset="'.e(implode(', ', array_map(fn (array $variant): string => "{$variant['url']} {$variant['width']}w", $widths))).'"',
-            'sizes="'.e($this->sizes($context)).'"',
-        ];
+        $attributes = ['src="'.e($this->nearest($widths)['url']).'"'];
+
+        // An SVG is one file for every size, so there is nothing to choose from (issue 926).
+        if (! str_ends_with($widths[0]['path'], '.'.SvgCleaner::EXTENSION)) {
+            $attributes[] = 'srcset="'.e(implode(', ', array_map(fn (array $variant): string => "{$variant['url']} {$variant['width']}w", $widths))).'"';
+            $attributes[] = 'sizes="'.e($this->sizes($context)).'"';
+        }
 
         $attributes[] = 'alt="'.e($text).'"';
         $attributes[] = 'width="'.$item['width'].'"';

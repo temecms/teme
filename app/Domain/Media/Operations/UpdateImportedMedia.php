@@ -166,7 +166,7 @@ final class UpdateImportedMedia extends BaseOperation
         $disk = MediaDisks::forOriginal($file->kind);
         $old = $media->original_path;
         $oldCopies = MediaCopies::onDemand() && $media->isImage() ? MediaCopies::pathsOf($media) : [];
-        $stream = fopen((string) $input->path, 'rb');
+        $stream = $file->open((string) $input->path);
         $disk->writeStream($path, $stream);
 
         if (is_resource($stream)) {
