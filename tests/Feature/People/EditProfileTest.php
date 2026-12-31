@@ -73,7 +73,7 @@ it('changes a writer’s with no account, and shows it on their articles and the
         ->component('users/profile')
         ->where('person.publicProfile.links', [['label' => 'Site', 'url' => 'https://example.org/hanne']])
         ->where('person.pictureId', $this->picture->id)->where('person.articles', 1)
-        ->where('person.page.path', '/author/hanne-brandt/')->where('person.email', null));
+        ->where('person.authorPage.path', '/author/hanne-brandt/')->where('person.email', null));
     ($this->save)("person:{$this->hanne}", ['bio' => '', 'picture' => '', 'public_profile' => []])->assertSessionHasNoErrors();
     expect((array) DB::table('people')->where('id', $this->hanne)->first(['bio', 'picture_media_id', 'public_profile']))->toBe(['bio' => null, 'picture_media_id' => null, 'public_profile' => null]);
 });

@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * @phpstan-type WriterRow array{id: string, name: string, articles: int, picture: string|null}
- * @phpstan-type ShownProfile array{kind: string, id: string, name: string, bio: string, publicProfile: array{role: string, coverage: string, links: list<array{label: string, url: string}>}, pictureId: string|null, picture: string|null, articles: int, page: array{url: string, path: string}|null, email: string|null, role: string|null}
+ * @phpstan-type ShownProfile array{kind: string, id: string, name: string, bio: string, publicProfile: array{role: string, coverage: string, links: list<array{label: string, url: string}>}, pictureId: string|null, picture: string|null, articles: int, authorPage: array{url: string, path: string}|null, email: string|null, role: string|null}
  */
 final readonly class WritersWithNoAccount
 {
@@ -98,7 +98,7 @@ final readonly class WritersWithNoAccount
             'pictureId' => ($id = DB::table($account === null ? 'people' : 'users')->where('id', $credit->id)->value('picture_media_id')) === null ? null : (string) $id,
             'picture' => $account === null ? ($this->pictures->forPeople([$credit->id])[$credit->id] ?? null) : $this->pictures->of((int) $credit->id),
             'articles' => $this->credits->itemCount($credit),
-            'page' => $path === null ? null : ['url' => rtrim(url('/'), '/').$path, 'path' => $path],
+            'authorPage' => $path === null ? null : ['url' => rtrim(url('/'), '/').$path, 'path' => $path],
             'email' => $account?->email,
             'role' => $account?->getRoleNames()->first(),
         ];

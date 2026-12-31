@@ -39,7 +39,7 @@ Their author page, their articles and lists of writers all show the change. You 
 
 Someone who left, or who came with an import, stays credited on what they wrote. They are under **Writers with no account**, and **Edit profile** gives them a picture and a biography as it does anyone else.
 
-If they should sign in, open their profile and choose **Invite** with their name. Their articles, their author page and its address stay theirs. If you revoke the invitation, they go back to being a writer with no account, with nothing lost.
+If they should sign in, open their profile and use the button at the bottom that invites them by name. Their articles, their author page and its address stay theirs. If you revoke the invitation, they go back to being a writer with no account, with nothing lost.
 
 ## To change a role, suspend or delete someone
 

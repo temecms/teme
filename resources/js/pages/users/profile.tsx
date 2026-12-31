@@ -31,7 +31,7 @@ type Person = {
     pictureId: string | null;
     picture: string | null;
     articles: number;
-    page: { url: string; path: string } | null;
+    authorPage: { url: string; path: string } | null;
     email: string | null;
     /** Their role's name, for an account that has one. */
     role: string | null;
@@ -102,7 +102,7 @@ export default function PersonProfile({
 
     return (
         <>
-            <Head title={person.name} />
+            <Head title={__('Person: :name', { name: person.name })} />
 
             <FormPage
                 title={person.name}
@@ -281,14 +281,14 @@ export default function PersonProfile({
                                             </Fact>
                                         </>
                                     )}
-                                    {person.page !== null && (
+                                    {person.authorPage !== null && (
                                         <Fact term={__('Author page')}>
                                             <a
-                                                href={person.page.url}
+                                                href={person.authorPage.url}
                                                 data-test="author-page"
                                                 className="text-accent-ink justify-self-start underline-offset-2 hover:underline"
                                             >
-                                                {person.page.path}
+                                                {person.authorPage.path}
                                             </a>
                                         </Fact>
                                     )}
