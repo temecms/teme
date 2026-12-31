@@ -93,6 +93,18 @@ it('accepts every document the editor can make, once normalised', function (): v
     expect($refused)->toBe([], (string) json_encode($refused, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 });
 
+it('opens a saved article whose table holds a column width that isn’t a number', function (mixed $width): void {
+    $cell = fn (string $type): array => ['type' => $type, 'attrs' => ['colspan' => 1, 'rowspan' => 1, 'colwidth' => [$width], 'align' => null], 'content' => [docText('Oysters')]];
+    $document = docWith(['type' => 'table', 'content' => [['type' => 'tableRow', 'content' => [$cell('tableHeader'), $cell('tableCell')]]]]);
+
+    app(DocumentValidator::class)->validate($document);
+
+    $cells = guardChange($document, [])['document']['content'][0]['content'][0]['content'];
+
+    expect(array_column(array_column($cells, 'attrs'), 'colwidth'))->toBe([[$width], [$width]])
+        ->and($cells[1]['content'][0]['content'][0]['text'])->toBe('Oysters');
+})->with(['nothing, as a paste of no number is saved' => [null], 'words' => ['wide'], 'below nothing' => [-20], 'a number' => [120]]);
+
 it('keeps every card as it was through a copy and paste in the editor', function (): void {
     $broken = [];
 
