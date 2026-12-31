@@ -16,7 +16,9 @@ namespace App\Domain\ManageApi;
 
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\FieldRegistry;
+use App\Domain\ManageApi\Queries\CreditablePeople;
 use App\Domain\Media\Models\Media;
+use App\Domain\People\Credit;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\CoreTypes;
@@ -150,6 +152,23 @@ final readonly class ItemParts
     }
 
     /**
+     * Credit keys for the people named, in order, each checked to be one who
+     * may be credited.
+     *
+     * @param  list<int>  $ids
+     *
+     * @return list<string>
+     */
+    public function credits(array $ids): array
+    {
+        if (array_any($ids, fn (int $id): bool => ! app(CreditablePeople::class)->has($id))) {
+            throw ManageApiProblem::invalid(['authors' => __('authors must list the IDs of people from /people.')]);
+        }
+
+        return array_map(fn (int $id): string => Credit::account($id)->key(), $ids);
+    }
+
+    /**
      * An Operation's refusal, each field named as the request sent it: the
      * document as body, a field by its handle.
      *
@@ -166,6 +185,9 @@ final readonly class ItemParts
                 str_starts_with($key, 'document') => 'body',
                 str_starts_with($key, 'fields.') => 'fields.'.($handles[substr($key, 7)] ?? substr($key, 7)),
                 str_starts_with($key, 'terms') => 'terms',
+                // SetBylines' and LinkTranslations' names for them.
+                $key === 'people' => 'authors',
+                $key === 'items' => 'translation_of',
                 default => $key,
             };
             $errors[$name] ??= (string) ($messages[0] ?? '');

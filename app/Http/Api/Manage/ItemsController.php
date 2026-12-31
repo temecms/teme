@@ -20,6 +20,7 @@ use App\Domain\ManageApi\ApiItems;
 use App\Domain\ManageApi\HtmlBodies;
 use App\Domain\ManageApi\ItemActions;
 use App\Domain\ManageApi\ItemChange;
+use App\Domain\ManageApi\ItemParts;
 use App\Domain\ManageApi\ManageApiProblem;
 use App\Domain\ManageApi\Queries\SiteItems;
 use Illuminate\Http\JsonResponse;
@@ -115,6 +116,9 @@ final class ItemsController
             authorId: $sent->author(),
             fields: $sent->fields(),
             publishAt: is_string($status) && ApiItems::needsDate($status) ? $sent->publishAt(required: true) : null,
+            language: $sent->text('language'),
+            translationOf: $sent->text('translation_of'),
+            authorIds: $sent->authors(),
         );
         self::stopWhenRefused($sent);
         $body = $sent->document($html);
@@ -123,10 +127,11 @@ final class ItemsController
         return self::noted($answer['data'], $body['notes'], $answer['status']);
     }
 
-    public function update(Request $request, ItemActions $actions, HtmlBodies $html, string $item): JsonResponse
+    public function update(Request $request, ItemActions $actions, ItemParts $named, HtmlBodies $html, string $item): JsonResponse
     {
         $sent = new ItemRequestParts($request);
         $hasBody = $sent->hasBody();
+        $authors = $sent->authors();
         $parts = [
             'basedOn' => $sent->basedOn(),
             'title' => $sent->text('title'),
@@ -137,6 +142,7 @@ final class ItemsController
             'authorId' => $sent->author(),
         ];
         self::stopWhenRefused($sent);
+        $parts['credits'] = $authors === null ? null : $named->credits($authors);
         $body = $hasBody ? $sent->document($html) : ['document' => null, 'notes' => []];
 
         return self::noted($actions->change(ManageRequest::caller($request), $item, new ItemChange(...[...$parts, 'document' => $body['document']])), $body['notes']);

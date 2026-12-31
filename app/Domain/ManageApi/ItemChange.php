@@ -23,6 +23,7 @@ final readonly class ItemChange
      * @param  array<string, mixed>|null  $document  the whole body as a Tiptap document
      * @param  array<string, list<string>>  $terms  taxonomy => all its term IDs; a taxonomy not named keeps its own
      * @param  array<array-key, mixed>  $fields  field handle => value; null empties the field, and a field not named keeps its value
+     * @param  list<string>|null  $credits  everyone it credits, in order, by Credit::key(); [] credits its owner again
      */
     public function __construct(
         public string $basedOn,
@@ -33,6 +34,7 @@ final readonly class ItemChange
         public ?string $featuredMedia = null,
         public ?string $slug = null,
         public ?int $authorId = null,
+        public ?array $credits = null,
     ) {}
 
     /** Whether it names anything a revision holds. */
@@ -41,10 +43,10 @@ final readonly class ItemChange
         return $this->title !== null || $this->document !== null || $this->terms !== [] || $this->fields !== [] || $this->featuredMedia !== null;
     }
 
-    /** Whether it names the address or the author, which a live item shows at once. */
+    /** Whether it names the address, the author or who is credited, which a live item shows at once. */
     public function changesDetails(): bool
     {
-        return $this->slug !== null || $this->authorId !== null;
+        return $this->slug !== null || $this->authorId !== null || $this->credits !== null;
     }
 
     /**
@@ -61,7 +63,7 @@ final readonly class ItemChange
             ChangeKind::FIELDS => $this->fields !== [],
             ChangeKind::COVER => $this->featuredMedia !== null,
             ChangeKind::ADDRESS => $this->slug !== null,
-            ChangeKind::AUTHOR => $this->authorId !== null,
+            ChangeKind::AUTHOR => $this->authorId !== null || $this->credits !== null,
         ]));
     }
 }

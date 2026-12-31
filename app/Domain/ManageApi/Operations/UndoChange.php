@@ -139,7 +139,7 @@ final class UndoChange extends BaseOperation
     private function changeItemBack(string $id, array $undo, ApiCaller $me): void
     {
         $this->still($id, $undo, function (Content $content) use ($id, $undo, $me): void {
-            foreach (['slug' => (string) $content->slug, 'author' => $content->author_id === null ? null : (int) $content->author_id] as $name => $now) {
+            foreach (ItemActions::details($content) as $name => $now) {
                 if (isset($undo[$name]) && $undo[$name]['after'] !== $now) {
                     throw self::refused(self::changedSince());
                 }
@@ -151,8 +151,8 @@ final class UndoChange extends BaseOperation
                 $revision = (string) $this->items->restoreRevision($me, $id, (string) $undo['before'], $revision)['revision'];
             }
 
-            if (isset($undo['slug']) || isset($undo['author'])) {
-                $this->items->change($me, $id, new ItemChange($revision, slug: $undo['slug']['before'] ?? null, authorId: $undo['author']['before'] ?? null));
+            if (isset($undo['slug']) || isset($undo['author']) || isset($undo['credits'])) {
+                $this->items->change($me, $id, new ItemChange($revision, slug: $undo['slug']['before'] ?? null, authorId: $undo['author']['before'] ?? null, credits: $undo['credits']['before'] ?? null));
             }
         });
     }

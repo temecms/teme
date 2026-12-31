@@ -28,6 +28,8 @@ use App\Domain\ManageApi\ApiItems;
 use App\Domain\ManageApi\ItemParts;
 use App\Domain\ManageApi\ManageApiProblem;
 use App\Domain\ManageApi\ManageApiWords;
+use App\Domain\People\Credit;
+use App\Domain\People\Credits;
 use App\Domain\Support\Queries\Cursor;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -43,7 +45,7 @@ final readonly class SiteItems
     /** The states an item can be looked for in. */
     public const array STATUSES = ['draft', 'review', 'scheduled', 'published', 'trash'];
 
-    public function __construct(private ItemParts $parts, private SiteLanguages $languages) {}
+    public function __construct(private ItemParts $parts, private SiteLanguages $languages, private Credits $credits) {}
 
     /**
      * One page of the items that match, the last changed first, and the
@@ -156,6 +158,11 @@ final readonly class SiteItems
             'visibility' => $content->visibility->value,
             'language' => $this->languages->of($content->language),
             'author' => $content->author_id === null ? null : ['id' => (int) $content->author_id, 'name' => (string) User::query()->whereKey($content->author_id)->value('name')],
+            // Everyone it credits, in order; a writer with no account has no ID here.
+            'authors' => array_map(fn (object $one): array => [
+                'id' => $one->kind === Credit::ACCOUNT ? (int) $one->id : null, 'name' => $one->name,
+            ], $this->credits->shown([(string) $content->id])[(string) $content->id] ?? []),
+            'translations' => $this->translations($caller, $content),
             // What a change is made from: sent back as based_on.
             'revision' => (string) $revision->id,
             'has_unpublished_changes' => $mayEdit && $content->published_revision_id !== null && $content->published_revision_id !== $content->working_revision_id,
@@ -165,6 +172,32 @@ final readonly class SiteItems
             'scheduled_for' => self::moment($content->scheduled_for),
             ...$this->written($content, $revision),
         ];
+    }
+
+    /**
+     * The item's versions in the site's other languages, those the caller's
+     * person may see.
+     *
+     * @return list<array{id: string, language: string}>
+     */
+    private function translations(ApiCaller $caller, Content $content): array
+    {
+        if ($content->translation_group === null) {
+            return [];
+        }
+
+        $found = [];
+
+        foreach (Content::query()->where('translation_group', $content->translation_group)->whereKeyNot($content->id)->orderBy('language')->get(['id', 'language']) as $version) {
+            try {
+                $this->seen($caller, (string) $version->id);
+                $found[] = ['id' => (string) $version->id, 'language' => $this->languages->of($version->language)];
+            } catch (ManageApiProblem) {
+                // Someone else's draft: left out, as from any list.
+            }
+        }
+
+        return $found;
     }
 
     /**
