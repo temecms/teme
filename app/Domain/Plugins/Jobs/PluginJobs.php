@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Jobs;
 
+use App\Domain\Jobs\JobCause;
 use App\Domain\Jobs\JobState;
 use App\Domain\Jobs\Operations\Input\StartJobInput;
 use App\Domain\Jobs\Operations\StartJob;
@@ -84,6 +85,26 @@ final readonly class PluginJobs implements Jobs
     }
 
     /**
+     * Why the run begins (issue 2009): a button or a menu's action a person
+     * chose, a schedule, whatever the running job began for, or the plugin
+     * itself, as when it hears that something was published.
+     */
+    private function cause(): JobCause
+    {
+        if ($this->as !== null) {
+            return $this->notifyOnFinish ? JobCause::Asked : JobCause::Schedule;
+        }
+
+        $current = app(CurrentJobActor::class);
+
+        return match (true) {
+            $current->get() !== null => $current->cause(),
+            app(PersonPressed::class)->on($this->code) => JobCause::Asked,
+            default => JobCause::Plugin,
+        };
+    }
+
+    /**
      * Records the run as waiting and dispatches it after commit, after the
      * delay when there is one.
      *
@@ -101,6 +122,7 @@ final readonly class PluginJobs implements Jobs
             owner: $this->code,
             payload: $payload,
             uniqueKey: $uniqueKey,
+            cause: $this->cause(),
         ));
 
         $job = RunPluginJob::configure(

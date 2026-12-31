@@ -144,10 +144,11 @@ final readonly class ToolStates
         $failed = $this->jobs->failedCount();
 
         if ($failed > 0) {
-            return self::state(trans_choice('One job failed and can be tried again.|:count jobs failed and can be tried again.', $failed, ['count' => $failed]), __('Look'), 'warn', needs: true, action: self::go(__('See what failed'), $open.'?state=failed'));
+            return self::state(trans_choice('One job failed and can be tried again.|:count jobs failed and can be tried again.', $failed, ['count' => $failed]), __('Look'), 'warn', needs: true, action: self::go(__('See what failed'), $open.'?whose=everyone&state=failed'));
         }
 
-        $running = DB::table('tracked_jobs')->where('state', 'running')->orderByDesc('created_at')->first(['label', 'done', 'total']);
+        // A schedule's run is over in a moment, and has a tab of its own (issue 2009).
+        $running = DB::table('tracked_jobs')->where('state', 'running')->whereRaw("cause <> 'schedule'")->orderByDesc('created_at')->first(['label', 'done', 'total']);
 
         if ($running === null) {
             return self::state(__('Nothing is running.'), null);
@@ -158,7 +159,7 @@ final readonly class ToolStates
             ? __(':job: :percent% done', ['job' => (string) $running->label, 'percent' => min(100, intdiv(100 * (int) $running->done, $total))])
             : (string) $running->label;
 
-        return self::state($words, __('Running'), 'info', action: self::go(__('Follow it'), $open));
+        return self::state($words, __('Running'), 'info', action: self::go(__('Follow it'), $open.'?whose=everyone'));
     }
 
     /**

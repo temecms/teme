@@ -118,6 +118,7 @@ final class RunPluginJob implements ShouldQueue
             return;
         }
 
+        app(CurrentJobActor::class)->because($tracked->cause);
         $record = PluginRecord::query()->where('code', $this->pluginCode)->first();
         $plugin = $record === null ? null : $registry->find($record->name);
         $manifest = $plugin?->manifest;

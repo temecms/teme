@@ -205,6 +205,17 @@ final readonly class DueSchedules
     }
 
     /**
+     * How often this schedule runs now, one of DeclaredJobs::EVERY unless its
+     * manifest says another.
+     *
+     * @param  array{job: string, every: string, enabledBy?: string|null, everyFrom?: string|null}  $schedule
+     */
+    public function interval(PluginRecord $record, array $schedule): string
+    {
+        return $this->every($record->code, $schedule['every'], $schedule['everyFrom'] ?? null);
+    }
+
+    /**
      * Whether the plugin's switch for a schedule is on: always, when the
      * schedule names none.
      */

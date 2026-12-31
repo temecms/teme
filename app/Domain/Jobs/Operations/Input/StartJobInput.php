@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Jobs\Operations\Input;
 
+use App\Domain\Jobs\JobCause;
 use Teme\Contracts\Operations\OperationInput;
 
 final readonly class StartJobInput implements OperationInput
@@ -30,6 +31,7 @@ final readonly class StartJobInput implements OperationInput
         public string $owner = 'core',
         public array $payload = [],
         public ?string $uniqueKey = null,
+        public JobCause $cause = JobCause::Asked,
     ) {}
 
     public function actorId(): ?string

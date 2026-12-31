@@ -58,7 +58,11 @@ export type JobRow = {
     endedAt: string | null;
     /** The account that started it, while it exists; null for the server or a removed account. */
     startedById: number | null;
-    startedBy: { kind: 'person' | 'removed' | 'operator'; name: string | null };
+    /** Who asked for it; or a plugin's schedule, or the plugin itself, whoever it runs as (issue 2009). */
+    startedBy: {
+        kind: 'person' | 'removed' | 'operator' | 'schedule' | 'plugin';
+        name: string | null;
+    };
     canRetry: boolean;
     canCancel: boolean;
 };
@@ -70,13 +74,29 @@ export type JobsScreenRow = JobRow & {
     mine: boolean;
 };
 
+/** A job that runs on a plugin's schedule, with its last runs, newest first (issue 2009). */
+export type ScheduledJob = {
+    /** The plugin's code and the job's key. */
+    id: string;
+    label: string;
+    plugin: string;
+    /** How often it runs, in words. */
+    every: string;
+    /** When it is next due, ISO 8601 in UTC; null when it won't run, or `stopped` says why. */
+    next: string | null;
+    stopped: string | null;
+    runs: JobRow[];
+};
+
 export type JobsPage = {
     rows: JobsScreenRow[];
     paging: ListPages;
-    whose: 'mine' | 'everyone';
+    whose: 'mine' | 'everyone' | 'schedule';
+    /** The schedules' tab: one line each; empty on the other two. */
+    scheduled: ScheduledJob[];
     state: JobStateKey | null;
     /** Each tab's count, whatever the state filter. */
-    counts: { mine: number; everyone: number };
+    counts: { mine: number; everyone: number; schedule: number };
     /** Failed jobs whose kind is installed, so Retry all failed can retry them. */
     failed: number;
     siteTimezone: string;

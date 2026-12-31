@@ -18,6 +18,7 @@ namespace App\Domain\Plugins\Operations;
 
 use App\Domain\Plugins\Area\AreaContexts;
 use App\Domain\Plugins\Area\AreaSecrets;
+use App\Domain\Plugins\Jobs\PersonPressed;
 use App\Domain\Plugins\Operations\Concerns\WritesPluginArea;
 use App\Domain\Plugins\Operations\Input\ActOnPluginRecordsInput;
 use App\Domain\Support\Operations\BaseOperation;
@@ -72,7 +73,7 @@ final class ActOnPluginRecords extends BaseOperation
         $ids = $this->ids($input);
         $context = AreaContexts::for($input->code, $input->actorId);
 
-        $saved = $this->write($plugin, fn (PluginArea $data): Saved => $data->act($input->record, $input->action, $ids, $context));
+        $saved = $this->write($plugin, fn (PluginArea $data): Saved => app(PersonPressed::class)->during($input->code, fn (): Saved => $data->act($input->record, $input->action, $ids, $context)));
 
         // A deleted record's secrets go with it.
         if ($input->action === 'delete') {

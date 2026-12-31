@@ -107,3 +107,26 @@ it('draws a plugin mark beside a plugin-owned job, and passes axe in light and d
         ->assertPresent('[data-slot="plugin-mark"]');
     cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);
+
+it('lists each job on a schedule once, with its last runs behind a button, and tries a failed one again (issue 2009)', function (int $width, string $scheme): void {
+    app()->instance(Elevation::class, new OperatorElevation);
+    PluginFixtures::use('jobs');
+    PluginFixtures::installed(['tests/jobs' => 'jobs']);
+    $manifest = app(PluginRegistry::class)->find('tests/jobs')?->manifest;
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/jobs', $manifest?->version() ?? '1.0.0', $manifest?->capabilities() ?? [], $manifest?->hosts() ?? [], $manifest?->hooks() ?? [], (string) $this->admin->id));
+    $run = fn (array $changes): string => JobsFixtures::job(['kind' => 'plugin-job', 'owner' => 'jobs', 'label' => 'Write a line', 'run_type' => 'plugin-job', 'run_id' => 'write-line', 'starter' => 'person', 'started_by' => $this->admin->id, 'cause' => 'schedule', 'total' => null, 'done' => 0, 'ended_at' => now(), ...$changes]);
+    $failed = $run(['state' => 'failed', 'message' => 'The other service didn’t answer.']);
+    $run(['state' => 'finished', 'message' => 'Wrote 412 lines.', 'created_at' => now()->subHour()]);
+    lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
+
+    $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/tools/jobs?whose=everyone');
+    $page->assertSee('on a schedule')->assertDontSee('Wrote 412 lines.')->click('nav[aria-label="Whose jobs"] a[href*="whose=schedule"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="scheduled-jobs:write-line"]\') !== null');
+    $page->assertSee('Every hour')->assertSee('The other service didn’t answer.')->assertDontSee('Wrote 412 lines.')
+        ->click('[aria-label="Last runs of Write a line"]')
+        ->assertSee('Wrote 412 lines.')
+        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+    cmNoAccessibilityIssues($page, 3);
+    $page->click('[aria-label="Try Write a line again"]')->assertSee('Retrying Write a line. It carries on from where it stopped.');
+    expect(DB::table('tracked_jobs')->where('id', $failed)->value('state'))->not->toBe('failed');
+})->with([[1280, 'light'], [375, 'dark']]);

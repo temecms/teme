@@ -137,7 +137,8 @@ it('can page Tools › Jobs and find its failed jobs through their own indexes',
     $page = planOf(fn () => app(TrackedJobList::class)->page(null, null, 50), 'starter_name');
     $failed = genericPlanOf(fn () => app(TrackedJobList::class)->failedIds(100), "state = 'failed'");
 
-    expect($page)->toContain('tracked_jobs_created_index')->not->toContain('Seq Scan on tracked_jobs')->not->toContain('Sort')
+    // Everyone's list leaves out what ran on a schedule and went well (issue 2009).
+    expect($page)->toContain('tracked_jobs_shown_index')->not->toContain('Seq Scan on tracked_jobs')->not->toContain('Sort')
         ->and($failed)->toContain('tracked_jobs_failed_index')->not->toContain('Seq Scan on tracked_jobs');
 });
 
@@ -185,7 +186,7 @@ it('opens on the person’s own jobs, with both tabs’ counts, and shows everyo
             ->has('rows', 1)
             ->where('rows.0.id', $mine)
             ->where('rows.0.mine', true)
-            ->where('counts', ['mine' => 1, 'everyone' => 3])
+            ->where('counts', ['mine' => 1, 'everyone' => 3, 'schedule' => 0])
             ->where('paging.total', 1));
 
     $this->actingAs($this->admin)->get('/admin/tools/jobs?whose=everyone')->assertOk()
@@ -205,7 +206,7 @@ it('narrows the jobs to one state, numbers only their pages, and ignores a state
     expect(array_unique(array_column($failed['rows'], 'state')))->toBe(['failed'])
         ->and($failed['state'])->toBe('failed')
         ->and($failed['paging'])->toMatchArray(['last' => 2, 'total' => 26])
-        ->and($failed['counts'])->toBe(['mine' => 0, 'everyone' => 27]);
+        ->and($failed['counts'])->toBe(['mine' => 0, 'everyone' => 27, 'schedule' => 0]);
 
     $this->actingAs($this->admin)->get('/admin/tools/jobs?whose=everyone&state=stuck')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('state', null)->where('paging.total', 27));

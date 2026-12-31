@@ -62,6 +62,14 @@ Together they debounce: `new QueueOptions(delaySeconds: 60, uniqueKey: 'sitemap'
 
 A job a person started from an admin action (list actions, Run now, editor-panel actions) tells that person's inbox when it finishes (with the summary, or "Finished."). Background runs — schedules, hooks (including a queue during a signed-in save), nested queues from those — stay off the inbox on success. A job queued from inside a person's admin action is that person's too, and tells their inbox when it finishes. A failed run always tells whoever started it, and shows on **Tools › Jobs**.
 
+**Tools › Jobs** says why each run began, whoever it runs as:
+
+- **Mine** holds what the person asked for: those actions, and a job you queue while you answer a button on your own page or in your area.
+- A job you queue by yourself, such as from a hook, is under **Everyone's** and says "by" and your plugin's name.
+- Each schedule has one line under **On a schedule**: how often it runs, when it is next due or why it isn't, and its last five runs with their closing lines. A scheduled run is under **Everyone's** only when it failed.
+
+The last 10 runs of a schedule that went well are kept, so a job that runs every minute doesn't fill the site's database. Every other finished run, and every one that failed, is kept for 90 days. Before Teme 5.0 all were, and a scheduled run was listed as the administrator's own.
+
 ## Schedules
 
 To run a job on its own, list it under `schedules` with the key of a job you declared as `job` and how often as `every`: `minute`, `five-minutes`, `fifteen-minutes`, `hour`, `two-hours`, `three-hours`, `six-hours`, `twelve-hours`, `day` or `week`, that is 60, 300, 900, 3,600, 7,200, 10,800, 21,600, 43,200, 86,400 or 604,800 seconds.
