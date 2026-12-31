@@ -26,6 +26,7 @@ final readonly class FiguresFetched
      * @param  array<string, ItemFigures>  $items  figures by item ID
      * @param  string|null  $asOf  the provider's as-of time, ISO 8601
      * @param  list<string>  $asked  the IDs of the items asked about
+     * @param  string|null  $clearedAt  when the figures had last been cleared as the ask began, as the database says it
      */
     public function __construct(
         public string $plugin,
@@ -37,5 +38,6 @@ final readonly class FiguresFetched
         public ?string $asOf = null,
         public FiguresFreshness $freshness = FiguresFreshness::Minutes,
         public array $asked = [],
+        public ?string $clearedAt = null,
     ) {}
 }

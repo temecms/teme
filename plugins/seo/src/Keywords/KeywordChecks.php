@@ -29,7 +29,8 @@ final readonly class KeywordChecks
 
     /**
      * Returns one line when the item has no target keyword, and otherwise
-     * one for each place it is looked for.
+     * how many places use it, which Teme says under the field too, and one
+     * line for each place it is looked for.
      *
      * @return list<CheckResult>
      */
@@ -43,16 +44,39 @@ final readonly class KeywordChecks
 
         $article = Article::read($item->document);
 
-        return array_values(array_filter([
+        $places = array_values(array_filter([
             $this->title($keyword, $item),
             $this->address($keyword, $item),
             $this->firstParagraph($keyword, $article),
             $this->description($keyword, $item),
             $this->headings($keyword, $article),
             $this->images($keyword, $article),
+        ]));
+
+        return array_values(array_filter([
+            $this->summary($places),
+            ...$places,
             $this->use($keyword, $article),
             $this->others($keyword, $item),
         ]));
+    }
+
+    /**
+     * How many of the places looked at use the keyword. Each says for itself
+     * what to improve, so this one asks for it only when none does.
+     *
+     * @param  list<CheckResult>  $places
+     */
+    private function summary(array $places): CheckResult
+    {
+        $used = count(array_filter($places, fn (CheckResult $place): bool => $place->state === CheckResult::OK));
+
+        return new CheckResult(
+            'keyword',
+            $used === 0 ? CheckResult::IMPROVE : CheckResult::OK,
+            __('Used in :used of :places places.', ['used' => $used, 'places' => count($places)]),
+            ownField: Keyword::FIELD,
+        );
     }
 
     private function title(Keyword $keyword, CheckedItem $item): CheckResult

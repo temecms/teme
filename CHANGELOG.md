@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versioning foll
 
 ## [5.0.0] — 2027-01-01
 
-AI assistants and other apps can work on your site, as far as you let them. Home starts with what needs you. Pictures can be cropped, turned and flipped. The site's email is set up in Settings, pages are put in order in their tree, and more than 120 faults are fixed. Plugin kit 1.42.0.
+AI assistants and other apps can work on your site, as far as you let them. Home starts with what needs you. Pictures can be cropped, turned and flipped. The site's email is set up in Settings, pages are put in order in their tree, and more than 120 faults are fixed. Plugin kit 1.43.0.
 
 **What you may notice at once**
 
@@ -58,6 +58,7 @@ AI assistants and other apps can work on your site, as far as you let them. Home
 - Find files in the library (#1411); read terms (#1773), what a link by ID leads to (#1771), what the site answers at an address (#1912), the theme's regions (#1865), and whether the plugin's websites and scripts are allowed (#1866).
 - Hear when a live item's address changes, and when Quick edit changes a live item (#1765). `TermUpdated` has the slug the term had (#1776). A draft says which revision is scheduled (#1417), a published body has its terms and credits (#1766), and a queue lists published items (#1419).
 - Put fields on the Search tab (#1933) and in Quick edit (#1841). Show a panel or a column on every content type, or on those chosen in the plugin's settings (#1768). Make stages while the plugin runs (#2041).
+- Count visitors as well as views: each counted view carries a code for its reader that changes every day and says nothing of who they are (#1056). A plugin that deleted its counts can have Teme drop the numbers it kept (#1902).
 - New in the component kit: a list people put in order (#1909) and a preview in the site's theme (#1908). A plugin's own picture shows in the menu and at the head of its page (#1193).
 
 ### Changed
@@ -145,7 +146,7 @@ AI assistants and other apps can work on your site, as far as you let them. Home
 ### Database
 
 - New tables: `oauth_clients`, `oauth_auth_codes`, `oauth_access_tokens`, `oauth_refresh_tokens`, `app_signing_keys` and `api_changes` for apps and AI assistants; `teme_release_words`, what a release says is new; `plugin_stages`, stages a plugin made; `figures_asked`, which posts' views were asked for.
-- New columns, empty for what is there now: on `navigation_items` an icon, on `bulk_run_items` what an item was, on `people` a picture and a profile, and on `media` how a picture was edited. `tracked_jobs` says why a job began, and `api_keys` is ready for apps that sign in.
+- New columns, empty for what is there now: on `navigation_items` an icon, on `bulk_run_items` what an item was, on `people` a picture and a profile, and on `media` how a picture was edited. `tracked_jobs` says why a job began, `api_keys` is ready for apps that sign in, and `figures_sources` says when its figures were last cleared.
 - A new permission for Settings › Email, given to administrators.
 
 ## [4.12.5] — 2026-12-29

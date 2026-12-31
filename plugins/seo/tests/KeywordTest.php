@@ -83,6 +83,7 @@ final class KeywordTest extends SeoTestCase
         ], ['seo_title' => 'Nest Wifi reviewed', 'meta_description' => 'Our verdict.']);
 
         expect(array_map(fn (CheckResult $result): array => [$result->check, $result->state, $result->field], $results))->toBe([
+            ['keyword', 'ok', null],
             ['keyword-title', 'ok', null],
             ['keyword-address', 'ok', null],
             ['keyword-first', 'ok', null],
@@ -91,7 +92,24 @@ final class KeywordTest extends SeoTestCase
             ['keyword-images', 'ok', null],
             ['keyword-use', 'ok', null],
             ['keyword-others', 'ok', null],
-        ])->and($results[6]->message)->toBe('1 in 9 words.');
+        ])->and($results[7]->message)->toBe('1 in 9 words.')
+            // The first line is the one Teme shows under the field on the Search tab.
+            ->and($results[0]->message)->toBe('Used in 4 of 6 places.')
+            ->and($results[0]->ownField)->toBe('keyword')
+            ->and($this->check('mango', [])[0]->state)->toBe('improve')
+            ->and($this->check('mango', [])[0]->message)->toBe('Used in 0 of 3 places.');
+    }
+
+    #[TestDox('has its keyword on the Search tab and in Quick edit, on posts and pages')]
+    public function test_it_has_its_keyword_on_the_search_tab_and_in_quick_edit(): void
+    {
+        $item = seoWrite($this->editor, 'Feeding roses', fields: ['keyword' => 'rose care']);
+        $this->signIn($this->editor);
+        $props = fn (string $address): array => (array) $this->get($address)->assertOk()->viewData('page')['props'];
+
+        expect(array_column($props(route('content.edit', $item->id))['searchTabs'], 'placement'))->toBe(['search'])
+            ->and(array_column($props('/admin/posts')['quickEditFields'][0]['fields'], 'key'))->toBe(['keyword'])
+            ->and($props('/admin/posts?type=page')['quickEditFields'])->not->toBe([]);
     }
 
     #[TestDox('asks only for a keyword while there is none, and says nothing of parts the item doesn’t have')]
@@ -102,7 +120,7 @@ final class KeywordTest extends SeoTestCase
         expect($none)->toHaveCount(1)
             ->and($none[0]->message)->toBe('None yet.')
             ->and($none[0]->ownField)->toBe('keyword')
-            ->and(array_column($this->check('tea', []), 'check'))->toBe(['keyword-title', 'keyword-address', 'keyword-description', 'keyword-others']);
+            ->and(array_column($this->check('tea', []), 'check'))->toBe(['keyword', 'keyword-title', 'keyword-address', 'keyword-description', 'keyword-others']);
     }
 
     #[TestDox('warns when a long text repeats the keyword far too often')]

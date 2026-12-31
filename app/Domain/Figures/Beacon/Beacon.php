@@ -41,6 +41,7 @@ final class Beacon
     public function __construct(
         private readonly FiguresSource $source,
         private readonly SeoPlugins $plugins,
+        private readonly VisitorCode $visitors,
     ) {}
 
     /**
@@ -74,9 +75,9 @@ final class Beacon
     }
 
     /**
-     * Hands one hit to the counting plugin; a failure or a slow answer is recorded by SeoPlugins and costs the reader nothing, as the response has gone.
+     * Hands one hit to the counting plugin; a failure or a slow answer is recorded by SeoPlugins and costs the reader nothing, as the response has gone. The reader's address and browser stay here: the plugin gets the day's code made from them.
      */
-    public function deliver(string $path, ?string $itemId): void
+    public function deliver(string $path, ?string $itemId, ?string $ip = null, ?string $browser = null): void
     {
         $plugin = $this->counter();
         $running = $plugin?->running;
@@ -85,7 +86,8 @@ final class Beacon
             return;
         }
 
-        $hit = new FigureHit($path, $itemId, CarbonImmutable::now()->toIso8601String());
+        $at = CarbonImmutable::now();
+        $hit = new FigureHit($path, $itemId, $at->toIso8601String(), $this->visitors->for($ip, $browser, $at));
 
         $this->plugins->ask($plugin, self::SOCKET, HandlesFigureHits::class, self::BUDGET_MS, function () use ($running, $hit): null {
             $running->hit($hit);

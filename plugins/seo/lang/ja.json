@@ -173,6 +173,7 @@
     "Type": "種類",
     "Use Teme SEO's pages": "Teme SEO のページを使う",
     "Used :times times in :words words. That can read as written for search engines.": ":words語中:times回使われています。検索エンジン向けに書かれた印象を与えることがあります。",
+    "Used in :used of :places places.": ":placesか所のうち:usedか所で使われています。",
     "Uses the target keyword.": "対象キーワードが使われています。",
     "What it lists": "載せるもの",
     "What the site-wide audit counts as a problem.": "サイト全体の監査で問題とみなす基準。",
