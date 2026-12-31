@@ -68,6 +68,7 @@ import { addressOf } from '@/components/editor/rail/publish-panel';
 import { SearchPanel } from '@/components/editor/rail/search-panel';
 import type { ChosenTerm } from '@/components/editor/rail/taxonomy-panel';
 import { templateChoice } from '@/components/editor/rail/template-choice';
+import { UnderRow } from '@/components/editor/rail/under-row';
 import { useMetadataBinding } from '@/components/editor/rail/use-metadata';
 import { SaveState } from '@/components/editor/save-state';
 import { SharePane } from '@/components/editor/share-panel';
@@ -1833,6 +1834,15 @@ export default function ContentEdit(page: ContentEditPage) {
                                 passwordUnreadable={passwordUnreadable}
                                 onChangeVisibility={changeVisibility}
                                 themeRegion={themeRegion !== null}
+                                under={
+                                    page.place === null ? undefined : (
+                                        <UnderRow
+                                            content={session.id}
+                                            place={page.place}
+                                            onMoved={setAddressPattern}
+                                        />
+                                    )
+                                }
                                 author={author}
                                 authors={page.authors}
                                 onChangeAuthor={changeAuthor}

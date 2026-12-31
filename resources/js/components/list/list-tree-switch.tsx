@@ -1,15 +1,12 @@
 import { Link } from '@inertiajs/react';
-import { SoonTag } from '@/components/ui/soon-tag';
 import { __ } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 
 const ITEM =
     'text-small text-ink-2 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-raised focus-visible:outline-ring inline-flex h-(--ctl-h-xs) items-center rounded-sm px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2';
 
 /**
- * A nesting type's two ways to show its items: the list and the tree, as
- * links drawn as a segmented pair. The tree is marked Soon: it shows the
- * items in place, and moving them there is not built yet.
+ * A nesting type's two ways to show its items: the list, and the tree they
+ * are moved in, as links drawn as a segmented pair.
  */
 export function ListTreeSwitch({
     listHref,
@@ -36,10 +33,9 @@ export function ListTreeSwitch({
             <Link
                 href={treeHref}
                 aria-current={current === 'tree' ? 'page' : undefined}
-                className={cn(ITEM, 'gap-1')}
+                className={ITEM}
             >
                 {__('Tree')}
-                <SoonTag className="ms-1" />
             </Link>
         </nav>
     );

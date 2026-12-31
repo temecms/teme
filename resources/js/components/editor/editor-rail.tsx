@@ -889,6 +889,7 @@ export function EditorRail({
     passwordUnreadable,
     onChangeVisibility,
     themeRegion = false,
+    under,
     author,
     authors,
     onChangeAuthor,
@@ -965,6 +966,8 @@ export function EditorRail({
     ) => Promise<VisibilityRefusal | null>;
     /** A theme region, whose Publish panel keeps only its status, schedule and revisions. */
     themeRegion?: boolean;
+    /** The row for the item it sits under; undefined for a type that doesn't nest. */
+    under?: ReactNode;
     /** The item's author: the session's, or the one just chosen. */
     author: EditorPerson | null;
     /** The people the Author select offers; null for someone who may not change who wrote it. */
@@ -1012,6 +1015,7 @@ export function EditorRail({
             template={template}
             onChangeTemplate={onChangeTemplate}
             themeRegion={themeRegion}
+            under={under}
             author={author}
             authors={authors}
             onChangeAuthor={onChangeAuthor}

@@ -412,7 +412,7 @@ A read-only sweep of the adopted ideas, the studies, the roadmap and the spec ag
   - "Uploaded for" (I-553): the editor's media picker filter "Uploaded for this post", a library filter, and a line in the media drawer beside "Used in"; built in 1.11q.
 
 **3. Shown in v9 but not decided.** *Taken out of v9 on 2026-09-27; the permissions screen now shows each role's permissions without editing them.*
-- Pages' Parent column and picker (study Y §4.1; I-239 is parked).
+- Pages' Parent column and picker (study Y §4.1; I-239). *Built: the Parent column, and in 5.0 (issue 57) Under in the editor and Quick edit, and the Pages tree, where pages are dragged, moved with the keys or from their menu.*
 - Saving a role's permissions: roles can't be edited yet (study F §7, I-449).
 - Per-role default menus (I-217, left for later).
 - The palette's site-wide questions for the assistant (study U §3.3: phase 1 has three AI tasks).
