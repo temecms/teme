@@ -63,8 +63,22 @@ final readonly class PluginMarkup
             return $cleaned['html'];
         }
 
-        // A script it neither declared nor loads from an allowed website goes, and is a warning on its row.
-        return $this->held($code, $this->container->make(UndeclaredScripts::class)->without($code, $cleaned['html'], $origins['script-src'] ?? []));
+        return $this->scripts($code, $cleaned['html'], $origins['script-src'] ?? []);
+    }
+
+    /**
+     * Cleaned markup with only the scripts it may carry, for insertions inside an article too, which
+     * the article's plan cleans itself: one from the site's own address the plugin didn't declare goes,
+     * and is a warning on its row; one from a website nobody allowed goes; and an approved one that
+     * waits for consent is held.
+     *
+     * @param  list<string>  $allowed  the origins its scripts may load from
+     *
+     * @since next
+     */
+    public function scripts(string $code, string $html, array $allowed): string
+    {
+        return $this->held($code, $this->container->make(UndeclaredScripts::class)->without($code, $html, $allowed));
     }
 
     /**

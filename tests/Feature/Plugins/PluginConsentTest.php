@@ -32,6 +32,9 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Teme\Contracts\Insertions\Insertion;
+use Teme\Contracts\Insertions\Position;
+use Tests\Fixtures\Plugins\Inserts\Inserts;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
@@ -75,6 +78,11 @@ beforeEach(function (): void {
 });
 
 afterEach(function (): void {
+    // Only the test that loads the plugin has its class.
+    if (class_exists(Inserts::class, false)) {
+        Inserts::$gives = null;
+    }
+
     PluginFixtures::forget();
 });
 
@@ -158,6 +166,28 @@ it('refuses a provider that doesn’t ask for site.consent, and a script kind th
     PluginFixtures::use(($this->scripted)('analytics'));
 
     expect(fn () => ($this->enable)('tests/cardbox'))->toThrow(ValidationException::class);
+});
+
+it('holds an approved inline script of a kind inside an article as well', function (): void {
+    // The other tests' theme draws no article body.
+    config(['teme.theme_paths' => []]);
+    themeActivate('default');
+    PluginFixtures::use(PluginFixtures::path('inserts'), ($this->provider)('hello'));
+    ($this->enable)('tests/inserts');
+    $text = 'window.counted = 1;';
+    PluginScript::query()->create([
+        'plugin_code' => 'inserts', 'name' => 'Counter', 'hash' => ApprovedScripts::hash($text), 'script' => $text,
+        'state' => PluginScript::APPROVED, 'consent' => 'statistics', 'requested_by' => $this->admin->id, 'requested_at' => CarbonImmutable::now(),
+    ]);
+    ApprovedScripts::forget();
+    Inserts::$gives = [new Insertion('inserts.end', Position::afterContent(), '<script>'.$text.'</script>')];
+    pageArticle($this->editor, 'A story');
+
+    addrGet('/a-story/')->assertOk()->assertSee('<script>'.$text.'</script>', false);
+
+    ($this->enable)('tests/hello');
+
+    addrGet('/a-story/')->assertOk()->assertSee('<script type="text/plain" data-teme-consent="statistics">'.$text.'</script>', false)->assertDontSee('<script>'.$text, false);
 });
 
 it('prints an approved inline script of a kind inert, with its text and its hash in the policy unchanged, only while a provider is enabled', function (): void {

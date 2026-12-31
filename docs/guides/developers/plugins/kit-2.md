@@ -28,6 +28,10 @@ In `composer.json`, require `teme/contracts` at `^2.0`.
 
 Do both. The line in `composer.json` is what keeps the new version off a site on Teme 4 or older, which goes on with the version it has. `^2.0` in the manifest alone doesn't: those releases read it as Teme 2, and accept it.
 
+### One version for Teme 4 and Teme 5
+
+A plugin that uses nothing new in kit 2 can name both kits, in both files: `^1.30 || ^2.0`, with the kit 1 version it has always needed. The changes below then hold on Teme 5, and most of them can be made on kit 1 already: it has declared scripts from 1.9 and `terms.write` from 1.9. Sites on Teme 4 go on getting your updates.
+
 ## What changed
 
 ### Adding a missing category or tag needs `terms.write`

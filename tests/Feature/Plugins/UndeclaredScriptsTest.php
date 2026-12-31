@@ -29,9 +29,12 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Teme\Contracts\Insertions\Insertion;
 use Teme\Contracts\Insertions\PageInsertion;
 use Teme\Contracts\Insertions\PagePosition;
+use Teme\Contracts\Insertions\Position;
 use Tests\Fixtures\Plugins\Billboard\Billboard;
+use Tests\Fixtures\Plugins\Inserts\Inserts;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
@@ -64,6 +67,12 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     Billboard::reset();
+
+    // Only the test that loads the plugin has its class.
+    if (class_exists(Inserts::class, false)) {
+        Inserts::$gives = null;
+    }
+
     PluginFixtures::forget();
 });
 
@@ -118,6 +127,24 @@ it('keeps an ad’s script from a website a person allowed, with no warning, and
     app()->terminate();
 
     expect(($this->undeclared)())->toHaveCount(1);
+});
+
+it('takes one out of an article’s own insertions as well, until its website is allowed (issue 820)', function (): void {
+    PluginFixtures::forget();
+    PluginFixtures::use(PluginFixtures::copy('inserts', ['requires' => ['teme' => '^2.0']]));
+    $manifest = app(PluginRegistry::class)->all()['tests/inserts']->manifest;
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/inserts', $manifest->version(), $manifest->capabilities(), $manifest->hosts(), $manifest->hooks(), null));
+    app(PluginLoader::class)->load();
+    Inserts::$gives = [new Insertion('inserts.end', Position::afterContent(), '<ins data-test="ad"></ins><script src="/inserts/track.js"></script><script src="https://ads.example/tag.js"></script>')];
+
+    addrGet('/harbour-story/')->assertOk()->assertSee('data-test="ad"', false)->assertDontSee('/inserts/track.js', false)->assertDontSee('ads.example/tag.js', false);
+    app()->terminate();
+
+    expect(array_column(($this->undeclared)(), 'owner'))->toBe(['tests/inserts']);
+
+    app(AllowPluginWebsite::class)->execute(new AllowPluginWebsiteInput('inserts', 'script', 'ads.example', (string) $this->admin->id));
+
+    addrGet('/harbour-story/')->assertOk()->assertSee('https://ads.example/tag.js', false)->assertDontSee('/inserts/track.js', false);
 });
 
 it('writes nothing while the page is drawn, only after it is sent', function (): void {
