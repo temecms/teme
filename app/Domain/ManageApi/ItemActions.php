@@ -8,7 +8,7 @@
  * connection both come through here, so neither can do more than the other.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

@@ -6,7 +6,7 @@
  * moves drafts between them, through Teme's own Operations.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

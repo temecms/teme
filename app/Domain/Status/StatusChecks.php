@@ -100,7 +100,7 @@ final class StatusChecks
      *
      * @return list<array{label: string, keys: list<string>}>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function namesFor(User $user): array
     {

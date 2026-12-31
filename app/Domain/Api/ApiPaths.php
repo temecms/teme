@@ -36,7 +36,7 @@ final class ApiPaths
      * 1880). A page of the site's own may have the same address, so only
      * what no reader's browser sends counts.
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function isConnection(string $method, string $path): bool
     {

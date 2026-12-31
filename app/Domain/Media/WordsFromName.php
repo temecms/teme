@@ -6,7 +6,7 @@
  * or a phone's own name, such as IMG_2041, says nothing.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

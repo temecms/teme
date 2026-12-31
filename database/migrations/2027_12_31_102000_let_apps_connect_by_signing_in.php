@@ -4,7 +4,7 @@
  * Migration: an app may connect by signing in, as well as with a token.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

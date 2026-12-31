@@ -7,7 +7,7 @@
  * said to be unknown, so a working address is never called broken.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

@@ -5,7 +5,7 @@
  * 646): a heading, what to do, and the server's own answer beside them.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

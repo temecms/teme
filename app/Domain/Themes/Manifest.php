@@ -123,7 +123,7 @@ final readonly class Manifest
      *
      * @return list<string>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function navigationIcons(): array
     {
@@ -226,7 +226,7 @@ final readonly class Manifest
     /**
      * How many related posts an article gets; 0 when the theme draws none, so none are read.
      *
-     * @since next
+     * @since 5.0.0
      */
     public function related(): int
     {

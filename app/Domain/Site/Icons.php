@@ -7,7 +7,7 @@
  * file has one icon on each line, so only the lines asked for are parsed.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

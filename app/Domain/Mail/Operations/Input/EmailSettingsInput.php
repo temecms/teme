@@ -5,7 +5,7 @@
  * typed password or null for the one kept, and who sends it.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

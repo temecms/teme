@@ -41,7 +41,7 @@ final readonly class ApiCaller
      * A person of the admin who puts back what an app did: held to their own
      * permission alone, and never written down as an app's change.
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function asPerson(string $personId): self
     {
@@ -51,7 +51,7 @@ final readonly class ApiCaller
     /**
      * Whether this is a person of the admin, not a key.
      *
-     * @since next
+     * @since 5.0.0
      */
     public function isPerson(): bool
     {

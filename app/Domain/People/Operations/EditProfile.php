@@ -8,7 +8,7 @@
  * and role are never changed here, and your own profile is Your account's.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

@@ -33,7 +33,7 @@ final readonly class ProfileLink
     /**
      * The network's icon as an inline SVG in the text's colour, 1em wide and hidden from screen readers, a plain link's for any other site: name the link beside it, or with `aria-label`. It is core's own markup, so print it unescaped.
      *
-     * @since next
+     * @since 5.0.0
      */
     public function icon(): string
     {

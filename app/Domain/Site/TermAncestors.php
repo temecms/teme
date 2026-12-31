@@ -7,7 +7,7 @@
  * page that never asks costs nothing (issue 1955). Kept for one request.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

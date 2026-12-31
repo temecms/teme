@@ -70,7 +70,7 @@ final class BuiltInFields
     public const string INSERTIONS_OFF = '01K5Z0F1ED00000000000000XF';
 
     /**
-     * @since next
+     * @since 5.0.0
      */
     public const string HIDDEN_CARDS = '01K5Z0F1ED00000000000000HC';
 

@@ -8,7 +8,7 @@
  * while the page cache is off, and for an address that isn't on this site.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

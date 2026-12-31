@@ -6,7 +6,7 @@
  * development says nothing, and neither does a copy, which holds its email.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

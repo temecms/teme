@@ -57,7 +57,7 @@ final class SlotMenus
     /**
      * Says which page it is, before the first view of it is drawn: the items it is inside are found from it.
      *
-     * @since next
+     * @since 5.0.0
      */
     public function page(object $page): void
     {
@@ -137,7 +137,7 @@ final class SlotMenus
      *
      * @return list<DrawnItem>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function drawn(Navigation $menu): array
     {

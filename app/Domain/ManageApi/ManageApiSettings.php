@@ -50,7 +50,7 @@ final class ManageApiSettings
                     ->default(false),
                 Setting::number(self::PER_MINUTE, 'Requests a minute for each', 'How many requests one may make in a minute before it is asked to wait.', '1.0.0')
                     ->default(60)->min(1)->max(1000),
-                Setting::number(self::CHANGES_PER_HOUR, 'Changes an hour for each', 'A brake if an AI assistant runs away with itself. It is asked to wait, and you get a notice.', 'next')
+                Setting::number(self::CHANGES_PER_HOUR, 'Changes an hour for each', 'A brake if an AI assistant runs away with itself. It is asked to wait, and you get a notice.', '5.0.0')
                     ->default(200)->min(1)->max(5000),
             ],
             since: '1.0.0',
@@ -76,7 +76,7 @@ final class ManageApiSettings
     /**
      * Changes an hour one key or one connected app may make.
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function changesPerHour(): int
     {

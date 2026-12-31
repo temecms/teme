@@ -5,7 +5,7 @@
  * request. An administrator's change, after their password, as making one is.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

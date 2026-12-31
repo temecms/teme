@@ -6,7 +6,7 @@
  * in the same transaction, so none is left in a stage that isn't there.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

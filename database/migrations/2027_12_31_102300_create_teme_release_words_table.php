@@ -6,7 +6,7 @@
  * the words and their pictures, apart so a page reads the words alone.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

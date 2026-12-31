@@ -278,7 +278,7 @@ final readonly class PluginWords
      * @param  list<string>  $labels  the fields' labels
      * @param  list<string>  $types  the types' names, as the admin shows them
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function fieldsOnSearch(array $labels, array $types): string
     {

@@ -5,7 +5,7 @@
  * people chose and never installed, a day after. Scheduled daily.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

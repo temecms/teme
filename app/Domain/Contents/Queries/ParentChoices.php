@@ -6,7 +6,7 @@
  * one beneath it, by title, found by the words in it.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

@@ -7,7 +7,7 @@
  * can't be put back: the item stays a draft, and says so.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

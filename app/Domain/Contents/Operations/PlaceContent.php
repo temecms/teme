@@ -9,7 +9,7 @@
  * writes no revision, since it is not an edit.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

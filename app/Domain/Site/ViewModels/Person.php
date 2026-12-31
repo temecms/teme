@@ -38,7 +38,7 @@ final class Person
     /**
      * Their initials, to draw where they have no picture, such as LB for Ludwig van Beethoven: the first letter of the first word and of the last, as beside a comment.
      *
-     * @since next
+     * @since 5.0.0
      */
     public string $initials {
         get => CommentPicture::initials($this->name);
@@ -47,7 +47,7 @@ final class Person
     /**
      * Their role line, such as "Senior reporter", when it is filled in; null otherwise. Read the first time a template asks for anyone's, for everyone the page credits at once.
      *
-     * @since next
+     * @since 5.0.0
      */
     public ?string $role {
         get => $this->account === null ? null : app(PublicProfiles::class)->of($this->account)['role'];
@@ -56,7 +56,7 @@ final class Person
     /**
      * Their coverage line, what they write about, when it is filled in; null otherwise. Read as `role` is.
      *
-     * @since next
+     * @since 5.0.0
      */
     public ?string $coverage {
         get => $this->account === null ? null : app(PublicProfiles::class)->of($this->account)['coverage'];
@@ -67,7 +67,7 @@ final class Person
      *
      * @var list<ProfileLink>
      *
-     * @since next
+     * @since 5.0.0
      */
     public array $links {
         get => $this->account === null ? [] : app(PublicProfiles::class)->of($this->account)['links'];

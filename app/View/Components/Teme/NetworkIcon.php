@@ -5,7 +5,7 @@
  * one the site's own links have, for a menu, a share link or a person's link.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

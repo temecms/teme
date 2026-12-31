@@ -256,7 +256,7 @@ final readonly class ListingViews
      *
      * @return array<string, int>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function countFiledEach(string $taxonomy, array $ids): array
     {

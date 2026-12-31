@@ -10,7 +10,7 @@
  * so scripts/whats-new.php runs it on a bare PHP.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

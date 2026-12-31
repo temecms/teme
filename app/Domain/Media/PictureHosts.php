@@ -6,7 +6,7 @@
  * from a site under it, is shown from there and never copied.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

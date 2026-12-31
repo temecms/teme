@@ -7,7 +7,7 @@
  * content type setting. Nothing chosen there shows it on none.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

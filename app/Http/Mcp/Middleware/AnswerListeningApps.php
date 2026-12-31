@@ -7,7 +7,7 @@
  * site has at that address, as at any other.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

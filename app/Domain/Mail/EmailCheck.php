@@ -5,7 +5,7 @@
  * name, a username and a whole address, once a service is chosen.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

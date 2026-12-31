@@ -61,7 +61,7 @@ final class SiteView
      *
      * @return list<Block>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function regionCards(string $name): array
     {
@@ -73,7 +73,7 @@ final class SiteView
      *
      * @param  string  $name  the region's slug, as the theme's manifest declares it
      *
-     * @since next
+     * @since 5.0.0
      */
     public function regionHasContent(string $name): bool
     {
@@ -83,7 +83,7 @@ final class SiteView
     /**
      * Who publishes the site, as Settings › Search and social tells search engines, with a `name` and a `url`: an organization's name, or the site's while none is typed, and the home page; a person's name and their author page. Null while the setting names nobody. For a footer's copyright line, so the page and its structured data say the same. Read the first time a template asks, never otherwise.
      *
-     * @since next
+     * @since 5.0.0
      */
     public ?Publisher $publisher {
         get => $this->whoPublishes?->publisher();
@@ -92,7 +92,7 @@ final class SiteView
     /**
      * The organization that owns the publisher, with its `name` and the `url` of its own website; null when none is named there. Read as `publisher` is.
      *
-     * @since next
+     * @since 5.0.0
      */
     public ?Publisher $publisherOwner {
         get => $this->whoPublishes?->owner();

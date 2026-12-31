@@ -4,7 +4,7 @@
  * What UndoChange takes: one line of what an app did, and who presses Undo.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

@@ -102,17 +102,17 @@ Changing these requires `settings.security.manage`. Since 1.22.0.
 
 How the site sends email, and who it comes from.
 
-Changing these requires `settings.email.manage`. Since next.
+Changing these requires `settings.email.manage`. Since 5.0.0.
 
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
-| `email.service` | select | `""` | The company that delivers the email. | next |
-| `email.host` | text | `""` | Your service calls it the SMTP server or host. | next |
-| `email.port` | number | `587` | Usually 587 or 465. The connection is always encrypted. | next |
-| `email.username` | text | `""` | From your account with the service, under SMTP. | next |
-| `email.password` | secret | — | Kept encrypted, and never shown again. | next |
-| `email.from_name` | text | `""` | Your site’s name, unless you change it. | next |
-| `email.from_address` | email | `""` | An address of your own site. Your email service asks you to confirm the domain once. | next |
+| `email.service` | select | `""` | The company that delivers the email. | 5.0.0 |
+| `email.host` | text | `""` | Your service calls it the SMTP server or host. | 5.0.0 |
+| `email.port` | number | `587` | Usually 587 or 465. The connection is always encrypted. | 5.0.0 |
+| `email.username` | text | `""` | From your account with the service, under SMTP. | 5.0.0 |
+| `email.password` | secret | — | Kept encrypted, and never shown again. | 5.0.0 |
+| `email.from_name` | text | `""` | Your site’s name, unless you change it. | 5.0.0 |
+| `email.from_address` | email | `""` | An address of your own site. Your email service asks you to confirm the domain once. | 5.0.0 |
 
 ## Addresses
 
@@ -172,10 +172,10 @@ Changing these requires `settings.seo.manage`. Since 0.1.0.
 
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
-| `seo.home_description` | textarea | `""` | What search results may show under the home page’s title while it shows the latest posts. Empty uses the tagline. | next |
-| `seo.home_social_image` | media | `""` | On the card when someone shares the home page while it shows the latest posts. Empty uses the site’s default social image. 1200 × 630 pixels suits most services. | next |
-| `seo.home_social_title` | text | `""` | On the same card. Empty uses the home page’s title. | next |
-| `seo.home_social_text` | textarea | `""` | On the same card. Empty uses the home page’s description. | next |
+| `seo.home_description` | textarea | `""` | What search results may show under the home page’s title while it shows the latest posts. Empty uses the tagline. | 5.0.0 |
+| `seo.home_social_image` | media | `""` | On the card when someone shares the home page while it shows the latest posts. Empty uses the site’s default social image. 1200 × 630 pixels suits most services. | 5.0.0 |
+| `seo.home_social_title` | text | `""` | On the same card. Empty uses the home page’s title. | 5.0.0 |
+| `seo.home_social_text` | textarea | `""` | On the same card. Empty uses the home page’s description. | 5.0.0 |
 | `seo.title_separator` | text | `""` | Goes between the parts of every title. Empty uses the one the active theme suggests. | 0.1.0 |
 | `seo.title_type_post` | text | `"{title} {sep} {site}"` | The title search results and browser tabs show for each post, made from tokens such as {title}, {sep} and {site}. A post’s own SEO title takes its place, word for word. | 0.1.0 |
 | `seo.hide_type_post` | boolean | `false` | Every post asks search engines not to show it, and posts leave the sitemap. To hide one post, use Search and social in the editor. | 0.1.0 |
@@ -392,7 +392,7 @@ Changing these requires `api.keys.manage`. Since 1.0.0.
 |---|---|---|---|---|
 | `management_api.enabled` | boolean | `false` | Each one does only what you allowed it. Switch this off and all of them stop at once. | 1.0.0 |
 | `management_api.per_minute` | number | `60` | How many requests one may make in a minute before it is asked to wait. | 1.0.0 |
-| `management_api.changes_per_hour` | number | `200` | A brake if an AI assistant runs away with itself. It is asked to wait, and you get a notice. | next |
+| `management_api.changes_per_hour` | number | `200` | A brake if an AI assistant runs away with itself. It is asked to wait, and you get a notice. | 5.0.0 |
 
 ## Fediverse
 

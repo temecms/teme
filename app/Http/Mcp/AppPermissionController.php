@@ -7,7 +7,7 @@
  * after it sends the browser back to the app, and is there for when it can't.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

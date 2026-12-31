@@ -29,7 +29,7 @@ final class SiteDates
      * revision shown was saved, in the site's time zone, or null while that
      * is less than a day after it was published.
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function updated(DateTimeInterface|string $published, DateTimeInterface|string $saved): ?CarbonImmutable
     {

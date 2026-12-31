@@ -7,7 +7,7 @@
  * what the button did asks for nothing. Bound scoped.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

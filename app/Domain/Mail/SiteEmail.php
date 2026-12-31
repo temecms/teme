@@ -7,7 +7,7 @@
  * from its next email.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 
@@ -45,15 +45,15 @@ final readonly class SiteEmail
             section: 'site',
             ability: self::ABILITY,
             settings: [
-                Setting::select('service', 'Your email service', 'The company that delivers the email.', 'next', ['' => 'Choose one', ...array_map(fn (array $service): string => $service['name'], EmailServices::KNOWN), EmailServices::OTHER => 'Another service'])->default(''),
-                Setting::text('host', 'Mail server', 'Your service calls it the SMTP server or host.', 'next')->maxLength(253),
-                Setting::number('port', 'Port', 'Usually 587 or 465. The connection is always encrypted.', 'next')->default(587)->min(1)->max(65535),
-                Setting::text('username', 'Username', 'From your account with the service, under SMTP.', 'next')->maxLength(255),
-                Setting::secret('password', 'Password', 'Kept encrypted, and never shown again.', 'next'),
-                Setting::text('from_name', 'Name', 'Your site’s name, unless you change it.', 'next')->maxLength(120),
-                Setting::email('from_address', 'Email address', 'An address of your own site. Your email service asks you to confirm the domain once.', 'next'),
+                Setting::select('service', 'Your email service', 'The company that delivers the email.', '5.0.0', ['' => 'Choose one', ...array_map(fn (array $service): string => $service['name'], EmailServices::KNOWN), EmailServices::OTHER => 'Another service'])->default(''),
+                Setting::text('host', 'Mail server', 'Your service calls it the SMTP server or host.', '5.0.0')->maxLength(253),
+                Setting::number('port', 'Port', 'Usually 587 or 465. The connection is always encrypted.', '5.0.0')->default(587)->min(1)->max(65535),
+                Setting::text('username', 'Username', 'From your account with the service, under SMTP.', '5.0.0')->maxLength(255),
+                Setting::secret('password', 'Password', 'Kept encrypted, and never shown again.', '5.0.0'),
+                Setting::text('from_name', 'Name', 'Your site’s name, unless you change it.', '5.0.0')->maxLength(120),
+                Setting::email('from_address', 'Email address', 'An address of your own site. Your email service asks you to confirm the domain once.', '5.0.0'),
             ],
-            since: 'next',
+            since: '5.0.0',
             // Whoever changes it can have password resets sent through a server of their own.
             sensitive: true,
         );

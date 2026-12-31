@@ -7,7 +7,7 @@
  * are deleted once the new ones can be asked for.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

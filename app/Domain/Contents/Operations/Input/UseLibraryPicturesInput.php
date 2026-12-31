@@ -5,7 +5,7 @@
  * outside picture by the address it was at, and who brought them.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

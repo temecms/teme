@@ -6,7 +6,7 @@
  * standard asks, so one that nobody allows within a week goes.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

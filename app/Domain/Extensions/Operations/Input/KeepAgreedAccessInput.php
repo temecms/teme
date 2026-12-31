@@ -5,7 +5,7 @@
  * new version asks for, or no manifest to take back what was kept.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

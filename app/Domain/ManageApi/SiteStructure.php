@@ -8,7 +8,7 @@
  * work on a type, or its address pattern, which Settings › Addresses keeps.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

@@ -97,7 +97,7 @@ final class ArticleView
     /**
      * The item's whole address, starting with the site's own, such as `https://example.com/news/herons-return/`: for a share link, or anything read away from the site. An empty string while it has no address.
      *
-     * @since next
+     * @since 5.0.0
      */
     public string $fullUrl {
         get => $this->url === '' ? '' : rtrim(url('/'), '/').$this->url;
@@ -140,7 +140,7 @@ final class ArticleView
      *
      * @var list<Block>
      *
-     * @since next
+     * @since 5.0.0
      */
     public array $parts {
         get => $this->read('parts') ?? [];

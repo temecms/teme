@@ -110,7 +110,7 @@ final readonly class Consent
      *
      * @return array<string, mixed>
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function widened(array $consent, Manifest $manifest): array
     {

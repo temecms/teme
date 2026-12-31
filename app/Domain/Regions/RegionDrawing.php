@@ -67,7 +67,7 @@ final readonly class RegionDrawing
      *
      * @return list<Block>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function cards(string $name): array
     {

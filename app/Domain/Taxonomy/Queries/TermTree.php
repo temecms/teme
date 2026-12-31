@@ -70,7 +70,7 @@ final class TermTree
      *
      * @return array<string, list<string>>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function withinEach(string $taxonomy, array $termIds): array
     {

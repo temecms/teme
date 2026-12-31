@@ -5,7 +5,7 @@
  * and who is asking. Every value is the whole new one: empty clears it.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

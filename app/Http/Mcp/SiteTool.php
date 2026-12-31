@@ -7,7 +7,7 @@
  * answers no differently than a script with the same abilities.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

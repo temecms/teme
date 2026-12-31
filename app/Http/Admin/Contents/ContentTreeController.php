@@ -56,7 +56,7 @@ final class ContentTreeController extends Controller
     /**
      * Puts the item under another, or at the top, in its place there.
      *
-     * @since next
+     * @since 5.0.0
      */
     public function place(Request $request, string $type, string $content, ContentTypeRegistry $types, ContentPointers $pointers, PlaceContent $place, SubtreeMoves $moves, SubtreeWords $words): RedirectResponse
     {

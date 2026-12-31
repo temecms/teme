@@ -98,7 +98,7 @@ final class CardMedia
      *
      * @return array{width: int|null, height: int|null}
      *
-     * @since next
+     * @since 5.0.0
      */
     public function sizeOf(string $id): array
     {

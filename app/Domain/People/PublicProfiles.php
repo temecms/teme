@@ -9,7 +9,7 @@
  * 1903), which costs one statement more. Kept for one request.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

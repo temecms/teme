@@ -5,7 +5,7 @@
  * declared ones are read, and the record of a plugin that may make them.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

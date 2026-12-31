@@ -50,7 +50,7 @@ final class PublishedCounts
     /**
      * Notes a term shown beside others, as a menu's are: whoever asks for one's number asks for them all, so they are counted at once.
      *
-     * @since next
+     * @since 5.0.0
      */
     public function together(string $taxonomy, string $id): void
     {

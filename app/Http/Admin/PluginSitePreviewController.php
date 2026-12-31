@@ -7,7 +7,7 @@
  * no script, and nothing but the admin can frame it.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

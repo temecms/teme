@@ -6,7 +6,7 @@
  * cards it takes.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

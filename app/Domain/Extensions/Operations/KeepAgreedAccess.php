@@ -10,7 +10,7 @@
  * and agreed to. It runs none of the plugin's code, as the installer may not.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

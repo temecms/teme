@@ -7,7 +7,7 @@
  * the server's own settings say how email is sent.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

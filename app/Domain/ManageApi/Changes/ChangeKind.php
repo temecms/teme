@@ -5,7 +5,7 @@
  * with the words the list of what it did says it in.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

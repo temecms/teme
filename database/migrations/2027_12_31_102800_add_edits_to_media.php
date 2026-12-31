@@ -6,7 +6,7 @@
  * edited picture's, and `of` in here the original's.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

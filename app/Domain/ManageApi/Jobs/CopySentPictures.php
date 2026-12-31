@@ -9,7 +9,7 @@
  * It runs on the long queue, as every download does.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

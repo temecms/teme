@@ -4,7 +4,7 @@
  * What ChangeApiKey takes: a token or a connected app, and what it may do from now on.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

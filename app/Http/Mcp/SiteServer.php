@@ -7,7 +7,7 @@
  * all the same is refused in words, so an app with an old list learns why.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

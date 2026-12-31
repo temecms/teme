@@ -8,7 +8,7 @@
  * that hold them in that order, so neither grows with the site.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

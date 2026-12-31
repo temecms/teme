@@ -109,7 +109,7 @@ final readonly class PageCache
      * The request attribute PublicController sets to what the page is, one
      * of PageTags' kinds, when it is an item's or a search's.
      *
-     * @since next
+     * @since 5.0.0
      */
     public const string KIND = 'teme.page-cache.kind';
 

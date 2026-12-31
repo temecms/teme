@@ -5,7 +5,7 @@
  * (issue 1866). It reads the decisions and never makes one.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

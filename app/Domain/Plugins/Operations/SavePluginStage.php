@@ -6,7 +6,7 @@
  * the plugin's own to ask, on its own screen, as with everything it keeps.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

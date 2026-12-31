@@ -59,7 +59,7 @@ final class Subject
      *
      * @var array{url: string, alt: string}|null
      *
-     * @since next
+     * @since 5.0.0
      */
     public ?array $picture {
         get => ($this->later['picture'] ?? null)?->value();
@@ -70,7 +70,7 @@ final class Subject
      *
      * @var list<TermLink>
      *
-     * @since next
+     * @since 5.0.0
      */
     public array $siblings {
         get => ($this->later['siblings'] ?? null)?->value() ?? [];
@@ -81,7 +81,7 @@ final class Subject
      *
      * @var list<TermLink>
      *
-     * @since next
+     * @since 5.0.0
      */
     public array $topics {
         get => ($this->later['topics'] ?? null)?->value() ?? [];

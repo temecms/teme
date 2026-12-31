@@ -2,6 +2,152 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [5.0.0] — 2027-01-01
+
+AI assistants and other apps can work on your site, as far as you let them. Home starts with what needs you. Pictures can be cropped, turned and flipped. The site's email is set up in Settings, pages are put in order in their tree, and more than 120 faults are fixed. Plugin kit 1.42.0.
+
+**What you may notice at once**
+
+- Home has a new layout. A Home that someone arranged stays as it is.
+- Pictures in articles show the credit they have in Media, where they had none of their own.
+- Your home page is shared under its full title, where it had the site's name alone.
+- A site that can't send email says so, with a button to set it up.
+
+### Added
+
+**Apps and AI assistants**
+
+- **Settings › Apps and AI assistants**, in place of API tokens: connect any app that supports MCP, the open standard for connecting AI apps, by signing in or with a token. You choose what each one may do, from only reading to everything here, see what it did, and undo most of it. It is off until you switch it on. A token you have keeps exactly what it could do (#1880).
+- **An app can do a writer's whole job**, as far as you allowed it: find, write, change, publish, schedule and trash posts and pages, add pictures, and look after categories and tags (#1878). It can also set an item's language, what it translates and its authors (#592).
+- **Pictures in an article an app sends** are copied into Media when they are on another site (#587).
+
+**Home**
+
+- **A new Home** for each person, by what they may do: what needs them, how their posts do, the latest posts and their recent work, with publishing, coming up, new comments, site health and a quick draft at the side (#1900).
+
+**Pictures and media**
+
+- **Edit image** crops, turns and flips a picture. Every place that shows it follows when you save, and the original is kept (#79, #2079).
+- **SVG pictures** can be added to Media and used as the logo. Each one is written afresh with only its drawing, so nothing in it can run (#926).
+- **A picture's credit** in Media shows in articles that give none of their own. **Show no credit here** leaves it out of one article (#2013).
+- **A new picture's title and alt text** can start from its file name, when the name says something. Off at first (#590).
+- **A picture from a plugin's library** can be given its file name, title, alt text and caption before you use it (#1938).
+
+**Pages, menus and regions**
+
+- **The Pages tree** puts pages in order and under one another, by dragging, with the keyboard or from each row's menu, with Undo. **Under** in the editor and in Quick edit does the same for one page. Old addresses lead to the new ones (#57).
+- **Featured posts** can leave out posts already shown on the page (#1413, #1910), and be in the order you choose: newest, oldest, A to Z or Z to A (#2003).
+- **A menu item can have an icon**, where the theme shows them (#1412).
+- **A card in a region** can be hidden and shown again with everything in it (#1905).
+
+**People and languages**
+
+- **Edit profile** in People changes what readers see of someone else: their picture, name, biography, title, what they cover and links. **Writers with no account** can have a picture and profile too (#1903).
+- **The writer's picture beside their name**, two switches in the default theme, off at first (#1944).
+- **A theme's words** can be written in each of the site's languages (#1940).
+- **The language switcher** stays on search, not-found and writers' pages (#1941).
+
+**Settings and tools**
+
+- **Settings › Email**: choose your email service, fill in what it gave you, and send a test. The connection is always encrypted, and the password is never shown again (#646, #174).
+- **The home page's own title, description and picture** for search engines and shared links, in Settings › Search and social (#2014).
+- **Tools › Page cache** shows how many pages are saved, clears one address, and prepares pages before readers ask (#205). **AI activity** can be downloaded as a spreadsheet (#206).
+
+**For plugins**
+
+- Find files in the library (#1411); read terms (#1773), what a link by ID leads to (#1771), what the site answers at an address (#1912), the theme's regions (#1865), and whether the plugin's websites and scripts are allowed (#1866).
+- Hear when a live item's address changes, and when Quick edit changes a live item (#1765). `TermUpdated` has the slug the term had (#1776). A draft says which revision is scheduled (#1417), a published body has its terms and credits (#1766), and a queue lists published items (#1419).
+- Put fields on the Search tab (#1933) and in Quick edit (#1841). Show a panel or a column on every content type, or on those chosen in the plugin's settings (#1768). Make stages while the plugin runs (#2041).
+- New in the component kit: a list people put in order (#1909) and a preview in the site's theme (#1908). A plugin's own picture shows in the menu and at the head of its page (#1193).
+
+### Changed
+
+- **Bulk edit** is shorter. It says what will change before you press, takes scheduled items off the schedule when you choose Draft, says briefly what happened, and has Undo (#2046, #2044, #2045).
+- **Tools › Updates** is shorter. It says what is new in plain words with pictures (#1918), no longer says that updates can't run when only a check failed (#1919), leaves the technical details to the guide (#1920), and says how long your own last update took (#2006).
+- **Tools › Jobs** lists each schedule once, and Mine holds only what you started (#2009).
+- **A plugin update that asks for more access** needs one yes, not two (#2040).
+- **A plugin's page** has **In your menu**, which moves it or takes it out (#1934).
+- **Long text in lists** wraps, and the buttons stay in view (#2008, #2010). On a phone every list is cards.
+- **The packages Teme is built on** are up to date, with the security fixes published for them (#2032).
+
+### Fixed
+
+**Writing, media and lists**
+
+- The Alt text box in the Image panel can be seen (#2030). On a phone, a picture's buttons no longer overlap (#2031), the Media window has more room (#2035), and the drag handle stands clear of a card's name (#2073).
+- Files kept in a bucket or behind a CDN show in the admin (#1492).
+- Moderating a comment keeps you on the page you were on (#1491). Changing how many rows a list shows says that it is loading (#2043). Language and plugin filters count among the filters (#1636), and the page box works on an iPhone (#1683).
+- "Used in" on a file shows more than 20 places (#1649), and Load more in Media says when it fails (#1639).
+- A replaced picture's color is read again (#1608), a long caption is no longer cut short (#1609), and adding files by command goes on past a missing one (#1629).
+- Compare versions shows names in place of long IDs (#1550). The address preview has the parent category (#1555), and its help names the right kind of item (#1676).
+- Hidden pinned tools take no room in the editor (#1677), F5 works in a time field (#1708), and "Yesterday" is right around a clock change (#1741). A plugin's panel is no longer cut off at the side (#2011).
+
+**Settings, menus and regions**
+
+- New two-factor recovery codes can be made (#1524).
+- A card added to a region with no change stays (#1539), and one dropped outside its list is let go (#1704).
+- The menu editor says when an item is private or in a hidden language (#1622).
+- The posts page can be taken away again (#1680). Types and taxonomies no longer say "unsaved changes" after a save (#1717), and a type about to be public shows its address (#1739). A taxonomy's form and list say what belongs to a plugin (#1510, #1615).
+- Saving something unchanged is no change (#1618, #1640), plugins are listed once in Settings (#1625), and Back keeps the colors you chose (#1740).
+- A read notification shows as read at once (#1536), and the status sheet closes when you open a page from it (#1537). Tools shows every page cache warning (#1623), and a warning about redirects leads to the right page (#1624).
+- A token can be given to anyone, however many people there are (#1620).
+- A screen reader hears the right words for languages, paused backups and refused choices (#1645, #1653, #1707).
+
+**Imports**
+
+- Very large export files no longer run out of memory (#1473), and files that were never imported are deleted (#1476).
+- An import of chosen categories brings no pictures of the posts left out (#1477), and keeps a post's own social image when pictures come later (#1478).
+- The suggested category address counts links with `www` and without (#1558). An import keeps its own redirects up to date (#1559), tidies its list of misplaced pages (#1560), says the right reason when it can't change addresses (#1561), brings a changed number (#1548), shows each step (#1566), and names a site connected live as that (#1570).
+- A plugin's importer is never given a deleted person (#1565). The command that converts old blocks takes administrators only (#1631).
+
+**Languages, redirects and the fediverse**
+
+- A theme's chosen category leads to the page's own language (#1516), and marking a translation as up to date counts it at once (#1545).
+- A redirect that can't work yet is shown as waiting (#1553, #1554), and the nginx export keeps the order Teme uses (#1552).
+- Followers hear when a post is changed or removed (#1508), also after its author changes (#1509). Someone who leaves while an account is off is no longer counted (#1612). Replies brought from WordPress can be edited and deleted (#1506), and the fediverse can be turned on after an import (#1507).
+- Records of what was sent are deleted after 90 days (#1610).
+
+**Plugins and themes**
+
+- A saved source can be removed (#1486), and uploads that were never installed are deleted after a day (#1581).
+- The question before a plugin is turned on says only what it asks for (#1538), and messages name the right place (#1699). Later stays in the directory (#2048), and a slow answer no longer swaps the plugin you are looking at (#1638).
+- Plugin tables name what they will delete (#1702), and never leave you on an empty page (#1701). An export of a plugin's records can always be imported again (#1600).
+- A plugin's failures are recorded against it (#1723), two routes can't have one ID (#1724), and a handler that times out ends (#1613). A plugin can ask for the size of a large file (#1494), and hears of every author's feed (#1607). A search plugin's counts reach the search page (#1729). Menus keep their networks when a plugin listens for them (#2025).
+- A design with a deleted menu can't be published (#1621), and the brand color is checked against the chosen style (#1517). The theme check and the new theme command agree on what they accept (#1626, #1627, #1628, #1633).
+- The guides say what a failing check does (#1722), describe every hook (#1632), and use the page's own number format (#1970). A plugin's `.git` folder no longer slows a development site (#1921).
+
+**AI and views**
+
+- An answer that was paid for but couldn't be used counts toward the budget (#1710). Suggested alt text keeps its quotation marks (#1728), and proposals survive a lost connection (#1646, #1647).
+- Articles missed by search by meaning are found again (#1711), a stopped catch-up says so (#1725), and removing an earlier model's data removes all of it (#1727). The most used task has its name (#1726).
+- View counts no longer stop when many posts have none (#1514), and every post gets its 30 days (#1515).
+- Connected accounts say why saving or connecting failed (#1641, #1642).
+
+**Running a site**
+
+- `off` and `no` turn a server setting off (#1719).
+- A visitor refused because of a wrong `APP_URL` is written to the log and told in Tools (#1747, #1748). Warnings about hidden visitors come back at once (#1579, #2066).
+- One failed email no longer keeps news of a release from everyone else (#1578). An update whose site doesn't answer is switched back after 15 minutes (#1577), and only this site's exports are counted (#1574).
+- Two databases with similar names no longer share a login (#1575), and a database password may hold quotes (#1720).
+- A backup shows 100% only at its end (#1569), its place's folder and region can be cleared (#1733), and checking a recovery key says when the connection drops (#1651).
+- Clearing a page by an address that can't be read says so (#1734), and preparing pages reaches the articles on sites with many categories (#2071). An author with no posts has a total (#1604).
+
+### Theme view data
+
+- `$navigation`: each item gains `inside`, for the section the reader is in (#1945), `icon` (#1412) and `term`, whose `count()` is the number of stories (#1949). Existing keys are unchanged.
+- **Writers:** a person has `role`, `coverage`, `links` (#1904) and `initials`, a link has `network` and `icon()` (#1951), and a writer's page has `picture` (#1942). `<x-teme::people>` joins several names as the language does (#1968), and `<x-teme::faces>` draws their pictures (#1944).
+- **Categories:** `siblings` (#1414) and `topics` (#1984) on `$page->subject`, `id` (#1888) and `ancestors()` (#1955) on a term.
+- **Stories:** `updated` and `updatedText` on a listing item (#1870), `fullUrl` (#1988) and `parts` (#1943) on an article, `width` and `height` on every picture (#1950), and up to 12 related posts (#1947).
+- **The site:** `publisher` and `publisherOwner` (#1946), `regionCards()` and `regionHasContent()` (#1952).
+- **New:** `unique` in `<x-teme::items>` (#1910), `<x-teme::icon>`, `<x-teme::network-icon>` (#1986) and `@number(...)` (#1970).
+- **The default theme** joins three or more writers as the page's language does: in American English, "Ada, Mara, and Tunde".
+
+### Database
+
+- New tables: `oauth_clients`, `oauth_auth_codes`, `oauth_access_tokens`, `oauth_refresh_tokens`, `app_signing_keys` and `api_changes` for apps and AI assistants; `teme_release_words`, what a release says is new; `plugin_stages`, stages a plugin made; `figures_asked`, which posts' views were asked for.
+- New columns, empty for what is there now: on `navigation_items` an icon, on `bulk_run_items` what an item was, on `people` a picture and a profile, and on `media` how a picture was edited. `tracked_jobs` says why a job began, and `api_keys` is ready for apps that sign in.
+- A new permission for Settings › Email, given to administrators.
+
 ## [4.12.5] — 2026-12-29
 
 ### Fixed

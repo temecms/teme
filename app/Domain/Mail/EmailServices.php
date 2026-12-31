@@ -6,7 +6,7 @@
  * things it asks for. Any other service is filled in by hand.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

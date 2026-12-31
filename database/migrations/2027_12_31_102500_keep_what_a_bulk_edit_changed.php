@@ -6,7 +6,7 @@
  * to the trash, which goes back as it is.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

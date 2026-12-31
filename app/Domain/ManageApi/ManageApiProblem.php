@@ -134,7 +134,7 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
      *
      * @param  string|null  $now  the item's working revision now, when it is known
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function changed(?string $now): self
     {
@@ -176,7 +176,7 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
      *
      * @param  int  $wait  the seconds until it may make another
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function tooManyChanges(int $limit, int $wait): self
     {

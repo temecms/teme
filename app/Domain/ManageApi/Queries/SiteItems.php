@@ -8,7 +8,7 @@
  * they may hold the site's own code.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

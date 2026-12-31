@@ -11,7 +11,7 @@
  * page chosen as the home page says all of it in its own box, and these wait.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 
@@ -55,10 +55,10 @@ final class HomePageWords implements SearchAndSocialSection
     public function settings(): array
     {
         return [
-            Setting::textarea(self::DESCRIPTION, 'Description', 'What search results may show under the home page’s title while it shows the latest posts. Empty uses the tagline.', 'next')->maxLength(500),
-            Setting::media(self::IMAGE, 'Picture', 'On the card when someone shares the home page while it shows the latest posts. Empty uses the site’s default social image. 1200 × 630 pixels suits most services.', 'next'),
-            Setting::text(self::SOCIAL_TITLE, 'Title when shared', 'On the same card. Empty uses the home page’s title.', 'next')->maxLength(200),
-            Setting::textarea(self::SOCIAL_TEXT, 'Text when shared', 'On the same card. Empty uses the home page’s description.', 'next')->maxLength(500),
+            Setting::textarea(self::DESCRIPTION, 'Description', 'What search results may show under the home page’s title while it shows the latest posts. Empty uses the tagline.', '5.0.0')->maxLength(500),
+            Setting::media(self::IMAGE, 'Picture', 'On the card when someone shares the home page while it shows the latest posts. Empty uses the site’s default social image. 1200 × 630 pixels suits most services.', '5.0.0'),
+            Setting::text(self::SOCIAL_TITLE, 'Title when shared', 'On the same card. Empty uses the home page’s title.', '5.0.0')->maxLength(200),
+            Setting::textarea(self::SOCIAL_TEXT, 'Text when shared', 'On the same card. Empty uses the home page’s description.', '5.0.0')->maxLength(500),
         ];
     }
 

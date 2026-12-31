@@ -6,7 +6,7 @@
  * kept from before that a schedule of a plugin here runs are marked as its.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

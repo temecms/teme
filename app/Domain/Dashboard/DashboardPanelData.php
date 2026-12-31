@@ -5,7 +5,7 @@
  * such as Needs you: a few bounded reads, for one person.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

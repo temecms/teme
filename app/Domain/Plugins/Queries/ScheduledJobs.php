@@ -6,7 +6,7 @@
  * it isn't, and its last runs. It writes nothing.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

@@ -6,7 +6,7 @@
  * address, not /admin: it is the address the site gives apps.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

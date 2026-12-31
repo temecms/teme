@@ -8,7 +8,7 @@
  * through one a browser runs or reads itself.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

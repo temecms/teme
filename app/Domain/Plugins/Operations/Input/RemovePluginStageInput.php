@@ -5,7 +5,7 @@
  * drafts go, and who the plugin was working for.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

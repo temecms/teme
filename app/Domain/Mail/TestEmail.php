@@ -7,7 +7,7 @@
  * the mail server; how it went is kept for the page.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

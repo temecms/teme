@@ -77,17 +77,17 @@ final class PageTags
     /**
      * What a stored page is, counted on Tools › Page cache: every page carries one of them, and nothing purges by it.
      *
-     * @since next
+     * @since 5.0.0
      */
     public const string KIND_ITEM = 'kind:item';
 
-    /** @since next */
+    /** @since 5.0.0 */
     public const string KIND_SEARCH = 'kind:search';
 
-    /** @since next */
+    /** @since 5.0.0 */
     public const string KIND_NOT_FOUND = 'kind:not-found';
 
-    /** @since next */
+    /** @since 5.0.0 */
     public const string KIND_OTHER = 'kind:other';
 
     /**

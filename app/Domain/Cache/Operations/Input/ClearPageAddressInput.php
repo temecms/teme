@@ -4,7 +4,7 @@
  * What ClearPageAddress needs: the address as someone typed it, and who asked.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

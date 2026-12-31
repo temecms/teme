@@ -6,7 +6,7 @@
  * many items credit them, in any state, and their picture.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

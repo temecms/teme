@@ -32,7 +32,7 @@ final readonly class SettingsTranslations
      *
      * @return array<string, array<string, mixed>>
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function stored(string $group): array
     {
@@ -49,7 +49,7 @@ final readonly class SettingsTranslations
      *
      * @return array<string, array<string, mixed>>
      *
-     * @since next
+     * @since 5.0.0
      */
     public static function shown(string $group): array
     {

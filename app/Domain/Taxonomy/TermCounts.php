@@ -56,7 +56,7 @@ final class TermCounts
      *
      * @return array<string, int>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function publishedEach(array $termIds, array $types): array
     {

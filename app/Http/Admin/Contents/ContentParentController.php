@@ -6,7 +6,7 @@
  * made at once and outside any revision, as the address is.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 
@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
 final class ContentParentController extends Controller
 {
     /**
-     * @since next
+     * @since 5.0.0
      */
     public function index(Request $request, string $content, ContentPointers $pointers, ContentTypeRegistry $types, ParentChoices $choices): JsonResponse
     {
@@ -47,7 +47,7 @@ final class ContentParentController extends Controller
      * refusal is a 422 whose message says why. The answer carries the
      * address, which follows the parent.
      *
-     * @since next
+     * @since 5.0.0
      */
     public function store(Request $request, string $content, PlaceContent $place, SubtreeMoves $moves, SubtreeWords $words): JsonResponse
     {

@@ -5,7 +5,7 @@
  * someone chose an icon for, or anywhere else in a theme.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

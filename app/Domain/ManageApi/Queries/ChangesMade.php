@@ -5,7 +5,7 @@
  * sheet on Settings › Apps and AI assistants lists it.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

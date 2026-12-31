@@ -79,7 +79,7 @@ final class MediaItemController extends Controller
      * How an image is turned, flipped and cropped from its original, sent whole
      * each time: none of them brings the original back.
      *
-     * @since next
+     * @since 5.0.0
      */
     public function edit(Request $request, string $media, EditImage $edit): JsonResponse
     {
@@ -99,7 +99,7 @@ final class MediaItemController extends Controller
     /**
      * An image as it was uploaded, small enough to look at, for Edit image.
      *
-     * @since next
+     * @since 5.0.0
      */
     public function whole(string $media, WholePicture $picture): Response
     {

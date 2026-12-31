@@ -6,7 +6,7 @@
  * source's. The credit and the licence are never the person's to change here.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

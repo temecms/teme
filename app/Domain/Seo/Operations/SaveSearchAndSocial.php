@@ -7,7 +7,7 @@
  * language saves nothing in any; it is named by its language.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

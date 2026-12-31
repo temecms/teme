@@ -5,7 +5,7 @@
  * the people a byline names, for a theme to put beside their names.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

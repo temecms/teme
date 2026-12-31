@@ -6,7 +6,7 @@
  * theme's share links alike (issues 1951 and 1986).
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

@@ -51,7 +51,7 @@ final readonly class TermLink
      *
      * @return list<TermLink>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function ancestors(): array
     {

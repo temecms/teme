@@ -7,7 +7,7 @@
  * in memory, and holds no request's words, since the record keeps none.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

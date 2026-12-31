@@ -4,7 +4,7 @@
  * A newer release's file with what it says of itself, as downloaded, or null when it couldn't be.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

@@ -6,7 +6,7 @@
  * any other, and never one that waits for minutes.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

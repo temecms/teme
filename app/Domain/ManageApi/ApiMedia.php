@@ -59,7 +59,7 @@ final readonly class ApiMedia
      *
      * @return array{media: list<array<string, mixed>>, next: string|null}
      *
-     * @since next
+     * @since 5.0.0
      */
     public function find(ApiCaller $caller, array $wanted, int $limit = 20, ?string $after = null): array
     {
@@ -110,7 +110,7 @@ final readonly class ApiMedia
      *
      * @return array<string, mixed>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function read(ApiCaller $caller, string $id): array
     {
@@ -128,7 +128,7 @@ final readonly class ApiMedia
      *
      * @return array<string, mixed>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function trash(ApiCaller $caller, string $id): array
     {
@@ -142,7 +142,7 @@ final readonly class ApiMedia
      *
      * @return array<string, mixed>
      *
-     * @since next
+     * @since 5.0.0
      */
     public function untrash(ApiCaller $caller, string $id): array
     {
@@ -156,7 +156,7 @@ final readonly class ApiMedia
      *
      * @return array{id: string, deleted: true}
      *
-     * @since next
+     * @since 5.0.0
      */
     public function delete(ApiCaller $caller, string $id): array
     {
@@ -229,7 +229,7 @@ final readonly class ApiMedia
      *
      * @return array<string, mixed> the media item as the API answers it
      *
-     * @since next
+     * @since 5.0.0
      */
     public function uploadFrom(ApiCaller $caller, string $address, bool $allowDuplicate): array
     {

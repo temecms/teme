@@ -7,7 +7,7 @@
  * language does differently from the one it comes from.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

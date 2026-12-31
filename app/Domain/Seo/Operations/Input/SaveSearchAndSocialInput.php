@@ -5,7 +5,7 @@
  * home page's words in the site's other languages.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.0
  * @license MIT
  */
 

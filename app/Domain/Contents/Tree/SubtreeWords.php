@@ -26,7 +26,7 @@ final class SubtreeWords
      * under the one saved after it: how many moved, how many a background job
      * moves, and each that kept its old address.
      *
-     * @since next
+     * @since 5.0.0
      *
      * @param  list<SubtreeOutcome>  $outcomes
      */
@@ -48,7 +48,7 @@ final class SubtreeWords
      * Returns the answer to a page moved in the tree (issue 57): where it is
      * now, and what happened to the pages under it.
      *
-     * @since next
+     * @since 5.0.0
      *
      * @param  list<SubtreeOutcome>  $outcomes
      */
