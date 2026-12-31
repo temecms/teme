@@ -104,14 +104,13 @@ final class QueueActivity extends BaseOperation
             return new QueuedActivities;
         }
 
-        $sender = $objects->attributedTo($item);
+        $object = FediverseObject::query()->where('content_id', $item->id)->where('kind', FediverseObject::POST)->lockForUpdate()->first();
+        $create = $object === null || $object->deleted_at !== null;
+        $sender = ($create ? null : $objects->senderOf($object->uri)) ?? $objects->attributedTo($item);
 
         if ($sender === null) {
             return new QueuedActivities;
         }
-
-        $object = FediverseObject::query()->where('content_id', $item->id)->where('kind', FediverseObject::POST)->lockForUpdate()->first();
-        $create = $object === null || $object->deleted_at !== null;
 
         if ($object === null) {
             $object = FediverseObject::query()->create([
@@ -143,9 +142,7 @@ final class QueueActivity extends BaseOperation
         }
 
         // The actor that sent it takes it back.
-        $senderId = Activity::query()->where('object_uri', $object->uri)->whereIn('type', ['Create', 'Update'])->latest('created_at')->latest('id')->value('local_actor_id');
-        $sender = is_string($senderId) ? FediverseActor::query()->whereKey($senderId)->where('enabled', true)->first() : null;
-        $sender ??= app(ObjectDocuments::class)->attributedTo($item);
+        $sender = app(ObjectDocuments::class)->senderOf($object->uri) ?? app(ObjectDocuments::class)->attributedTo($item);
 
         FediverseObject::query()->whereKey($object->uri)->update(['deleted_at' => now()]);
 
@@ -179,7 +176,12 @@ final class QueueActivity extends BaseOperation
             ],
         ]);
 
-        return new QueuedActivities([$activity], self::deliver($activity, $actor));
+        // An edit or a removal also reaches whoever got it another way, as the blog's followers did when it announced it (issue 1508).
+        $others = in_array($type, ['Update', 'Delete'], true)
+            ? Activity::query()->where('object_uri', $objectUri)->whereIn('type', ['Create', 'Update', 'Announce'])->distinct()->pluck('local_actor_id')->map(strval(...))->all()
+            : [];
+
+        return new QueuedActivities([$activity], self::deliver($activity, $actor, array_values($others)));
     }
 
     /**
@@ -187,13 +189,15 @@ final class QueueActivity extends BaseOperation
      * inbox of a follower's server when it has one, else its own; none to
      * a blocked server or a follower that is gone.
      *
+     * @param  list<string>  $others  other actors of the site whose followers get it too, by ID
+     *
      * @return list<string>
      */
-    public static function deliver(Activity $activity, FediverseActor $actor): array
+    public static function deliver(Activity $activity, FediverseActor $actor, array $others = []): array
     {
         $inboxes = DB::table('fediverse_followers as f')
             ->join('fediverse_remote_actors as r', 'r.id', '=', 'f.remote_actor_id')
-            ->where('f.local_actor_id', $actor->id)
+            ->whereIn('f.local_actor_id', [(string) $actor->id, ...$others])
             ->whereNull('r.gone_at')
             ->selectRaw('coalesce(r.shared_inbox_url, r.inbox_url) as inbox, r.host')
             ->distinct()

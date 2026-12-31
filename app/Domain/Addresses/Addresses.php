@@ -313,7 +313,7 @@ final class Addresses
     /**
      * The term's slug after its ancestors', such as `news/local`.
      */
-    private static function termPath(string $termId): string
+    public static function termPath(string $termId): string
     {
         $slugs = DB::select(<<<'SQL'
             WITH RECURSIVE chain AS (

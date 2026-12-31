@@ -20,11 +20,41 @@ function Textarea({
 
     if (autoGrow && area) {
       area.style.height = "auto"
-      area.style.height = `${area.scrollHeight}px`
+
+      // Drawn in a panel that is still closed it measures nothing, and keeps its rows until it is seen (issue 2030).
+      if (area.scrollHeight > 0) {
+        area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`
+      }
     }
   }, [autoGrow])
 
   React.useLayoutEffect(grow, [grow, props.value])
+
+  // Measured again when it is first seen, and when its width changes how the words break.
+  React.useEffect(() => {
+    const area = ref.current
+
+    if (!autoGrow || !area) {
+      return
+    }
+
+    let width = area.clientWidth
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      if (area.clientWidth !== width) {
+        width = area.clientWidth
+        // In the next frame: growing inside the observer's own turn would set it off again.
+        cancelAnimationFrame(frame)
+        frame = requestAnimationFrame(grow)
+      }
+    })
+    observer.observe(area)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [autoGrow, grow])
 
   return (
     <textarea

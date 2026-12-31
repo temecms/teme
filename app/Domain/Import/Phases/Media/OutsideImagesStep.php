@@ -25,6 +25,7 @@ use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\ImportStatus;
 use App\Domain\Import\Operations\Input\RecordOutsideImageInput;
 use App\Domain\Import\Operations\RecordOutsideImage;
+use App\Domain\Import\Phases\Content\ContentPhase;
 use App\Domain\Import\Phases\Content\ContentSite;
 use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
@@ -62,6 +63,7 @@ final readonly class OutsideImagesStep implements RunsInMediaPass, StepPhase
         private ContentSite $sites,
         private SourceUploads $uploads,
         private SettingsReader $settings,
+        private ContentPhase $content,
     ) {}
 
     public function key(): string
@@ -105,6 +107,13 @@ final readonly class OutsideImagesStep implements RunsInMediaPass, StepPhase
         $done = $after;
 
         foreach ($page->items as $item) {
+            // What the person left behind brings no pictures either (issue 1477).
+            if (! isset($item['error']) && $this->content->leftBehind($item, $context)) {
+                $done = max($done, (int) ($item['id'] ?? 0));
+
+                continue;
+            }
+
             // Said once the item is finished: a job that stops inside it leaves them to the job that finishes it.
             $unkeyed = [];
 

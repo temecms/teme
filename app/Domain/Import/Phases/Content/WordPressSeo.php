@@ -51,16 +51,17 @@ final readonly class WordPressSeo
      * whose type has the fields $supported names; the term the plugin chose
      * as primary in $primaryTaxonomy (WordPress's term_id); a canonical left
      * for the second pass; whether the social image was the old site's but
-     * isn't here; the fields cut short, by name; and what to say.
+     * isn't here, and what it waits for then, by ImageTrace::waitingKeys()'
+     * keys; the fields cut short, by name; and what to say.
      *
      * @param  list<string>  $supported
      *
-     * @return array{fields: array<string, mixed>, primaryTermId: int|null, pendingCanonical: string|null, missingImage: bool, shortened: list<string>, messages: list<ImportMessage>}
+     * @return array{fields: array<string, mixed>, primaryTermId: int|null, pendingCanonical: string|null, missingImage: bool, waitingImage: list<string>, shortened: list<string>, messages: list<ImportMessage>}
      */
     public function read(mixed $seo, int $wordpressId, ?string $ownPath, array $supported, ?string $primaryTaxonomy): array
     {
         if (! is_array($seo) || ! in_array(BuiltInFields::SEO_TITLE, $supported, true)) {
-            return ['fields' => [], 'primaryTermId' => null, 'pendingCanonical' => null, 'missingImage' => false, 'shortened' => [], 'messages' => []];
+            return ['fields' => [], 'primaryTermId' => null, 'pendingCanonical' => null, 'missingImage' => false, 'waitingImage' => [], 'shortened' => [], 'messages' => []];
         }
 
         $fields = [];
@@ -146,6 +147,7 @@ final readonly class WordPressSeo
             'primaryTermId' => is_int($primary) && $primary > 0 ? $primary : null,
             'pendingCanonical' => $pending,
             'missingImage' => $missing,
+            'waitingImage' => $missing && in_array(BuiltInFields::SOCIAL_IMAGE, $supported, true) ? $this->waitsFor($seo['social_image_id'] ?? null, $seo['social_image_url'] ?? null) : [],
             'shortened' => $shortened,
             'messages' => $messages,
         ];
@@ -224,6 +226,20 @@ final readonly class WordPressSeo
         }
 
         return [null, false, $this->site->hostOf($address)];
+    }
+
+    /**
+     * What a social image that isn't here waits for: its attachment, and its
+     * original file below the old uploads folder (issue 1478).
+     *
+     * @return list<string>
+     */
+    private function waitsFor(mixed $id, mixed $url): array
+    {
+        $number = is_int($id) || (is_string($id) && ctype_digit($id)) ? (int) $id : 0;
+        $key = is_string($url) ? $this->site->uploadsKey(trim($url)) : null;
+
+        return [...($number > 0 ? ["a:{$number}"] : []), ...($key === null ? [] : ['f:'.ImageTrace::original($key)])];
     }
 
     /**

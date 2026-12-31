@@ -2,8 +2,8 @@
 
 /**
  * Where a moderation or deletion on the Comments screen answers to (1.8c's
- * D23): the list as the request's page showed it, its view, item, search
- * and cursor, and never its drawer, so a comment deleted from its own drawer
+ * D23): the list as the request's page showed it, its view, item, search,
+ * page and cursor, and never its drawer, so a comment deleted from its own drawer
  * never answers 404; nothing else a Referer carries is kept, and the address
  * is the route's, never the Referer's. A comment answered on Home goes back
  * to Home (issue 1900).
@@ -20,7 +20,7 @@ namespace App\Http\Admin\Comments;
 final class CommentsAddress
 {
     /** @var list<string> */
-    private const array KEPT = ['view', 'item', 'search', 'after', 'before'];
+    private const array KEPT = ['view', 'item', 'search', 'page', 'after', 'before', 'past'];
 
     public static function back(): string
     {

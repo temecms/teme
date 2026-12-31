@@ -29,8 +29,8 @@ final class AdminSecurityHeaders
 {
     /**
      * The request attribute the signed-in preview sets once the person may
-     * see it: its theme page needs the media disk's origin and the embed
-     * providers' frames as well (I-1324).
+     * see it: its theme page needs the embed providers' frames as well
+     * (I-1324).
      */
     public const string PREVIEW = 'teme.preview_policy';
 
@@ -56,13 +56,13 @@ final class AdminSecurityHeaders
         }
 
         // Read after the response: the preview's controller sets it while it runs.
-        $preview = $request->attributes->get(self::PREVIEW) === true ? $this->previewSources($request) : null;
+        $frames = $request->attributes->get(self::PREVIEW) === true ? PolicySources::embedFrames() : [];
 
         // A policy the response brought, such as a plugin's SVG icon's
         // sandbox, is kept beside the admin's: a browser enforces both, so it
         // can only narrow what the page may do, never widen it.
         $own = $response->headers->all('content-security-policy');
-        $response->headers->set('Content-Security-Policy', $this->policy($nonce, $preview));
+        $response->headers->set('Content-Security-Policy', $this->policy($nonce, PolicySources::media($request->getSchemeAndHttpHost()), $frames));
 
         foreach ($own as $policy) {
             $response->headers->set('Content-Security-Policy', $policy, false);
@@ -75,13 +75,14 @@ final class AdminSecurityHeaders
     }
 
     /**
-     * @param  array{media: list<string>, frames: list<string>}|null  $preview
+     * @param  list<string>  $mediaOrigins  the public media disk's origin when it isn't this one, for every screen that shows a file of it (issue 1492)
+     * @param  list<string>  $frames  each embed provider's, for the preview
      */
-    private function policy(string $nonce, ?array $preview = null): string
+    private function policy(string $nonce, array $mediaOrigins, array $frames): string
     {
         $devServer = $this->devServerOrigin();
         $devSocket = $devServer === '' ? '' : preg_replace('#^http#', 'ws', $devServer);
-        $media = implode(' ', $preview['media'] ?? []);
+        $media = implode(' ', $mediaOrigins);
         $directory = DirectoryReader::origin();
         // An import's pictures, shown from the old site while it copies them (#716).
         $imported = implode(' ', app(ImportSources::class)->pictureHosts());
@@ -94,8 +95,8 @@ final class AdminSecurityHeaders
             trim("style-src 'self' 'unsafe-inline' {$devServer}"),
             // The plugin and theme directory's own icons and screenshots, on Add plugin and Add theme.
             trim(preg_replace('/\s+/', ' ', "img-src 'self' data: {$directory} {$media} {$imported} {$images}") ?? ''),
-            $preview === null ? null : trim("media-src 'self' {$media}"),
-            $preview === null || $preview['frames'] === [] ? null : 'frame-src '.implode(' ', $preview['frames']),
+            $media === '' && $frames === [] ? null : trim("media-src 'self' {$media}"),
+            $frames === [] ? null : 'frame-src '.implode(' ', $frames),
             "font-src 'self'",
             trim("connect-src 'self' {$devServer} {$devSocket}"),
             "object-src 'none'",
@@ -103,21 +104,6 @@ final class AdminSecurityHeaders
             "form-action 'self'",
             "frame-ancestors 'none'",
         ]));
-    }
-
-    /**
-     * What the preview's theme page needs beyond the admin's own policy:
-     * the public media disk's origin, when it isn't this one, and each
-     * embed provider's frame origin, from config/embeds.php.
-     *
-     * @return array{media: list<string>, frames: list<string>}
-     */
-    private function previewSources(Request $request): array
-    {
-        return [
-            'media' => PolicySources::media($request->getSchemeAndHttpHost()),
-            'frames' => PolicySources::embedFrames(),
-        ];
     }
 
     /**

@@ -564,6 +564,7 @@ export function RegionPanel({
 
                     setEditing(null);
                 }}
+                onKeep={() => setEditing(null)}
                 onDone={(blocks) => {
                     if (editing !== null) {
                         change(replaced(document, editing.index, blocks));

@@ -297,6 +297,7 @@ final readonly class SecondPassStep implements RunsInMediaPass, StepPhase
                 $waiting = array_values(array_unique($waiting));
                 $document['content'] = PictureSwap::galleries(PictureSwap::document($document['content'], $site, $media), $galleries);
                 $fields = PictureSwap::featured($fields, is_int($facts['waiting_featured'] ?? null) ? $facts['waiting_featured'] : null, $site, $media);
+                $fields = PictureSwap::social($fields, self::strings($facts['waiting_social'] ?? null), $media);
             }
 
             $this->record($context, $objectId, $written, $document, $fields, ['from' => (string) $base->id, 'open' => $open, 'blocks' => $inlined['inlined']], $messages, $context->bringsMediaLater() ? PictureSwap::left($waiting, $media) : null);

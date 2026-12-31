@@ -116,6 +116,20 @@ it('copies a picture an app adds later', function (): void {
     expect(($this->images)(Content::query()->findOrFail($id)->working_revision_id)[0]['mediaId'])->toBe((string) Media::query()->sole()->id);
 });
 
+it('keeps where a picture links, and every link in the words, when it copies the picture', function (): void {
+    $id = ($this->send)('<figure><a href="https://partner.example/tours" target="_blank" rel="sponsored"><img src="https://pictures.example/boats.jpg" alt="Boats"></a></figure><p>By <a href="https://partner.example/">our partner</a>.</p>')->assertCreated()->json('data.id');
+
+    ($this->copy)();
+    $revision = Content::query()->findOrFail($id)->working_revision_id;
+    $image = ($this->images)($revision)[0];
+
+    expect($image['mediaId'])->toBe((string) Media::query()->sole()->id)
+        ->and($image['href'])->toBe('https://partner.example/tours')
+        ->and($image['newTab'])->toBeTrue()
+        ->and($image['sponsored'])->toBeTrue()
+        ->and(json_encode(ContentRevision::query()->findOrFail($revision)->document, JSON_UNESCAPED_SLASHES))->toContain('"href":"https://partner.example/"');
+});
+
 it('leaves a picture it can’t fetch as it was, and copies the others', function (): void {
     $id = ($this->send)(($this->picture)('gone.jpg').($this->picture)('boats.jpg'))->assertCreated()->json('data.id');
 

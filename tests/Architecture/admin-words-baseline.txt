@@ -348,7 +348,6 @@ pages/types/show.tsx	No items use it, so it can be deleted.
 pages/types/show.tsx	None
 pages/types/show.tsx	None
 pages/types/show.tsx	None
-pages/types/show.tsx	None: not public
 pages/types/show.tsx	On the site
 pages/types/show.tsx	On the site
 pages/types/show.tsx	One item only
