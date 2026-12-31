@@ -49,7 +49,7 @@ final class SettingsPanels
             ['title' => 'Feeds', 'description' => 'What each feed carries, and how many of the newest items it holds.', 'keys' => ['feed_items', 'feed_content']],
         ],
         'media' => [
-            ['title' => 'Uploads', 'description' => 'What people may add to the library.', 'keys' => ['max_upload_mb', 'max_megapixels']],
+            ['title' => 'Uploads', 'description' => 'What people may add to the library.', 'keys' => ['max_upload_mb', 'max_megapixels', 'words_from_name']],
             ['title' => 'Copies', 'description' => 'The smaller copies of each image, made the first time a page asks for them.', 'keys' => ['copy_format']],
             ['title' => 'Imports', 'description' => 'How an import from another site brings its media files.', 'keys' => ['import_downloads']],
         ],

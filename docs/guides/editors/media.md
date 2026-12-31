@@ -26,6 +26,8 @@ If a file is already in the library, the upload list says so: "Already in the li
 
 You can also upload from inside the editor, when you add an image to an item. The file lands in the same library.
 
+An administrator can have a new picture's title and alt text start from its file name, in *Settings › Media*, under *Uploads*. A picture named `harbour-at-dawn.jpg` then starts as "Harbour at dawn". Check the alt text all the same: a file's name may not say what the picture shows. This is off until someone turns it on.
+
 ## To find a file
 
 - Search by file name, title or alt text with **Search media**.
