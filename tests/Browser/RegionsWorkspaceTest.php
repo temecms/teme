@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Fields\BuiltInFields;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -259,6 +260,38 @@ it('stacks a card row’s buttons under its name in a narrow panel, and passes a
 
     expect($sideways)->toBe(0)
         ->and(cmAxeViolations($page))->toBe([]);
+    cmNoJavaScriptErrors($page);
+});
+
+it('hides a card and keeps it, says so in the full editor, and shows it again (issue 1905)', function (): void {
+    $callout = regionCardNode('callout');
+    $region = regionCreate($this->editor, 'default');
+    regionSave($region, $this->editor, [$callout, docText('Hello')]);
+    $hidden = fn (): array => $region->fresh()->publishedRevision?->fields[BuiltInFields::HIDDEN_CARDS] ?? [];
+
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1280, 900), '/admin/regions?region=after-content');
+    $row = '[data-test="region-card-row"][data-block="callout"]';
+    cmWaitUntil($page, "document.querySelector('{$row}') !== null");
+    $page->click("{$row} [data-test=\"region-card-hide\"]");
+    cmWaitUntil($page, "document.querySelector('{$row} [data-slot=\"badge\"]')?.textContent === 'Hidden' && document.querySelector('{$row} [data-test=\"region-card-hide\"]').textContent === 'Show'")
+        ->assertSeeIn('[data-test="region-fill"]', '2 of 5 slots used')
+        ->assertSeeIn('[data-test="region-unpublished"]', 'Changes not published yet');
+    expect(cmAxeViolations($page))->toBe([]);
+
+    $page->click('[data-test="region-publish"]');
+    cmWaitUntil($page, "document.body.innerText.includes('Published. Readers see it on their next page.')");
+    expect($hidden())->toBe([$callout['attrs']['id']]);
+
+    cmEditorSettled(cmNavigate($page, "/admin/content/{$region->id}/edit"));
+    cmWaitUntil($page, "document.querySelector('[data-test=\"region-hidden\"]')?.textContent.startsWith('1 card isn’t shown on the site.') === true");
+
+    cmNavigate($page, '/admin/regions?region=after-content');
+    cmWaitUntil($page, "document.querySelector('{$row} [data-slot=\"badge\"]') !== null");
+    $page->click("{$row} [data-test=\"region-card-hide\"]");
+    cmWaitUntil($page, "document.querySelector('{$row} [data-slot=\"badge\"]') === null");
+    $page->click('[data-test="region-publish"]');
+    cmWaitUntil($page, "document.body.innerText.includes('Published. Readers see it on their next page.')");
+    expect($hidden())->toBe([]);
     cmNoJavaScriptErrors($page);
 });
 

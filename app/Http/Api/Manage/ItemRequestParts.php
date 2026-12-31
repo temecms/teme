@@ -151,6 +151,28 @@ final class ItemRequestParts
         return is_int($author) ? $author : null;
     }
 
+    /**
+     * Everyone the item credits, in order; null when it wasn't sent.
+     *
+     * @return list<int>|null
+     */
+    public function authors(): ?array
+    {
+        $authors = $this->request->input('authors');
+
+        if ($authors === null) {
+            return null;
+        }
+
+        if ($this->request->input('author') !== null) {
+            $this->refuse('authors', __('Send author or authors, not both.'));
+        } elseif (! is_array($authors) || ! array_is_list($authors) || array_any($authors, fn (mixed $id): bool => ! is_int($id) || $id < 1)) {
+            $this->refuse('authors', __('authors must list the IDs of people from /people.'));
+        }
+
+        return is_array($authors) ? array_values(array_filter($authors, is_int(...))) : null;
+    }
+
     /** The revision a change is made from, which every change must name. */
     public function basedOn(): string
     {

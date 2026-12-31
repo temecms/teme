@@ -17,6 +17,7 @@ namespace App\Domain\Regions;
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Fields\BuiltInFields;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Site\ViewModels\Block;
@@ -85,15 +86,57 @@ final class Regions
             ? app(SiteLanguages::class)->whereDefault($versions, 'contents.language')
             : $versions->where(fn ($query) => $query->whereNull('contents.language')->orWhere('contents.language', $language));
 
-        $document = $versions
+        $revision = $versions
             ->join('content_revisions', 'content_revisions.id', '=', 'contents.published_revision_id')
             ->where('contents.type', CoreTypes::REGION)
             ->where('contents.slug', $slug)
             ->where('contents.status', 'published')
             ->whereNull('contents.deleted_at')
             ->orderByRaw('contents.language IS NULL')
-            ->value('content_revisions.document');
+            ->first(['content_revisions.document', 'content_revisions.fields']);
 
-        return $this->documents[$key] = $document === null ? null : (array) json_decode((string) $document, true);
+        return $this->documents[$key] = $revision === null || $revision->document === null ? null : self::shown(
+            (array) json_decode((string) $revision->document, true),
+            json_decode((string) $revision->fields, true),
+        );
+    }
+
+    /**
+     * The IDs of the cards a revision's fields say are hidden.
+     *
+     * @return list<string>
+     */
+    public static function hiddenIn(mixed $fields): array
+    {
+        $hidden = is_array($fields) ? ($fields[BuiltInFields::HIDDEN_CARDS] ?? null) : null;
+
+        return is_array($hidden) ? array_values(array_filter($hidden, is_string(...))) : [];
+    }
+
+    /**
+     * A revision's document as the site shows it, without the blocks its
+     * fields say are hidden (issue 1905): taken out before anything is
+     * drawn, so a hidden card loads no style, asks for no post and names no
+     * picture on the page. What a publish does to the site's code is judged
+     * by this too, so showing a hidden Custom HTML card puts code on the site.
+     *
+     * @param  array<mixed>  $document
+     *
+     * @return array<mixed>
+     */
+    public static function shown(array $document, mixed $fields): array
+    {
+        $hidden = self::hiddenIn($fields);
+
+        if ($hidden === [] || ! is_array($document['content'] ?? null)) {
+            return $document;
+        }
+
+        $document['content'] = array_values(array_filter(
+            $document['content'],
+            fn (mixed $block): bool => ! is_array($block) || ! in_array($block['attrs']['id'] ?? null, $hidden, true),
+        ));
+
+        return $document;
     }
 }

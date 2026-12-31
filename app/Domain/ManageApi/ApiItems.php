@@ -3,7 +3,8 @@
 /**
  * POST /api/manage/v1/items, step by step (docs/proposals/management-api.md,
  * P3): the draft through CreateDraft as the key's person, recorded as
- * written through the key; then its slug and author through
+ * written through the key, with the people it credits and the item it
+ * translates (issue 592); then its slug and author through
  * UpdateContentDetails; then PublishRevision or SchedulePublication when
  * asked. What the request names is checked before anything is written; a
  * later step's refusal keeps the draft and is answered with it.
@@ -21,16 +22,22 @@ use App\Domain\Addresses\Addresses;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Operations\CreateDraft;
 use App\Domain\Contents\Operations\Input\CreateDraftInput;
+use App\Domain\Contents\Operations\Input\LinkTranslationsInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
 use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
+use App\Domain\Contents\Operations\LinkTranslations;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\SchedulePublication;
 use App\Domain\Contents\Operations\UpdateContentDetails;
 use App\Domain\ManageApi\Changes\ChangeKind;
 use App\Domain\ManageApi\Changes\ChangeLog;
 use App\Domain\ManageApi\Queries\CreditablePeople;
+use App\Domain\ManageApi\Queries\SiteItems;
+use App\Domain\People\Operations\Input\SetBylinesInput;
+use App\Domain\People\Operations\SetBylines;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -51,6 +58,7 @@ final readonly class ApiItems
         private ItemParts $parts,
         private CreditablePeople $people,
         private ChangeLog $changes,
+        private SiteItems $items,
     ) {}
 
     /**
@@ -74,18 +82,34 @@ final readonly class ApiItems
             throw ManageApiProblem::invalid(['author' => __('author must be the ID of a person from /people.')]);
         }
 
+        $credits = $request->authorIds === null ? null : $this->parts->credits($request->authorIds);
+        $original = $request->translationOf === null ? null : $this->original($caller, $request->translationOf);
         $this->changes->ready($caller);
 
         try {
-            $content = app(CreateDraft::class)->execute(new CreateDraftInput(
-                type: $request->type,
-                title: $request->title,
-                document: $document ?? [],
-                fields: $fields,
-                actorId: $caller->personId,
-                terms: $terms,
-                via: $caller->via(),
-            ));
+            // One write: a refused link or credit leaves no draft behind.
+            $content = DB::transaction(function () use ($caller, $request, $document, $fields, $terms, $credits, $original): Content {
+                $content = app(CreateDraft::class)->execute(new CreateDraftInput(
+                    type: $request->type,
+                    title: $request->title,
+                    document: $document ?? [],
+                    fields: $fields,
+                    actorId: $caller->personId,
+                    terms: $terms,
+                    language: $request->language,
+                    via: $caller->via(),
+                ));
+
+                if ($credits !== null) {
+                    app(SetBylines::class)->execute(new SetBylinesInput($caller->personId, (string) $content->id, $credits));
+                }
+
+                if ($original !== null) {
+                    app(LinkTranslations::class)->execute(new LinkTranslationsInput([$original, (string) $content->id], $caller->personId));
+                }
+
+                return $content->refresh();
+            });
         } catch (ValidationException $refusal) {
             throw ManageApiProblem::invalid($this->parts->namedAsSent($request->type, $refusal));
         } catch (Throwable $refusal) {
@@ -145,6 +169,18 @@ final readonly class ApiItems
         $this->note($caller, $content, $request->status);
 
         return ['status' => 201, 'data' => self::shape($content, $request->status === 'scheduled' ? 'scheduled' : (string) $content->status)];
+    }
+
+    /**
+     * The item a translation is of, by its ID as stored; refused when the caller's person can't see it.
+     */
+    private function original(ApiCaller $caller, string $id): string
+    {
+        try {
+            return (string) $this->items->seen($caller, $id)[0]->id;
+        } catch (ManageApiProblem) {
+            throw ManageApiProblem::invalid(['translation_of' => __('translation_of must be the ID of an item of this site.')]);
+        }
     }
 
     /** Notes the new item among what the caller did; undoing it moves it to the trash. */

@@ -16,6 +16,7 @@ use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
 use App\Domain\Design\Operations\SaveDesignDraft;
+use App\Domain\Fields\BuiltInFields;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,6 +77,19 @@ it('copies what was placed, published, and leaves the old theme’s as it was', 
         ->and($new?->status)->toBe('published')
         ->and($new->publishedRevision->document['content'][0]['type'])->toBe('callout')
         ->and($old->refresh()->published_revision_id)->not->toBeNull();
+});
+
+it('keeps a hidden card hidden in the copy', function (): void {
+    $callout = regionCardNode('callout');
+    $content = regionCreate($this->admin, 'good', 'after-content');
+    docSave($content, $this->admin, docWith($callout, docText('Shown')), [BuiltInFields::HIDDEN_CARDS => [$callout['attrs']['id']]]);
+    listsPublish($content, $this->admin);
+
+    ($this->activate)('default', ['regions' => ['after-content']])->assertRedirect('/admin/themes');
+
+    $copy = ($this->region)('default--after-content')->publishedRevision;
+    expect($copy->fields)->toBe([BuiltInFields::HIDDEN_CARDS => [$callout['attrs']['id']]])
+        ->and($copy->document['content'][0]['attrs']['id'])->toBe($callout['attrs']['id']);
 });
 
 it('copies nothing that wasn’t asked for, nor into a region that ever held something', function (): void {

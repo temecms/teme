@@ -58,7 +58,7 @@ final class SiteTools
     {
         return [
             new SiteTool('about_this_site', 'About this site', 'The site’s name and address, the person you work as, and what you were allowed to do.', 'GET', 'me', [MeController::class, '__invoke']),
-            new SiteTool('list_people', 'List people', 'The people an item can be credited to, with the IDs that author takes.', 'GET', 'people', [LookupController::class, 'people'], needs: [ApiAbility::SiteRead]),
+            new SiteTool('list_people', 'List people', 'The people an item can be credited to, with the IDs that author and authors take.', 'GET', 'people', [LookupController::class, 'people'], needs: [ApiAbility::SiteRead]),
             new SiteTool('list_languages', 'List languages', 'The site’s languages, the default first.', 'GET', 'languages', [LookupController::class, 'languages'], needs: [ApiAbility::SiteRead]),
         ];
     }
@@ -76,7 +76,8 @@ final class SiteTools
             'fields' => ['type' => 'object', 'description' => 'Values by field handle, such as {"meta_description": "…"}. read_structure lists each type’s fields.'],
             'featured_media' => self::text('The ID of the cover image, from find_media.'),
             'slug' => self::text('The last part of its address.'),
-            'author' => ['type' => 'integer', 'description' => 'Who it is credited to: an ID from list_people.'],
+            'author' => ['type' => 'integer', 'description' => 'Whose item it is: an ID from list_people. It is credited to them unless authors says otherwise.'],
+            'authors' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Everyone it is credited to, in order, when it is more than one: IDs from list_people. Send author or authors, not both.'],
         ];
         $publishAt = ['publish_at' => self::text('A date and time with its offset, such as 2026-11-10T09:30:00Z.')];
         $publishes = [ApiAbility::ContentChange, ApiAbility::ContentPublish];
@@ -97,10 +98,12 @@ final class SiteTools
             new SiteTool('create_item', 'Write a new post or page', 'Creates an item: a draft, unless you say otherwise. published and scheduled need permission to publish.', 'POST', 'items', [ItemsController::class, 'store'], needs: [ApiAbility::ContentWrite], takes: [
                 'type' => self::text('A content type, such as post or page.'),
                 ...$written,
+                'language' => self::text('The language it is written in: a tag from list_languages. The site’s default when you name none.'),
+                'translation_of' => self::text('The ID of the item this is a translation of. Name its language too.'),
                 'status' => ['type' => 'string', 'enum' => ApiItems::STATUSES, 'default' => ApiItems::STATUSES[0]],
                 ...$publishAt,
             ], required: ['type', 'title'], effect: SiteTool::CHANGES),
-            new SiteTool('change_item', 'Change a post or page', 'Changes only what you name, as a new revision. Readers see it once it is published. The slug and the author of a live item change at once.', 'PATCH', 'items/{item}', [ItemsController::class, 'update'], needs: [ApiAbility::ContentChange], takes: [...$item, ...$basedOn, ...$written], required: ['item', 'based_on'], effect: SiteTool::CHANGES),
+            new SiteTool('change_item', 'Change a post or page', 'Changes only what you name, as a new revision. Readers see it once it is published. The slug and the authors of a live item change at once.', 'PATCH', 'items/{item}', [ItemsController::class, 'update'], needs: [ApiAbility::ContentChange], takes: [...$item, ...$basedOn, ...$written], required: ['item', 'based_on'], effect: SiteTool::CHANGES),
             new SiteTool('publish_item', 'Publish', 'Puts the item’s newest revision live for readers now, or at publish_at.', 'POST', 'items/{item}/publish', [ItemsController::class, 'publish'], needs: $publishes, takes: [...$item, ...$basedOn, ...$publishAt], required: ['item', 'based_on'], effect: SiteTool::TAKES_AWAY),
             new SiteTool('unpublish_item', 'Unpublish', 'Takes a live item off the site, back to a draft.', 'POST', 'items/{item}/unpublish', [ItemsController::class, 'unpublish'], needs: $publishes, takes: $item, required: ['item'], effect: SiteTool::TAKES_AWAY),
             new SiteTool('cancel_schedule', 'Cancel a scheduled time', 'Forgets the time an item was to be published or updated.', 'POST', 'items/{item}/unschedule', [ItemsController::class, 'unschedule'], needs: $publishes, takes: $item, required: ['item'], effect: SiteTool::CHANGES),

@@ -38,6 +38,9 @@ use App\Domain\ManageApi\Changes\ChangeKind;
 use App\Domain\ManageApi\Changes\ChangeLog;
 use App\Domain\ManageApi\Queries\CreditablePeople;
 use App\Domain\ManageApi\Queries\SiteItems;
+use App\Domain\People\Credits;
+use App\Domain\People\Operations\Input\SetBylinesInput;
+use App\Domain\People\Operations\SetBylines;
 use Closure;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -79,7 +82,7 @@ final readonly class ItemActions
 
         $fields = $this->parts->fields((string) $content->type, $change->fields, $change->featuredMedia);
         $terms = $this->parts->terms($change->terms);
-        $was = ['slug' => (string) $content->slug, 'author' => $content->author_id === null ? null : (int) $content->author_id];
+        $was = self::details($content);
 
         // One change: a refused address leaves the text as it was, too.
         $this->run($caller, $content, fn () => DB::transaction(function () use ($caller, $content, $change, $fields, $terms): void {
@@ -99,7 +102,11 @@ final readonly class ItemActions
                 ))->working_revision_id;
             }
 
-            if ($change->changesDetails()) {
+            if ($change->credits !== null) {
+                app(SetBylines::class)->execute(new SetBylinesInput($caller->personId, (string) $content->id, $change->credits));
+            }
+
+            if ($change->slug !== null || $change->authorId !== null) {
                 app(UpdateContentDetails::class)->execute(new UpdateContentDetailsInput(
                     contentId: (string) $content->id,
                     expectedRevisionId: $revisionId,
@@ -111,14 +118,29 @@ final readonly class ItemActions
         }));
 
         $now = Content::query()->findOrFail($content->id);
-        $is = ['slug' => (string) $now->slug, 'author' => $now->author_id === null ? null : (int) $now->author_id];
+        $is = self::details($now);
         $this->note($caller, ChangeKind::ItemChanged, $now, [
             'revision' => (string) $now->working_revision_id,
             ...($change->changesRevision() ? ['before' => $change->basedOn] : []),
-            ...array_map(fn (string $name): array => ['before' => $was[$name], 'after' => $is[$name]], array_filter(['slug' => 'slug', 'author' => 'author'], fn (string $name): bool => $was[$name] !== null && $was[$name] !== $is[$name])),
+            ...array_map(fn (string $name): array => ['before' => $was[$name], 'after' => $is[$name]], array_filter(['slug' => 'slug', 'author' => 'author', 'credits' => 'credits'], fn (string $name): bool => $was[$name] !== null && $was[$name] !== $is[$name])),
         ], $change->parts());
 
         return $this->now($content);
+    }
+
+    /**
+     * What a change may touch beside the revision, as it is now: the address,
+     * the owner, and the credits by their keys, [] while it credits its owner.
+     *
+     * @return array{slug: string, author: int|null, credits: list<string>}
+     */
+    public static function details(Content $content): array
+    {
+        return [
+            'slug' => (string) $content->slug,
+            'author' => $content->author_id === null ? null : (int) $content->author_id,
+            'credits' => app(Credits::class)->bylines((string) $content->id),
+        ];
     }
 
     /**

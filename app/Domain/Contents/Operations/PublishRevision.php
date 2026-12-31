@@ -40,6 +40,7 @@ use App\Domain\Fields\RequiredFields;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Media\MediaProjection;
 use App\Domain\Regions\RegionRules;
+use App\Domain\Regions\Regions;
 use App\Domain\SiteCode\RegionCode;
 use App\Domain\SiteCode\RegionCodeLog;
 use App\Domain\SiteCode\SiteCode;
@@ -95,6 +96,8 @@ final class PublishRevision extends BaseOperation implements RequiresElevation
     /**
      * What publishing this revision of a region does to the code on the
      * site, card by card; none for any other item, or a revision not its own.
+     * A hidden card's code isn't on the site, so hiding one takes its code
+     * off and showing it puts it back (issue 1905).
      *
      * @return list<array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>, websites?: array<string, list<string>>}, after: array{code: string, origins: list<string>, websites?: array<string, list<string>>}}>
      */
@@ -104,10 +107,13 @@ final class PublishRevision extends BaseOperation implements RequiresElevation
             return [];
         }
 
-        $target = ContentRevision::query()->whereKey($revisionId)->where('content_id', $content->id)->value('document');
-        $live = $content->published_revision_id === null || $content->status !== 'published' ? [] : ContentRevision::query()->whereKey($content->published_revision_id)->value('document');
+        $shown = function (?string $id) use ($content): array {
+            $revision = $id === null ? null : ContentRevision::query()->whereKey($id)->where('content_id', $content->id)->first(['document', 'fields']);
 
-        return RegionCode::changes((array) ($live ?? []), (array) ($target ?? []));
+            return $revision === null ? [] : Regions::shown((array) $revision->document, $revision->fields);
+        };
+
+        return RegionCode::changes($shown($content->status === 'published' ? $content->published_revision_id : null), $shown($revisionId));
     }
 
     protected function validate(OperationInput $input): void

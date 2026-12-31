@@ -22,6 +22,7 @@ use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Operations\CreateDraft;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\PublishRevision;
+use App\Domain\Fields\BuiltInFields;
 use App\Domain\Languages\TranslationGroups;
 use App\Domain\Plugins\ManifestText;
 use App\Domain\Themes\Theme;
@@ -105,7 +106,8 @@ final readonly class CarriedRegions
                     RegionDeclarations::slug($arriving->code, $key),
                     $places[$key]['label'],
                     ['type' => 'doc', 'content' => $blocks],
-                    [],
+                    // A card hidden there stays hidden here.
+                    $this->hidden($version, $blocks),
                     [],
                     $actorId,
                     $version->language,
@@ -151,6 +153,21 @@ final readonly class CarriedRegions
         $blocks = is_array($document) ? ($document['content'] ?? []) : [];
 
         return is_array($blocks) ? array_values(array_filter($blocks, is_array(...))) : [];
+    }
+
+    /**
+     * The fields the copy starts with: which of the blocks it takes are hidden, if any.
+     *
+     * @param  list<array<mixed>>  $blocks
+     *
+     * @return array<string, mixed>
+     */
+    private function hidden(Content $content, array $blocks): array
+    {
+        $hidden = Regions::hiddenIn(ContentRevision::query()->whereKey($content->published_revision_id)->value('fields'));
+        $kept = array_values(array_intersect($hidden, array_map(fn (array $block): mixed => $block['attrs']['id'] ?? '', $blocks)));
+
+        return $kept === [] ? [] : [BuiltInFields::HIDDEN_CARDS => $kept];
     }
 
     /**
