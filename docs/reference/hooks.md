@@ -91,7 +91,7 @@ Asked once each time an article is drawn, on the site, in a feed or by the API, 
 | Parameter | Description |
 |---|---|
 | `links` | each link the article draws, once each |
-| `attributes` |  |
+| `attributes` | by place in $links, as earlier listeners left them |
 
 ## BeforeSave
 
@@ -109,7 +109,7 @@ An item is about to be saved: a new draft, a saved draft or a publish. It is ask
 | `language` | the item's language, or null for the site's default |
 | `title` | the title as it would be saved |
 | `document` | the document as it would be saved, as Tiptap JSON |
-| `fields` |  |
+| `fields` | the fields as they would be saved |
 | `actorId` | the account ID of the person saving it, or null when none |
 
 ## BeforeSaveChange
@@ -327,7 +327,7 @@ An activity another fediverse server sent the site, once its signature was check
 
 | Parameter | Description |
 |---|---|
-| `activity` |  |
+| `activity` | the activity as it arrived, decoded from its JSON |
 | `type` | its type, such as Like or Announce |
 | `actorUri` | the address of the account that signed it |
 
@@ -342,7 +342,7 @@ An activity the site queued for its followers, sent after it is stored: a Create
 
 | Parameter | Description |
 |---|---|
-| `activity` |  |
+| `activity` | the activity as it is sent |
 | `type` | its type, such as Create or Accept |
 | `actorUri` | the address of the site's account that sends it |
 
@@ -357,7 +357,7 @@ Lets plugins change one of the site's accounts as other servers read it, such as
 
 | Parameter | Description |
 |---|---|
-| `document` |  |
+| `document` | the account's document as Teme built it |
 | `actorUri` | the account's address |
 
 ## CollectActivityHandlers
@@ -389,7 +389,7 @@ Lets plugins change an item's object before it is answered or sent, such as addi
 
 | Parameter | Description |
 |---|---|
-| `object` |  |
+| `object` | the object as Teme built it |
 | `item` | the item it is built from |
 
 ## FeedsChanged
@@ -419,7 +419,7 @@ Another plugin announced one of the notification hooks it declares under `contri
 |---|---|
 | `plugin` | the announcing plugin's code |
 | `hook` | the hook's short name, as the plugin declares it |
-| `payload` |  |
+| `payload` | the hook's public values, as plain values |
 
 ## BeforeUpload
 
@@ -754,7 +754,7 @@ An item's terms changed: terms were added to it or taken off it. Sent once for t
 | Parameter | Description |
 |---|---|
 | `item` | the item, as it is after the change |
-| `changes` |  |
+| `changes` | for each taxonomy that changed, keyed by its name such as category, the IDs of the terms added to the item and taken off it |
 | `actorId` | the account ID of the person who made the change, or null when no signed-in person did |
 
 ## TermCreated

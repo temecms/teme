@@ -35,7 +35,7 @@ final readonly class ManagementApiScreen
      *
      * @return array<string, mixed>
      */
-    public function data(): array
+    public function data(?User $viewer = null): array
     {
         $group = $this->form->find(ManageApiSettings::KEY) ?? throw new RuntimeException('No settings group [management_api] is registered.');
         $fields = array_column($group['fields'], null, 'key');
@@ -70,18 +70,38 @@ final readonly class ManagementApiScreen
                 'expiresAt' => $key->expires_at?->toIso8601String(),
                 'live' => $key->isLive(),
             ])->values()->all(),
-            'people' => User::query()
-                ->whereNull('suspended_at')
-                ->orderBy('name')
-                ->orderBy('id')
-                ->limit(500)
-                ->get(['id', 'name'])
-                ->map(fn (User $user): array => ['value' => (string) $user->id, 'label' => (string) $user->name])
-                ->values()
-                ->all(),
+            'people' => $this->people($viewer),
             'groups' => AppAccess::groups(),
             'sets' => AppAccess::sets(),
         ];
+    }
+
+    /**
+     * Who a token may work as, by name: at most 500, those with a role
+     * before accounts with none, and always whoever is looking (issue 1620).
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private function people(?User $viewer): array
+    {
+        $people = User::query()
+            ->whereNull('suspended_at')
+            ->withExists('roles')
+            ->orderByDesc('roles_exists')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->limit(500)
+            ->get(['id', 'name']);
+
+        if ($viewer !== null && ! $people->contains($viewer)) {
+            $people->push($viewer);
+        }
+
+        return $people
+            ->sortBy(fn (User $user): string => mb_strtolower((string) $user->name), SORT_NATURAL)
+            ->map(fn (User $user): array => ['value' => (string) $user->id, 'label' => (string) $user->name])
+            ->values()
+            ->all();
     }
 
     /**

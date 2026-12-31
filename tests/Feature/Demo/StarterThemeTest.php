@@ -98,6 +98,14 @@ it('refuses a code a theme already has, and makes no folder', function (): void 
     expect(File::exists($parent.'/default'))->toBeFalse();
 });
 
+it('refuses a code the theme’s own check would refuse (issue 1627)', function (string $code): void {
+    $parent = themeParent();
+
+    $this->artisan('teme:theme:new', ['code' => $code, '--name' => 'X', '--author' => 'Y', '--path' => $parent])->assertFailed();
+
+    expect(File::exists($parent.'/'.$code))->toBeFalse();
+})->with(['two hyphens' => 'my--theme', 'a hyphen last' => 'my-theme-']);
+
 it('refuses a folder that already exists, and leaves it alone', function (): void {
     $parent = themeParent();
     File::ensureDirectoryExists($parent.'/taken-folder');

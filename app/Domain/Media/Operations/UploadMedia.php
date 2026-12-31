@@ -197,7 +197,8 @@ final class UploadMedia extends BaseOperation
         return [
             'title' => $clean($given->title, 255) ?? $title,
             'alt' => $clean($given->alt, 1000),
-            'caption' => $clean($given->caption, 1000),
+            // As long as a caption may be anywhere else (issue 1609).
+            'caption' => $clean($given->caption, 2000),
             'credit' => $clean($given->credit, 255),
         ];
     }

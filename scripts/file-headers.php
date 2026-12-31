@@ -36,6 +36,9 @@ require_once __DIR__.'/plugin-kit-version.php';
 
 const CORE_DIRECTORIES = ['app', 'config', 'database', 'packages/teme-contracts/src', 'packages/teme-testing/src', 'routes'];
 
+/** What a release also stamps and checks, though its files need no header (issue 1745). */
+const RELEASED_DIRECTORIES = ['packages/teme-updater-dokploy', 'packages/teme-updater-stackstead', 'resources/js/kit'];
+
 const EXTENSION_GLOBS = ['plugins/*/src', 'themes/*/src'];
 
 /**
@@ -239,11 +242,12 @@ function releasePaths(?string $extension): array
         return [rtrim($extension, '/')];
     }
 
-    return CORE_DIRECTORIES;
+    return [...CORE_DIRECTORIES, ...RELEASED_DIRECTORIES];
 }
 
 /**
- * Every PHP file under the release paths that still says `@since next`.
+ * Every PHP and TypeScript file under the release paths that still says
+ * `@since next`.
  *
  * @return list<string>
  */
@@ -261,7 +265,7 @@ function filesWithNext(?string $extension): array
         foreach ($iterator as $file) {
             $path = str_replace('\\', '/', $file->getPathname());
 
-            if (str_ends_with($path, '.php') && preg_match(SINCE_NEXT_PATTERN, (string) file_get_contents($path)) === 1) {
+            if (preg_match('/\.(?:php|tsx?)$/', $path) === 1 && preg_match(SINCE_NEXT_PATTERN, (string) file_get_contents($path)) === 1) {
                 $found[] = $path;
             }
         }
@@ -338,7 +342,7 @@ function release(string $version, ?string $extension): int
         file_put_contents($path, (string) preg_replace(SINCE_NEXT_PATTERN, '${1}${2}'.$stamp, $source));
     }
 
-    fwrite(STDOUT, count($files)." PHP files stamped for release.\n");
+    fwrite(STDOUT, count($files)." PHP and TypeScript files stamped for release.\n");
 
     if ($extension === null) {
         fwrite(STDOUT, "Teme {$version}, developer kit {$kit}.\n");

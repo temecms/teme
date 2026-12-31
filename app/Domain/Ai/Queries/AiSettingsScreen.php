@@ -158,29 +158,34 @@ final readonly class AiSettingsScreen
     }
 
     /**
-     * The label of the task asked most this month (UTC), or null when nothing
-     * was asked; a task no longer installed is named by its key.
+     * The task asked most this month (UTC), as Tools › AI activity names it,
+     * a plugin's own apart from Teme's (issue 1726), or null when nothing was
+     * asked.
      */
     private function mostUsedTask(): ?string
     {
-        $key = DB::table('ai_activity')
+        $most = DB::table('ai_activity')
             ->where('created_at', '>=', CarbonImmutable::now('UTC')->startOfMonth())
-            ->groupBy('task')
+            ->groupBy('plugin', 'task')
             ->orderByRaw('count(*) desc')
             ->orderBy('task')
-            ->value('task');
+            ->orderByRaw('plugin nulls first')
+            ->first(['plugin', 'task']);
 
-        if (! is_string($key)) {
+        if ($most === null) {
             return null;
         }
 
-        foreach ($this->tasks->all() as $task) {
-            if ($task->key() === $key) {
-                return $task->label();
-            }
+        $key = (string) $most->task;
+
+        if ($most->plugin !== null) {
+            $plugin = (string) $most->plugin;
+            $labels = $this->pluginTasks->labels()[$plugin] ?? null;
+
+            return __(':task (:plugin)', ['task' => $labels['tasks'][$key] ?? AiActivityList::words($key), 'plugin' => $labels['label'] ?? $plugin]);
         }
 
-        return $key;
+        return array_find($this->tasks->all(), fn (AiTask $task): bool => $task->key() === $key)?->label() ?? AiActivityList::words($key);
     }
 
     /**

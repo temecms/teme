@@ -223,6 +223,19 @@ it('names the task asked most this month, by its label, or none when nothing was
     actvRow($this->admin, ['task' => 'fixture']);
 
     expect(($this->data)()['mostUsedTask'])->toBe(app(AiTasks::class)->get('fixture')->label());
+
+    // A plugin's task of the same key is counted apart, and named with its plugin; Meaning's own has words too (issue 1726).
+    foreach (range(1, 3) as $ignored) {
+        actvRow($this->admin, ['task' => 'fixture', 'plugin' => 'gone']);
+    }
+
+    expect(($this->data)()['mostUsedTask'])->toBe('Fixture (gone)');
+
+    foreach (range(1, 4) as $ignored) {
+        actvRow($this->admin, ['task' => 'meaning']);
+    }
+
+    expect(($this->data)()['mostUsedTask'])->toBe('Meaning');
 });
 
 it('links Tools › AI activity only for whoever may see it', function (): void {

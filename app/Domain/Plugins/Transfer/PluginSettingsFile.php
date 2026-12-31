@@ -28,8 +28,8 @@ use Throwable;
 
 final readonly class PluginSettingsFile
 {
-    /** The largest file Teme reads, in bytes. */
-    public const int MOST_BYTES = 1_048_576;
+    /** The largest file Teme reads, in bytes, and so the largest it writes. */
+    public const int MOST_BYTES = 5_242_880;
 
     public function __construct(
         private SettingsRegistry $registry,
@@ -87,6 +87,31 @@ final readonly class PluginSettingsFile
         }
 
         return $file;
+    }
+
+    /**
+     * The exported file as text: laid out to be read, or in one line when
+     * only that fits what another site's import takes (issue 1600).
+     *
+     * @param  array<string, mixed>  $file
+     *
+     * @throws PluginSettingsRefused when it is too large even so
+     *
+     * @since 5.0.0
+     */
+    public static function text(array $file): string
+    {
+        $flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR;
+
+        foreach ([JSON_PRETTY_PRINT | $flags, $flags] as $layout) {
+            $text = json_encode($file, $layout)."\n";
+
+            if (strlen($text) <= self::MOST_BYTES) {
+                return $text;
+            }
+        }
+
+        throw new PluginSettingsRefused(__('The file would be larger than :size MB, the most another site’s import takes. Nothing was exported.', ['size' => intdiv(self::MOST_BYTES, 1_048_576)]));
     }
 
     /**

@@ -47,7 +47,7 @@ The banner says the scheduler hasn't run, or when it last did. Scheduled posts, 
 
 <!-- banner: VisitorAddressesHidden -->
 
-The banner says a proxy in front of the site passes visitors' addresses along, but Teme doesn't trust that proxy, so every reader looks like the proxy. Comments, sign-in limits and statistics then all see one address. It has no button. Tell whoever runs the server, and give them the banner's words: the setting is `TRUSTED_PROXIES`, in the host's environment, and the site must be deployed again after it is added. The banner goes by itself once the setting is right and a visitor has come in.
+The banner says a proxy in front of the site passes visitors' addresses along, but Teme doesn't trust that proxy, so every reader looks like the proxy. Comments, sign-in limits and statistics then all see one address. It has no button. Tell whoever runs the server, and give them the banner's words: the setting is `TRUSTED_PROXIES`, in the host's environment, and the site must be deployed again after it is added. When the banner says `TRUSTED_PROXIES` is right as it is, the proxy in front of Teme is what to change: it must trust Cloudflare's addresses. The banner goes by itself once the setting is right and a visitor has come in.
 
 ## What to do when the banner says visitors are asking for another address
 

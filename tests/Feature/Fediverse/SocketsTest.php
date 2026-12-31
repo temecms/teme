@@ -290,6 +290,23 @@ it('fails a queued handler’s job, running nothing, once its plugin is off', fu
         ->and(TrackedJob::query()->sole()->state)->toBe(JobState::Failed);
 });
 
+it('fails the tracked job when the queue gives a handler up, and leaves an ended one as it is (issue 1613)', function (): void {
+    fsockPlugin();
+    fsockRun(['id' => $this->alice->uri.'#likes/1', 'type' => 'Like', 'actor' => $this->alice->uri, 'object' => url('/ap/objects/x')], $this->alice->uri);
+    $job = Queue::pushed(RunActivityHandler::class)->first();
+
+    $job->failed(new RuntimeException('timed out'));
+
+    $tracked = TrackedJob::query()->sole();
+    expect($tracked->state)->toBe(JobState::Failed);
+
+    $ended = $tracked->ended_at;
+    $this->travel(5)->minutes();
+    $job->failed(null);
+
+    expect($tracked->refresh()->ended_at)->toBe($ended);
+});
+
 it('takes nothing from a server blocked after its activity was queued, telling no plugin', function (): void {
     fsockPlugin();
     BlockedHost::query()->create(['host' => 'solo.example', 'created_at' => now()]);

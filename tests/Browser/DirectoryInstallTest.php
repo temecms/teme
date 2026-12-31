@@ -127,6 +127,75 @@ it('stays in the directory when an installed plugin is left for later (issue 204
     expect(DB::table('plugins')->where('name', 'acme/links')->where('state', 'enabled')->exists())->toBeFalse();
 });
 
+it('leaves a password manager’s own panel to be used over the open panel, and tells it whose password is asked (issue 1749)', function (): void {
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
+    cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
+    $page->click('[data-test="directory-result"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-permissions"]\') !== null');
+    shellSettled($page, '[data-test="package-sheet"]');
+
+    // As an extension adds one: beside the admin, over everything.
+    $page->script(<<<'JS'
+        () => {
+            const panel = document.createElement('div');
+            const close = document.createElement('button');
+            panel.id = 'an-extension';
+            panel.style.cssText = 'position:fixed;top:0;left:0;width:200px;height:200px;z-index:2147483647;background:white';
+            close.textContent = 'Close it';
+            close.addEventListener('click', () => { window.closedByHand = true; panel.remove(); });
+            panel.append(close);
+            document.body.append(panel);
+        }
+        JS);
+    $page->click('#an-extension button');
+    cmWaitUntil($page, 'window.closedByHand === true && document.querySelector("#an-extension") === null');
+    cmSettled($page);
+    $page->assertPresent('[data-test="package-sheet"]');
+
+    app(Heartbeats::class)->beat(Heartbeats::INSTALLER);
+    $page->click('[data-test="package-install"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+    $page->assertScript('document.querySelector(\'[autocomplete="username"]\')?.value', $this->admin->email);
+});
+
+it('keeps the plugin opened last when an earlier one’s answer comes late (issue 1638)', function (): void {
+    $keys = dirKeys();
+    config(['teme.directory.public_keys' => [$keys['public']]]);
+    dirServe(dirFiles($keys['secret'], [
+        dirPackage('acme/links', listing: ['label' => 'Link suggestions', 'picked' => true]),
+        dirPackage('acme/slow', listing: ['label' => 'Slow one']),
+    ]));
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
+    cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 2');
+
+    // The slow one's answer is held until the other is open.
+    $page->script(<<<'JS'
+        () => {
+            const send = XMLHttpRequest.prototype.send;
+            const open = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) { this.asked = String(url); return open.call(this, method, url, ...rest); };
+            XMLHttpRequest.prototype.send = function (body) {
+                if (decodeURIComponent(this.asked).includes('acme/slow')) {
+                    this.addEventListener('loadend', () => { window.slowAnswered = true; });
+                    setTimeout(() => send.call(this, body), 3000);
+                } else {
+                    send.call(this, body);
+                }
+            };
+        }
+        JS);
+    $page->click('[data-test="directory-result"]:has-text("Slow one")');
+    shellSettled($page, '[data-test="package-sheet"]');
+    $page->keys('[data-test="package-sheet"]', 'Escape');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-sheet"]\') === null');
+    $page->click('[data-test="directory-result"]:has-text("Link suggestions")');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-sheet"]\')?.textContent.includes("Link suggestions") === true');
+    cmWaitUntil($page, 'window.slowAnswered === true');
+    cmSettled($page);
+
+    expect((string) $page->script('() => document.querySelector(\'[data-test="package-sheet"]\').textContent'))->toContain('Link suggestions')->not->toContain('Slow one');
+});
+
 it('reads a plugin from its address on GitHub, and says why when it can’t', function (): void {
     dirServe([
         ...app('teme.test.directory-files'),

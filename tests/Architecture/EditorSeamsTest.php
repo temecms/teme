@@ -53,11 +53,16 @@ it('pins tools up to three, refusing a fourth and anything not pinnable', functi
         [['assistant', 'share', 'links'], 'words', $pinnable],
         [['assistant', 'share', 'links'], 'share', $pinnable],
         [['assistant'], 'history', $pinnable],
+        // The Assistant isn't offered here: it takes no place, and gives its own up for a third (issue 1677).
+        [['assistant', 'share'], 'links', ['share', 'links', 'words']],
+        [['assistant', 'share', 'links'], 'words', ['share', 'links', 'words']],
     ]))->toBe([
         ['pins' => ['share'], 'refused' => false],
         ['pins' => ['assistant', 'share', 'links'], 'refused' => true],
         ['pins' => ['assistant', 'links'], 'refused' => false],
         ['pins' => ['assistant'], 'refused' => false],
+        ['pins' => ['assistant', 'share', 'links'], 'refused' => false],
+        ['pins' => ['share', 'links', 'words'], 'refused' => false],
     ]);
 });
 

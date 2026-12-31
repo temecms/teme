@@ -67,6 +67,16 @@ it('purges every page at an address, whatever its case or query, with --url', fu
     expect(cacheKept('/about/', '/About/', '/about/?s=heron', '/contact/'))->toBe(['/contact/']);
 });
 
+it('refuses an address with a host and no https://, rather than say it removed nothing (issue 1734)', function (): void {
+    cachePage('/about/');
+
+    $this->artisan('teme:cache:purge', ['--url' => ['example.com/about/']])
+        ->expectsOutputToContain('Write example.com/about/ from its first slash')
+        ->assertFailed();
+
+    expect(cacheKept('/about/'))->toBe(['/about/']);
+});
+
 it('purges nothing, and says what it needs, when given neither a tag nor an address', function (): void {
     cachePage('/about/');
 

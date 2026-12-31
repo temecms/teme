@@ -195,9 +195,10 @@ export default function ToolsIndex({ tools, states, checks }: ToolsIndexPage) {
     const sectioned = SECTIONS.flatMap((section) => section.keys);
     const waiting = [
         ...tools.filter(needs).map(row),
-        ...checks.map((check) => (
+        ...checks.map((check, at) => (
             <Row
-                key={`check-${check.key}`}
+                // Two checks may share a key, as the page cache's do.
+                key={`check-${check.key}-${at}`}
                 testId={`tool-check-${check.key}`}
                 icon={CircleAlert}
                 name={<span className="font-semibold">{check.label}</span>}

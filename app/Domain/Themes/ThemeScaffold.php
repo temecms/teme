@@ -19,9 +19,6 @@ use RuntimeException;
 
 final readonly class ThemeScaffold
 {
-    /** What a theme's code may be, as the manifest's validator words it. */
-    private const string CODE = '/^[a-z0-9][a-z0-9-]{1,39}$/';
-
     public function __construct(private ThemeRegistry $themes, private Filesystem $files) {}
 
     /**
@@ -39,7 +36,8 @@ final readonly class ThemeScaffold
     public function refusal(string $code, string $parent): ?string
     {
         return match (true) {
-            preg_match(self::CODE, $code) !== 1 => __('A theme’s code is two to forty lowercase letters, digits and single hyphens, starting and ending with a letter or a digit.'),
+            // The rule the theme is then held to (issue 1627).
+            preg_match(ManifestValidator::CODE, $code) !== 1 => __('A theme’s code is two to forty lowercase letters, digits and single hyphens, starting and ending with a letter or a digit.'),
             $this->themes->find($code) !== null => __('A theme with the code “:code” is already installed.', ['code' => $code]),
             $this->files->exists($parent.'/'.$code) => __('The folder :folder already exists.', ['folder' => $parent.'/'.$code]),
             ! $this->files->isDirectory($this->starter()) => __('The blank starter theme is not in this install (docs/examples/themes/blank). Run this from a checkout of Teme.'),

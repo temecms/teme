@@ -90,6 +90,8 @@ it('takes an answer as one line of alt text without wrapping quotation marks, an
     'spaces and line breaks' => ["  Fishing boats\n moored at dawn.  ", 'Fishing boats moored at dawn.'],
     'straight quotation marks' => ['"Fishing boats moored at dawn."', 'Fishing boats moored at dawn.'],
     'typographic quotation marks' => ['“Fishing boats moored at dawn.”', 'Fishing boats moored at dawn.'],
+    'a quoted word at each end (issue 1728)' => ['“Exit” sign above a door marked “Staff only”', '“Exit” sign above a door marked “Staff only”'],
+    'single quotation marks around an apostrophe' => ['\'A dog\'s bowl\'', 'A dog\'s bowl'],
     'a quotation inside' => ['A sign reading “Ferry” by the quay', 'A sign reading “Ferry” by the quay'],
     'as long as is used' => [str_repeat('a', 250), str_repeat('a', 250)],
     'empty' => ['   ', null],

@@ -55,9 +55,11 @@ final readonly class ToolStates
      */
     public function for(User $user, array $keys): array
     {
+        // Two checks may share a key, as the page cache's do: a row is said for each (issue 1623).
+        $all = $this->checks->bannersFor($user);
         $banners = [];
 
-        foreach ($this->checks->bannersFor($user) as $banner) {
+        foreach ($all as $banner) {
             $banners[$banner->key] = $banner;
         }
 
@@ -83,14 +85,14 @@ final readonly class ToolStates
 
         $checks = [];
 
-        foreach ($banners as $key => $banner) {
+        foreach ($all as $banner) {
             // A tool's own row says it already.
-            if (isset($states[self::SPEAKS_FOR[$key] ?? ''])) {
+            if (isset($states[self::SPEAKS_FOR[$banner->key] ?? ''])) {
                 continue;
             }
 
             $checks[] = [
-                'key' => (string) $key,
+                'key' => $banner->key,
                 'label' => $banner->label,
                 'words' => $banner->message,
                 'tone' => self::tone($banner),

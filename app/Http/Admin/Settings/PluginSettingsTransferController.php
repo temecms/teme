@@ -23,7 +23,9 @@ use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -34,7 +36,7 @@ final class PluginSettingsTransferController extends Controller
     /**
      * `include` is what the file holds: `settings` (the default), `both` (Settings and records) or `records` (Records only).
      */
-    public function export(Request $request, string $code, PluginSettingsFile $file): StreamedResponse|JsonResponse
+    public function export(Request $request, string $code, PluginSettingsFile $file): StreamedResponse|JsonResponse|RedirectResponse
     {
         abort_unless($request->user()?->can(PluginAccess::MANAGE) === true, 403);
 
@@ -46,15 +48,23 @@ final class PluginSettingsTransferController extends Controller
 
         try {
             $exported = $file->export($code, $include);
+            $text = $exported === null ? null : PluginSettingsFile::text($exported);
         } catch (PluginSettingsRefused $refused) {
-            return response()->json(['message' => $refused->getMessage()], 422);
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $refused->getMessage()], 422);
+            }
+
+            // Export is a link, so the refusal is said on the page it was on.
+            Inertia::flash('toast', ['type' => 'error', 'message' => $refused->getMessage()]);
+
+            return redirect()->back();
         }
 
-        abort_if($exported === null, 404);
+        abort_if($text === null, 404);
 
         return response()->streamDownload(
-            function () use ($exported): void {
-                echo json_encode($exported, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
+            function () use ($text): void {
+                echo $text;
             },
             $include === 'records' ? "{$code}-records.json" : "{$code}-settings.json",
             ['Content-Type' => 'application/json', 'Cache-Control' => 'no-store'],

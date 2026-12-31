@@ -4,7 +4,7 @@
  * Stackstead's deploy API in memory, for the Stackstead driver's tests.
  *
  * @package Teme
- * @since   next
+ * @since   1.13.0
  * @license MIT
  */
 

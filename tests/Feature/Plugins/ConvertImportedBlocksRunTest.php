@@ -119,6 +119,20 @@ it('writes nothing when the person may not manage plugins, or the plugin is off'
     Queue::assertNothingPushed();
 });
 
+it('runs from the command line as an administrator only, however their email is typed (issue 1631)', function (): void {
+    ($this->enable)();
+    ($this->article)('One', ['block' => '1']);
+    $this->admin->forceFill(['email' => 'ada@example.com'])->save();
+    Queue::fake();
+    $as = fn (string $email) => $this->artisan('teme:import:convert-blocks', ['plugin' => 'adplacr', 'kind' => 'shortcode', 'name' => 'ad_inserter', '--as' => $email]);
+
+    $as((string) $this->editor->email)->expectsOutputToContain('No administrator has the email '.$this->editor->email)->assertFailed();
+    expect(ImportedBlockConversion::query()->count())->toBe(0);
+
+    $as(' Ada@Example.com ')->assertSuccessful();
+    expect(ImportedBlockConversion::query()->count())->toBe(1);
+});
+
 it('converts the blocks across articles with the plugin, keeping what was there in History', function (): void {
     ($this->enable)();
     $one = ($this->article)('One', ['block' => '1'], ['block' => '2']);

@@ -3,6 +3,17 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 /**
+ * On a hidden box that asks for no saved word, such as a token's: password
+ * managers pass over `autocomplete="off"`, so each is told in its own way to
+ * leave the box alone (issue 1749).
+ */
+const NOT_A_SIGN_IN = {
+  "data-1p-ignore": "true",
+  "data-bwignore": "true",
+  "data-lpignore": "true",
+}
+
+/**
  * A number box the person is in changes its number when the wheel turns over
  * it. Letting go of the box first leaves the number alone and scrolls the page
  * (issue 1885); the arrow keys and the box's own arrows still change it.
@@ -25,6 +36,7 @@ function Input({ className, type, onWheel, ...props }: React.ComponentProps<"inp
         "aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3 read-only:border-transparent read-only:bg-surface-2",
         className
       )}
+      {...(type === "password" && props.autoComplete === "off" ? NOT_A_SIGN_IN : {})}
       {...props}
     />
   )

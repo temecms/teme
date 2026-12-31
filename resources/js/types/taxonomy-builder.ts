@@ -56,8 +56,13 @@ export type TaxonomyPage = {
     example: string | null;
     termsUrl: string | null;
     options: {
-        /** Every listed type; locked when it is ticked and its items carry the taxonomy's terms. */
-        types: { key: string; plural: string; locked: boolean }[];
+        /** Every listed type; locked when it is ticked and its items carry the taxonomy's terms, or when a plugin brought it. */
+        types: {
+            key: string;
+            plural: string;
+            locked: boolean;
+            plugin: boolean;
+        }[];
     };
     /** The plugin it comes from; null for code's and the site's own. */
     plugin: string | null;

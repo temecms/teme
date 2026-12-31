@@ -54,6 +54,14 @@ it('shows the role, the coverage and the links an author filled, and the exact c
     expect($html)->not->toContain('jane.private@example.com');
 });
 
+it('says the count of an author with more than a thousand pages of items, which is kept, not counted up to a limit (issue 1604)', function (): void {
+    ltTypes();
+    ltItem($this->author, 'post', 'One');
+    DB::table('content_counts')->where(['type' => 'post', 'bucket' => 'published', 'author_id' => $this->author->id])->update(['count' => 250_000]);
+
+    expect(($this->subject)()->publishedCount)->toBe(250_000);
+});
+
 it('shows nothing of what is empty, and clears what an empty form sends', function (): void {
     expect(($this->subject)()->role)->toBeNull();
 

@@ -70,7 +70,9 @@ it('keeps a picture’s buttons apart and on the screen on a phone (issue 2031)'
     $buttons = "[...document.querySelectorAll('.teme-prose [data-slot=\"card-head\"] button')].filter((button) => button.getClientRects().length > 0)";
 
     expect($page->script("() => { const all = {$buttons}.map((button) => ({ name: button.getAttribute('aria-label') ?? button.textContent.trim(), box: button.getBoundingClientRect() })); const wrong = all.filter(({ box }) => box.left < 0 || box.right > window.innerWidth).map(({ name }) => name + ' leaves the screen'); all.forEach((one, at) => all.slice(at + 1).forEach((other) => { if (one.box.left < other.box.right - 1 && other.box.left < one.box.right - 1 && one.box.top < other.box.bottom - 1 && other.box.top < one.box.bottom - 1) { wrong.push(one.name + ' is on ' + other.name); } })); return wrong; }"))->toBe([])
-        ->and($page->script("() => {$buttons}.length"))->toBeGreaterThan(5);
+        ->and($page->script("() => {$buttons}.length"))->toBeGreaterThan(5)
+        // The drag handle stands clear of the card's name and buttons (issue 2073).
+        ->and($page->script("() => { const handle = document.querySelector('[data-test=\"block-handle\"][data-source=\"selection\"]').getBoundingClientRect(); const head = document.querySelector('.teme-prose [data-slot=\"card-head\"]'); return [head.querySelector('span'), ...{$buttons}].every((part) => { const box = part.getBoundingClientRect(); return box.left >= handle.right - 1 || box.top >= handle.bottom - 1 || box.bottom <= handle.top + 1; }); }"))->toBeTrue();
     $page->screenshot(false, 'picture-phone');
 });
 

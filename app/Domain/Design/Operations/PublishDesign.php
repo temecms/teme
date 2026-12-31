@@ -28,6 +28,7 @@ use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Settings\SettingsWrite;
 use App\Domain\Settings\SettingsWriter;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Themes\ThemeRegistry;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
 
@@ -40,6 +41,7 @@ final class PublishDesign extends BaseOperation
         private readonly SettingsWriter $writer,
         private readonly ThemeWords $words,
         private readonly SiteLanguages $languages,
+        private readonly ThemeRegistry $themes,
     ) {}
 
     protected function authorize(OperationInput $input): void
@@ -63,6 +65,8 @@ final class PublishDesign extends BaseOperation
         $published = [];
         $problems = [];
 
+        $menuKeys = $this->menuSettingKeys($this->themes, $records->pluck('group_key')->all());
+
         foreach ($records as $record) {
             $definition = $this->registry->find($record->group_key);
 
@@ -77,10 +81,12 @@ final class PublishDesign extends BaseOperation
 
             foreach ($record->draft_values ?? [] as $key => $value) {
                 $setting = $definition?->setting($key);
+                // A menu place, or a setting of the theme's own that names a menu (issue 1621).
+                $isMenu = str_starts_with($key, ThemeSlotSettings::SETTING_PREFIX) || in_array($key, $menuKeys[$record->group_key] ?? [], true);
 
                 // Checked again under lock, as BindNavigationSlot checks: a
                 // menu deleted since the draft was saved can't be published.
-                if ($setting !== null && str_starts_with($key, ThemeSlotSettings::SETTING_PREFIX) && $value !== '' && Navigation::query()->lockForUpdate()->find($value) === null) {
+                if ($setting !== null && $isMenu && $value !== '' && Navigation::query()->lockForUpdate()->find($value) === null) {
                     $problems["groups.{$record->group_key}.{$key}"] = __('The menu chosen for :slot was deleted. Choose another.', ['slot' => $setting->label]);
                 }
             }

@@ -3,6 +3,7 @@ import { XIcon } from "lucide-react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
+import { fromAnExtension } from "@/lib/from-an-extension"
 import { __ } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
@@ -59,6 +60,7 @@ function DialogContent({
   className,
   children,
   size = "sm",
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   /** 480, 640, 860, the large fixed one, or the whole window (section 4.19); `sm` by default. */
@@ -76,6 +78,13 @@ function DialogContent({
           DIALOG_SIZES[size],
           className
         )}
+        onInteractOutside={(event) => {
+          if (fromAnExtension(event.target)) {
+            event.preventDefault()
+          }
+
+          onInteractOutside?.(event)
+        }}
         {...props}
       >
         {children}

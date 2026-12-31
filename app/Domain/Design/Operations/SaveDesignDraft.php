@@ -223,7 +223,7 @@ final class SaveDesignDraft extends BaseOperation
     private function checkMenus(array $values): void
     {
         $problems = [];
-        $menuKeys = $this->menuSettingKeys(array_keys($values));
+        $menuKeys = $this->menuSettingKeys($this->themes, array_keys($values));
 
         foreach ($values as $group => $changes) {
             foreach ($changes as $key => $value) {
@@ -239,36 +239,6 @@ final class SaveDesignDraft extends BaseOperation
         if ($problems !== []) {
             throw ValidationException::withMessages($problems);
         }
-    }
-
-    /**
-     * Each theme group's keys whose manifest type is menu.
-     *
-     * @param  list<array-key>  $groups
-     *
-     * @return array<string, list<string>>
-     */
-    private function menuSettingKeys(array $groups): array
-    {
-        $keys = [];
-
-        foreach ($groups as $group) {
-            $group = (string) $group;
-
-            if (! str_starts_with($group, ThemeSlotSettings::GROUP_PREFIX)) {
-                continue;
-            }
-
-            $theme = $this->themes->find(substr($group, strlen(ThemeSlotSettings::GROUP_PREFIX)));
-
-            foreach ($theme?->manifest?->settings() ?? [] as $setting) {
-                if (($setting['type'] ?? null) === 'menu' && is_string($setting['key'] ?? null)) {
-                    $keys[$group][] = $setting['key'];
-                }
-            }
-        }
-
-        return $keys;
     }
 
     /**

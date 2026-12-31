@@ -25,6 +25,7 @@ use App\Domain\Jobs\Operations\Input\FailJobInput;
 use App\Domain\Jobs\Operations\Input\FinishJobInput;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\SafeMode;
+use App\Domain\Support\Security\JobActor;
 use App\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -86,5 +87,23 @@ final class RunActivityHandler implements ShouldQueue
         $ran
             ? app(FinishJob::class)->execute(new FinishJobInput($job->id, __('Finished.'), $actorId))
             : app(FailJob::class)->execute(new FailJobInput($job->id, __('The plugin no longer offers that handler.'), $actorId));
+    }
+
+    /**
+     * Ends the tracked job when the queue gives this one up: a handler that
+     * takes too long stops its worker, so handle() never says so (issue 1613).
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $job = TrackedJob::query()->find($this->trackedJobId);
+
+        if ($job === null || $job->state->ended()) {
+            return;
+        }
+
+        $admin = $job->started_by === null ? null : User::query()->find($job->started_by);
+        ($admin === null ? JobActor::operator() : JobActor::person($admin->id))->bind();
+
+        app(FailJob::class)->execute(new FailJobInput($job->id, __('The plugin’s handler took too long or stopped its worker.'), $admin === null ? null : (string) $admin->id));
     }
 }

@@ -114,6 +114,8 @@ export function CardFrame({
                     selected &&
                         !collapsed &&
                         'max-sm:h-auto max-sm:min-h-10 max-sm:flex-wrap max-sm:pb-1',
+                    // The drag handle stands over the card's edge there, as the page has no margin for it (issue 2073).
+                    selected && 'max-sm:ps-12',
                     selected || collapsed || open
                         ? 'visible'
                         : 'invisible group-focus-within:visible group-hover:visible',

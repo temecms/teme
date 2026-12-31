@@ -97,6 +97,13 @@ it('refuses each D3 path and collision with its sentence', function (array $rout
         ],
         'This route collides with hello’s a.',
     ],
+    'two entries with one id' => [
+        [
+            ['id' => 'answer', 'method' => 'GET', 'path' => '/{code}/ping', 'handler' => 'Tests\\Fixtures\\Plugins\\Hello\\Hello'],
+            ['id' => 'answer', 'method' => 'GET', 'path' => '/{code}/pong', 'handler' => 'Tests\\Fixtures\\Plugins\\Hello\\Hello'],
+        ],
+        'Two routes have the id answer. Give each its own.',
+    ],
     'a cached Accept condition without varyAccept' => [
         [[
             'id' => 'actor',

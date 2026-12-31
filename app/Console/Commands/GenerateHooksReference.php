@@ -275,7 +275,8 @@ final class GenerateHooksReference extends Command
 
         $name = preg_quote($parameter->getName(), '/');
 
-        if (preg_match('/@param\s+\S+\s+\$'.$name.'\s+(.+)$/m', $docComment, $found) === 1) {
+        // A type may hold spaces, as array<string, mixed> does (issue 1632).
+        if (preg_match('/@param[ \t]+[^\n]+?[ \t]+\$'.$name.'\b[ \t]+(.+)$/m', $docComment, $found) === 1) {
             return trim($found[1]);
         }
 

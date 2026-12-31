@@ -12,7 +12,9 @@
 
 declare(strict_types=1);
 
+use App\Domain\Design\Operations\Input\PublishDesignInput;
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
+use App\Domain\Design\Operations\PublishDesign;
 use App\Domain\Design\Operations\SaveDesignDraft;
 use App\Domain\Design\SiteDesign;
 use App\Domain\Languages\PageLanguage;
@@ -167,6 +169,18 @@ it('saves each new type and refuses a bad value, writing nothing', function (): 
     ], (string) $this->admin->id)))->toThrow(ValidationException::class);
 
     expect($reader->get($group, 'per_row'))->toBe(4);
+});
+
+it('publishes no design whose menu setting names a menu deleted since it was saved (issue 1621)', function (): void {
+    $group = typedTheme([['key' => 'footer_menu', 'type' => 'menu', 'label' => 'Footer menu', 'fieldset' => 'site', 'default' => '']]);
+    $menu = navCreate($this->admin, 'Footer');
+    app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput([$group => ['footer_menu' => $menu->id]], (string) $this->admin->id));
+    DB::table('navigations')->where('id', $menu->id)->delete();
+    $before = DB::table('settings')->where('group_key', $group)->first();
+
+    expect(fn () => app(PublishDesign::class)->execute(new PublishDesignInput((string) $this->admin->id)))
+        ->toThrow(ValidationException::class, 'The menu chosen for Footer menu was deleted. Choose another.')
+        ->and(DB::table('settings')->where('group_key', $group)->first())->toEqual($before);
 });
 
 it('gives the template an image\'s address and alt, and a menu\'s items as navigation slots do', function (): void {

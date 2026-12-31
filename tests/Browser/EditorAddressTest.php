@@ -48,7 +48,7 @@ it('opens the Address popover headed with close and copy, and keeps a typed addr
     cmWaitUntil($page, 'getComputedStyle(document.querySelector(\'[data-test="address-popover"]\')).opacity === "1"');
 
     $page->assertSee('Address')
-        ->assertSee("The last part of this post's address.")
+        ->assertSee('The last part of the post’s address.')
         ->assertPresent('[data-test="address-close"]')
         ->assertPresent('[data-test="address-copy"]')
         ->assertDontSee('Change address');

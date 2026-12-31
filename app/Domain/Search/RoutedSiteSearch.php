@@ -128,8 +128,14 @@ final readonly class RoutedSiteSearch implements SiteSearch
         $types = $this->core->searchable($request->types);
         $ids = array_map(fn (SearchHit $hit): string => $hit->contentId, $hits->hits);
 
+        // Its counts, of the types a search may find, across them all as the contract says (issue 1729).
+        $counts = array_filter(
+            array_intersect_key($request->counts ? $hits->counts : [], array_flip($this->core->searchable(null))),
+            fn (int $count): bool => $count > 0,
+        );
+
         if ($ids === [] || $types === []) {
-            return new SearchHits([], 0, false);
+            return new SearchHits([], 0, false, $counts);
         }
 
         $language = $request->language ?? app(SiteLanguages::class)->defaultTag();
@@ -156,7 +162,7 @@ final readonly class RoutedSiteSearch implements SiteSearch
             }
         }
 
-        return new SearchHits($kept, max(0, $hits->total - (count($hits->hits) - count($kept))), false);
+        return new SearchHits($kept, max(0, $hits->total - (count($hits->hits) - count($kept))), $hits->totalCapped, $counts);
     }
 
     /**

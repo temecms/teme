@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Addresses\PathProjection;
+use App\Domain\Cache\PageTags;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Feeds\ChangedFeeds;
@@ -11,6 +12,8 @@ use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
+use App\Domain\People\Operations\CreatePerson;
+use App\Domain\People\Operations\Input\CreatePersonInput;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Models\User;
@@ -19,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Teme\Contracts\Feeds\FeedsChanged;
+use Tests\Fixtures\Languages\Languages;
 
 uses(RefreshDatabase::class);
 
@@ -47,6 +51,16 @@ it('tells a listener once, the main feed, the tag’s feed and the author’s fe
     expect($heard)->toHaveCount(1)
         ->and($heard[0]->urls)->toEqualCanonicalizing(['http://localhost/feed/', 'http://localhost/tag/harbour/feed/', 'http://localhost/author/jane-doe/feed/'])
         ->and($heard[0]->all)->toBeFalse();
+});
+
+it('names an author’s feed in every language readers are shown, and that of a writer with no account (issue 1607)', function (): void {
+    $guest = app(CreatePerson::class)->execute(new CreatePersonInput((string) $this->admin->id, 'Ada Guest'));
+    Languages::set(['fr', 'es'], hidden: ['es']);
+    app()->forgetScopedInstances();
+    $urls = fn (string $tag): array => app(ChangedFeeds::class)->from([$tag])->urls ?? [];
+
+    expect($urls(PageTags::author((string) $this->author->id)))->toBe(['http://localhost/author/jane-doe/feed/', 'http://localhost/fr/author/jane-doe/feed/'])
+        ->and($urls(PageTags::author($guest)))->toBe(['http://localhost/author/ada-guest/feed/', 'http://localhost/fr/author/ada-guest/feed/']);
 });
 
 it('tells a listener nothing for a publish that rolls back', function (): void {

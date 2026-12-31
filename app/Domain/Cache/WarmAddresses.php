@@ -24,15 +24,19 @@ final readonly class WarmAddresses
     /** The most pages one warming draws, unless the command is told another number: pages live an hour, and one nobody reads within it was drawn for nothing (D11). */
     public const int MOST = 1000;
 
+    /** How many items are drawn for each archive: readers open articles most. */
+    private const int ITEMS_TO_AN_ARCHIVE = 3;
+
     /** Rows read from `paths` per statement. */
     private const int BATCH = 500;
 
     /**
      * Every current address worth drawing first, in order, a batch of rows at
-     * a time: the home page; each term's and each author's archive, its first
-     * page only; then every live item, newest first. Each as a reader's
-     * browser asks for it: APP_URL's scheme and host, the path
-     * percent-encoded.
+     * a time: the home page; then every live item, newest first, and each
+     * term's and each author's archive, its first page only, one of them
+     * after every three items, so neither kind takes a limit's whole number
+     * from the other (issue 2071). Each as a reader's browser asks for it:
+     * APP_URL's scheme and host, the path percent-encoded.
      *
      * @return Generator<int, string>
      */
@@ -42,15 +46,46 @@ final readonly class WarmAddresses
 
         yield $site.'/';
 
+        $items = $this->items();
+        $archives = $this->archives();
+
+        while ($items->valid() || $archives->valid()) {
+            for ($taken = 0; $taken < self::ITEMS_TO_AN_ARCHIVE && $items->valid(); $taken++) {
+                yield $site.$items->current();
+                $items->next();
+            }
+
+            if ($archives->valid()) {
+                yield $site.$archives->current();
+                $archives->next();
+            }
+        }
+    }
+
+    /**
+     * Each term's and each author's archive.
+     *
+     * @return Generator<int, string>
+     */
+    private function archives(): Generator
+    {
         $archives = DB::table('paths')
             ->where('is_current', true)
             ->whereIn('target_type', ['term', 'user', 'person'])
             ->select(['id', 'path']);
 
         foreach ($archives->lazyById(self::BATCH) as $row) {
-            yield $site.PublicRequestPath::encode(Addresses::toUrl((string) $row->path));
+            yield PublicRequestPath::encode(Addresses::toUrl((string) $row->path));
         }
+    }
 
+    /**
+     * Each live item, newest first.
+     *
+     * @return Generator<int, string>
+     */
+    private function items(): Generator
+    {
         // Live as PathResolver::live() has it: published, not trashed, dated now or before.
         $items = DB::table('paths')
             ->join('contents', 'contents.id', '=', 'paths.target_id')
@@ -63,7 +98,7 @@ final readonly class WarmAddresses
             ->select(['paths.id', 'paths.path', 'contents.type']);
 
         foreach ($items->lazyByIdDesc(self::BATCH, 'paths.id', 'id') as $row) {
-            yield $site.PublicRequestPath::encode(Addresses::toUrl((string) $row->path, (string) $row->type));
+            yield PublicRequestPath::encode(Addresses::toUrl((string) $row->path, (string) $row->type));
         }
     }
 

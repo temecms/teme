@@ -76,11 +76,12 @@ it('lets a plugin refuse an upload by what the file is, and keeps nothing of it'
 });
 
 it('lets a plugin fill in a new file’s words, cut to their length', function (): void {
-    ($this->on)(NewMediaDetails::class, fn (MediaDetails $details, NewMediaDetails $hook): MediaDetails => new MediaDetails(ucfirst(str_replace('-', ' ', $details->title)), credit: str_repeat('x', 300)));
+    ($this->on)(NewMediaDetails::class, fn (MediaDetails $details, NewMediaDetails $hook): MediaDetails => new MediaDetails(ucfirst(str_replace('-', ' ', $details->title)), caption: str_repeat('y', 2100), credit: str_repeat('x', 300)));
 
     $file = mediaUpload($this->admin, mediaJpeg(900, 600), 'ferry-at-dusk.jpg');
 
-    expect($file->title)->toBe('Ferry at dusk')->and(mb_strlen((string) $file->credit))->toBe(255)->and($file->alt)->toBeNull();
+    // A caption as long as the file's own page takes (issue 1609).
+    expect($file->title)->toBe('Ferry at dusk')->and(mb_strlen((string) $file->credit))->toBe(255)->and(mb_strlen((string) $file->caption))->toBe(2000)->and($file->alt)->toBeNull();
 });
 
 it('draws the menu a plugin leaves, held to a menu’s own rules', function (): void {

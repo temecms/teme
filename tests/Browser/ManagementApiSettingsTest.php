@@ -52,6 +52,9 @@ it('turns it on, makes a token whose secret is shown once with Copy, and revokes
     ($this->seen)($page, 'Apps and AI assistants are on.');
 
     expect(ManageApiSettings::on())->toBeTrue();
+    // Saved at once, so nothing waits to be saved (issue 1640).
+    cmSettled($page);
+    $page->assertDontSee('unsaved change');
 
     $page->click('[data-test="api-key-add"]');
     shellSettled($page, '[data-test="api-key-dialog"]')

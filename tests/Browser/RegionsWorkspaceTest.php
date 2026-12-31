@@ -427,6 +427,25 @@ it('shows a region as published when it is chosen again after publishing it', fu
     cmNoJavaScriptErrors($page);
 });
 
+it('forgets a card let go outside the list, so it isn’t left faded or moved by a later drop (issue 1704)', function (): void {
+    $region = regionCreate($this->editor, 'default', 'after-content');
+    regionSave($region, $this->editor, [docText('Alpha'), docText('Beta')]);
+    $rows = "[...document.querySelectorAll('[data-test=\"region-card-row\"]')].map((row) => ['Alpha', 'Beta'].find((word) => row.textContent.includes(word))).join('|')";
+    $drag = fn (string $type, int $row): string => "document.querySelectorAll('[data-test=\"region-card-row\"]')[{$row}].dispatchEvent(new DragEvent('{$type}', { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() }))";
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1280, 900), '/admin/regions?region=after-content');
+    cmWaitUntil($page, "({$rows}) === 'Alpha|Beta'");
+
+    $page->script($drag('dragstart', 0));
+    cmWaitUntil($page, "document.querySelector('[data-test=\"region-card-row\"].opacity-50') !== null");
+    $page->script($drag('dragend', 0));
+    cmWaitUntil($page, "document.querySelector('[data-test=\"region-card-row\"].opacity-50') === null");
+
+    $page->script($drag('drop', 1));
+    cmSettled($page);
+
+    expect($page->script("() => {$rows}"))->toBe('Alpha|Beta');
+});
+
 it('brings back only the card whose removal is undone (issue 1703)', function (): void {
     $region = regionCreate($this->editor, 'default', 'after-content');
     regionSave($region, $this->editor, [docText('Alpha'), docText('Beta'), docText('Gamma')]);

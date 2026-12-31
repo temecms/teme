@@ -5,7 +5,7 @@
  * it reads each answer into Teme's own words.
  *
  * @package Teme
- * @since   next
+ * @since   1.13.0
  * @license MIT
  */
 

@@ -6,6 +6,11 @@ function readForm(form: HTMLFormElement): Record<string, string> {
     const values: Record<string, string[]> = {};
 
     for (const [name, value] of new FormData(form).entries()) {
+        // The version the save is checked against, which a switch that saves at once moves on (issue 1640).
+        if (name === 'expected_version') {
+            continue;
+        }
+
         (values[name] ??= []).push(
             typeof value === 'string' ? value : value.name,
         );

@@ -188,6 +188,8 @@ final class UpdateImportedMedia extends BaseOperation
             'height' => $file->height,
             'animated' => $file->animated,
             'edits' => null,
+            // The new picture's own is read as its copies are made (issue 1608).
+            'colour' => null,
             'processing' => $media->isImage() && ! MediaCopies::onDemand() ? 'pending' : 'ready',
             ...($media->isImage() && MediaCopies::onDemand() ? ['variants' => []] : []),
             'processing_error' => null,

@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Domain\Navigation\Queries\ToolStates;
+use App\Domain\Status\StatusBanner;
+use App\Domain\Status\StatusCheck;
+use App\Domain\Status\StatusChecks;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,6 +85,42 @@ it('shows no Tools entry to someone who may open no tool, and refuses them the h
 
     expect(array_column($this->actingAs($person)->get('/admin')->viewData('page')['props']['nav'], 'key'))->not->toContain('tools');
 })->with(['author', 'contributor']);
+
+it('says each of two checks that share a key, as the page cache’s do (issue 1623)', function (): void {
+    $checks = new StatusChecks;
+    app()->instance(StatusChecks::class, $checks);
+
+    foreach (['The disk is full.', 'The store can’t be reached.'] as $words) {
+        $checks->add(new readonly class($words) implements StatusCheck
+        {
+            public function __construct(private string $words) {}
+
+            public function key(): string
+            {
+                return 'page-cache';
+            }
+
+            public function ability(): string
+            {
+                return 'settings.general.manage';
+            }
+
+            public function label(): string
+            {
+                return 'Page cache';
+            }
+
+            public function banner(): StatusBanner
+            {
+                return new StatusBanner('warning', $this->words, null, null, 50);
+            }
+        }, 'core');
+    }
+
+    $admin = User::factory()->create()->assignRole('administrator');
+
+    expect(array_column(app(ToolStates::class)->for($admin, [])['checks'], 'words'))->toBe(['The disk is full.', 'The store can’t be reached.']);
+});
 
 it('leads an editor to a hub of Redirects alone (I-850)', function (): void {
     $editor = User::factory()->create()->assignRole('editor');

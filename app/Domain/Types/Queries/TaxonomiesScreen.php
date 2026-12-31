@@ -31,7 +31,7 @@ use Teme\Contracts\Settings\SettingsReader;
 /**
  * @phpstan-type TaxonomyRow array{key: string, singular: string, plural: string, segment: string, icon: string, source: string, reason: ?string, hierarchical: bool, usedBy: list<string>, address: ?string, terms: int, termsUrl: ?string, plugin: ?string, pluginEnabled: bool}
  * @phpstan-type TaxonomyValues array{key: string, singular: string, plural: string, segment: string, icon: string, hierarchical: bool, public: bool, base: ?string, types: list<string>}
- * @phpstan-type TaxonomyPage array{mode: string, source: ?string, reason: ?string, taxonomy: TaxonomyValues, made: ?string, terms: int, under: int, address: ?string, example: ?string, termsUrl: ?string, options: array{types: list<array{key: string, plural: string, locked: bool}>}, plugin: ?string, pluginEnabled: bool}
+ * @phpstan-type TaxonomyPage array{mode: string, source: ?string, reason: ?string, taxonomy: TaxonomyValues, made: ?string, terms: int, under: int, address: ?string, example: ?string, termsUrl: ?string, options: array{types: list<array{key: string, plural: string, locked: bool, plugin: bool}>}, plugin: ?string, pluginEnabled: bool}
  */
 final readonly class TaxonomiesScreen
 {
@@ -355,20 +355,28 @@ final readonly class TaxonomiesScreen
 
     /**
      * Every listed type, registry order, with whether it is ticked and its
-     * items hold the taxonomy's terms, so it can't be taken off.
+     * items hold the taxonomy's terms, so it can't be taken off, and
+     * whether a plugin brought it, whose updates alone choose its
+     * taxonomies (issue 1615).
      *
      * @param  list<string>  $ticked
      * @param  list<string>  $holding  the type keys whose items, trashed ones included, carry a term
      *
-     * @return list<array{key: string, plural: string, locked: bool}>
+     * @return list<array{key: string, plural: string, locked: bool, plugin: bool}>
      */
     private function options(string $taxonomy, array $ticked, array $holding): array
     {
         $options = [];
+        $owners = TypeOwners::of('types');
 
         foreach (app(ContentTypeRegistry::class)->all() as $type) {
             if ($type->listed) {
-                $options[] = ['key' => $type->key, 'plural' => $type->plural, 'locked' => in_array($type->key, $ticked, true) && in_array($type->key, $holding, true)];
+                $options[] = [
+                    'key' => $type->key,
+                    'plural' => $type->plural,
+                    'locked' => in_array($type->key, $ticked, true) && in_array($type->key, $holding, true),
+                    'plugin' => isset($owners[$type->key]),
+                ];
             }
         }
 

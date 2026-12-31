@@ -25,6 +25,16 @@ it('moves the day with the site\'s zone, not the moment\'s (#530)', function ():
         ->and($dates['dateTime'])->toBe('14 Nov 2026, 09:00');
 });
 
+it('calls the calendar\'s day before yesterday, though a clock change made it 23 or 25 hours long (issue 1741)', function (string $at, string $now, string $said): void {
+    expect(guardNode('dates.mjs', ['zone' => 'Europe/London', 'locale' => 'en', 'at' => $at, 'now' => $now])['recent'])->toBe($said);
+})->with([
+    // The clocks went forward on Sunday 29 March 2026, and back on Sunday 25 October.
+    'two days ago, after a short day' => ['2026-03-28T12:00:00Z', '2026-03-29T23:30:00Z', '28 Mar 2026'],
+    'yesterday, after a short day' => ['2026-03-29T12:00:00Z', '2026-03-29T23:30:00Z', 'Yesterday, 13:00'],
+    'yesterday, at the end of a long day' => ['2026-10-24T12:00:00Z', '2026-10-25T23:30:00Z', 'Yesterday, 13:00'],
+    'yesterday, across a year' => ['2026-12-31T12:00:00Z', '2027-01-01T09:00:00Z', 'Yesterday, 12:00'],
+]);
+
 it('gives every admin page the site\'s zone, for the dates it writes (#530)', function (): void {
     $this->seed(RoleSeeder::class);
     cmSettings(['timezone' => 'Africa/Lagos'], 'general');

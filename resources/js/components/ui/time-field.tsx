@@ -247,7 +247,16 @@ export function TimeField({
             event.metaKey ||
             event.ctrlKey ||
             event.altKey ||
-            ['Tab', 'Enter', 'Escape'].includes(event.key)
+            // A letter, a digit and the keys below are the field's; F5, Tab and every other are the browser's (issue 1708).
+            (event.key.length !== 1 &&
+                ![
+                    'ArrowUp',
+                    'ArrowDown',
+                    'ArrowRight',
+                    'ArrowLeft',
+                    'Backspace',
+                    'Delete',
+                ].includes(event.key))
         ) {
             return;
         }

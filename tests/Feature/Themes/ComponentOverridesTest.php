@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Themes\ActiveTheme;
 use App\Domain\Themes\ComponentOverrides;
+use App\Domain\Themes\ManifestValidator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
@@ -37,6 +38,15 @@ it('draws core\'s component when the theme ships a view it does not declare', fu
 
     expect(Blade::render('<x-teme::navigation slot="primary" label="Main" />'))
         ->not->toContain('data-override');
+});
+
+it('takes an empty overrides, as its schema does, and refuses a list (issue 1633)', function (): void {
+    $path = base_path('tests/Fixtures/themes/good');
+    $manifest = json_decode((string) file_get_contents($path.'/teme-theme.json'), true);
+    $errors = fn (mixed $overrides): string => implode("\n", app(ManifestValidator::class)->errors([...$manifest, 'overrides' => $overrides], $path));
+
+    expect($errors([]))->not->toContain('overrides')
+        ->and($errors(['navigation']))->toContain('overrides must map');
 });
 
 it('names an undeclared view in the check, because core\'s component is used', function (): void {

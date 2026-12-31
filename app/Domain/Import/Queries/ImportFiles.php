@@ -56,28 +56,6 @@ final readonly class ImportFiles
     }
 
     /**
-     * Returns the export file linked to a source, if any, for the sites list’s subtitle.
-     *
-     * @return array{uploadedAt: string}|null
-     */
-    public function forSource(string $sourceId): ?array
-    {
-        $file = ImportFile::query()
-            ->where('source_id', $sourceId)
-            ->whereNull('deleted_at')
-            ->orderByDesc('created_at')
-            ->first();
-
-        if ($file === null) {
-            return null;
-        }
-
-        return [
-            'uploadedAt' => $file->created_at->utc()->toIso8601String(),
-        ];
-    }
-
-    /**
      * Returns the newest of a site's files that has been read and not deleted, or null when it has none.
      */
     public function current(string $sourceId): ?ImportFile

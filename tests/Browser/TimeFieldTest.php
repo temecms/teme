@@ -124,6 +124,18 @@ it('shows a 24-hour admin language\'s clock in a browser set to English (US), an
         ->and($targets['checked'])->toBeGreaterThan(0);
 });
 
+it('leaves the browser its own keys while the cursor is in the box (issue 1708)', function (): void {
+    cmSettings(['opens' => '21:30'], 'plugin.courier');
+    $page = cmNavigate(($this->signIn)($this->admin), '/admin/settings/plugin.courier');
+    cmWaitUntil($page, "document.getElementById('field-opens') !== null");
+    $kept = fn (string $key): bool => (bool) $page->script("() => document.getElementById('field-opens').dispatchEvent(new KeyboardEvent('keydown', { key: '{$key}', bubbles: true, cancelable: true }))");
+
+    expect($kept('F5'))->toBeTrue()
+        ->and($kept('F12'))->toBeTrue()
+        ->and($kept('x'))->toBeFalse()
+        ->and($kept('ArrowUp'))->toBeFalse();
+});
+
 it('shows Hindi\'s own am and pm, 12-hour, when the admin is in Hindi', function (): void {
     // The admin's language comes from AdminWords, English for everyone so far; here, Hindi.
     Event::listen(LocaleUpdated::class, function (LocaleUpdated $event): void {

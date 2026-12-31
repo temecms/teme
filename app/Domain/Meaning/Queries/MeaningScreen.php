@@ -98,7 +98,13 @@ final readonly class MeaningScreen
             'progress' => $building === null ? null : $this->progress($building),
             'paused' => $on && $paused && $building !== null,
             // Why the run stopped on its own: unavailable or failed; null when a person paused it, or it didn't stop.
-            'stopped' => $on && $paused && $building !== null ? MeaningProgress::stoppedReason() : null,
+            // Nobody pauses a catch-up of what is ready, so one that is paused stopped (issue 1725).
+            'stopped' => match (true) {
+                ! $on || ! $paused => null,
+                $building !== null => MeaningProgress::stoppedReason(),
+                $active !== null => MeaningProgress::stoppedReason() ?? 'failed',
+                default => null,
+            },
             'ready' => $state === 'on' ? [
                 'items' => $ready,
                 'model' => $this->labelOf($active, $models),

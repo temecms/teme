@@ -490,6 +490,8 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                                 },
                             )}
                         </p>
+                        {/* The catch-up of what was published while it was off (issue 1725). */}
+                        {meaning.stopped !== null && start}
                         <dl className="text-small text-ink-2 flex flex-wrap gap-x-6 gap-y-1">
                             <div className="flex items-center gap-2">
                                 <dt>{__('Spent this month')}</dt>

@@ -35,6 +35,14 @@ final class AddMedia extends Command
         $failed = 0;
 
         foreach ((array) $this->argument('paths') as $path) {
+            // One that isn't there stops none of the files after it (issue 1629).
+            if (! is_file((string) $path) || ! is_readable((string) $path)) {
+                $this->error("{$path}: there is no file here that Teme can read.");
+                $failed++;
+
+                continue;
+            }
+
             try {
                 $media = $upload->execute(new UploadMediaInput((string) $path, basename((string) $path), null, (bool) $this->option('allow-duplicate')));
                 $this->info("{$path} → {$media->id}");

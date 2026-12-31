@@ -5,7 +5,7 @@
  * updater's passes run, and the deploys Stackstead was asked for, in order, with what the update's row records.
  *
  * @package Teme
- * @since   next
+ * @since   1.13.0
  * @license MIT
  */
 

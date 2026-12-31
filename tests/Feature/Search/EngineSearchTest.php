@@ -68,6 +68,18 @@ it('shows the hits the chosen engine gives', function (): void {
     expect(array_map(fn (SearchHit $hit): string => $hit->contentId, $hits->hits))->toBe([$id]);
 });
 
+it('passes on an engine’s counts of the types a search may find, and that there are more (issue 1729)', function (): void {
+    $id = LanguageSite::version($this->site->editor, 'Ils mangeaient', 'fr', null, [], publish: true);
+    Searcher::$answer = fn (SearchRequest $request): SearchHits => new SearchHits([new SearchHit($id, 'engine')], 1000, true, ['post' => 900, 'secret_type' => 100]);
+
+    $asked = app(SiteSearch::class)->search(new SearchRequest('manger', 1, 10, null, 'fr', counts: true));
+    $notAsked = app(SiteSearch::class)->search(new SearchRequest('manger', 1, 10, null, 'fr'));
+
+    expect($asked->counts)->toBe(['post' => 900])
+        ->and($asked->totalCapped)->toBeTrue()
+        ->and($notAsked->counts)->toBe([]);
+});
+
 it('falls back to core’s search when the engine fails', function (): void {
     LanguageSite::version($this->site->editor, 'Ils mangeaient', 'fr', null, [], publish: true);
     Searcher::$answer = function (SearchRequest $request): SearchHits {

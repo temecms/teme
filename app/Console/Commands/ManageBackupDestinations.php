@@ -201,8 +201,8 @@ final class ManageBackupDestinations extends Command
             $location = array_filter([
                 'endpoint' => (string) $this->ask('Storage address (https://…)', (string) $location['endpoint']),
                 'bucket' => (string) $this->ask('Bucket', (string) $location['bucket']),
-                'path' => $this->ask('Folder in the bucket (optional)', (string) ($location['path'] ?? '')),
-                'region' => $this->ask('Region (optional)', (string) ($location['region'] ?? '')),
+                'path' => $this->askOrNone('Folder in the bucket', (string) ($location['path'] ?? '')),
+                'region' => $this->askOrNone('Region', (string) ($location['region'] ?? '')),
             ], fn (mixed $value): bool => $value !== null && $value !== '');
             $secret = (string) $this->secret('Secret access key (leave empty to keep it)');
             $credentials = [
@@ -238,6 +238,17 @@ final class ManageBackupDestinations extends Command
         $this->line("Changed {$name}.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Asks for a value that may be left out: Enter keeps the one there is, so
+     * a word takes it away (issue 1733).
+     */
+    private function askOrNone(string $question, string $kept): ?string
+    {
+        $answer = trim((string) $this->ask($kept === '' ? "{$question} (optional)" : "{$question} (optional; type none to clear it)", $kept));
+
+        return $answer === '' || ($kept !== '' && strtolower($answer) === 'none') ? null : $answer;
     }
 
     /**

@@ -70,6 +70,24 @@ it('lets an importer write a secret, kept as one, and a repeater holding code th
         ->and($record->overrides['note'])->toBe('hello');
 });
 
+it('leaves the version as it was when a repeater is saved as it is, whatever order its fields come back in (issue 1618)', function (): void {
+    $rules = [['snippet' => '<b>x</b>', 'name' => 'a'], ['snippet' => '', 'name' => 'b']];
+    $write = fn (array $values) => app(ImportWindow::class)->during(fn () => ($this->write)(['rules' => $values]));
+    $write($rules);
+    $version = fn (): int => SettingsGroupRecord::query()->findOrFail('plugin.librarian')->version;
+    $first = $version();
+
+    $write($rules);
+    $write([['name' => 'a', 'snippet' => '<b>x</b>'], ['name' => 'b', 'snippet' => '']]);
+
+    expect($version())->toBe($first);
+
+    // The rows' own order is a change.
+    $write(array_reverse($rules));
+
+    expect($version())->toBe($first + 1);
+});
+
 it('still refuses an importer writing code that asks for scripts, or a secret that is empty, writing nothing', function (array $values): void {
     expect(fn () => app(ImportWindow::class)->during(fn () => ($this->write)($values)))->toThrow(ValidationException::class);
     expect(SettingsGroupRecord::query()->find('plugin.librarian'))->toBeNull();

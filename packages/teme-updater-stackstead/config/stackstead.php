@@ -6,7 +6,7 @@
  * read when the driver calls Stackstead and never kept in configuration.
  *
  * @package Teme
- * @since   next
+ * @since   1.13.0
  * @license MIT
  */
 

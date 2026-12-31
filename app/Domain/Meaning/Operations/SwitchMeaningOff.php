@@ -62,11 +62,12 @@ final class SwitchMeaningOff extends BaseOperation implements RequiresElevation
         $removed = 0;
 
         if (! $input->keep && $this->store->available()) {
-            foreach ([$this->store->buildingSpace(), $this->store->activeSpace()] as $space) {
-                if ($space !== null) {
-                    $this->store->dropSpace($space->id);
-                    $removed++;
-                }
+            // Those of a model used before too, which are otherwise kept for a week (issue 1727).
+            $spaces = [$this->store->buildingSpace()?->id, $this->store->activeSpace()?->id, ...$this->store->retiredBefore(now()->addMinute())];
+
+            foreach (array_unique(array_filter($spaces, is_int(...))) as $space) {
+                $this->store->dropSpace($space);
+                $removed++;
             }
         }
 
