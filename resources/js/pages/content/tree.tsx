@@ -170,9 +170,8 @@ export default function ContentTree(page: TreePage) {
     const landingAt = (id: string, y: number): Landing | null => {
         const held = spotOf(nodes, id);
         const row = [
-            ...(list.current?.querySelectorAll<HTMLElement>(
-                `div[data-node]`,
-            ) ?? []),
+            ...(list.current?.querySelectorAll<HTMLElement>(`div[data-node]`) ??
+                []),
         ].find((each) => {
             const box = each.getBoundingClientRect();
 
@@ -425,7 +424,7 @@ export default function ContentTree(page: TreePage) {
                         />
                     </div>
                     {count > 0 && open && (
-                        <ul className="grid grid-cols-1 ps-4 sm:ps-7">
+                        <ul className="grid grid-cols-1 ps-4 sm:ps-6">
                             {rows(node.children, [...parents, node])}
                         </ul>
                     )}
