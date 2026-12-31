@@ -79,6 +79,31 @@ export const TemeLink = Link.extend({
 });
 
 /**
+ * A table's cells, taking any column width a saved article holds. Tiptap
+ * 3.35 refuses a width that isn't a number, and an article with one refused
+ * value opens empty; an earlier paste may have saved such a width, which
+ * draws as no width at all.
+ */
+const anyWidth = <T extends object>(
+    attributes: (T & { colwidth?: object }) | undefined,
+) => ({
+    ...attributes,
+    colwidth: { ...attributes?.colwidth, validate: undefined },
+});
+
+const TemeTableCell = TableCell.extend({
+    addAttributes() {
+        return anyWidth(this.parent?.());
+    },
+});
+
+const TemeTableHeader = TableHeader.extend({
+    addAttributes() {
+        return anyWidth(this.parent?.());
+    },
+});
+
+/**
  * Every extension the editor registers: prose, marks, and one node per card.
  * With smart quotes off (the person's editor.smart_quotes), Typography stays,
  * so dashes and ellipses still convert, and only its four quote rules go.
@@ -102,8 +127,8 @@ export function temeExtensions(
         TextAlign.configure({ types: ['heading', 'paragraph'] }),
         Table.configure({ resizable: true }),
         TableRow,
-        TableHeader,
-        TableCell,
+        TemeTableHeader,
+        TemeTableCell,
         TaskList,
         TaskItem.configure({ nested: true }),
         // I-3362: every block that carries an ID gets a ULID the server accepts.
