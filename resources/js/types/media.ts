@@ -1,3 +1,4 @@
+import type { ImageEdits } from '@/lib/image-edits';
 import type { ListPages } from '@/types/list-pages';
 
 export type FeaturedImage = {
@@ -91,6 +92,8 @@ export type MediaDetailsData = MediaRow & {
     focalX: number;
     focalY: number;
     previewUrl: string | null;
+    /** How an image is turned, flipped and cropped from its original, the original's width and height, and a picture of it whole; null for not at all (issue 79). */
+    edits: (ImageEdits & { of: [number, number]; wholeUrl: string }) | null;
     fileUrl: string | null;
     /** The file's public address, for Copy: an image's widest copy (originals are private), else the file itself. */
     fileAddress: string | null;

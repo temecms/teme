@@ -6,14 +6,9 @@ import { cn } from "@/lib/utils"
 /**
  * The quiet tag on something planned and not built
  * (docs/architecture/design-system.md, section 4.46): never a state's
- * colour, 8px after its label. `later` says Later instead, for a tool drawn
- * beside a working one and built after it (Edit image's Crop, Rotate, Flip).
+ * colour, 8px after its label.
  */
-function SoonTag({
-  className,
-  later = false,
-  ...props
-}: Omit<React.ComponentProps<"span">, "children"> & { later?: boolean }) {
+function SoonTag({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
   return (
     <span
       data-slot="soon-tag"
@@ -23,7 +18,7 @@ function SoonTag({
       )}
       {...props}
     >
-      {later ? __("Later") : __("Soon")}
+      {__("Soon")}
     </span>
   )
 }

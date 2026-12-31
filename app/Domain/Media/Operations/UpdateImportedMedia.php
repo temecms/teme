@@ -187,6 +187,7 @@ final class UpdateImportedMedia extends BaseOperation
             'width' => $file->width,
             'height' => $file->height,
             'animated' => $file->animated,
+            'edits' => null,
             'processing' => $media->isImage() && ! MediaCopies::onDemand() ? 'pending' : 'ready',
             ...($media->isImage() && MediaCopies::onDemand() ? ['variants' => []] : []),
             'processing_error' => null,

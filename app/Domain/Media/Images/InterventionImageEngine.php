@@ -17,6 +17,7 @@ namespace App\Domain\Media\Images;
 
 use App\Domain\Media\MediaVariants;
 use Imagick;
+use Intervention\Image\Direction;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\Exceptions\FilesystemException;
@@ -85,9 +86,9 @@ final class InterventionImageEngine implements ImageEngine
         return ['width' => $image->width(), 'height' => $image->height(), 'animated' => Animation::in($path)];
     }
 
-    public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp'): array
+    public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp', ?ImageEdits $edits = null): array
     {
-        $image = $this->decode($source);
+        $image = $this->edited($this->decode($source), $edits);
 
         $made = [];
 
@@ -107,9 +108,9 @@ final class InterventionImageEngine implements ImageEngine
         return $made;
     }
 
-    public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp'): array
+    public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp', ?ImageEdits $edits = null): array
     {
-        $image = $this->decode($source);
+        $image = $this->edited($this->decode($source), $edits);
 
         if ($size !== null) {
             [$cropWidth, $cropHeight] = MediaVariants::shareSize($image->width(), $image->height(), $size[0], $size[1]);
@@ -197,6 +198,31 @@ final class InterventionImageEngine implements ImageEngine
 
         if ($image->isAnimated()) {
             $image->removeAnimation();
+        }
+
+        return $image;
+    }
+
+    /**
+     * The picture turned, flipped and cropped, in that order (ImageEdits).
+     */
+    private function edited(ImageInterface $image, ?ImageEdits $edits): ImageInterface
+    {
+        if ($edits === null) {
+            return $image;
+        }
+
+        if ($edits->turn > 0) {
+            $image->rotate(90 * $edits->turn);
+        }
+
+        if ($edits->flip) {
+            $image->flip(Direction::HORIZONTAL);
+        }
+
+        if ($edits->crop !== null) {
+            [$left, $top, $width, $height] = $edits->box();
+            $image->crop($width, $height, x: $left, y: $top);
         }
 
         return $image;

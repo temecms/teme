@@ -499,7 +499,7 @@ A file was moved to the trash. Its files stay, so restoring it brings every use 
 
 ## MediaUpdated
 
-A file's details were changed: its title, alt text, caption, credit, licence or focal point. Sent after the change is saved. An import run does not send it yet.
+A file's details were changed: its title, alt text, caption, credit, licence or focal point, or how an image is cropped, turned or flipped, which gives it a new size and new addresses. Sent after the change is saved. An import run does not send it yet.
 
 - **Class:** `Teme\Contracts\Media\MediaUpdated`
 - **Verb:** Notification

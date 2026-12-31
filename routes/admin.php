@@ -725,6 +725,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::get('{media}/image', MediaImageController::class)->name('edit-image');
                 Route::patch('{media}', [MediaItemController::class, 'update'])->name('update');
                 Route::post('{media}/file', [MediaItemController::class, 'replace'])->name('replace');
+                Route::put('{media}/edits', [MediaItemController::class, 'edit'])->name('edits');
+                Route::get('{media}/whole', [MediaItemController::class, 'whole'])->name('whole');
                 Route::get('{media}/original', [MediaItemController::class, 'original'])->name('original');
                 Route::get('{media}/usages', [MediaItemController::class, 'usages'])->name('usages');
                 Route::post('{media}/{action}', [MediaItemController::class, 'action'])->where('action', 'trash|restore|retry')->name('action');

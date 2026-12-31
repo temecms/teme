@@ -16,6 +16,8 @@ namespace App\Http\Admin\Media;
 
 use App\Domain\Ai\Tasks\AltText\Queries\AltTextOffer;
 use App\Domain\Media\Operations\DeleteMediaPermanently;
+use App\Domain\Media\Operations\EditImage;
+use App\Domain\Media\Operations\Input\EditImageInput;
 use App\Domain\Media\Operations\Input\MediaActionInput;
 use App\Domain\Media\Operations\Input\ReplaceMediaFileInput;
 use App\Domain\Media\Operations\Input\UpdateMediaDetailsInput;
@@ -27,6 +29,7 @@ use App\Domain\Media\Operations\UpdateMediaDetails;
 use App\Domain\Media\Queries\MediaDetails;
 use App\Domain\Media\Queries\MediaFileLocation;
 use App\Domain\Media\Queries\MediaUsageList;
+use App\Domain\Media\Queries\WholePicture;
 use App\Http\Controllers\Controller;
 use Illuminate\Filesystem\LocalFilesystemAdapter;
 use Illuminate\Http\JsonResponse;
@@ -70,6 +73,40 @@ final class MediaItemController extends Controller
         $replace->execute(new ReplaceMediaFileInput($media, (string) $file->getRealPath(), $file->getClientOriginalName(), $this->actor($request)));
 
         return $this->answer($request, $media);
+    }
+
+    /**
+     * How an image is turned, flipped and cropped from its original, sent whole
+     * each time: none of them brings the original back.
+     *
+     * @since next
+     */
+    public function edit(Request $request, string $media, EditImage $edit): JsonResponse
+    {
+        $edit->execute(new EditImageInput(
+            mediaId: $media,
+            actorId: $this->actor($request),
+            turn: $request->integer('turn'),
+            flip: $request->boolean('flip'),
+            crop: $request->input('crop'),
+            focalX: $request->integer('focal_x', 50),
+            focalY: $request->integer('focal_y', 50),
+        ));
+
+        return $this->answer($request, $media);
+    }
+
+    /**
+     * An image as it was uploaded, small enough to look at, for Edit image.
+     *
+     * @since next
+     */
+    public function whole(string $media, WholePicture $picture): Response
+    {
+        $bytes = $picture->of($media) ?? abort(404);
+
+        // Its address names the file version, so the browser may keep it; nobody else may.
+        return response($bytes, 200, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, max-age=86400']);
     }
 
     public function action(Request $request, string $media, string $action): JsonResponse

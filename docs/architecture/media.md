@@ -53,6 +53,7 @@ media         id ulid, kind (image|video|audio|document), mime_type, extension,
               variants jsonb {"w640": {"path","width","height","bytes"}, …, "thumb": {…},
                               "social": {…}, "crop-16x9": {…}, "crop-4x3": {…}, "crop-1x1": {…}},   -- the last four: the share images, 1.9b′
               variant_set int,
+              edits jsonb {"turn", "flip", "crop": {"x","y","w","h"}, "of": [w, h]}, or null,   -- 5.0
               processing (pending|ready|failed), processing_error,
               working_uses int, published_uses int,          -- 1.4b
               uploaded_by → users (restrict), timestamps, deleted_at
@@ -122,6 +123,14 @@ A site that imports 24,000 pictures used to queue every width of every picture a
 - **What still goes on the queue.** An upload queues a warm-up: the admin `thumb` and the most-used content width. An import queues nothing. Site icons and the default share image keep their eager queue, being few and fixed. On object storage, where nginx never sees the request, copies stay made on the queue as before.
 - **Regenerate copies.** `RegenerateMediaCopies` (permission to change the Media settings, with a confirmed password) records a run in `media_regenerations` and queues batches of 200 items. Each batch deletes an item's copies and empties its map through `RecordMediaVariants`, then queues the warm-up. A card on Settings › Uploads and images shows how far it is, with Stop and Carry on; `teme:media:regenerate` runs it from the console. Changing "Copies in" touches no existing copy until a regeneration runs.
 
+### Cropped, turned and flipped (5.0, issue 79)
+
+`media.edits` holds how an image is changed from its original: `{turn, flip, crop, of}`, null for not at all. **The original never changes.** `ImageEdits` is the one place that knows the order: turned by quarter turns to the right, then flipped left to right, then cropped, the crop in parts of the width and height it has by then. The engine applies it to the decoded original before it makes any copy, so every size, share image and site icon follows, and so does a regeneration.
+
+- **`EditImage`** takes the whole of it each time, never a step from how the image is now, so asking for none brings the original back. It writes the edited size to `width` and `height` (`of` keeps the original's), the focal point in the picture that makes, and a new `file_version`: the new copies never share an address with the old. The rest is as a replaced file's: the old copies are deleted after commit where copies are made on request, and by `RecordMediaVariants` on object storage. Asked for what it already is, it does nothing.
+- **Edit image draws from the original**, so a crop can be widened again. Its copies are of the edited picture and the original is private and of any size, so `media.whole` answers with a WebP of it, 1,600 pixels at most, made for the request.
+- **A replaced file** has no edits: the old one's crop means nothing on it.
+
 ### The share images
 
 Search engines and social cards want pictures the page's widths don't give, so an image that is *used* as one gets four more (slice 1.9b′; `docs/superpowers/plans/2026-10-08-phase1-slice09b2-share-images.md`, D1 to D3 are I-1094 to I-1096; the rule is I-700 and I-855, which supersedes study Z §4.5's "every image is regenerated once").
@@ -141,6 +150,7 @@ Search engines and social cards want pictures the page's widths don't give, so a
 | `RecordMediaVariants` | Records a processing result | `update` policy; the editor of an item that uses the image as its featured or social image, for the share images' first use (*The share images*); or the operator | 1.4a, 1.9b′ |
 | `RequestMediaProcessing` | Queues processing again | `update` policy | 1.4a |
 | `UpdateMediaDetails` | Title, alt text, caption, credit, focal point; a moved focal point remakes the variants | `update` policy | 1.4a |
+| `EditImage` | Turns, flips and crops an image from its original, which is kept | `update` policy | 5.0 |
 | `ReplaceMediaFile` | A new file of the same kind under the same ID; the old version's files are deleted after commit | `update` policy | 1.4a |
 | `TrashMedia` / `RestoreMedia` | Sets and clears `deleted_at`; files stay | `delete` policy | 1.4a |
 | `DeleteMediaPermanently` | Removes a trashed item; its files are deleted after commit | `delete` policy, or the operator | 1.4a |
@@ -225,4 +235,4 @@ The data set adds a million media items — 80% images, 10% documents, 6% audio,
 - The editor's pre-publish alt-text check (1.5).
 - AI alt-text suggestions (1.10).
 - Media import from WordPress (1.11).
-- Each parked item has its row in `docs/ideas.md` and a `// Later` comment where it will attach (I-169): SVG (I-170), crop and rotate (I-171), tags or collections (I-172), AVIF (I-173), sizes on first request (I-174), presigned uploads (I-175), video, audio and PDF processing (I-176), private media until publication (I-177), an orphan-file sweep (I-178), and bulk media actions (I-179).
+- Each parked item has its row in `docs/ideas.md` and a `// Later` comment where it will attach (I-169): SVG (I-170), tags or collections (I-172), AVIF (I-173), sizes on first request (I-174), presigned uploads (I-175), video, audio and PDF processing (I-176), private media until publication (I-177), an orphan-file sweep (I-178), and bulk media actions (I-179).

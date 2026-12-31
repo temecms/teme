@@ -72,14 +72,14 @@ final class VariantMaker
                 $made = [];
 
                 foreach ($only as $key) {
-                    $made[$key] = $this->engine->copy($source, $key, MediaVariants::SHARE[$key] ?? MediaVariants::ICONS[$key] ?? null, MediaVariants::THUMBNAIL, $item['focalX'], $item['focalY'], $work, $format);
+                    $made[$key] = $this->engine->copy($source, $key, MediaVariants::SHARE[$key] ?? MediaVariants::ICONS[$key] ?? null, MediaVariants::THUMBNAIL, $item['focalX'], $item['focalY'], $work, $format, $item['edits']);
                 }
             } else {
                 $extra = [
                     ...(ShareImageUse::wanted($item['id']) ? MediaVariants::SHARE : []),
                     ...(SiteIconUse::wanted($item['id']) ? MediaVariants::ICONS : []),
                 ];
-                $made = $this->engine->variants($source, MediaVariants::widthsFor($item['width']), MediaVariants::THUMBNAIL, $item['focalX'], $item['focalY'], $work, $extra, $format);
+                $made = $this->engine->variants($source, MediaVariants::widthsFor($item['width']), MediaVariants::THUMBNAIL, $item['focalX'], $item['focalY'], $work, $extra, $format, $item['edits']);
             }
 
             $variants = [];
