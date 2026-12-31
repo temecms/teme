@@ -68,10 +68,10 @@ afterEach(function (): void {
 });
 
 it('keeps an insertion’s undeclared script on the plugin’s row once for its version, however many pages draw it', function (): void {
-    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<div data-test="widget">Widget</div><script src="https://widgets.example/w.js"></script>')];
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<div data-test="widget">Widget</div><script src="/billboard/w.js"></script>')];
 
     // The page draws the plugin's markup without the script (issue 820).
-    addrGet('/harbour-story/')->assertOk()->assertSee('<div data-test="widget">Widget</div>', false)->assertDontSee('widgets.example/w.js', false);
+    addrGet('/harbour-story/')->assertOk()->assertSee('<div data-test="widget">Widget</div>', false)->assertDontSee('/billboard/w.js', false);
     app()->terminate();
     ($this->view)();
     ($this->view)();
@@ -85,9 +85,9 @@ it('keeps the script of a plugin written for kit 1 in the page, and still warns 
     PluginFixtures::forget();
     PluginFixtures::use(PluginFixtures::copy('billboard', ['requires' => ['teme' => '^1.30']]));
     app(PluginLoader::class)->load();
-    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="https://widgets.example/w.js"></script>')];
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="/billboard/w.js"></script>')];
 
-    addrGet('/harbour-story/')->assertOk()->assertSee('https://widgets.example/w.js', false);
+    addrGet('/harbour-story/')->assertOk()->assertSee('/billboard/w.js', false);
     app()->terminate();
 
     expect(($this->undeclared)())->toHaveCount(1);
@@ -103,17 +103,25 @@ it('keeps an ad’s script from a website a person allowed, with no warning, and
 
     expect(($this->undeclared)())->toBe([]);
 
-    // One from the site's own address that isn't a declared script, and one from a website nobody allowed.
-    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), $ad.'<script src="/billboard/track.js" defer></script><script src="https://ads.example.evil/x.js"></script>')];
+    // One from a website nobody has allowed yet waits for a yes, and is no fault of the plugin's.
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), $ad.'<script src="https://ads.example.evil/x.js"></script>')];
 
-    addrGet('/harbour-story/')->assertSee('https://ads.example/tag.js', false)->assertDontSee('/billboard/track.js', false)->assertDontSee('ads.example.evil/x.js', false);
+    addrGet('/harbour-story/')->assertSee('https://ads.example/tag.js', false)->assertDontSee('ads.example.evil/x.js', false);
+    app()->terminate();
+
+    expect(($this->undeclared)())->toBe([]);
+
+    // One from the site's own address that isn't a declared script.
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), $ad.'<script src="/billboard/track.js" defer></script>')];
+
+    addrGet('/harbour-story/')->assertSee('https://ads.example/tag.js', false)->assertDontSee('/billboard/track.js', false);
     app()->terminate();
 
     expect(($this->undeclared)())->toHaveCount(1);
 });
 
 it('writes nothing while the page is drawn, only after it is sent', function (): void {
-    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="https://widgets.example/w.js"></script>')];
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="/billboard/w.js"></script>')];
 
     addrGet('/harbour-story/')->assertOk();
 
@@ -125,7 +133,7 @@ it('writes nothing while the page is drawn, only after it is sent', function ():
 });
 
 it('notes nothing on a later page once the finding is kept, so page views don’t write', function (): void {
-    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="https://widgets.example/w.js"></script>')];
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="/billboard/w.js"></script>')];
     ($this->view)();
 
     addrGet('/harbour-story/')->assertOk();
@@ -134,7 +142,7 @@ it('notes nothing on a later page once the finding is kept, so page views don’
 });
 
 it('keeps the warning on the row after the cache is cleared', function (): void {
-    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="https://widgets.example/w.js"></script>')];
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="/billboard/w.js"></script>')];
     ($this->view)();
 
     Cache::flush();
@@ -148,12 +156,15 @@ it('writes nothing when no page found the script', function (): void {
         ->and(($this->kept)())->toBe([]);
 });
 
-it('records one in the head as well', function (): void {
+it('keeps one out of the head as well, until its website is allowed', function (): void {
     Billboard::$gives = [new PageInsertion('billboard.head', PagePosition::head(), '<script async src="https://widgets.example/tag.js"></script>')];
 
-    ($this->view)();
+    addrGet('/harbour-story/')->assertOk()->assertDontSee('widgets.example/tag.js', false);
+    app(AllowPluginWebsite::class)->execute(new AllowPluginWebsiteInput('billboard', 'script', 'widgets.example', (string) $this->admin->id));
+    addrGet('/harbour-story/')->assertOk()->assertSee('https://widgets.example/tag.js', false);
+    app()->terminate();
 
-    expect(($this->undeclared)())->toHaveCount(1);
+    expect(($this->undeclared)())->toBe([]);
 });
 
 it('records nothing for insertions without a script address', function (): void {
@@ -166,7 +177,7 @@ it('records nothing for insertions without a script address', function (): void 
 });
 
 it('carries the warning on the plugin’s row in the Plugins screen, which stays enabled', function (): void {
-    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="https://widgets.example/w.js"></script>')];
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="/billboard/w.js"></script>')];
 
     ($this->view)();
     $row = ($this->row)();

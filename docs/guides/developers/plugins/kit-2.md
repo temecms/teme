@@ -43,7 +43,7 @@ A `<script src>` in your markup stays only when it is one of these:
 - one of your own scripts, declared under `contributes.scripts`;
 - one from a website a person allowed for your plugin, or one your manifest names in `contributes.csp`, as an ad's script is.
 
-Any other is left out, and the plugin's row says so. That includes a file you serve from a public route of your own: declare it instead. See [Scripts for a plugin's output](scripts.md).
+Any other is left out. One from another website comes back once a person allows it, which **Plugins** asks them. One from the site's own address, such as a file you serve from a public route of your own, never does, and the plugin's row says so: declare it instead. See [Scripts for a plugin's output](scripts.md).
 
 ### A search result's snippet is text
 

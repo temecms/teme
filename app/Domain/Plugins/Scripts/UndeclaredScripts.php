@@ -4,7 +4,7 @@
  * Plugins that write `<script src>` straight into their markup on a public page instead of declaring
  * the script under contributes.scripts, so Teme can't tell where it is needed. From developer kit 2.0.0
  * such a script is taken out of the page (issue 820), unless it comes from a website a person allowed
- * for the plugin, as an ad's does. A finding is noted while the page is drawn and kept on the plugin's
+ * for the plugin, as an ad's does. One from the site's own address is a finding: it is noted while the page is drawn and kept on the plugin's
  * row after the page is sent, once per plugin version, by RecordUndeclaredScripts; the Plugins screen
  * then warns on that row. A plugin written for kit 1 keeps its script and gets the warning alone
  * (docs/guides/developers/plugins/scripts.md). Scoped to a request.
@@ -50,9 +50,10 @@ final class UndeclaredScripts
 
     /**
      * The markup without the scripts the plugin didn't declare: those loaded from an address that is
-     * neither one of its own declared scripts nor on a website allowed for it. The plugin is noted,
-     * while the page is drawn, unless its enabled row keeps this version's finding already. Nothing is
-     * written here. A plugin written for kit 1 gets its markup back as it came.
+     * neither one of its own declared scripts nor on a website allowed for it. The plugin is noted for
+     * one from the site's own address, while the page is drawn, unless its enabled row keeps this
+     * version's finding already. Nothing is written here. A plugin written for kit 1 gets its markup
+     * back as it came.
      *
      * @param  string  $code  the plugin's code
      * @param  string  $html  the markup as cleaned
@@ -72,7 +73,11 @@ final class UndeclaredScripts
         }
 
         $plugin = $this->plugin($code);
-        $this->note($plugin);
+
+        // One from another website waits for a person's yes, which the Plugins screen asks for: no fault of the plugin's.
+        if (array_any($undeclared, fn (Element $script): bool => ! is_string(parse_url(trim((string) $script->getAttribute('src')), PHP_URL_HOST)))) {
+            $this->note($plugin);
+        }
 
         if ($document->body === null || TemeVersion::namesKitOne($plugin?->manifest?->teme() ?? '')) {
             return $html;
