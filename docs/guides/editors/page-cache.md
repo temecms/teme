@@ -25,7 +25,23 @@ Only an administrator can clear the page cache. The [roles table](README.md#what
 
 Every saved copy is dropped, and each page is drawn again the next time a reader asks for it. The first readers after a clear may wait a little longer.
 
-The screen also shows the state of the cache under **Now**: whether it is on or off, where it is **Kept in**, **How long pages live**, and **Last cleared here**, by whom and when.
+The screen also shows the state of the cache under **Now**: how many pages are saved, whether it is on or off, where it is **Kept in**, **How long pages live**, and **Last cleared here**, by whom and when. **Pages stored** counts everything saved; beside it are the articles and pages, the search pages and the "not found" pages among them.
+
+## To clear one address
+
+When one page alone looks out of date, clear that page and keep the rest.
+
+1. Open **Tools › Page cache**.
+2. Under **Clear one address**, type the page's address as readers see it, starting with `/`, or paste the whole address.
+3. Choose **Clear this address**.
+
+A message says whether Teme had a saved copy. If it had none, the page was already being drawn afresh.
+
+## To draw the pages before readers ask
+
+After you clear everything, the first readers of each page wait while it is drawn. Choose **Warm the cache**, or **Warm now** further down, and Teme draws the home page, the lists of categories, tags and writers, and the newest articles by itself. The screen shows how far it has got. You can leave it: the work is in **Tools › Jobs**, where it can be stopped too.
+
+Teme also does this after every update of the site.
 
 ## What to know before you clear it
 

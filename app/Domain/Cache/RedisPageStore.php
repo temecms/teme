@@ -211,6 +211,11 @@ final readonly class RedisPageStore implements PageStore
         return found
         LUA;
 
+    /** How many pages a tag's set holds. ARGV: the tag. */
+    private const string COUNT = self::CURRENT.<<<'LUA'
+        return redis.call('SCARD', ns .. 'tag:' .. ARGV[1])
+        LUA;
+
     public function __construct(
         private RedisFactory $redis,
         private string $connection,
@@ -342,6 +347,11 @@ final readonly class RedisPageStore implements PageStore
         }
 
         return $keys;
+    }
+
+    public function count(string $tag): int
+    {
+        return (int) $this->run(self::COUNT, $tag);
     }
 
     /**

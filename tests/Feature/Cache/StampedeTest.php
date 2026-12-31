@@ -236,6 +236,11 @@ it('looks again inside the lock, and answers from a page stored between the firs
         {
             return [];
         }
+
+        public function count(string $tag): int
+        {
+            return $this->files->count($tag);
+        }
     });
 
     // Drawn, the page would carry X-Teme-Template; the page cachePage() stored doesn't.
@@ -305,6 +310,11 @@ it('takes each page\'s lock from the store that keeps its pages, so servers that
         public function keys(array $tags, int $limit): array
         {
             return [];
+        }
+
+        public function count(string $tag): int
+        {
+            return $this->files->count($tag);
         }
 
         public function get(PageKey $key): ?PageEntry

@@ -75,6 +75,22 @@ final class PageTags
     public const string SITE_HEADERS = 'site-headers';
 
     /**
+     * What a stored page is, counted on Tools › Page cache: every page carries one of them, and nothing purges by it.
+     *
+     * @since next
+     */
+    public const string KIND_ITEM = 'kind:item';
+
+    /** @since next */
+    public const string KIND_SEARCH = 'kind:search';
+
+    /** @since next */
+    public const string KIND_NOT_FOUND = 'kind:not-found';
+
+    /** @since next */
+    public const string KIND_OTHER = 'kind:other';
+
+    /**
      * Whether the tag names a list by its query (a type's, a term's, an
      * author's, a year's, a month's, an item's comments, the list of a
      * taxonomy's terms or the list of a page's children) rather than a thing as shown. A change to a list

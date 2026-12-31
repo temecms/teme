@@ -1,6 +1,7 @@
-import { Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps, usePoll } from '@inertiajs/react';
 import { Form } from '@/components/form';
 import { RefreshCw } from 'lucide-react';
+import { useEffect } from 'react';
 import type { CSSProperties } from 'react';
 import PageCacheController from '@/actions/App/Http/Admin/Tools/PageCacheController';
 import InputError from '@/components/input-error';
@@ -12,7 +13,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
-import { SoonTag } from '@/components/ui/soon-tag';
+import { Progress } from '@/components/ui/progress';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __ } from '@/lib/i18n';
 import { formatInZone } from '@/lib/zoned-time';
@@ -26,9 +27,84 @@ const ENABLED_VARIABLE = 'PAGE_CACHE_ENABLED';
 /** An address, as an example of what is typed in. */
 const EXAMPLE_ADDRESS = '/news/ferry-fares-to-bonny-island';
 
-/** Tools › Page cache (I-467): how the page cache is set up, and clearing it by hand. */
+/** A figure's value while the store can't be read. */
+const UNKNOWN = '—';
+
+/** The address and its button, side by side; the Field around it names and describes the box. */
+function AddressRow({
+    disabled,
+    processing,
+    ...described
+}: {
+    disabled: boolean;
+    processing: boolean;
+    'aria-describedby'?: string;
+    'aria-invalid'?: boolean;
+}) {
+    return (
+        <div className="flex flex-wrap gap-2">
+            <Input
+                id="page-cache-address"
+                name="address"
+                disabled={disabled}
+                placeholder={EXAMPLE_ADDRESS}
+                autoComplete="off"
+                spellCheck={false}
+                className="min-w-0 flex-1 basis-56 font-mono"
+                {...described}
+            />
+            <Button
+                type="submit"
+                variant="outline"
+                disabled={disabled || processing}
+                data-test="page-cache-clear-one"
+            >
+                {__('Clear this address')}
+            </Button>
+        </div>
+    );
+}
+
+/** A button that starts warming, with why not under it when Teme refuses. */
+function WarmForm({
+    label,
+    warming,
+    test,
+}: {
+    label: string;
+    /** True while pages are being drawn, or when nothing would be stored. */
+    warming: boolean;
+    test: string;
+}) {
+    return (
+        <Form
+            {...PageCacheController.warm.form()}
+            options={{ preserveScroll: true }}
+        >
+            {({ processing, errors }) => (
+                <div className="grid justify-items-start gap-2">
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={warming || processing}
+                        aria-describedby={`${test}-error`}
+                        data-test={test}
+                    >
+                        {label}
+                    </Button>
+                    <InputError id={`${test}-error`} message={errors.warm} />
+                </div>
+            )}
+        </Form>
+    );
+}
+
+/** Tools › Page cache (I-467): how the page cache is set up and what it holds, and clearing and warming it by hand. */
 export default function PageCache({
     on,
+    stored,
+    warming,
+    warms,
     keptIn,
     lives,
     cdn,
@@ -42,6 +118,21 @@ export default function PageCache({
         ],
     });
 
+    const { start, stop } = usePoll(
+        3000,
+        { only: ['stored', 'warming'] },
+        { autoStart: false },
+    );
+    const underWay = warming !== null;
+
+    useEffect(() => {
+        if (underWay) {
+            start();
+        } else {
+            stop();
+        }
+    }, [underWay, start, stop]);
+
     return (
         <>
             <Head title={__('Page cache')} />
@@ -54,15 +145,11 @@ export default function PageCache({
                 actions={
                     on && (
                         <div className="flex flex-wrap items-start gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled
-                                data-test="page-cache-warm-head"
-                            >
-                                {__('Warm the cache')}
-                                <SoonTag />
-                            </Button>
+                            <WarmForm
+                                label={__('Warm the cache')}
+                                warming={warming !== null}
+                                test="page-cache-warm-head"
+                            />
                             <Form
                                 {...PageCacheController.clear.form()}
                                 options={{ preserveScroll: true }}
@@ -127,22 +214,22 @@ export default function PageCache({
                                         {
                                             key: 'stored',
                                             label: __('Pages stored'),
-                                            value: null,
+                                            value: stored?.all ?? UNKNOWN,
                                         },
                                         {
                                             key: 'pages',
                                             label: __('Articles and pages'),
-                                            value: null,
+                                            value: stored?.items ?? UNKNOWN,
                                         },
                                         {
                                             key: 'search',
                                             label: __('Search pages'),
-                                            value: null,
+                                            value: stored?.searches ?? UNKNOWN,
                                         },
                                         {
                                             key: 'not-found',
                                             label: __('“Not found” pages'),
-                                            value: null,
+                                            value: stored?.notFound ?? UNKNOWN,
                                         },
                                     ]}
                                 />
@@ -226,7 +313,6 @@ export default function PageCache({
                                     >
                                         {__('Clear one address')}
                                     </h2>
-                                    <SoonTag />
                                 </PanelHeader>
                                 <PanelBody className="text-body">
                                     <p className="text-ink-2">
@@ -234,29 +320,30 @@ export default function PageCache({
                                             'For one page that still looks out of date. The rest stay saved.',
                                         )}
                                     </p>
-                                    <Field
-                                        htmlFor="page-cache-address"
-                                        label={__('Address on this site')}
-                                        help={__(
-                                            'A path starting /, as readers see it. It is drawn again on the next visit.',
-                                        )}
+                                    <Form
+                                        {...PageCacheController.clearOne.form()}
+                                        options={{ preserveScroll: true }}
+                                        resetOnSuccess
                                     >
-                                        <div className="flex flex-wrap gap-2">
-                                            <Input
-                                                id="page-cache-address"
-                                                disabled
-                                                placeholder={EXAMPLE_ADDRESS}
-                                                className="min-w-0 flex-1 font-mono"
-                                            />
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                disabled
+                                        {({ processing, errors }) => (
+                                            <Field
+                                                htmlFor="page-cache-address"
+                                                label={__(
+                                                    'Address on this site',
+                                                )}
+                                                help={__(
+                                                    'A path starting /, as readers see it. It is drawn again on the next visit.',
+                                                )}
+                                                error={errors.address}
+                                                errorTestId="page-cache-address-error"
                                             >
-                                                {__('Clear this address')}
-                                            </Button>
-                                        </div>
-                                    </Field>
+                                                <AddressRow
+                                                    disabled={!on}
+                                                    processing={processing}
+                                                />
+                                            </Field>
+                                        )}
+                                    </Form>
                                 </PanelBody>
                             </Panel>
 
@@ -268,21 +355,40 @@ export default function PageCache({
                                     >
                                         {__('Warm the cache')}
                                     </h2>
-                                    <SoonTag />
                                 </PanelHeader>
-                                <PanelBody className="text-body justify-items-start">
+                                <PanelBody className="text-body">
                                     <p className="text-ink-2">
                                         {__(
-                                            'Draw the home page, the newest 400 pages and the menus’ addresses now, so the first readers after a clear don’t wait. Teme does this after every deploy, unless the site is in maintenance mode.',
+                                            'Draw the home page, the lists of categories, tags and writers, and the newest articles now, :count pages at most, so the first readers after a clear don’t wait. Teme does this after every deploy, unless the site is in maintenance mode.',
+                                            { count: warms.toLocaleString() },
                                         )}
                                     </p>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled
-                                    >
-                                        {__('Warm now')}
-                                    </Button>
+                                    {warming !== null && (
+                                        <div
+                                            data-test="page-cache-warming"
+                                            className="grid gap-2"
+                                        >
+                                            <p className="text-small text-ink-2">
+                                                {__(
+                                                    'Drawing pages: :done of :total. You can leave this page.',
+                                                    {
+                                                        done: warming.done.toLocaleString(),
+                                                        total: warming.total.toLocaleString(),
+                                                    },
+                                                )}
+                                            </p>
+                                            <Progress
+                                                label={__('Warm the cache')}
+                                                value={warming.done}
+                                                max={warming.total}
+                                            />
+                                        </div>
+                                    )}
+                                    <WarmForm
+                                        label={__('Warm now')}
+                                        warming={warming !== null || !on}
+                                        test="page-cache-warm"
+                                    />
                                 </PanelBody>
                             </Panel>
                         </div>

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cache\Jobs\DrawSitePages;
 use App\Domain\Jobs\JobKinds;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -73,6 +75,40 @@ it('clears the page cache from its screen, and then says who cleared it', functi
 
     expect(DB::table('security_events')->where('type', 'page_cache.cleared')->count())->toBe(1);
 });
+
+it('clears one address, says so under the box when it can’t, and starts warming', function (): void {
+    Queue::fake();
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/page-cache');
+    $figure = "document.querySelector('[data-test=\"figure-stored\"] dd').textContent";
+    $page->assertScript($figure, '0')
+        ->fill('#page-cache-address', 'harbour')
+        ->click('[data-test="page-cache-clear-one"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"page-cache-address-error\"]')?.textContent.includes('Type an address on this site, starting with /.') === true && document.activeElement.id === 'page-cache-address'");
+
+    $page->fill('#page-cache-address', '/harbour-news/')->click('[data-test="page-cache-clear-one"]');
+    cmWaitUntil($page, 'document.body.innerText.includes("Teme had no saved copy of /harbour-news/.")');
+    $page->assertScript("document.querySelector('#page-cache-address').value", '');
+
+    $page->click('[data-test="page-cache-warm"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"page-cache-warming\"]')?.innerText.includes('Drawing pages: 0 of') === true");
+    Queue::assertPushed(DrawSitePages::class, 1);
+});
+
+it('shows how far warming has got, with its buttons off meanwhile, and fits a phone', function (string $scheme): void {
+    lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
+    DB::table('tracked_jobs')->insert(['id' => strtolower((string) Str::ulid()), 'kind' => 'page-cache.warm', 'label' => 'Warm the page cache', 'starter' => 'person', 'started_by' => $this->admin->id, 'state' => 'running', 'total' => 400, 'done' => 120, 'created_at' => now(), 'updated_at' => now()]);
+
+    $page = cmSignIn($this->admin)->resize(375, 812)->navigate('/admin/tools/page-cache');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"page-cache-warming\"]')?.innerText.includes('Drawing pages: 120 of 400.') === true");
+    $page->assertScript("[...document.querySelectorAll('[data-test=\"page-cache-warm\"], [data-test=\"page-cache-warm-head\"]')].map((button) => button.disabled).join()", 'true,true')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
+    cmNoAccessibilityIssues($page, 3);
+    expect(cmSmallTargets($page)['small'])->toBe([]);
+
+    // Ended elsewhere, the screen finds out by itself.
+    DB::table('tracked_jobs')->update(['state' => 'finished', 'done' => 400, 'ended_at' => now()]);
+    cmWaitUntil($page, "document.querySelector('[data-test=\"page-cache-warming\"]') === null && document.querySelector('[data-test=\"page-cache-warm\"]').disabled === false");
+})->with(['light', 'dark']);
 
 it('keeps Tools hub, Redirects search and panel titles at 1440', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/tools');

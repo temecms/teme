@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Http\Admin\Tools;
 
 use App\Domain\Backups\Tracking\BackupJobKind;
+use App\Domain\Cache\PageWarmingJobKind;
 use App\Domain\Contents\BulkRunJobKind;
 use App\Domain\Import\Tracking\ImportJobKind;
 use App\Domain\Import\Tracking\PageParentsJobKind;
@@ -134,6 +135,7 @@ final class JobsController extends Controller
             BackupJobKind::KEY => ['label' => __('Backups'), 'href' => route('tools.backups.index', [], false)],
             BulkRunJobKind::KEY => ['label' => __('Bulk change'), 'href' => null],
             MediaRegenerationJobKind::KEY => ['label' => __('Media'), 'href' => route('settings.show', ['group' => 'media'], false)],
+            PageWarmingJobKind::KEY => ['label' => __('Page cache'), 'href' => route('tools.page-cache.show', [], false)],
             ImportedBlockConversionJobKind::KEY => ['label' => __('Plugins'), 'href' => route('plugins.index', [], false)],
             default => null,
         };

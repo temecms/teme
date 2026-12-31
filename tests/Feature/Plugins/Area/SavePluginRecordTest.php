@@ -141,6 +141,11 @@ beforeEach(function (): void {
         {
             return [];
         }
+
+        public function count(string $tag): int
+        {
+            return 0;
+        }
     });
 
     PluginFixtures::use('placard');

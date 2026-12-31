@@ -817,6 +817,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::middleware('can:page-cache.clear')->prefix('tools/page-cache')->name('tools.page-cache.')->group(function (): void {
             Route::get('/', [PageCacheController::class, 'show'])->name('show');
             Route::post('clear', [PageCacheController::class, 'clear'])->name('clear');
+            Route::post('clear-one', [PageCacheController::class, 'clearOne'])->name('clear-one');
+            Route::post('warm', [PageCacheController::class, 'warm'])->name('warm');
         });
 
         Route::middleware('can:redirects.manage')->prefix('tools/redirects')->name('tools.redirects.')->group(function (): void {
@@ -874,6 +876,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::get('tools/ai-activity', AiActivityController::class)
             ->middleware('can:ai-activity.view')
             ->name('tools.ai-activity.index');
+        Route::get('tools/ai-activity/export', [AiActivityController::class, 'export'])
+            ->middleware('can:ai-activity.view')
+            ->name('tools.ai-activity.export');
 
         // Tools › Updates (I-3329): the release running, the ones after it, and the update from the admin (I-3326).
         Route::middleware('can:updates.manage')->prefix('tools/updates')->name('tools.updates.')->group(function (): void {

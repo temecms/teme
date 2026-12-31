@@ -33,11 +33,12 @@ beforeEach(function (): void {
 
 afterEach(fn () => cacheOff($this->folder));
 
-it('stores the tags a page was drawn with, its address\'s first, the rest sorted and each once, never *', function (): void {
+it('stores the tags a page was drawn with, its address\'s and what it is first, the rest sorted and each once, never *', function (): void {
     addrGet('/cache-probe/tagged')->assertOk()->assertHeader('X-Teme-Cache', 'MISS');
 
     expect(cacheEntry('/cache-probe/tagged')?->tags)->toBe([
         (string) PageKey::of(Request::create('/cache-probe/tagged'))?->urlTag(),
+        'kind:other',
         'content:ferry',
         'list:harbour',
     ]);
@@ -59,5 +60,5 @@ it('lists no more of a page\'s tags in X-Teme-Cache-Tags than a proxy will take,
 
     expect(strlen($header))->toBeLessThan(2100)
         ->and($header)->toEndWith(' more)')
-        ->and(cacheEntry('/cache-probe/many')?->tags)->toHaveCount(201);
+        ->and(cacheEntry('/cache-probe/many')?->tags)->toHaveCount(202);
 });
