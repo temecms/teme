@@ -50,7 +50,7 @@ The logo is read from the database only the first time a template reads it.
 - A navigation item that leads to a category or a tag has `term`, a term link, or `null` on any other: `$item['term']?->count()` is how many stories it has. All of a menu's are counted at once, the first time you ask for one.
 - Every navigation item has `icon`: the name of the icon someone chose for it, or `null`. `<x-teme::icon :name="$item['icon']" />` draws it, and nothing for `null`.
 - On a not-found page, `$page->latest` lists up to six of the site's newest published items as listing items, for a way on from a dead end.
-- A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › Sign-in chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has none, and the theme draws their initials.
+- A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › Sign-in chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has the picture an administrator chose for them under People. For anyone with none, the theme draws their initials.
 
 ```blade
 @if ($author->picture) <img src="{{ $author->picture['url'] }}" alt="{{ $author->picture['alt'] }}" width="40" height="40"> @endif

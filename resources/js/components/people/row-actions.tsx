@@ -3,6 +3,7 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { RowActionsMenu } from '@/components/list/row-actions';
 import type { RowAction } from '@/components/list/row-actions';
 import { __ } from '@/lib/i18n';
+import { edit as editProfile } from '@/routes/users/profile';
 import type { UserRow } from '@/types';
 
 /**
@@ -12,12 +13,18 @@ import type { UserRow } from '@/types';
  */
 export type Managing = { user: UserRow; task: 'role' | 'delete' };
 
-/** A person's line: their role and their access. */
+/** A person's line: what readers see of them, their role and their access. */
 export function accountActions(
     user: UserRow,
     manage: (managing: Managing) => void,
 ): RowAction[] {
     return [
+        {
+            id: 'profile',
+            owner: 'core',
+            label: __('Edit profile'),
+            href: editProfile({ person: `user:${user.id}` }).url,
+        },
         {
             id: 'role',
             owner: 'core',

@@ -15,6 +15,7 @@ namespace App\Domain\Users\Operations;
 
 use App\Domain\Addresses\PathProjection;
 use App\Domain\Cache\Footprints;
+use App\Domain\People\Operations\Concerns\GivesPeopleAccounts;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
@@ -36,6 +37,7 @@ use Teme\Contracts\People\PersonInvited;
 
 final class InviteUser extends BaseOperation implements RequiresRecentElevation
 {
+    use GivesPeopleAccounts;
     use ManagesUsers;
 
     public function requiresElevation(OperationInput $input): bool
@@ -74,6 +76,11 @@ final class InviteUser extends BaseOperation implements RequiresRecentElevation
         $user->invited_at = Date::now();
         $user->save();
         $user->assignRole($input->role);
+
+        if ($input->personId !== null) {
+            $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::PERSON, $input->personId, Footprints::guest($input->personId)));
+            $this->becomeAccount($input->personId, $user);
+        }
 
         app(PathProjection::class)->syncUser($user);
 

@@ -48,6 +48,7 @@ it('shows every view, always, in order, each counted as its list is: invitations
                 ['key' => 'all', 'label' => 'All', 'count' => 4],
                 ['key' => 'suspended', 'label' => 'Suspended', 'count' => 1],
                 ['key' => 'invited', 'label' => 'Invited', 'count' => 1],
+                ['key' => 'writers', 'label' => 'Writers with no account', 'count' => 0],
             ])
             ->where('roleCounts', ['administrator' => 1, 'editor' => 1, 'author' => 2, 'contributor' => 0]));
 
@@ -64,14 +65,14 @@ it('finds people by name, email or author slug, in every view, and counts the ma
         ->where('tabs', fn ($tabs): bool => collect($tabs)->pluck('count')->all() === $counts)
         ->where('paging.total', count($names)));
 })->with([
-    'a name, whatever its case' => ['bea', 'all', ['Bea Author'], [1, 0, 0]],
-    'an email' => ['PEN_name@', 'all', ['Bea Author'], [1, 0, 0]],
-    'a slug' => ['harbour-rep', 'all', ['Bea Author'], [1, 0, 0]],
-    'spaces around it' => ['  sam ', 'suspended', ['Sam Suspended'], [1, 1, 0]],
-    'someone who is only invited, from All' => ['ivy', 'all', [], [0, 0, 1]],
-    'someone who is only invited, from Invited' => ['ivy', 'invited', ['Ivy Invited'], [0, 0, 1]],
-    'a wildcard is only itself' => ['%', 'all', [], [0, 0, 0]],
-    'an underscore is only itself' => ['n_n', 'all', ['Bea Author'], [1, 0, 0]],
+    'a name, whatever its case' => ['bea', 'all', ['Bea Author'], [1, 0, 0, 0]],
+    'an email' => ['PEN_name@', 'all', ['Bea Author'], [1, 0, 0, 0]],
+    'a slug' => ['harbour-rep', 'all', ['Bea Author'], [1, 0, 0, 0]],
+    'spaces around it' => ['  sam ', 'suspended', ['Sam Suspended'], [1, 1, 0, 0]],
+    'someone who is only invited, from All' => ['ivy', 'all', [], [0, 0, 1, 0]],
+    'someone who is only invited, from Invited' => ['ivy', 'invited', ['Ivy Invited'], [0, 0, 1, 0]],
+    'a wildcard is only itself' => ['%', 'all', [], [0, 0, 0, 0]],
+    'an underscore is only itself' => ['n_n', 'all', ['Bea Author'], [1, 0, 0, 0]],
 ]);
 
 it('narrows a view to a role, with the search (issue 1209)', function (): void {

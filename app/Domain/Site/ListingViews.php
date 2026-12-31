@@ -433,12 +433,12 @@ final readonly class ListingViews
             [$count, $exact] = $this->capped(clone $items);
         }
 
-        // Only an account has a profile to fill; the count is left out when it stopped at the page limit.
-        $profile = $credit->kind === Credit::ACCOUNT ? PublicProfile::shown(is_array($shown->profile ?? null) ? $shown->profile : []) : ['role' => null, 'coverage' => null, 'links' => []];
+        // The count is left out when it stopped at the page limit.
+        $profile = PublicProfile::shown(is_array($shown->profile ?? null) ? $shown->profile : []);
         $exact = $count < PathResolver::LAST_PAGE * $this->perPage() ? $count : null;
 
         return new ListingView(
-            new Subject('author', $shown->name, $shown->bio, url: $url, role: $profile['role'], coverage: $profile['coverage'], links: $profile['links'], publishedCount: $exact, later: ['picture' => new Deferred(fn (): ?array => $this->picturesOf([$shown])[(int) $credit->id] ?? null)]),
+            new Subject('author', $shown->name, $shown->bio, url: $url, role: $profile['role'], coverage: $profile['coverage'], links: $profile['links'], publishedCount: $exact, later: ['picture' => new Deferred(fn (): ?array => $this->picturesOf([$shown])[self::whose($shown)] ?? null)]),
             $this->page(clone $items, $page, 'authors'),
             $this->pagination($page, $count, $url ?? '/', ListSorts::query('authors')),
             breadcrumbs: $this->trail->wanted() ? $this->trail->to($shown->name, $url ?? '', $language) : null,
@@ -652,7 +652,7 @@ final readonly class ListingViews
      * at least (issue 1992).
      *
      * @param  list<object{kind: string, id: string, name: string, slug: string, bio: string|null, path: string|null}>  $shown
-     * @param  array<int, array{url: string, alt: string}>|null  $pictures  each account's picture, when the caller already read them; read here when null
+     * @param  array<int|string, array{url: string, alt: string}>|null  $pictures  each one's picture, when the caller already read them; read here when null
      * @param  string|null  $language  the stored language of what credits them; null is the default
      *
      * @return list<Person>
@@ -661,32 +661,40 @@ final readonly class ListingViews
     {
         $pictures ??= $this->picturesOf($shown);
         // So the first question about what any of them shows of themselves answers for them all.
-        app(PublicProfiles::class)->named(...array_map(fn (object $person): int => (int) $person->id, array_values(array_filter($shown, fn (object $person): bool => $person->kind === Credit::ACCOUNT))));
+        app(PublicProfiles::class)->named(...array_map(self::whose(...), $shown));
 
         return array_map(fn (object $person): Person => new Person(
             $person->name,
             $person->path === null ? '' : Addresses::toUrl(self::prefixed($language, $person->path)),
             $person->bio,
-            $person->kind === Credit::ACCOUNT ? ($pictures[(int) $person->id] ?? null) : null,
-            $person->kind === Credit::ACCOUNT ? (int) $person->id : null,
+            $pictures[self::whose($person)] ?? null,
+            self::whose($person),
         ), $shown);
     }
 
     /**
-     * The pictures of the accounts among these credits, by account ID; a person with no account has none.
+     * A credit as pictures and profiles are asked for by: an account's ID as a number, a person with no account's as text (issue 1903).
+     *
+     * @param  object{kind: string, id: string}  $person
+     */
+    private static function whose(object $person): int|string
+    {
+        return $person->kind === Credit::ACCOUNT ? (int) $person->id : $person->id;
+    }
+
+    /**
+     * The pictures of these credits, keyed as whose() names them; one with none is left out.
      *
      * @param  list<object{kind: string, id: string, name: string}>  $shown
      *
-     * @return array<int, array{url: string, alt: string}>
+     * @return array<int|string, array{url: string, alt: string}>
      */
     private function picturesOf(array $shown): array
     {
         $names = [];
 
         foreach ($shown as $person) {
-            if ($person->kind === 'user') {
-                $names[(int) $person->id] = (string) $person->name;
-            }
+            $names[self::whose($person)] = (string) $person->name;
         }
 
         return app(PeoplePictures::class)->for($names);

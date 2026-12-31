@@ -39,9 +39,7 @@ final readonly class PluginWriterProfiles implements WriterProfiles
         $names = [];
 
         foreach ($page as $one) {
-            if ($one['shown']->kind === Credit::ACCOUNT) {
-                $names[(int) $one['shown']->id] = $one['shown']->name;
-            }
+            $names[$one['shown']->kind === Credit::ACCOUNT ? (int) $one['shown']->id : $one['shown']->id] = $one['shown']->name;
         }
 
         $pictures = $this->pictures->for($names);
@@ -51,13 +49,14 @@ final readonly class PluginWriterProfiles implements WriterProfiles
             $shown = $one['shown'];
             $account = $shown->kind === Credit::ACCOUNT;
             $profile = PublicProfile::shown($shown->profile ?? []);
+            $picture = $pictures[$account ? (int) $shown->id : $shown->id] ?? null;
 
             return new WriterProfile(
                 id: $account ? $shown->id : null,
                 name: $shown->name,
                 url: $shown->path === null ? null : url(Addresses::toUrl($shown->path)),
                 bio: $shown->bio,
-                picture: $account && isset($pictures[(int) $shown->id]) ? url($pictures[(int) $shown->id]['url']) : null,
+                picture: $picture === null ? null : url($picture['url']),
                 role: $profile['role'],
                 coverage: $profile['coverage'],
                 links: array_map(fn (ProfileLink $link): array => ['label' => $link->label, 'url' => $link->url], $profile['links']),

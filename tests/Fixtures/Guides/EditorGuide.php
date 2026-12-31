@@ -24,6 +24,7 @@ final class EditorGuide
         'organising.md',
         'comments.md',
         'redirects.md',
+        'people.md',
         'settings.md',
         'apps-and-ai-assistants.md',
         'page-cache.md',

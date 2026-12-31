@@ -28,22 +28,52 @@ final class PersonPictures
      */
     public function for(array $userIds): array
     {
-        if ($userIds === []) {
+        $pictures = [];
+
+        foreach ($this->read('users', $userIds) as $id => $url) {
+            $pictures[(int) $id] = $url;
+        }
+
+        return $pictures;
+    }
+
+    /**
+     * The picture address of each person with no account that has one, keyed
+     * by their ID (issue 1903).
+     *
+     * @param  list<string>  $personIds
+     *
+     * @return array<string, string>
+     */
+    public function forPeople(array $personIds): array
+    {
+        return $this->read('people', $personIds);
+    }
+
+    /**
+     * @param  'users'|'people'  $table
+     * @param  list<int|string>  $ids
+     *
+     * @return array<string, string>
+     */
+    private function read(string $table, array $ids): array
+    {
+        if ($ids === []) {
             return [];
         }
 
         $pictures = [];
 
-        foreach (DB::table('users')
-            ->join('media', 'media.id', '=', 'users.picture_media_id')
-            ->whereIn('users.id', $userIds)
+        foreach (DB::table($table)
+            ->join('media', 'media.id', '=', "{$table}.picture_media_id")
+            ->whereIn("{$table}.id", $ids)
             ->whereNull('media.deleted_at')
             ->where('media.kind', 'image')
-            ->get(['users.id', 'media.id as media_id', 'media.kind', 'media.processing', 'media.variants', 'media.file_version', 'media.name', 'media.extension', 'media.width', 'media.height']) as $row) {
+            ->get(["{$table}.id", 'media.id as media_id', 'media.kind', 'media.processing', 'media.variants', 'media.file_version', 'media.name', 'media.extension', 'media.width', 'media.height']) as $row) {
             $url = MediaUrls::thumbOf((object) [...(array) $row, 'id' => $row->media_id]);
 
             if ($url !== null) {
-                $pictures[(int) $row->id] = $url;
+                $pictures[(string) $row->id] = $url;
             }
         }
 

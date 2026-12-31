@@ -140,6 +140,7 @@ use App\Http\Admin\Tools\Updates\WhatsNewPictureController;
 use App\Http\Admin\Tools\UpdatesController;
 use App\Http\Admin\TypeFieldsController;
 use App\Http\Admin\TypesController;
+use App\Http\Admin\Users\PersonProfileController;
 use App\Http\Admin\Users\UserController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -613,6 +614,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             Route::delete('{user}/invitation', [UserController::class, 'revokeInvitation'])->whereNumber('user')->name('invitation.destroy');
             Route::delete('{user}', [UserController::class, 'destroy'])->whereNumber('user')->name('destroy');
             Route::delete('{user}/picture', [UserController::class, 'removePicture'])->whereNumber('user')->name('picture.destroy');
+            // What readers see of someone else, with an account or none (issue 1903): `user:12` or `person:01k…`.
+            Route::get('profile/{person}', [PersonProfileController::class, 'edit'])->where('person', '(user|person):[0-9a-z]+')->name('profile.edit');
+            Route::put('profile/{person}', [PersonProfileController::class, 'update'])->where('person', '(user|person):[0-9a-z]+')->name('profile.update');
         });
 
         // Whoever looks after any item's comments (1.8c's D18); each comment

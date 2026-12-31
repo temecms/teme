@@ -4,8 +4,9 @@ import { Form } from '@/components/form';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import ProfileController from '@/actions/App/Http/Admin/Account/ProfileController';
+import { AuthorPageFields } from '@/components/account/author-page-fields';
+import type { PublicProfile } from '@/components/account/author-page-fields';
 import { PictureField } from '@/components/account/picture-panel';
-import InputError from '@/components/input-error';
 import { FormPanel } from '@/components/patterns/form-page';
 import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
 import { SaveBar } from '@/components/patterns/save-bar';
@@ -48,11 +49,7 @@ export default function Profile({
     /** The bio shown on the person's author page and under their articles. */
     bio: string;
     /** What the person chose to show on their author page. */
-    publicProfile: {
-        role: string;
-        coverage: string;
-        links: { label: string; url: string }[];
-    };
+    publicProfile: PublicProfile;
     /** Your author page on the site: its address and its path to show. */
     authorPage: { url: string; path: string } | null;
     /** The site's default picture, chosen in Settings › Sign-in: initials or gravatar. */
@@ -197,82 +194,10 @@ export default function Profile({
                                     'Each one is shown only when you fill it in. Nothing else about your account is shown.',
                                 )}
                             >
-                                <Field
-                                    htmlFor="public-role"
-                                    label={__('Your title')}
-                                    help={__('For example “Senior editor”.')}
-                                    error={errors['public_profile.role']}
-                                >
-                                    <Input
-                                        id="public-role"
-                                        name="public_profile[role]"
-                                        defaultValue={publicProfile.role}
-                                        maxLength={120}
-                                    />
-                                </Field>
-                                <Field
-                                    htmlFor="public-coverage"
-                                    label={__('What you cover')}
-                                    error={errors['public_profile.coverage']}
-                                >
-                                    <Input
-                                        id="public-coverage"
-                                        name="public_profile[coverage]"
-                                        defaultValue={publicProfile.coverage}
-                                        maxLength={255}
-                                    />
-                                </Field>
-                                <div className="grid gap-3">
-                                    <p className="text-small text-ink-2 font-medium">
-                                        {__('Links, up to six')}
-                                    </p>
-                                    {Array.from({ length: 6 }, (_, index) => (
-                                        <div
-                                            key={index}
-                                            className="grid gap-2 sm:grid-cols-2"
-                                        >
-                                            <Input
-                                                name={`public_profile[links][${index}][label]`}
-                                                defaultValue={
-                                                    publicProfile.links[index]
-                                                        ?.label ?? ''
-                                                }
-                                                maxLength={60}
-                                                aria-label={__(
-                                                    'Link :number label',
-                                                    { number: index + 1 },
-                                                )}
-                                                placeholder={__('Label')}
-                                            />
-                                            <Input
-                                                type="url"
-                                                name={`public_profile[links][${index}][url]`}
-                                                defaultValue={
-                                                    publicProfile.links[index]
-                                                        ?.url ?? ''
-                                                }
-                                                maxLength={500}
-                                                aria-label={__(
-                                                    'Link :number address',
-                                                    { number: index + 1 },
-                                                )}
-                                                placeholder={__(
-                                                    'https://example.org',
-                                                )}
-                                            />
-                                            <InputError
-                                                message={
-                                                    errors[
-                                                        `public_profile.links.${index}.label`
-                                                    ] ??
-                                                    errors[
-                                                        `public_profile.links.${index}.url`
-                                                    ]
-                                                }
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
+                                <AuthorPageFields
+                                    profile={publicProfile}
+                                    errors={errors}
+                                />
                             </FormPanel>
 
                             <FormPanel title={__('Set by the site')}>

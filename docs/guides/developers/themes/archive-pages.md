@@ -33,7 +33,7 @@ Only types the site made in Structure › Types have these. A type a plugin or t
 
 ## An author's public profile
 
-On an author's page, `$page->subject` carries what the person chose to show. Each value is empty until they fill it in under **Your account › Profile › On your author page**, and nothing else about the account is ever given to a template.
+On an author's page, `$page->subject` carries what the person chose to show. Each value is empty until they fill it in under **Your account › Profile › On your author page**, or an administrator does under **People › Edit profile**, which is how a writer with no account has one. Nothing else about the account is ever given to a template.
 
 | Value | Type | What it is |
 |---|---|---|
