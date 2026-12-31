@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Site;
 
+use App\Domain\Search\Snippet;
 use App\Domain\Site\ViewModels\ListingView;
 use App\Domain\Site\ViewModels\Pagination;
 use App\Domain\Site\ViewModels\SearchDetails;
@@ -69,7 +70,7 @@ final readonly class SearchViews
         // Paired as RelatedPosts pairs each post with its reason, in hit order.
         foreach ($hits->hits as $hit) {
             if (isset($items[$hit->contentId])) {
-                $results[] = new SearchResult($items[$hit->contentId], $hit->snippetHtml);
+                $results[] = new SearchResult($items[$hit->contentId], Snippet::html($hit));
             }
         }
 

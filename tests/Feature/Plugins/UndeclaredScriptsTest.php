@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Tests that a plugin whose insertions write `<script src>` straight into a page, without declaring
- * the script, is kept as a fault on its row once for its version, after the page is sent, and that the
+ * Tests that a script a plugin's insertions write straight into a page, without declaring it, is taken
+ * out unless its website was allowed or the plugin is written for kit 1, and is kept as a fault on its row once for its version, after the page is sent, and that the
  * Plugins screen warns on its row while the plugin stays enabled, a cleared cache or not.
  *
  * @package Teme
@@ -20,6 +20,8 @@ use App\Domain\Plugins\Operations\RecordUndeclaredScripts;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Scripts\UndeclaredScripts;
+use App\Domain\Site\Insertions\Operations\AllowPluginWebsite;
+use App\Domain\Site\Insertions\Operations\Input\AllowPluginWebsiteInput;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
@@ -68,8 +70,8 @@ afterEach(function (): void {
 it('keeps an insertion’s undeclared script on the plugin’s row once for its version, however many pages draw it', function (): void {
     Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<div data-test="widget">Widget</div><script src="https://widgets.example/w.js"></script>')];
 
-    // The page still draws the plugin's markup, script and all: the warning never stops it.
-    addrGet('/harbour-story/')->assertOk()->assertSee('https://widgets.example/w.js', false);
+    // The page draws the plugin's markup without the script (issue 820).
+    addrGet('/harbour-story/')->assertOk()->assertSee('<div data-test="widget">Widget</div>', false)->assertDontSee('widgets.example/w.js', false);
     app()->terminate();
     ($this->view)();
     ($this->view)();
@@ -77,6 +79,37 @@ it('keeps an insertion’s undeclared script on the plugin’s row once for its 
     expect(($this->undeclared)())->toHaveCount(1)
         ->and(($this->undeclared)()[0]['owner'])->toBe('tests/billboard')
         ->and(($this->kept)()['scripts#undeclared'])->toMatchArray(['version' => '1.0.0', 'count' => 1]);
+});
+
+it('keeps the script of a plugin written for kit 1 in the page, and still warns (issue 820)', function (): void {
+    PluginFixtures::forget();
+    PluginFixtures::use(PluginFixtures::copy('billboard', ['requires' => ['teme' => '^1.30']]));
+    app(PluginLoader::class)->load();
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script src="https://widgets.example/w.js"></script>')];
+
+    addrGet('/harbour-story/')->assertOk()->assertSee('https://widgets.example/w.js', false);
+    app()->terminate();
+
+    expect(($this->undeclared)())->toHaveCount(1);
+});
+
+it('keeps an ad’s script from a website a person allowed, with no warning, and takes out one beside it (issue 820)', function (): void {
+    app(AllowPluginWebsite::class)->execute(new AllowPluginWebsiteInput('billboard', 'script', 'ads.example', (string) $this->admin->id));
+    $ad = '<ins data-test="ad"></ins><script async src="https://ads.example/tag.js"></script>';
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), $ad)];
+
+    ($this->view)();
+    addrGet('/harbour-story/')->assertSee('https://ads.example/tag.js', false);
+
+    expect(($this->undeclared)())->toBe([]);
+
+    // One from the site's own address that isn't a declared script, and one from a website nobody allowed.
+    Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), $ad.'<script src="/billboard/track.js" defer></script><script src="https://ads.example.evil/x.js"></script>')];
+
+    addrGet('/harbour-story/')->assertSee('https://ads.example/tag.js', false)->assertDontSee('/billboard/track.js', false)->assertDontSee('ads.example.evil/x.js', false);
+    app()->terminate();
+
+    expect(($this->undeclared)())->toHaveCount(1);
 });
 
 it('writes nothing while the page is drawn, only after it is sent', function (): void {

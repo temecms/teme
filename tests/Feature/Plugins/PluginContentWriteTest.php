@@ -203,10 +203,42 @@ it('uses an existing term by name', function (): void {
     expect(Content::query()->findOrFail($item->id)->workingRevision->terms)->toBe([(string) $category->id]);
 });
 
-it('creates a missing term by name through CreateTerm', function (): void {
+it('refuses a term the site lacks to a plugin without terms.write, naming it, and writes nothing (issue 820)', function (): void {
     $editor = User::factory()->create()->assignRole('editor');
     $this->actingAs($editor);
     $writer = ($this->door)();
+    $before = [Term::query()->count(), ...($this->counts)()];
+    $create = fn () => $writer->create(new NewItem(
+        type: 'post',
+        title: 'New term',
+        body: ['type' => 'doc', 'content' => []],
+        terms: ['category' => ['Fresh Harbour']],
+    ), (string) $editor->id);
+
+    expect($create)->toThrow(WriteRefused::class, 'The site has no “Fresh Harbour”, and this plugin may not add it: it doesn’t ask for terms.write.')
+        ->and([Term::query()->count(), ...($this->counts)()])->toBe($before);
+});
+
+it('creates a missing term by name for a plugin written for kit 1, without terms.write (issue 820)', function (): void {
+    PluginFixtures::forget();
+    PluginFixtures::use(PluginFixtures::copy('writer', ['requires' => ['teme' => '^1.30']]));
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+
+    ($this->door)()->create(new NewItem(
+        type: 'post',
+        title: 'New term',
+        body: ['type' => 'doc', 'content' => []],
+        terms: ['category' => ['Fresh Harbour']],
+    ), (string) $editor->id);
+
+    expect(Term::query()->where('taxonomy', 'category')->where('name', 'Fresh Harbour')->exists())->toBeTrue();
+});
+
+it('creates a missing term by name through CreateTerm', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    $writer = ($this->door)(['content.write', 'terms.write']);
     $before = Term::query()->count();
 
     $item = $writer->create(new NewItem(
@@ -226,7 +258,7 @@ it('creates a missing term by name through CreateTerm', function (): void {
 it('rolls back a new term when the draft is refused', function (): void {
     $editor = User::factory()->create()->assignRole('editor');
     $this->actingAs($editor);
-    $writer = ($this->door)();
+    $writer = ($this->door)(['content.write', 'terms.write']);
     $before = ($this->counts)();
     $termsBefore = Term::query()->count();
 
@@ -245,7 +277,7 @@ it('rolls back a new term when the draft is refused', function (): void {
 it('refuses creating a term when the person may not, and writes nothing', function (): void {
     $contributor = User::factory()->create()->assignRole('contributor');
     $this->actingAs($contributor);
-    $writer = ($this->door)();
+    $writer = ($this->door)(['content.write', 'terms.write']);
     $before = ($this->counts)();
     $termsBefore = Term::query()->count();
 

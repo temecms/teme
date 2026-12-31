@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versioning foll
 
 ## [5.0.0] — 2027-01-01
 
-AI assistants and other apps can work on your site, as far as you let them. Home starts with what needs you. Pictures can be cropped, turned and flipped. The site's email is set up in Settings, pages are put in order in their tree, and more than 120 faults are fixed. Plugin kit 1.43.0.
+AI assistants and other apps can work on your site, as far as you let them. Home starts with what needs you. Pictures can be cropped, turned and flipped. The site's email is set up in Settings, pages are put in order in their tree, and more than 120 faults are fixed. Plugin kit 2.0.0; plugins and themes made for kit 1 keep working.
 
 **What you may notice at once**
 
@@ -60,6 +60,16 @@ AI assistants and other apps can work on your site, as far as you let them. Home
 - Put fields on the Search tab (#1933) and in Quick edit (#1841). Show a panel or a column on every content type, or on those chosen in the plugin's settings (#1768). Make stages while the plugin runs (#2041).
 - Count visitors as well as views: each counted view carries a code for its reader that changes every day and says nothing of who they are (#1056). A plugin that deleted its counts can have Teme drop the numbers it kept (#1902).
 - New in the component kit: a list people put in order (#1909) and a preview in the site's theme (#1908). A plugin's own picture shows in the menu and at the head of its page (#1193).
+
+**Developer kit 2** (#820)
+
+A plugin or theme that names kit 1 in `requires` keeps running on Teme 5, as kit 1 promised, and stops at Teme 6. One that names `^2.0` meets five changes, and most need only the new number. The guide "Move a plugin to developer kit 2" has the details.
+
+- `ContentWriter` adds a category or tag the site doesn't have only for a plugin granted `terms.write`. For any other, the write is refused.
+- A `<script src>` in a plugin's markup stays only when the plugin declared the script, or when it comes from a website allowed for the plugin.
+- `SearchHit` carries plain text and where the matches are, in place of HTML. This one changes for kit 1 too: Teme's own search answers in place of a search engine that builds the old form.
+- When a listener on any gate fails, it is recorded and passed over, and what it was asked about goes ahead.
+- The contracts Teme implements may gain a method in any minor version. `Teme\Testing\StandIn` stands in for them in a plugin's tests.
 
 ### Changed
 

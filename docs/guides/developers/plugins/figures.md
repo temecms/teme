@@ -45,7 +45,7 @@ A hit that takes longer than 200 ms or fails is recorded as a fault and costs th
 
 ### Counting visitors
 
-From kit 1.43.0, `FigureHit::$visitor` is a code for the reader: 32 letters and digits, the same on every page they open that day on the site's clock, and another one the next day. Count each code once a day for the site, and once a day for each item. It is null when the reader's address isn't known; count the view, and no visitor.
+From kit 2.0.0, `FigureHit::$visitor` is a code for the reader: 32 letters and digits, the same on every page they open that day on the site's clock, and another one the next day. Count each code once a day for the site, and once a day for each item. It is null when the reader's address isn't known; count the view, and no visitor.
 
 Core makes the code from the reader's address and browser with a random secret of that day, and neither the address nor the browser reaches the plugin. The secret is kept only in the site's cache and is gone after the day, so a code can't be traced to anyone, and two days' codes can't be compared. Delete the codes when the day is over and keep only the counts.
 

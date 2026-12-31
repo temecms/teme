@@ -37,7 +37,7 @@ Answer within two seconds; queue longer work yourself as a job and say it was ac
 ## The asker names what it asks
 
 ```json
-"requires": { "teme": "^1.20", "plugins": { "temecms/pollen": "^1.0" } },
+"requires": { "teme": "^2.0", "plugins": { "temecms/pollen": "^1.0" } },
 "capabilities": ["plugins.ask"],
 "asks": { "pollen": ["share-item"] }
 ```

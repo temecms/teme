@@ -62,7 +62,10 @@ use Throwable;
 
 final readonly class PluginContentWriter implements ContentWriter
 {
-    public function __construct(private string $code) {}
+    /**
+     * @param  bool  $addsTerms  whether it may add a term the site lacks: granted terms.write, or written for kit 1 (issue 820)
+     */
+    public function __construct(private string $code, private bool $addsTerms = false) {}
 
     public function create(NewItem $item, string $actingPersonId): ItemRef
     {
@@ -519,8 +522,9 @@ final readonly class PluginContentWriter implements ContentWriter
     }
 
     /**
-     * Resolves each entry as a slug, then as a name; a missing name is created
-     * through CreateTerm under the acting person's permission.
+     * Resolves each entry as a slug, then as a name. A missing name is created
+     * through CreateTerm under the acting person's permission, for a plugin
+     * that may add terms, and refused for any other.
      *
      * @param  array<string, list<string>>  $byTaxonomy
      *
@@ -538,6 +542,10 @@ final readonly class PluginContentWriter implements ContentWriter
 
                 $id = Term::query()->where('taxonomy', $taxonomy)->where('slug', $label)->value('id')
                     ?? Term::query()->where('taxonomy', $taxonomy)->where('name', $label)->value('id');
+
+                if ($id === null && ! $this->addsTerms) {
+                    self::refuseValue('terms.'.$taxonomy, __('The site has no “:term”, and this plugin may not add it: it doesn’t ask for terms.write.', ['term' => $label]));
+                }
 
                 if ($id === null) {
                     try {

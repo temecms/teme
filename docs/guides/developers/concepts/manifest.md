@@ -40,9 +40,9 @@ Settings you declare under `contributes.settings` form one group, keyed `plugin.
 
 ## Which Teme you require
 
-`requires.teme` names the version of the **developer kit** your plugin or theme needs, as a Composer constraint such as `^1.37`. The developer kit is `teme/contracts`: everything a plugin or a theme is built on. There is one, for both.
+`requires.teme` names the version of the **developer kit** your plugin or theme needs, as a Composer constraint such as `^2.0`. The developer kit is `teme/contracts`: everything a plugin or a theme is built on. There is one, for both.
 
-**The kit has a number of its own, apart from Teme's.** Teme 4.2.0, for one, carries kit 1.37.0. Never put Teme's own version here: one that asks for `^3.3` works on Teme 3 and stops on Teme 4, while one that asks for `^1.36` works on both. The kit's first number changes only when something plugins or themes rely on is removed or changed.
+**The kit has a number of its own, apart from Teme's.** Teme 5.0.0, for one, carries kit 2.0.0. Never put Teme's own version here: one that asks for `^5.0` works on Teme 5 and stops on Teme 6, while one that asks for `^2.0` works for as long as the kit is 2. The kit's first number changes only when something plugins or themes rely on is removed or changed. A plugin or theme written for kit 1 still runs on Teme 5: see [Move a plugin to developer kit 2](../plugins/kit-2.md).
 
 Ask for at least the highest **Since** of every contract and hook you use. The [contracts reference](../../../reference/contracts.md) gives it for each, and the kit's version in its first lines. See [Hooks](hooks.md#since-and-the-teme-you-require).
 

@@ -25,7 +25,7 @@ A plugin is a Composer package of type `teme-plugin` with a `teme-plugin.json` m
   "name": "acme/link-suggestions",
   "label": "Link suggestions",
   "version": "1.2.0",
-  "teme": "^1.0",
+  "teme": "^2.0",
   "adminApi": 1,
   "requires": { "acme/embeddings": "^2.0" },
   "capabilities": ["content.read", "content.write", "http"],
@@ -249,7 +249,10 @@ A site moving from WordPress carries data that belongs to its plugins: a fediver
 ## Stability
 
 - `teme/contracts` is the whole public surface (rule 5) and follows semver.
-- **Interfaces never change within a major** (I-214). A new ability arrives as a new interface a plugin may also implement.
+- **An interface a plugin implements never changes within a major** (I-214). A new ability arrives as a new interface a plugin may also implement.
+- **An interface Teme implements and a plugin only calls may gain a method in a minor** (issue 820). They are those in `PluginServices::OFFERED`, which the contracts reference lists first. A plugin's tests stand in for them with `Teme\Testing\StandIn`, never with a class of their own.
+- **A plugin written for the last major of the kit runs on**, treated as that kit promised, until Teme's next first number: `TemeVersion::namesKitOne()` says which those are.
+- **A gate that fails lets the action go ahead**, every gate (issue 820).
 - **Deprecations name the version that removes them.** Each use is logged against the plugin that made it and shown on that plugin's admin page.
 - **Experimental APIs are marked** and cannot be used by a plugin that declares itself stable.
 - **Recovery** follows study C: safe routes that load no plugins, quarantine of failing listeners, and `degraded` shown in the admin.

@@ -4,7 +4,7 @@
  * Clears the figures Teme keeps from a plugin that supplies them.
  *
  * @package Teme
- * @since   1.43.0
+ * @since   2.0.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use Teme\Contracts\Content\WriteRefused;
  * the old numbers leave those screens at once. Offered to a plugin granted
  * figures.provide.
  *
- * @since 1.43.0
+ * @since 2.0.0
  */
 interface FiguresCache
 {
@@ -33,7 +33,7 @@ interface FiguresCache
      *
      * @throws WriteRefused when it is called where a plugin may only read
      *
-     * @since 1.43.0
+     * @since 2.0.0
      */
     public function clear(): bool;
 }

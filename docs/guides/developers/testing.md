@@ -61,6 +61,7 @@ The kit loads your plugin's classes, from the `psr-4` folders in its `composer.j
 | `ai()` | The fake that answers for the site's AI, described below. |
 | `fetch('/path/')` | The site's answer to one request for that exact path, with the method, headers and body you give. |
 | `theme($folderOrCode)` | Your theme. `->check()` answers the problems `teme:theme:check` finds, empty when it passes; `->activate()` makes it the site's theme; `->changeSettings([...])`, `->fillRegion('slug', [...])` and `->menu('place', [...])` set up what the theme draws. |
+| `StandIn::for(SiteInfo::class, ['name' => 'Northwind'])` | A stand-in for a contract Teme gives your plugin's constructor, answering what you say, for a class you test by itself. Never implement one of those by hand: they [may gain a method](plugins/kit-2.md). |
 | `assertWorkerSafe([...])` | Runs those addresses many times through one running site, as a long-lived worker would, and fails when a request leaves something behind for the next. Described below. |
 
 Every method that acts takes the person to act as, last. Name a person to test what someone without the permission meets: an editor who enables a plugin is refused, as in the admin.

@@ -110,7 +110,7 @@ final readonly class PluginWords
                 : __('Use the site’s connected :providers accounts, without ever seeing their keys', ['providers' => implode(', ', $accounts)]),
             Capability::SecurityRead->value => __('Read the security log’s lines about its own rules and notes'),
             Capability::PeopleSignins->value => __('Hear when people sign in, fail to sign in and sign out'),
-            Capability::TermsWrite->value => __('Create, change and remove terms of the taxonomies it brings'),
+            Capability::TermsWrite->value => __('Create, change and remove terms of the taxonomies it brings, and add a category, tag or other term your site lacks when it files an article'),
             Capability::SiteScripts->value => __('Run its own code in visitors’ browsers on the pages that show its output'),
             Capability::Tools->value => trans_choice('Offer :count tool that can be run from the management API|Offer :count tools that can be run from the management API', $tools, ['count' => $tools]),
             Capability::MeaningRead->value => __('Find which of your published items are closest in meaning to one of them, or to text it sends. Text it sends is turned into numbers by your site’s AI connection and spends its AI budget.'),

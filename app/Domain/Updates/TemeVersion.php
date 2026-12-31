@@ -23,6 +23,9 @@ final class TemeVersion
     /** The last Teme whose own version plugins were told to name: every 2.14. */
     private const string LAST_NAMED = '2.14.99';
 
+    /** The last developer kit before 2.0.0 (issue 820). What it met is met still, until Teme 6. */
+    public const string LAST_KIT_ONE = '1.42.99';
+
     /** What a build that isn't a release reports; every theme's ^0.1 accepts it. */
     public const string UNTAGGED = '0.1.0';
 
@@ -274,7 +277,8 @@ final class TemeVersion
      * a theme of work, not a break, and a plugin's constraint names the kit
      * (issue 1183), so a plugin written for Teme 1.x keeps working on 2.x.
      * One that names Teme 2 by its own version keeps working on every later
-     * Teme: what the last 2.x met is met still (issue 1410).
+     * Teme: what the last 2.x met is met still (issue 1410). And one written
+     * for kit 1 keeps working on Teme 5, whose kit is 2 (issue 820).
      *
      * @throws UnexpectedValueException when $constraint isn't a version constraint
      */
@@ -290,13 +294,34 @@ final class TemeVersion
 
         $kit = self::kit();
 
-        return $kit !== null && Semver::satisfies(ltrim($kit, 'vV'), $constraint);
+        return $kit !== null && (Semver::satisfies(ltrim($kit, 'vV'), $constraint) || Semver::satisfies(self::LAST_KIT_ONE, $constraint));
+    }
+
+    /**
+     * Whether a requires.teme names only the developer kit before 2.0.0, or
+     * the Teme 2 of its time. Such a plugin is treated as that kit promised:
+     * its undeclared scripts stay in the page, and it may add a missing term
+     * by its name (issue 820).
+     *
+     * @since 5.0.0
+     */
+    public static function namesKitOne(string $constraint): bool
+    {
+        $kit = self::kit();
+
+        try {
+            return $kit !== null
+                && ! Semver::satisfies(ltrim($kit, 'vV'), $constraint)
+                && (Semver::satisfies(self::LAST_KIT_ONE, $constraint) || Semver::satisfies(self::LAST_NAMED, $constraint));
+        } catch (UnexpectedValueException) {
+            return false;
+        }
     }
 
     /**
      * What is wrong with a requires.teme that is met today only because it
-     * names Teme's own version, not the developer kit's: it stops being met at
-     * Teme's next first number (issue 1780). Null when it names the kit, when it isn't
+     * names Teme's own version, not the developer kit's, or kit 1: it stops
+     * being met at Teme's next first number (issues 1780 and 820). Null when it names the kit, when it isn't
      * met at all, or when it isn't a constraint, which the manifest check says.
      *
      * @since 4.4.0
@@ -314,6 +339,10 @@ final class TemeVersion
         }
 
         $names = implode('.', array_slice(explode('.', ltrim($kit, 'vV')), 0, 2));
+
+        if (self::namesKitOne($constraint)) {
+            return __('requires.teme ":constraint" names developer kit 1. It still runs here, but will stop at Teme 6. Read what changed in kit 2, then name it, such as "^:kit".', ['constraint' => $constraint, 'kit' => $names]);
+        }
 
         return __('requires.teme ":constraint" names Teme’s own version, so it will stop working at a later Teme. Name the developer kit’s instead, such as "^:kit".', ['constraint' => $constraint, 'kit' => $names]);
     }

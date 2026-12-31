@@ -14,7 +14,7 @@ interface SiteSearch
 ```
 
 - `SearchRequest(query, page, perPage, ?types)`: `types` null means every type the registry marks `searchable`. A given list is narrowed to searchable types, never widened. A default list in the published contract couldn't change without breaking plugins, and a type registered later would never be searched. `language` (0.6.0) is the language searched, as an item stores it: null for the site's default. Core searches that language's items alone, in its own text-search rules (I-3360).
-- `SearchHits(hits, total, totalCapped)`, each hit a `SearchHit(contentId, snippetHtml)`.
+- `SearchHits(hits, total, totalCapped)`, each hit a `SearchHit(contentId, snippet, marks)`: plain text, and where its matches are. Until kit 2.0.0 it was HTML (issue 820).
 
 **It returns content IDs and snippets, never models,** so a plugin can bind another engine without knowing Teme's view models. Core turns the IDs into 1.6c's `ListingItem`s with `ListingViews::itemsById()`, in hit order.
 
@@ -37,7 +37,7 @@ Over `contents.search_tsv` (1.5b), which holds **published text only**: the titl
 
 ## The snippet: escaped, then marked
 
-`ts_headline` marks each match with two private-use characters, U+E000 and U+E001. `Snippet::fromHeadline()` **escapes the whole text first**, and only then turns the markers into `<mark>` and `</mark>`, so nothing in an article's text is ever markup. When the match was only in the title (`search_text` holds the text alone), it shows the text's first 35 words.
+`ts_headline` marks each match with two private-use characters, U+E000 and U+E001. `Snippet::fromHeadline()` reads them into the hit's text and marks. `Snippet::html()` writes any hit, core's or a plugin's engine's: it **escapes each piece of text by itself** and alone writes `<mark>`, so nothing in an article's text is ever markup. When the match was only in the title (`search_text` holds the text alone), it shows the text's first 35 words.
 
 The snippet is the one raw output of search: the default theme's card partial prints it with `{!! !!}`, commented as such, and so does core's fallback `search` view.
 
