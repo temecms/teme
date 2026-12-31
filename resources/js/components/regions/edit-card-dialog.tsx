@@ -95,6 +95,7 @@ export function EditCardDialog({
     manifest,
     siteUrl,
     onDone,
+    onKeep,
     onCancel,
 }: {
     /** The block being edited and what it is called; null when closed. */
@@ -103,6 +104,8 @@ export function EditCardDialog({
     siteUrl: string;
     /** What the block became: itself, more blocks, or none if it was deleted. */
     onDone: (blocks: JSONContent[]) => void;
+    /** Done with nothing changed: the block stays as it is, a new one too. */
+    onKeep: () => void;
     onCancel: () => void;
 }) {
     const first = useRef<JSONContent[] | null>(null);
@@ -186,7 +189,7 @@ export function EditCardDialog({
                             forget();
 
                             if (blocks === null) {
-                                onCancel();
+                                onKeep();
 
                                 return;
                             }

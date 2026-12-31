@@ -77,8 +77,9 @@ export default function TypesShow(page: TypePage) {
             },
         ],
     });
-    // Discard starts the form again from the saved type.
-    const [discards, setDiscards] = useState(0);
+    // Discard starts the form again from the saved type, and so does a save: the server may keep a word or a list its own way.
+    const [starts, setStarts] = useState(0);
+    const startAgain = () => setStarts((count) => count + 1);
 
     return (
         <FormPage
@@ -121,9 +122,9 @@ export default function TypesShow(page: TypePage) {
 
                 {page.mode === 'new' || page.mode === 'edit' ? (
                     <TypeForm
-                        key={`${page.mode}:${page.type.key}:${discards}`}
+                        key={`${page.mode}:${page.type.key}:${starts}`}
                         page={page}
-                        onDiscard={() => setDiscards((count) => count + 1)}
+                        startAgain={startAgain}
                     />
                 ) : (
                     <ViewPanels page={page} items={items} />
@@ -185,10 +186,10 @@ const snapshot = (value: TypeFormState): string =>
 
 function TypeForm({
     page,
-    onDiscard,
+    startAgain,
 }: {
     page: TypePage;
-    onDiscard: () => void;
+    startAgain: () => void;
 }) {
     const saved = page.type;
     const [singular, setSingular] = useState(saved.singular);
@@ -250,7 +251,7 @@ function TypeForm({
                     {...(creating
                         ? TypesController.store.form()
                         : TypesController.update.form(saved.key))}
-                    setDefaultsOnSuccess
+                    onSuccess={startAgain}
                     className="grid gap-4"
                 >
                     {({ processing, errors, isDirty }) => (
@@ -431,7 +432,10 @@ function TypeForm({
                                                 }
                                             />
                                         ) : (
-                                            <PatternLine page={page} />
+                                            <PatternLine
+                                                page={page}
+                                                next={`/${segment.trim()}/{slug}/`}
+                                            />
                                         ))}
                                     <Flag
                                         id="type-archive"
@@ -640,7 +644,7 @@ function TypeForm({
                                         snapshot(savedState(saved))
                                 }
                                 processing={processing}
-                                onDiscard={onDiscard}
+                                onDiscard={startAgain}
                                 saveLabel={creating ? 'Add type' : 'Save type'}
                                 what={
                                     saved.plural.trim() === ''
@@ -870,12 +874,18 @@ function DeletePanel({ page }: { page: TypePage }) {
     );
 }
 
-function PatternLine({ page }: { page: TypePage }) {
+/** A public type's address, or `next`, the one saving gives it, while it has none (issue 1739). */
+function PatternLine({ page, next }: { page: TypePage; next: string }) {
     return (
         <div className="grid gap-2">
             <p className="text-small text-ink-2 font-medium">Public address</p>
             {page.type.pattern === null ? (
-                <p>None: not public</p>
+                <p className="text-pretty">
+                    <code>{next}</code>{' '}
+                    {__(
+                        'once you save. You can change it afterwards in Settings › Addresses.',
+                    )}
+                </p>
             ) : (
                 <p className="text-pretty">
                     <code>{page.type.pattern}</code>

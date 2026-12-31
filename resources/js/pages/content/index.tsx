@@ -1374,7 +1374,9 @@ export default function ContentIndex(page: ContentIndexPage) {
         [
             'author',
             'stage',
+            'language',
             ...page.typeTaxonomies.map((taxonomy) => taxonomy.key),
+            ...page.listFilters.map((listFilter) => listFilter.key),
         ]
             .map((key) => page.filters[key])
             .filter((value) => value !== undefined).length +

@@ -118,7 +118,7 @@ export function useInboxLatest(): {
 
 /** The inbox panel's content, also drawn in the small screens' status sheet. */
 export function InboxPanelBody({
-    inbox: { latest, failed },
+    inbox: { latest, failed, load },
 }: {
     inbox: ReturnType<typeof useInboxLatest>;
 }) {
@@ -140,6 +140,7 @@ export function InboxPanelBody({
                     rows={latest.rows}
                     siteTimezone={latest.siteTimezone}
                     inPanel
+                    onRead={load}
                 />
             )}
         </>

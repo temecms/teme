@@ -123,10 +123,10 @@ it('adds no media origin when the media disk is on the admin\'s own origin', fun
         ->and($directives['media-src'])->toBe("media-src 'self'");
 });
 
-it('leaves every other admin page\'s policy exactly as it was', function (): void {
-    ($this->mediaAt)('https://media.example.test/files');
+it('gives every other admin page the media disk\'s origin, where its pictures and sound are, and no frame (issue 1492)', function (string $disk, string $img, string $media): void {
+    ($this->mediaAt)($disk === '' ? url('/storage/media') : $disk);
     $content = lifecycleDraft($this->author, 'Harbour festival');
-    $admin = "default-src 'self'; script-src 'self' 'nonce-X'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://temecms.github.io; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    $admin = "default-src 'self'; script-src 'self' 'nonce-X'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://temecms.github.io{$img};{$media} font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     // The preview first: what it adds must not stay for the next request.
     $this->actingAs($this->author)->get(route('content.preview', ['content' => $content->id]))->assertOk();
@@ -136,7 +136,10 @@ it('leaves every other admin page\'s policy exactly as it was', function (): voi
 
         expect(preg_replace("/'nonce-[^']+'/", "'nonce-X'", $policy))->toBe($admin);
     }
-});
+})->with([
+    'media in a bucket' => ['https://media.example.test/files', ' https://media.example.test', " media-src 'self' https://media.example.test;"],
+    'media on the site' => ['', '', ''],
+]);
 
 it('prints no site code in the preview, though the public page draws it (I-1324)', function (): void {
     $admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');

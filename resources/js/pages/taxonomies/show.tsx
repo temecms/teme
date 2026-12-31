@@ -63,8 +63,9 @@ export default function TaxonomiesShow(page: TaxonomyPage) {
         page.mode === 'new'
             ? __('New taxonomy')
             : __('Taxonomy: :name', { name: page.taxonomy.plural });
-    // Discard starts the form again from the saved taxonomy.
-    const [discards, setDiscards] = useState(0);
+    // Discard starts the form again from the saved taxonomy, and so does a save: the server may keep a word its own way.
+    const [starts, setStarts] = useState(0);
+    const startAgain = () => setStarts((count) => count + 1);
     const structureCrumb = useSectionCrumb('structure');
 
     setLayoutProps({
@@ -109,9 +110,9 @@ export default function TaxonomiesShow(page: TaxonomyPage) {
 
                 {page.mode === 'new' || page.mode === 'edit' ? (
                     <TaxonomyForm
-                        key={`${page.mode}:${page.taxonomy.key}:${discards}`}
+                        key={`${page.mode}:${page.taxonomy.key}:${starts}`}
                         page={page}
-                        onDiscard={() => setDiscards((count) => count + 1)}
+                        startAgain={startAgain}
                     />
                 ) : (
                     <ViewPanels page={page} />
@@ -154,10 +155,10 @@ const snapshot = (value: TaxonomyFormState): string =>
 
 function TaxonomyForm({
     page,
-    onDiscard,
+    startAgain,
 }: {
     page: TaxonomyPage;
-    onDiscard: () => void;
+    startAgain: () => void;
 }) {
     const saved = page.taxonomy;
     const [singular, setSingular] = useState(saved.singular);
@@ -204,7 +205,7 @@ function TaxonomyForm({
                     {...(creating
                         ? TaxonomiesController.store.form()
                         : TaxonomiesController.update.form(saved.key))}
-                    setDefaultsOnSuccess
+                    onSuccess={startAgain}
                     className="grid gap-4"
                 >
                     {({ processing, errors, isDirty }) => (
@@ -492,7 +493,7 @@ function TaxonomyForm({
                                         snapshot(savedState(saved))
                                 }
                                 processing={processing}
-                                onDiscard={onDiscard}
+                                onDiscard={startAgain}
                                 saveLabel={
                                     creating ? 'Add taxonomy' : 'Save taxonomy'
                                 }

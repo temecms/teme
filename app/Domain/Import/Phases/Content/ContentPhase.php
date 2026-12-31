@@ -451,7 +451,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
      * @param  array{status: string, visibility: string|null, trashed: bool, dropped: bool}  $state
      * @param  array<string, mixed>|null  $liveFeatured  a live site's featured attachment as the companion listed it
      *
-     * @return array{0: ImportedItem, 1: list<ImportMessage>, 2: array{pending_canonical: string|null, missing: bool, waiting: list<string>, featured: int|null}}
+     * @return array{0: ImportedItem, 1: list<ImportMessage>, 2: array{pending_canonical: string|null, missing: bool, waiting: list<string>, featured: int|null, social: list<string>}}
      *
      * @throws ImportFailed when nobody can own it
      */
@@ -520,6 +520,10 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             }
         }
 
+        // Its own social image is set by the picture pass too, once its file is here (issue 1478).
+        $waitingSocial = $context->bringsMediaLater() ? $seo['waitingImage'] : [];
+        $waiting = [...$waiting, ...$waitingSocial];
+
         [$fields, $imageNotes] = self::images($fields);
         $notes = [...$notes, ...$imageNotes];
 
@@ -575,7 +579,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             stage: $state['status'] === 'draft' && ($other = WordPressPost::otherStatus($item)) !== null ? app(PluginStages::class)->importedStage($other) : null,
         );
 
-        return [$decided, $notes, ['pending_canonical' => $seo['pendingCanonical'], 'missing' => $missing, 'waiting' => $waiting, 'featured' => $waitingFeatured]];
+        return [$decided, $notes, ['pending_canonical' => $seo['pendingCanonical'], 'missing' => $missing, 'waiting' => $waiting, 'featured' => $waitingFeatured, 'social' => $waitingSocial]];
     }
 
     /**
@@ -588,7 +592,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
      * @param  array{status: string, visibility: string|null, trashed: bool, dropped: bool}  $state
      * @param  array{written: string, moved: array{from: string, to: string}|null, taken: int, many: bool, clash: array{from: string, holder: string}|null, links: list<array{from: string, to: string|null}>}  $written
      * @param  list<ImportMessage>  $notes
-     * @param  array{pending_canonical: string|null, missing: bool, waiting: list<string>, featured: int|null}  $extra
+     * @param  array{pending_canonical: string|null, missing: bool, waiting: list<string>, featured: int|null, social: list<string>}  $extra
      */
     private function result(ImportResult $result, array $item, array $state, Conversion $conversion, array $written, array $notes, array $extra): ImportResult
     {
@@ -624,6 +628,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             // What the post's outside pictures wait for: the picture pass swaps them as each file arrives (#716).
             'waiting_media' => array_values(array_unique([...$conversion->waitingMedia, ...$extra['waiting']])),
             'waiting_featured' => $extra['featured'],
+            'waiting_social' => $extra['social'],
             // The galleries it holds as single pictures until then (issue 1455).
             'waiting_galleries' => $conversion->waitingGalleries,
             // The other sites it shows pictures from, which the editor may show too (issue 1839).

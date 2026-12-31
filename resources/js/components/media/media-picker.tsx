@@ -579,6 +579,15 @@ export function MediaPickerDialog({
                           )
                         : __('Select a file. Space selects; Enter confirms.');
 
+    // Nothing chosen and nothing to say but how the keyboard works.
+    const idle =
+        chosen.length === 0 &&
+        uploads.pending === 0 &&
+        uploaded === null &&
+        !unusable &&
+        !stalled &&
+        !waiting;
+
     const side =
         sideId !== null && chosen.includes(sideId)
             ? sideId
@@ -894,6 +903,8 @@ export function MediaPickerDialog({
                         aria-label={__('Selected')}
                         className={cn(
                             'flex min-w-0 flex-1 flex-wrap items-center gap-3',
+                            // On a phone, what is chosen has a row above the buttons, and none until there is something to say (issue 2035).
+                            idle ? 'max-md:sr-only' : 'max-md:basis-full',
                             // A phone's room goes to the fields.
                             naming && 'max-md:hidden',
                         )}

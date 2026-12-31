@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Menus\Queries;
 
+use App\Domain\Contents\Visibility;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Themes\ActiveTheme;
@@ -29,6 +31,7 @@ final readonly class NavigationScreens
         private ThemeSlotSettings $slots,
         private ContentTypeRegistry $types,
         private TaxonomyRegistry $taxonomies,
+        private SiteLanguages $languages,
     ) {}
 
     /**
@@ -152,14 +155,15 @@ final readonly class NavigationScreens
         $termIds = $items->where('kind', 'term')->pluck('target_id')->unique()->values()->all();
 
         $contents = $contentIds === [] ? collect() : DB::table('contents')->whereIn('id', $contentIds)
-            ->get(['id', 'type', 'title', 'status', 'published_at', 'deleted_at'])->keyBy('id');
+            ->get(['id', 'type', 'title', 'status', 'visibility', 'published_at', 'deleted_at'])->keyBy('id');
         $terms = $termIds === [] ? collect() : DB::table('terms')->whereIn('id', $termIds)->get(['id', 'taxonomy', 'name'])->keyBy('id');
         $addressed = ($contentIds === [] && $termIds === []) ? [] : DB::table('paths')->where('is_current', true)
             ->where(fn ($query) => $query
                 ->where(fn ($content) => $content->where('target_type', 'content')->whereIn('target_id', $contentIds))
                 ->orWhere(fn ($term) => $term->where('target_type', 'term')->whereIn('target_id', $termIds)))
-            ->get(['target_type', 'target_id'])
-            ->map(fn (object $row): string => "{$row->target_type}:{$row->target_id}")
+            ->get(['target_type', 'target_id', 'path'])
+            // Whether readers are kept from its language, by what it points at.
+            ->mapWithKeys(fn (object $row): array => ["{$row->target_type}:{$row->target_id}" => $this->languages->isHiddenPath((string) $row->path)])
             ->all();
 
         $rows = [];
@@ -188,7 +192,7 @@ final readonly class NavigationScreens
      * What an item points at, in words, such as "Page: About", and why it
      * isn't shown, or null when it is.
      *
-     * @param  list<string>  $addressed
+     * @param  array<string, bool>  $addressed  each target that has an address, and whether its language is hidden from readers
      *
      * @return array{0: string, 1: string|null}
      */
@@ -217,7 +221,7 @@ final readonly class NavigationScreens
 
             $singular = $this->taxonomies->has((string) $term->taxonomy) ? $this->taxonomies->get((string) $term->taxonomy)->singular : __('Term');
 
-            return ["{$singular}: {$term->name}", in_array("term:{$term->id}", $addressed, true) ? null : __('Not shown: the :singular has no address', ['singular' => mb_strtolower($singular)])];
+            return ["{$singular}: {$term->name}", self::unaddressed($addressed["term:{$term->id}"] ?? null, mb_strtolower($singular))];
         }
 
         if ($content === null) {
@@ -230,11 +234,26 @@ final readonly class NavigationScreens
         $warning = match (true) {
             $content->deleted_at !== null => __(':Singular is in the trash', ['singular' => $lower]),
             $content->status !== 'published' || $content->published_at === null || strtotime((string) $content->published_at) > time() => __('Not shown: the :singular isn\'t published', ['singular' => $lower]),
-            ! in_array("content:{$content->id}", $addressed, true) => __('Not shown: the :singular has no address', ['singular' => $lower]),
-            default => null,
+            // As NavigationTree leaves it out (issue 1622).
+            $content->visibility === Visibility::Private->value => __('Not shown: the :singular is private', ['singular' => $lower]),
+            default => self::unaddressed($addressed["content:{$content->id}"] ?? null, $lower),
         };
 
         return ["{$singular}: {$content->title}", $warning];
+    }
+
+    /**
+     * Why a target's address keeps it out of the menu, or null when it doesn't.
+     *
+     * @param  bool|null  $hidden  whether its address is in a hidden language; null for one with no address
+     */
+    private static function unaddressed(?bool $hidden, string $singular): ?string
+    {
+        return match ($hidden) {
+            null => __('Not shown: the :singular has no address', ['singular' => $singular]),
+            true => __('Not shown: readers don’t see the :singular’s language yet', ['singular' => $singular]),
+            false => null,
+        };
     }
 
     /**

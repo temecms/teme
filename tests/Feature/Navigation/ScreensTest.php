@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Operations\ChangeVisibility;
+use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
 use App\Domain\Menus\Models\NavigationItem;
 use App\Domain\Menus\NavigationTree;
 use App\Domain\Menus\Operations\BindNavigationSlot;
@@ -10,6 +13,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Fixtures\Languages\Languages;
 
 uses(RefreshDatabase::class);
 
@@ -76,6 +80,22 @@ it('describes a heading on the menu screen, and says when nothing under it is sh
         ->where('items.1.target', 'Heading')
         ->where('items.1.warning', 'Not shown: nothing under it is shown')
         ->where('items.1.children.0.warning', 'Page is in the trash'));
+});
+
+it('says when an item isn\'t shown because it is private, or in a language readers don\'t see (issue 1622)', function (): void {
+    Languages::set(['fr'], hidden: ['fr']);
+    $private = addrPublished($this->editor, 'Staff', 'page');
+    $french = lifecycleDraft($this->editor, 'À propos', 'page');
+    Content::query()->whereKey($french->id)->update(['language' => 'fr']);
+    listsPublish($french->refresh(), $this->editor);
+    app(ChangeVisibility::class)->execute(new ChangeVisibilityInput((string) $private->id, 'private', null, (string) $this->editor->id));
+    $nav = navCreate($this->editor);
+    navSave($this->editor, $nav, [['kind' => 'content', 'target_id' => $private->id], ['kind' => 'content', 'target_id' => $french->id]]);
+
+    expect(NavigationTree::for($nav, '/'))->toBe([]);
+    $this->actingAs($this->editor)->get("/admin/navigation/{$nav->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('items.0.warning', 'Not shown: the page is private')
+        ->where('items.1.warning', 'Not shown: readers don’t see the page’s language yet'));
 });
 
 it('refuses the screens to people without the permission', function (): void {

@@ -105,6 +105,28 @@ it('opens Add a plugin on the directory, shows one plugin’s page, and follows 
     expect(DB::table('plugins')->where('name', 'acme/links')->value('state'))->toBe('enabled');
 })->with([1280, 375])->with(['light', 'dark']);
 
+it('stays in the directory when an installed plugin is left for later (issue 2048)', function (): void {
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
+    cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
+    $page->click('[data-test="directory-result"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-permissions"]\') !== null');
+    shellSettled($page, '[data-test="package-sheet"]');
+    app(Heartbeats::class)->beat(Heartbeats::INSTALLER);
+    $page->click('[data-test="package-install"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="install-dialog"]\') !== null');
+    PluginFixtures::use(PluginFixtures::copy('hello', ['name' => 'acme/links', 'label' => 'Link suggestions'], files: ['composer.json' => str_replace('tests/hello', 'acme/links', (string) file_get_contents(PluginFixtures::path('hello').'/composer.json'))]));
+    DB::table('extension_requests')->where('package', 'acme/links')->update(['status' => 'done', 'finished_at' => now()]);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="consent-dialog"]\') !== null');
+    shellSettled($page, '[data-test="consent-dialog"]');
+
+    $page->click('[data-test="consent-dialog"] button:text-is("Later")');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="consent-dialog"]\') === null && document.querySelector(\'[data-test="directory-result"]\')?.textContent.includes("Installed") === true');
+    $page->assertPathIs('/admin/plugins/add');
+    expect(DB::table('plugins')->where('name', 'acme/links')->where('state', 'enabled')->exists())->toBeFalse();
+});
+
 it('reads a plugin from its address on GitHub, and says why when it can’t', function (): void {
     dirServe([
         ...app('teme.test.directory-files'),

@@ -62,11 +62,14 @@ export function InboxList({
     rows,
     siteTimezone,
     inPanel = false,
+    onRead,
 }: {
     rows: InboxRow[];
     siteTimezone: string;
     /** Drawn inside the header's panel, which has a border already. */
     inPanel?: boolean;
+    /** Told once an item is marked read, by a list that holds its rows itself (issue 1536). */
+    onRead?: () => void;
 }) {
     if (rows.length === 0) {
         return (
@@ -178,6 +181,7 @@ export function InboxList({
                                         as="button"
                                         data-test="inbox-mark-read"
                                         preserveScroll
+                                        onSuccess={onRead}
                                     >
                                         {__('Mark as read')}
                                     </Link>

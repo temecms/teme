@@ -60,7 +60,7 @@ Two-factor sign-in means a stolen password is not enough to get in. An administr
 
 *Warning:* if you lose both your phone and your recovery codes, only an administrator can get you back in.
 
-Once it is on, **Security** and **Two-factor sign-in** show it as **On**. To see your codes again, choose **Show recovery codes**. To turn it off, choose **Turn off…**, then **Turn off**.
+Once it is on, **Security** and **Two-factor sign-in** show it as **On**. To see your codes again, choose **Show recovery codes**. If you have used most of them, or someone may have seen them, choose **Make new codes…**, then **Make new codes**: the old ones stop working at once. To turn it off, choose **Turn off…**, then **Turn off**.
 
 ## To use a recovery code
 
