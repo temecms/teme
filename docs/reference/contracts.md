@@ -2430,7 +2430,7 @@ A hook: its parameters are in the [hooks reference](hooks.md#mediatrashed).
 
 `Teme\Contracts\Media\MediaUpdated`, class. Since 1.7.0.
 
-A file's details were changed: its title, alt text, caption, credit, licence or focal point. Sent after the change is saved. An import run does not send it yet.
+A file's details were changed: its title, alt text, caption, credit, licence or focal point, or how an image is cropped, turned or flipped, which gives it a new size and new addresses. Sent after the change is saved. An import run does not send it yet.
 
 A hook: its parameters are in the [hooks reference](hooks.md#mediaupdated).
 

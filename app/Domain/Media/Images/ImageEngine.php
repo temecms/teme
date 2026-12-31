@@ -45,10 +45,11 @@ interface ImageEngine
      * @param  list<int>  $widths
      * @param  array<string, array{0: int, 1: int}>  $share  the share images to make too, by key, each width × height (I-700)
      * @param  string  $format  the extension to write: webp, jpg, png or avif
+     * @param  ImageEdits|null  $edits  how the source is turned, flipped and cropped first (issue 79); the focal point is in the picture that makes
      *
      * @return array<string, array{file: string, width: int, height: int, bytes: int}> keyed w<width>, thumb and each share key
      */
-    public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp'): array;
+    public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp', ?ImageEdits $edits = null): array;
 
     /**
      * Writes one copy into $directory, decoding the source for it alone: a
@@ -60,10 +61,11 @@ interface ImageEngine
      *
      * @param  array{0: int, 1: int}|null  $size  width × height of a share image or icon; null for a width or the thumbnail
      * @param  string  $format  the extension to write: webp, jpg, png or avif
+     * @param  ImageEdits|null  $edits  how the source is turned, flipped and cropped first, as for variants()
      *
      * @return array{file: string, width: int, height: int, bytes: int}
      */
-    public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp'): array;
+    public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp', ?ImageEdits $edits = null): array;
 
     /**
      * Decodes an image from its bytes and writes it again as a WebP still,

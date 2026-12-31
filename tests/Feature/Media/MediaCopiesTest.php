@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Media\ImageMarkup;
+use App\Domain\Media\Images\ImageEdits;
 use App\Domain\Media\Images\ImageEngine;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
 use App\Domain\Media\MediaCopies;
@@ -51,16 +52,16 @@ function countingEngine(): object
             return $this->real->inspect($path);
         }
 
-        public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp'): array
+        public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp', ?ImageEdits $edits = null): array
         {
-            return $this->real->variants($source, $widths, $thumbnail, $focalX, $focalY, $directory, $share, $format);
+            return $this->real->variants($source, $widths, $thumbnail, $focalX, $focalY, $directory, $share, $format, $edits);
         }
 
-        public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp'): array
+        public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp', ?ImageEdits $edits = null): array
         {
             $this->copies++;
 
-            return $this->real->copy($source, $key, $size, $thumbnail, $focalX, $focalY, $directory, $format);
+            return $this->real->copy($source, $key, $size, $thumbnail, $focalX, $focalY, $directory, $format, $edits);
         }
 
         public function reencode(string $bytes, int $longestSide, int $quality): ?array

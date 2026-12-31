@@ -17,6 +17,7 @@ namespace App\Domain\Export\Kinds;
 use App\Domain\Export\ExportContext;
 use App\Domain\Export\ExportJson;
 use App\Domain\Export\ExportKind;
+use App\Domain\Media\Images\ImageEdits;
 use App\Domain\Media\MediaDisks;
 use Illuminate\Support\Facades\DB;
 
@@ -56,8 +57,9 @@ final readonly class MediaKind implements ExportKind
             'caption' => 'Its caption, or null.',
             'credit' => 'Who made it, or null.',
             'licence' => 'The licence it is used under, or null.',
-            'width' => 'Its width in pixels, or null.',
-            'height' => 'Its height in pixels, or null.',
+            'width' => 'Its width in pixels as readers see it, or null.',
+            'height' => 'Its height in pixels as readers see it, or null.',
+            'edits' => 'How an image is changed from its original wherever it is shown, or null: `turn`, its quarter turns to the right; `flip`, whether it is then flipped left to right; `crop`, the part then kept, as `x`, `y`, `w` and `h` in parts of the width and height, or null; and `of`, the original\'s width and height.',
             'animated' => 'Whether it is an animated image.',
             'focal_x' => 'Where its focal point lies across, as a percentage.',
             'focal_y' => 'Where its focal point lies down, as a percentage.',
@@ -77,7 +79,7 @@ final readonly class MediaKind implements ExportKind
 
     private const string PAGE_SQL = <<<'SQL'
         SELECT id, kind, mime_type, extension, original_filename, name, title, alt, caption, credit, licence,
-               width, height, animated, focal_x, focal_y, size_bytes, sha256, uploaded_by, created_at, updated_at, original_path
+               width, height, edits, animated, focal_x, focal_y, size_bytes, sha256, uploaded_by, created_at, updated_at, original_path
         FROM media
         WHERE deleted_at IS NULL AND id > ?
         ORDER BY id
@@ -120,6 +122,7 @@ final readonly class MediaKind implements ExportKind
                     'licence' => $row->licence === null ? null : (string) $row->licence,
                     'width' => $row->width === null ? null : (int) $row->width,
                     'height' => $row->height === null ? null : (int) $row->height,
+                    'edits' => ImageEdits::stored($row->edits)?->toArray(),
                     'animated' => (bool) $row->animated,
                     'focal_x' => (int) $row->focal_x,
                     'focal_y' => (int) $row->focal_y,

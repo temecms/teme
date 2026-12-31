@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Domain\Media\Queries;
 
 use App\Domain\Contents\Queries\PrivateTitles;
+use App\Domain\Media\Images\ImageEdits;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
@@ -65,6 +66,8 @@ final class MediaDetails
             'focalY' => $media->focal_y,
             'thumbUrl' => $media->processing === 'failed' ? null : MediaUrls::variant(MediaCopies::forModel($media), mediaId: (string) $media->id),
             'previewUrl' => $media->processing === 'failed' ? null : MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id),
+            // How it is turned, flipped and cropped from its original, which Edit image then draws from; null for not at all (issue 79).
+            'edits' => $media->edits === null ? null : [...(array) ImageEdits::stored($media->edits)?->toArray(), 'wholeUrl' => route('media.whole', ['media' => $media->id, 'v' => $media->file_version], false)],
             'fileUrl' => $media->isImage() ? null : MediaDisks::public()->url($media->original_path),
             // For Copy: made at request time (rule 9). An image's original is private, so its widest copy's address.
             'fileAddress' => self::absolute($media->isImage() ? ($media->processing === 'failed' ? null : MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id)) : MediaDisks::public()->url($media->original_path)),

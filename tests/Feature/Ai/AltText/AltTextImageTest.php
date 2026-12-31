@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Ai\Tasks\AltText\AltTextImage;
+use App\Domain\Media\Images\ImageEdits;
 use App\Domain\Media\Images\ImageEngine;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -67,12 +68,12 @@ it('tries lower qualities, then a shorter side, until the copy fits under its ca
             return true;
         }
 
-        public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp'): array
+        public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp', ?ImageEdits $edits = null): array
         {
             return [];
         }
 
-        public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp'): array
+        public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp', ?ImageEdits $edits = null): array
         {
             return ['file' => '', 'width' => 1, 'height' => 1, 'bytes' => 0];
         }

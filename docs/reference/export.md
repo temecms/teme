@@ -73,8 +73,9 @@ Kind `media`, version 1. Every media item not in the trash, by ID, each with its
 | `caption` | Its caption, or null. |
 | `credit` | Who made it, or null. |
 | `licence` | The licence it is used under, or null. |
-| `width` | Its width in pixels, or null. |
-| `height` | Its height in pixels, or null. |
+| `width` | Its width in pixels as readers see it, or null. |
+| `height` | Its height in pixels as readers see it, or null. |
+| `edits` | How an image is changed from its original wherever it is shown, or null: `turn`, its quarter turns to the right; `flip`, whether it is then flipped left to right; `crop`, the part then kept, as `x`, `y`, `w` and `h` in parts of the width and height, or null; and `of`, the original's width and height. |
 | `animated` | Whether it is an animated image. |
 | `focal_x` | Where its focal point lies across, as a percentage. |
 | `focal_y` | Where its focal point lies down, as a percentage. |

@@ -100,6 +100,8 @@ final class ReplaceMediaFile extends BaseOperation
                 'width' => $file->width,
                 'height' => $file->height,
                 'animated' => $file->animated,
+                // The old file's crop means nothing on the new one.
+                'edits' => null,
                 'processing' => $media->isImage() && ! MediaCopies::onDemand() ? 'pending' : 'ready',
                 ...($media->isImage() && MediaCopies::onDemand() ? ['variants' => []] : []),
                 'processing_error' => null,
