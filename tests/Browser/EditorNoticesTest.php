@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Operations\ChangeVisibility;
 use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
+use App\Domain\Contents\Operations\Input\SaveDraftInput;
+use App\Domain\Contents\Operations\SaveDraft;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -144,6 +146,23 @@ it('leaves the missing alt text to Checks: Show goes to the image, and its card 
 
     cmWaitUntil($page, "{$card}.classList.contains('ProseMirror-selectednode') && document.activeElement?.closest('.ProseMirror') !== null");
     $page->assertScript("(() => { const box = {$card}.getBoundingClientRect(); return box.top >= 0 && box.bottom <= window.innerHeight; })()");
+});
+
+it('names the images still shown from another site in Checks, but for a site the owner leaves alone (issue 587)', function (): void {
+    cmSettings(['picture_hosts' => 'cdn.example'], 'media');
+    $image = fn (string $source): array => ['type' => 'image', 'attrs' => ['id' => (string) Str::ulid(), 'source' => $source, 'alt' => 'Boats']];
+    app(SaveDraft::class)->execute(new SaveDraftInput($this->draft->id, 'Harbour news', docWith(
+        docText('The ferry leaves the harbour at nine.'),
+        $image('https://img.cdn.example/dock.jpg'),
+        $image('https://pictures.example/boats.jpg'),
+    ), [], Content::query()->findOrFail($this->draft->id)->working_revision_id, (string) $this->editor->id, addsOutsidePictures: true));
+
+    $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($this->draft)));
+    cmRailOpen($page, 'rail-checks-section');
+    ($this->textShown)($page, '1 image isn’t in Media: it is shown from pictures.example', '[data-test="rail-check-outside"]');
+
+    $page->click('[data-test="rail-check-outside"] button:text-is("Show")');
+    cmWaitUntil($page, "document.querySelectorAll('.teme-prose > *')[2].classList.contains('ProseMirror-selectednode')");
 });
 
 it('does not redraw or move the side panel when an update lands', function (): void {

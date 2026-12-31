@@ -262,6 +262,7 @@ Changing these requires `settings.media.manage`. Since 0.1.0.
 | `media.max_upload_mb` | number, required | `64` | The biggest file, in megabytes, anyone can upload. Your server’s own upload limit must be at least this large. | 0.1.0 |
 | `media.max_megapixels` | number, required | `50` | The most megapixels an uploaded image may have. It stops a small file that would expand to gigabytes in memory. | 0.1.0 |
 | `media.words_from_name` | boolean | `false` | So harbour-at-dawn-1024x768.jpg becomes “Harbour at dawn”. Check the words: a file’s name may not say what the picture shows, and Teme no longer lists that picture as missing alt text. A name with no words, such as IMG_2041, fills in nothing. | 5.0.0 |
+| `media.picture_hosts` | textarea | `""` | When an app or an assistant sends an article, Teme copies its pictures from other sites into Media. Name a site here, one on each line, such as images.example.com, and its pictures are shown from there instead. | 5.0.0 |
 | `media.copy_format` | select, required | `"webp"` | The format of the smaller copies Teme makes of each image. Changing it affects new copies only; use Regenerate copies, below, to remake the ones that exist. | 1.20.1 |
 | `media.import_downloads` | number, required | `4` | The most media files an import from an export file downloads at the same time. It goes only as fast as the queue workers allow: each worker fetches one file, so set the server’s workers to match. The old site gets that many requests at once. | 1.5.0 |
 
@@ -330,7 +331,7 @@ Changing these requires `settings.design.manage`. Since 0.1.0.
 | `design.theme` | select | `"default"` | The theme the public site is drawn with. A theme that can't be used gives visitors plain pages until it is fixed. | 0.1.0 |
 | `design.brand` | color | `""` | The site's identity colour: the browser tab, and --teme-brand for themes. Empty leaves the token unset. A theme may opt to use it as its accent. | 1.8.0 |
 | `design.site_icon` | media | `""` | The favicon and home-screen icon. Empty uses the active theme’s default, when it has one. | 1.8.0 |
-| `design.site_logo` | media | `""` | A PNG, JPEG or WebP picture. | 1.17.0 |
+| `design.site_logo` | media | `""` | A PNG, JPEG, WebP or SVG picture. | 1.17.0 |
 
 ## Teme Default
 

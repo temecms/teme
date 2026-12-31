@@ -1,4 +1,5 @@
 import { __, __n } from '@/lib/i18n';
+import { hostOf } from '@/lib/social-networks';
 import type { BadLink, DocumentChecks } from './checks';
 
 type Node = {
@@ -9,7 +10,14 @@ type Node = {
 
 /** One of the rail's writing checks: a plain fact about the writing, never a score. */
 export type WritingCheck = {
-    id: 'title' | 'excerpt' | 'featured' | 'alt' | 'headings' | 'links';
+    id:
+        | 'title'
+        | 'excerpt'
+        | 'featured'
+        | 'alt'
+        | 'outside'
+        | 'headings'
+        | 'links';
     ok: boolean;
     message: string;
     /** For the links check: each article readers can't reach. */
@@ -45,11 +53,45 @@ export function headingsInOrder(document: unknown): boolean {
 }
 
 /**
+ * The image cards still shown from another site, in document order, but for
+ * those on a site the owner leaves alone, or one under it (issue 587).
+ */
+export function outsideCards(
+    document: unknown,
+    leftAlone: string[],
+): { id: string; host: string }[] {
+    const found: { id: string; host: string }[] = [];
+
+    const walk = (node: Node) => {
+        const { source, id } = node.attrs ?? {};
+
+        if (node.type === 'image' && typeof source === 'string' && source) {
+            const host = hostOf(source);
+
+            if (
+                !leftAlone.some(
+                    (left) => host === left || host.endsWith(`.${left}`),
+                )
+            ) {
+                found.push({ id: typeof id === 'string' ? id : '', host });
+            }
+        }
+
+        (node.content ?? []).forEach(walk);
+    };
+
+    walk(document as Node);
+
+    return found;
+}
+
+/**
  * The rail's checks on the writing (docs/architecture/design-system.md,
  * 4.39): the title's length, the excerpt, the featured image's alt text, the
  * body's images' alt text and the headings' order; then, only while one
- * fails, links to items readers can't reach. The search checks stay in
- * Search and social, which the rail counts.
+ * fails, images still shown from another site and links to items readers
+ * can't reach. The search checks stay in Search and social, which the rail
+ * counts.
  */
 export function writingChecks(input: {
     title: string;
@@ -61,6 +103,8 @@ export function writingChecks(input: {
     hasMetaDescription: boolean;
     hasFeaturedImageField: boolean;
     noun: string;
+    /** The sites whose pictures may stay there (Settings › Media). */
+    pictureHosts: string[];
 }): WritingCheck[] {
     const { checks } = input;
     const length = input.title.trim().length;
@@ -136,6 +180,26 @@ export function writingChecks(input: {
             canShow: false,
         },
     );
+
+    const outside = outsideCards(input.document, input.pictureHosts);
+
+    if (outside.length > 0) {
+        list.push({
+            id: 'outside',
+            ok: false,
+            message: __n(
+                ':count image isn’t in Media: it is shown from :hosts|:count images aren’t in Media: they are shown from :hosts',
+                outside.length,
+                {
+                    hosts: [...new Set(outside.map(({ host }) => host))].join(
+                        ', ',
+                    ),
+                },
+            ),
+            badLinks: [],
+            canShow: true,
+        });
+    }
 
     if (checks.badLinks.length > 0) {
         list.push({

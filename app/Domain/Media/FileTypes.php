@@ -35,6 +35,7 @@ final class FileTypes
         'image/x-ms-bmp' => ['kind' => 'image', 'extensions' => ['bmp']],
         'image/heic' => ['kind' => 'image', 'extensions' => ['heic']],
         'image/heif' => ['kind' => 'image', 'extensions' => ['heif']],
+        SvgCleaner::TYPE => ['kind' => 'image', 'extensions' => [SvgCleaner::EXTENSION]],
         'video/mp4' => ['kind' => 'video', 'extensions' => ['mp4', 'm4v']],
         'video/webm' => ['kind' => 'video', 'extensions' => ['webm']],
         'video/quicktime' => ['kind' => 'video', 'extensions' => ['mov']],

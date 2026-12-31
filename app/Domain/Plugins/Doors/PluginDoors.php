@@ -77,6 +77,7 @@ use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Cards\ThemeRegions;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\EditorialStages;
 use Teme\Contracts\Content\HtmlToDocument;
 use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCardReader;
@@ -164,6 +165,11 @@ final readonly class PluginDoors implements PluginServices
 
         if (in_array(Capability::ContentWrite->value, $capabilities, true)) {
             $offered[ContentWriter::class] = new PluginContentWriter($code);
+        }
+
+        // Its own stages, and drafts between them (docs/guides/developers/plugins/editorial-stages.md).
+        if (in_array(Capability::ContentStatuses->value, $capabilities, true)) {
+            $offered[EditorialStages::class] = new PluginEditorialStages($code);
         }
 
         if (in_array(Capability::ContentSubmissions->value, $capabilities, true)) {

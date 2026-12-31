@@ -95,6 +95,22 @@ final readonly class ChangeLog
         ]);
     }
 
+    /**
+     * Keeps an item's changes undoable once Teme itself replaced revisions
+     * with the same words in new ones, as it does when the pictures of an
+     * article are copied into the library (issue 587).
+     *
+     * @param  array<string, string>  $moved  the new revision by the one it replaced
+     */
+    public function follow(string $itemId, array $moved): void
+    {
+        foreach ($moved as $from => $to) {
+            foreach (['revision', 'was'] as $name) {
+                DB::table('api_changes')->where('subject_id', $itemId)->whereNull('undone_at')->where('undo->'.$name, (string) $from)->update(['undo->'.$name => $to]);
+            }
+        }
+    }
+
     /** Forgets lines past their days. */
     public function prune(): int
     {

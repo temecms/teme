@@ -383,6 +383,18 @@ function mediaJpeg(int $width = 1200, int $height = 800): string
 }
 
 /**
+ * An SVG of 120 × 40 holding this, with $head before it, such as an XML
+ * declaration.
+ */
+function mediaSvg(string $inside, string $head = ''): string
+{
+    $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'teme-'.Str::random(12).'.svg';
+    file_put_contents($path, $head.'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40">'.$inside.'</svg>');
+
+    return $path;
+}
+
+/**
  * A minimal PDF, recognised by its content.
  */
 function mediaPdf(): string

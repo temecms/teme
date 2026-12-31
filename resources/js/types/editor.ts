@@ -360,6 +360,8 @@ export type ContentEditPage = {
     siteUrl: string;
     /** The site's zone, as an IANA name: every time the editor shows is on its clock. */
     siteTimezone: string;
+    /** The sites whose pictures may stay there, without www (Settings › Media). */
+    pictureHosts: string[];
     /** The Publish panel's Discussion row (I-687): the item's state and the days after publishing that new comments stop (0, never); null while comments are off or for a type that takes none. Whoever may publish sets it (`session.can.publish`). */
     discussion: { value: Discussion; closeAfterDays: number } | null;
     /** The Search and social section's rules beside the fields (EditorSearchAndSocial). */

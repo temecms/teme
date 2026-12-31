@@ -650,12 +650,16 @@ function imageMarkup(
         .map((variant) => `${variant.url} ${variant.width}w`)
         .join(', ');
     const sizes = manifest.imageSizes[context] ?? '100vw';
+    // An SVG is one file for every size, so there is nothing to choose from (issue 926).
+    const choice = widths[0].path.endsWith('.svg')
+        ? ''
+        : ` srcset="${escape(srcset)}" sizes="${escape(sizes)}"`;
     const style =
         item.focalX !== 50 || item.focalY !== 50
             ? ` style="object-position: ${item.focalX}% ${item.focalY}%"`
             : '';
 
-    return `<img src="${escape(src.url)}" srcset="${escape(srcset)}" sizes="${escape(sizes)}" alt="${escape(text)}" width="${item.width}" height="${item.height}"${style} loading="lazy" decoding="async">`;
+    return `<img src="${escape(src.url)}"${choice} alt="${escape(text)}" width="${item.width}" height="${item.height}"${style} loading="lazy" decoding="async">`;
 }
 
 /**

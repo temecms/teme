@@ -26,6 +26,8 @@ If a file is already in the library, the upload list says so: "Already in the li
 
 You can also upload from inside the editor, when you add an image to an item. The file lands in the same library.
 
+An SVG, the kind of file a logo is often drawn in, is cleaned as it uploads: scripts, links, animation and anything it would fetch from another site are taken out, and the drawing stays. An SVG can't be cropped or turned here, and social networks don't show one on their cards, so use a photo or a PNG as an item's featured image.
+
 An administrator can have a new picture's title and alt text start from its file name, in *Settings › Media*, under *Uploads*. A picture named `harbour-at-dawn.jpg` then starts as "Harbour at dawn". Check the alt text all the same: a file's name may not say what the picture shows. This is off until someone turns it on.
 
 ## To find a file

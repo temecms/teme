@@ -22,6 +22,7 @@ use App\Domain\Media\Jobs\DeleteMediaFiles;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\EditImageInput;
+use App\Domain\Media\SvgCleaner;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Support\Security\JobActor;
 use App\Models\User;
@@ -52,6 +53,10 @@ final class EditImage extends BaseOperation
 
         if (! $media->isImage() || (int) $media->width < 1 || (int) $media->height < 1) {
             throw ValidationException::withMessages(['media' => __('Only a picture can be cropped, turned or flipped.')]);
+        }
+
+        if ($media->extension === SvgCleaner::EXTENSION) {
+            throw ValidationException::withMessages(['media' => __('An SVG can’t be cropped, turned or flipped here. Change it in a drawing program, then replace the file.')]);
         }
 
         if ($media->trashed()) {

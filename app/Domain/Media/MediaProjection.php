@@ -85,7 +85,7 @@ final class MediaProjection
         // An image just used as a featured or social image gets its share
         // images, as the person whose change used it (I-855).
         if ($shared !== [] && ($actorId !== null || Operator::isPresent())) {
-            $lacking = DB::table('media')->whereIn('id', array_keys($shared))->where('kind', 'image')->whereNull('variants->social')->get(['id', 'file_version']);
+            $lacking = DB::table('media')->whereIn('id', array_keys($shared))->where('kind', 'image')->where('extension', '!=', SvgCleaner::EXTENSION)->whereNull('variants->social')->get(['id', 'file_version']);
 
             foreach ($lacking as $row) {
                 GenerateMediaVariants::dispatch((string) $row->id, (int) $row->file_version, JobActor::of($actorId), (string) $content->id, MediaCopies::extraKeys(true, false))->afterCommit();

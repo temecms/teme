@@ -104,7 +104,7 @@ final class ThemeServiceProvider extends ServiceProvider
         // Favicon sizes for design.site_icon, queued after publish (issue 388).
         Event::listen(SettingsChanged::class, SiteIconSizes::class);
 
-        // The site logo is a PNG, JPEG or WebP picture (issue 22).
+        // The site logo is a PNG, JPEG, WebP or SVG picture (issue 22).
         $this->app->tag([SiteLogoCheck::class], SettingsCheck::TAG);
 
         // Administrators are told when the site's theme can't draw it.

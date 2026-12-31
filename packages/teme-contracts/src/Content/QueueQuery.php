@@ -33,11 +33,12 @@ final readonly class QueueQuery
      * @param  bool  $descending  lists the other way round: newest first, or furthest scheduled first
      * @param  bool|null  $submissions  true lists only what visitors sent, false leaves it out; null lists both
      * @param  list<string>  $visibility  only items for these readers, any of public, private and protected; empty for all
+     * @param  list<string>  $stages  only items in these editorial stages, each `{code}:{key}`, at most 12, or '' for those in none; empty for all
      *
      * @since 1.0.0
      * @since 1.11.0 Takes $scheduledFrom, $scheduledTo, $search and $sort.
      * @since 1.30.0 Takes $descending and $submissions.
-     * @since 1.42.0 Takes $visibility, and `published` as a status.
+     * @since 1.42.0 Takes $visibility and $stages, and `published` as a status.
      */
     public function __construct(
         public array $statuses = ['draft', 'review', 'scheduled'],
@@ -51,5 +52,6 @@ final readonly class QueueQuery
         public bool $descending = false,
         public ?bool $submissions = null,
         public array $visibility = [],
+        public array $stages = [],
     ) {}
 }

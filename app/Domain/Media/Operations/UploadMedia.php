@@ -109,7 +109,7 @@ final class UploadMedia extends BaseOperation
         $path = StorageKeys::original($id, 1, $name, $file->extension);
         $disk = MediaDisks::forOriginal($file->kind);
 
-        $stream = fopen($input->path, 'rb');
+        $stream = $file->open($input->path);
         $disk->writeStream($path, $stream);
 
         if (is_resource($stream)) {

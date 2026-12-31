@@ -70,7 +70,7 @@ final class SiteTools
         $basedOn = ['based_on' => self::text('The revision you read, from the item’s revision. If someone has changed the item since, nothing is saved and you are told to read it again.')];
         $written = [
             'title' => self::text('The title.'),
-            'html' => self::text('The whole body as HTML. Send html or body, not both.'),
+            'html' => self::text('The whole body as HTML. Send html or body, not both. Pictures at public web addresses are copied into Media after the save, which makes a new revision: read the item again before you change it.'),
             'body' => ['type' => 'object', 'description' => 'The whole body as a Tiptap document, as read_item gives it. To change a few words, send back the document you read with those words changed: that keeps its images, embeds and other blocks as they are.'],
             'terms' => ['type' => 'object', 'description' => 'All the term IDs of each taxonomy you name, such as {"category": ["01…"]}. IDs are from list_terms.', 'additionalProperties' => ['type' => 'array', 'items' => ['type' => 'string']]],
             'fields' => ['type' => 'object', 'description' => 'Values by field handle, such as {"meta_description": "…"}. read_structure lists each type’s fields.'],

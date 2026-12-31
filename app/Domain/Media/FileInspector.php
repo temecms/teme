@@ -35,6 +35,18 @@ final class FileInspector
         }
 
         $mime = (string) (new finfo(FILEINFO_MIME_TYPE))->file($path);
+
+        // A drawing, not pixels: cleaned, and only what is clean is stored (issue 926).
+        if (SvgCleaner::reads($mime, $originalFilename)) {
+            $svg = SvgCleaner::clean((string) file_get_contents($path));
+
+            if ($svg === null) {
+                $this->refuse(__('This SVG can’t be read. Open it in a drawing program and save it as a plain SVG of up to 2 MB, with its size, then upload it.'));
+            }
+
+            return new InspectedFile(SvgCleaner::TYPE, 'image', SvgCleaner::EXTENSION, strlen($svg['contents']), hash('sha256', $svg['contents']), $svg['width'], $svg['height'], false, $svg['contents']);
+        }
+
         $type = FileTypes::for($mime, $originalFilename);
 
         if ($type === null) {

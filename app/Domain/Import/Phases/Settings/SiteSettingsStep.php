@@ -265,7 +265,7 @@ final readonly class SiteSettingsStep implements StepPhase
             }
 
             if ($key === SiteLogoUse::KEY && ! in_array(strtolower((string) $type), SiteLogoUse::TYPES, true)) {
-                $messages[] = new ImportMessage(self::LOGO_TYPE, 'The old site’s logo isn’t a PNG, JPEG or WebP picture, which a logo must be, so it isn’t set here. Choose one in Settings › Design.', ['attachment' => $number]);
+                $messages[] = new ImportMessage(self::LOGO_TYPE, 'The old site’s logo isn’t a PNG, JPEG, WebP or SVG picture, which a logo must be, so it isn’t set here. Choose one in Settings › Design.', ['attachment' => $number]);
 
                 continue;
             }

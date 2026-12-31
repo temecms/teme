@@ -42,6 +42,7 @@ use App\Domain\Contents\SaveWarnings;
 use App\Domain\Contents\Slugs;
 use App\Domain\Fields\FieldManifest;
 use App\Domain\Figures\Queries\FiguresReport;
+use App\Domain\Media\PictureHosts;
 use App\Domain\Media\Queries\MissingAltText;
 use App\Domain\Plugins\Editor\EditorPanels;
 use App\Domain\Plugins\Pages\PluginPageEntries;
@@ -96,6 +97,8 @@ final class ContentEditorController extends Controller
             'siteUrl' => url('/'),
             // Every time the editor shows or asks for is on this clock, named.
             'siteTimezone' => $settings->string('general', 'timezone'),
+            // The sites whose pictures may stay there, which Checks doesn't name (issue 587).
+            'pictureHosts' => app(PictureHosts::class)->all(),
             // The Discussion row: null while comments are off or for a type that takes none.
             'discussion' => $discussion->of($content),
             // The Search and social section's rules beside the fields (I-290).

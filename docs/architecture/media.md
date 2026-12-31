@@ -79,7 +79,9 @@ The file's **content** is inspected with PHP's `fileinfo`; the name is ignored.
 | audio | MP3, M4A, Ogg, WAV |
 | document | PDF; Word, Excel and PowerPoint, old and new formats; OpenDocument text, spreadsheet and presentation; plain text; CSV (I-168) |
 
-Web pages, SVG, scripts, archives and executables are refused whatever they are named. Office and OpenDocument files download rather than display; text and CSV display as text, which cannot run.
+**SVG** (5.0, issue 926) is an image that is markup, so it can carry code. `SvgCleaner` writes the drawing afresh with only the elements and attributes on its lists, and only that is stored, as the original and as its copies; the uploaded file is never kept. A file with entities, with no size, or over 2 MB is refused. It needs no image driver and has no pixels to resize: its copies are the same drawing under its own width's name and the thumbnail's, so `ImageMarkup` writes no `srcset`, and it has no share images, no icon sizes and no crop. The server sends `SvgCleaner::POLICY` with one, as nginx does in Teme's image, so a file opened on its own can run and fetch nothing. A bucket sends no such header; there the cleaning stands alone.
+
+Web pages, scripts, archives and executables are refused whatever they are named. Office and OpenDocument files download rather than display; text and CSV display as text, which cannot run.
 
 **The stored extension comes from the detected type.** Where `fileinfo` cannot tell formats apart — a CSV from plain text, or the old Office formats from one another — the uploaded name may choose, but only among that type's own extensions.
 

@@ -19,6 +19,7 @@ use App\Domain\Ai\AiImage;
 use App\Domain\Media\Images\ImageEngine;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\Models\Media;
+use App\Domain\Media\SvgCleaner;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use League\Flysystem\FilesystemException;
 
@@ -44,13 +45,14 @@ final readonly class AltTextImage
     /**
      * Returns the variant a copy is made from: the widest recorded width
      * variant no wider than 960 pixels, or null when the item isn't an image
-     * or has none, because its processing failed or hasn't finished.
+     * or has none, because its processing failed or hasn't finished; null too
+     * for an SVG, which no provider takes.
      *
      * @return array{path: string, width: int, height: int}|null
      */
     public static function variantOf(Media $media): ?array
     {
-        if (! $media->isImage()) {
+        if (! $media->isImage() || $media->extension === SvgCleaner::EXTENSION) {
             return null;
         }
 

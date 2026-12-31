@@ -1,8 +1,9 @@
 <?php
 
 /**
- * The editorial stages enabled plugins declare. What is offered is the
- * snapshot recorded with the plugin's consent, never a manifest nobody checked.
+ * The editorial stages enabled plugins declare, and those they make while they
+ * run (issue 2041). Of the declared, what is offered is the snapshot recorded
+ * with the plugin's consent, never a manifest nobody checked.
  * A stage whose plugin is off or gone is still read, from the record the plugin
  * left or from its own key, so an item never loses its stage (issue 972).
  *
@@ -40,7 +41,7 @@ final readonly class PluginStages
         foreach ($this->records->enabled() as $record) {
             $words = ManifestText::for($record->code);
 
-            foreach ($this->snapshot($record) as $entry) {
+            foreach (self::ofRecord($record) as $entry) {
                 $stages[] = $this->stage($record, $entry, $words->text($entry['label'], $locale), true);
             }
         }
@@ -89,7 +90,7 @@ final readonly class PluginStages
         $maps = [];
 
         foreach ($this->records->enabled() as $record) {
-            $keys = array_column($this->snapshot($record), 'key');
+            $keys = array_column(self::declaredBy($record), 'key');
             $declared = $record->consent['importStatuses'] ?? [];
 
             foreach (is_array($declared) ? $declared : [] as $status => $key) {
@@ -130,7 +131,7 @@ final readonly class PluginStages
 
             [$code, $key] = array_pad(explode(':', $value, 2), 2, '');
             $record = PluginRecord::query()->where('code', $code)->first();
-            $entry = $record === null ? null : collect($this->snapshot($record))->firstWhere('key', $key);
+            $entry = $record === null ? null : array_find(self::ofRecord($record), fn (array $one): bool => $one['key'] === $key);
             $label = is_array($entry) ? (string) $entry['label'] : ucfirst(str_replace('-', ' ', $key));
             $read[$value] = new DeclaredStage($value, $code, $key, $label, 'neutral', 0, null, $record === null ? $code : PluginLabel::of($record->name, $record->code, app()->getLocale()), false);
         }
@@ -167,11 +168,27 @@ final readonly class PluginStages
     }
 
     /**
+     * A plugin's stages, those its manifest declares and those it made while
+     * it ran (issue 2041), in their order; a declared one wins its key.
+     *
+     * @return list<array{key: string, label: string, tone?: string, order?: int, permission?: string|null}>
+     */
+    public static function ofRecord(PluginRecord $record): array
+    {
+        $declared = self::declaredBy($record);
+        $keys = array_column($declared, 'key');
+        $stages = [...$declared, ...array_filter(MadeStages::of($record), fn (array $made): bool => ! in_array($made['key'], $keys, true))];
+        usort($stages, fn (array $a, array $b): int => ($a['order'] ?? 0) <=> ($b['order'] ?? 0));
+
+        return $stages;
+    }
+
+    /**
      * The checked stages a record holds; none for a plugin that declares none.
      *
      * @return list<array{key: string, label: string, tone?: string, order?: int, permission?: string|null}>
      */
-    private function snapshot(PluginRecord $record): array
+    public static function declaredBy(PluginRecord $record): array
     {
         $entries = $record->consent['stages'] ?? [];
 

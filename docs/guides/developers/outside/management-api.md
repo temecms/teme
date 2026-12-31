@@ -92,6 +92,12 @@ An upload is checked as the media library checks one: the same types and the sam
 
 A tool's preview and run take a JSON body with the tool's fields in `input` and, optionally, a `reason` of up to 200 characters. A tool that changes things must be previewed first: the preview answers a `summary`, its `changes`, each with a `kind`, `what` and `subject_id`, and a `token` that the run sends back in `token`. The token works once, for ten minutes, for the same key, person, tool and input. A tool that only reads runs without one. A run answers its `summary`, its `output` and the number of `changes`. [Tools on the management API](../plugins/tools.md) says what a plugin's tools may do.
 
+### Pictures in the body
+
+A body may show pictures at public web addresses, as an `<img>` in `html` or an image card with a `source`. Once the item is saved, Teme copies each one into the media library, keeps its alt text and caption, and shows its own copy. The key needs `media.write`, and its person must be allowed to upload; without both, a body with such pictures is refused. A picture that can't be fetched stays at its address.
+
+The copying happens in the background and makes a new revision, so read the item again before you change it. Pictures on a site named in *Settings › Media*, under *Sites whose pictures stay where they are*, are never copied, and need no `media.write`.
+
 An answer wraps its data in `data`. A created item answers `201` with its `id`, `type`, `status`, `slug` and `title`, and its public `url` once it is published. If the draft was made but publishing it was then refused, the draft stays: the answer is `202`, with the draft and, under `problem`, what stopped it.
 
 ## Finding, reading and changing items
