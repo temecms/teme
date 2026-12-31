@@ -46,7 +46,7 @@ final readonly class PlainImage implements FeedCardRenderer
         $image = ImageCard::linked($image, $attrs, $context);
 
         $caption = CardCaption::html($attrs['caption'] ?? null, $context);
-        $credit = trim((string) ($attrs['credit'] ?? ''));
+        $credit = ImageCard::credit($attrs, $item['credit'] ?? null);
         $words = trim($caption.($credit === '' ? '' : ' <small>'.e($credit).'</small>'));
 
         return '<figure>'.$image.($words === '' ? '' : '<figcaption>'.$words.'</figcaption>').'</figure>';

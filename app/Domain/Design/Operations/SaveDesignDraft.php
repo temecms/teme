@@ -19,9 +19,12 @@ namespace App\Domain\Design\Operations;
 use App\Domain\Design\Contrast;
 use App\Domain\Design\Operations\Concerns\ManagesDesign;
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
+use App\Domain\Design\ThemeWords;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Menus\CarriedMenus;
 use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\ThemeSlotSettings;
+use App\Domain\Settings\DraftedWords;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingRules;
 use App\Domain\Settings\SettingsCheck;
@@ -67,6 +70,17 @@ final class SaveDesignDraft extends BaseOperation
             }
 
             foreach (array_keys($values) as $key) {
+                $words = DraftedWords::split((string) $key);
+
+                // A theme's own words in one of the site's other languages, `footer_note@fr` (issue 1940).
+                if ($words !== null) {
+                    if (! in_array($words[0], $this->container->make(ThemeWords::class)->keys((string) $group), true) || ! in_array($words[1], $this->container->make(SiteLanguages::class)->others(), true)) {
+                        $problems["groups.{$group}.{$key}"] = [__('This setting has no words in that language.')];
+                    }
+
+                    continue;
+                }
+
                 $setting = $definition->setting((string) $key);
 
                 if ($setting === null || $setting->type === SettingType::Secret) {
@@ -132,7 +146,10 @@ final class SaveDesignDraft extends BaseOperation
             $draft = $record->draft_values ?? [];
 
             foreach ($changes as $key => $value) {
-                if ($value === $this->live($record, $this->setting($group, $key))) {
+                $words = DraftedWords::split($key);
+                $live = $words === null ? $this->live($record, $this->setting($group, $key)) : ($record->translations[$words[1]][$words[0]] ?? '');
+
+                if ($value === $live) {
                     unset($draft[$key]);
                 } else {
                     $draft[$key] = $value;
@@ -292,8 +309,8 @@ final class SaveDesignDraft extends BaseOperation
 
     private function setting(string $group, string $key): Setting
     {
-        // validate() has checked both exist.
-        return $this->registry->find($group)?->setting($key) ?? throw new LogicException("No setting [{$key}] in group [{$group}].");
+        // validate() has checked both exist; words in another language are their setting's.
+        return $this->registry->find($group)?->setting(DraftedWords::split($key)[0] ?? $key) ?? throw new LogicException("No setting [{$key}] in group [{$group}].");
     }
 
     /**

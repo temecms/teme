@@ -132,6 +132,8 @@ The **Plugins** page always opens, because plugins don't run on it.
 
 On **Themes**, choose **Customise**. The theme's settings open beside your site, one group at a time. Your changes show in the preview as you make them, and nothing reaches readers until you choose **Save**. You can look at the home page, an article or an archive, at the width of a phone, a tablet or a desktop.
 
+On a site in more than one language, choose a language under **Words in** to write the theme's words in it, such as a button's or a line in the footer. Those boxes are marked with the language, and the preview shows a page in it. Under each box is what readers see while it is empty: the theme's own words in that language, if it brings any, or yours in the site's default language. Every other setting is the same in all languages.
+
 ## To try another theme
 
 Choose **Preview** on its card. It opens beside its own settings, and you can change them. They are kept as you go, and visitors still see the theme in use. **Close** goes back to Themes, where **Stop previewing** ends the preview and drops what you changed in it.

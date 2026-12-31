@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Design\Operations\Concerns;
 
 use App\Domain\Menus\ThemeSlotSettings;
+use App\Domain\Settings\DraftedWords;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingRules;
 use App\Models\User;
@@ -55,7 +56,7 @@ trait ManagesDesign
      * setting key. One group at a time: a group key such as theme.good has a
      * dot, which the validator would read as nesting.
      *
-     * @param  array<array-key, mixed>  $values  a key that is no setting, or a secret, is left out
+     * @param  array<array-key, mixed>  $values  a key that is no setting, or a secret, is left out; words in another language are checked as their setting is
      */
     private function valuesValidator(SettingsGroup $definition, array $values): Validator
     {
@@ -64,7 +65,7 @@ trait ManagesDesign
 
         foreach (array_keys($values) as $key) {
             $key = (string) $key;
-            $setting = $definition->setting($key);
+            $setting = $definition->setting(DraftedWords::split($key)[0] ?? $key);
 
             if ($setting === null || $setting->type === SettingType::Secret) {
                 continue;

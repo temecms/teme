@@ -8,6 +8,7 @@ import {
     linkTarget,
 } from '../link-address';
 import type { LinkTarget } from '../link-address';
+import { imageCredit } from './image-credit';
 import type { PlayableMedia } from './media-file';
 
 type Attrs = Record<string, unknown>;
@@ -701,7 +702,7 @@ const CARDS: Record<string, CardRenderer> = {
 
         const linked = linkedImage(image, attrs, context);
         const caption = captionHtml(attrs.caption, context);
-        const credit = text(attrs.credit).trim();
+        const credit = imageCredit(attrs, item);
         const figcaption =
             caption === '' && credit === ''
                 ? ''

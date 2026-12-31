@@ -253,6 +253,7 @@ export function TextSetting({
     onChange,
     multiline = false,
     placeholder,
+    disabled = false,
 }: {
     label: string;
     hint?: string;
@@ -260,6 +261,7 @@ export function TextSetting({
     onChange: (value: string) => void;
     multiline?: boolean;
     placeholder?: string;
+    disabled?: boolean;
 }) {
     const text = typeof value === 'string' ? value : '';
 
@@ -273,6 +275,7 @@ export function TextSetting({
                         autoGrow
                         value={text}
                         placeholder={placeholder}
+                        disabled={disabled}
                         onChange={(event) => onChange(event.target.value)}
                     />
                 ) : (
@@ -280,6 +283,7 @@ export function TextSetting({
                         {...props}
                         value={text}
                         placeholder={placeholder}
+                        disabled={disabled}
                         onChange={(event) => onChange(event.target.value)}
                     />
                 )

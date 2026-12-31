@@ -21,9 +21,12 @@ use App\Domain\Addresses\AddressSettings;
 use App\Domain\Addresses\ListingTypes;
 use App\Domain\Cards\CardMedia;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Design\ThemeWords;
 use App\Domain\Extensions\Queries\ExtensionsScreen;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\ThemeSlotSettings;
+use App\Domain\Settings\DraftedWords;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Site\ListingViews;
@@ -35,6 +38,7 @@ use App\Domain\Themes\ThemeRegistry;
 use App\Domain\Updates\TemeVersion;
 use App\Models\User;
 use finfo;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Teme\Contracts\Settings\Setting;
@@ -55,6 +59,8 @@ final readonly class DesignScreen
         private SettingsReader $settings,
         private ExtensionsScreen $extensions,
         private CardMedia $media,
+        private ThemeWords $words,
+        private SiteLanguages $languages,
     ) {}
 
     /**
@@ -72,6 +78,7 @@ final readonly class DesignScreen
      *     menus: list<array{id: string, name: string}>,
      *     draft: array{by: string|null, at: string, count: int, values: array<string, array<string, mixed>>}|null,
      *     themeShowsLogo: bool,
+     *     words: array{keys: list<string>, languages: list<array{tag: string, name: string, direction: string, isDefault: bool, paths: array<string, string>}>, values: array<string, array<string, string>>, brought: array<string, array<string, string>>, own: array<string, array{words: string, language: string}>}|null,
      * }
      */
     public function data(): array
@@ -127,6 +134,62 @@ final readonly class DesignScreen
             'menus' => Navigation::query()->orderBy('name')->orderBy('id')->get(['id', 'name'])
                 ->map(fn (Navigation $menu): array => ['id' => $menu->id, 'name' => $menu->name])->values()->all(),
             'draft' => $this->draft(),
+            'words' => $this->words($definition?->key),
+        ];
+    }
+
+    /**
+     * The chosen theme's words (issue 1940): the settings that hold them; the
+     * site's languages, the default first, each with its own name and, but
+     * for the default, the pages the preview shows in it; what the site has
+     * in each other one, the draft's over the live; the words the theme
+     * brings in each language; and its own default, which shows when nothing
+     * else does. Null for a theme with none.
+     *
+     * @return array{keys: list<string>, languages: list<array{tag: string, name: string, direction: string, isDefault: bool, paths: array<string, string>}>, values: array<string, array<string, string>>, brought: array<string, array<string, string>>, own: array<string, array{words: string, language: string}>}|null
+     */
+    private function words(?string $group): ?array
+    {
+        $keys = $group === null ? [] : $this->words->keys($group);
+
+        if ($group === null || $keys === []) {
+            return null;
+        }
+
+        $record = SettingsGroupRecord::query()->find($group);
+        $drafted = DraftedWords::in($record->draft_values ?? []);
+        $languages = $this->languages->all();
+        $values = [];
+        $brought = [];
+        $own = [];
+
+        foreach (array_slice($languages, 1) as $tag) {
+            $values[$tag] = array_map(strval(...), array_intersect_key([...($record->translations[$tag] ?? []), ...($drafted[$tag] ?? [])], array_flip($keys)));
+        }
+
+        foreach ($keys as $key) {
+            $default = $this->words->own($group, $key);
+
+            if ($default === null) {
+                continue;
+            }
+
+            $own[$key] = ['words' => $default['words'], 'language' => $this->languages->native($default['tag'])];
+            $brought[$key] = array_filter(array_combine($languages, array_map(fn (string $tag): ?string => $this->words->brought($group, $key, $tag), $languages)), is_string(...));
+        }
+
+        return [
+            'keys' => $keys,
+            // compact(): the key is a language's tag, never the taxonomy (NoTypeLiteralsTest).
+            'languages' => array_map(fn (string $tag, int $at): array => compact('tag') + [
+                'name' => $this->languages->native($tag),
+                'direction' => $this->languages->direction($tag),
+                'isDefault' => $at === 0,
+                'paths' => $at === 0 ? [] : $this->previewPathsIn($tag),
+            ], $languages, array_keys($languages)),
+            'values' => $values,
+            'brought' => $brought,
+            'own' => $own,
         ];
     }
 
@@ -152,7 +215,7 @@ final readonly class DesignScreen
             'site' => '/',
             'latest' => $this->latestPath(),
             'content' => $this->contentPath(),
-            'archive' => $this->archiveTermPath(),
+            'archive' => $this->archiveTermPath($this->newestListedItem()),
             default => throw new InvalidArgumentException("No design section [{$section}]."),
         };
     }
@@ -490,6 +553,25 @@ final readonly class DesignScreen
         return $postsPage === null ? '/' : (Addresses::relativeUrl($postsPage) ?? '/');
     }
 
+    /**
+     * The page of a language the live preview shows for each of
+     * previewPages(): its home page, its newest article and that article's
+     * archive, or its home page while it has none (issue 1940).
+     *
+     * @return array<string, string>
+     */
+    private function previewPathsIn(string $tag): array
+    {
+        $home = '/'.$this->languages->prefix($tag).'/';
+        $item = $this->newestListedItem($this->languages->stored($tag));
+
+        return [
+            'site' => $home,
+            'content' => $item === null ? $home : (Addresses::relativeUrl($item) ?? $home),
+            'archive' => $this->archiveTermPath($item, $home),
+        ];
+    }
+
     private function contentPath(): string
     {
         $item = $this->newestListedItem();
@@ -497,21 +579,23 @@ final readonly class DesignScreen
         return $item === null ? '/' : (Addresses::relativeUrl($item) ?? '/');
     }
 
-    private function newestListedItem(): ?Content
+    /** The newest item the home page lists, in any language, or in this other one. */
+    private function newestListedItem(?string $language = null): ?Content
     {
         $types = ListingTypes::onHome();
-        $id = $types === [] ? null : ListingViews::archive($types)->orderByDesc('published_at')->orderByDesc('id')->value('id');
+        $id = $types === [] ? null : ListingViews::archive($types)
+            ->when($language !== null, fn (Builder $items): Builder => $items->where('contents.language', $language))
+            ->orderByDesc('published_at')->orderByDesc('id')->value('id');
 
         return $id === null ? null : Content::query()->find($id);
     }
 
-    private function archiveTermPath(): string
+    private function archiveTermPath(?Content $item, string $otherwise = '/'): string
     {
-        $item = $this->newestListedItem();
         $taxonomy = $item === null ? null : PrimaryCategory::taxonomyFor((string) $item->type);
 
         if ($item === null || $taxonomy === null) {
-            return '/';
+            return $otherwise;
         }
 
         $termId = DB::table('content_terms')
@@ -524,6 +608,6 @@ final readonly class DesignScreen
 
         $term = $termId === null ? null : Term::query()->find($termId);
 
-        return $term === null ? '/' : (Addresses::relativeUrl($term) ?? '/');
+        return $term === null ? $otherwise : (Addresses::relativeUrl($term) ?? $otherwise);
     }
 }

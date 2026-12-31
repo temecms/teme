@@ -117,6 +117,8 @@ export function LiveSettingsSide({
                     name={name}
                     only={searching ? null : open}
                     query={live.query}
+                    language={live.language}
+                    onLanguage={live.changeLanguage}
                     onReloadingChange={() => live.setCovered(true)}
                 />
             )}

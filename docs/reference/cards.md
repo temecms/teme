@@ -21,6 +21,7 @@ Since 0.1.0. Registered by `core`.
 | `decorative` | boolean | `false` |
 | `caption` | nullable | — |
 | `credit` | nullable, string, max:255 | — |
+| `hideCredit` | boolean | `false` |
 | `width` | in:column,wide,full | `"column"` |
 | `href` | nullable, string, max:2048, regex:/^(?:teme:\|\/\|#\|https?:)/i | — |
 | `newTab` | boolean | `false` |

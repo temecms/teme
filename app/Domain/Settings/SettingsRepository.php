@@ -144,14 +144,15 @@ final class SettingsRepository implements SettingsReader
     }
 
     /**
-     * Each other language's words in this group, by language tag; read once
-     * a request at most, and only on a page in another language.
+     * Each other language's words in this group, by language tag, a design
+     * preview's drafts among them; read once a request at most, and only on a
+     * page in another language.
      *
      * @return array<string, array<string, mixed>>
      */
     private function translations(string $group): array
     {
-        return SettingsTranslations::stored($group);
+        return SettingsTranslations::shown($group);
     }
 
     private function definition(string $group): SettingsGroup

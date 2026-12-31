@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\Settings;
 
 use App\Domain\Cache\PublicChanges;
+use App\Domain\Design\ThemeWords;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Hooks\PendingNotifications;
 use App\Domain\Security\SecurityEventType;
@@ -251,7 +252,8 @@ final readonly class SettingsWriter
             $value = SettingRules::normalise($setting, $raw);
             $default = array_key_exists($key, $record->overrides) ? $record->overrides[$key] : $setting->default;
 
-            if ($value === '' || $value === null || $value === $default) {
+            // The same as the default language's says nothing, unless a theme would bring its own words in its place (issue 1940).
+            if ($value === '' || $value === null || ($value === $default && app(ThemeWords::class)->brought($group, $key, $language) === null)) {
                 unset($words[$key]);
             } else {
                 $words[$key] = $value;
