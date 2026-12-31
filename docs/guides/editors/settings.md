@@ -27,6 +27,7 @@ sources:
   - app/Domain/Addresses
   - app/Domain/SiteCode
   - resources/js/components/seo
+  - resources/js/components/regions
   - resources/js/components/editor/cards/site-code-card.tsx
   - resources/js/components/media/regenerate-copies.tsx
   - app/Domain/Ai
@@ -128,7 +129,7 @@ This page is for the site's own code. An ad or another piece of code in a plugin
 
 To see everything a plugin may run and load, open **Plugins**, then **What it may do** in the menu on its row. It lists each script and website, who allowed it and when, and lets you take one back or allow one that was refused. A website allowed there applies to everything the plugin shows. One marked as kept on the update was already in code saved before Teme asked about websites.
 
-Code for one spot, such as an ad in a sidebar, goes in a theme region instead: open the region under **Structure › Regions**, add a **Custom HTML** card and paste the code into its **Code** box. If the code loads from hosts it doesn't name itself, add them under **More: hosts this code loads from** in the card's settings. Only administrators see or change that code, and saving or publishing a change asks for your password again. The card has no switch: to take the code off the site, remove the card and publish, and the region's history brings it back.
+Code for one spot, such as an ad in a sidebar, goes in a theme region instead: open the region under **Structure › Regions**, add a **Custom HTML** card and paste the code into its **Code** box. If the code loads from hosts it doesn't name itself, add them under **More: hosts this code loads from** in the card's settings. Only administrators see or change that code, and saving or publishing a change asks for your password again. To take the code off the site for a while, choose **Hide** on the card and publish; **Show** puts it back, with your password asked again. Removing the card works too, and the region's history brings it back.
 
 ## To choose the theme
 

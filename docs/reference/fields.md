@@ -49,3 +49,9 @@ Stored values are keyed by the field's **key**, which never changes. The **handl
 | `article_type` | `01K5Z0F1ED00000000000000AT` | select | What kind of article search engines are told this is, if it is one. Empty uses the default for its type. | 0.1.0 |
 | `insertions_off` | `01K5Z0F1ED00000000000000XF` | boolean | Turns off ads and other content plugins place inside this item. | 0.8.0 |
 
+## Region
+
+| Field | Key | Type | Description | Since |
+|---|---|---|---|---|
+| `hidden_cards` | `01K5Z0F1ED00000000000000HC` | blocks | The cards of a region that are kept, with their settings, and not shown on the site. | 5.0.0 |
+

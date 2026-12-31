@@ -20,6 +20,7 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Fields\Field;
 use App\Domain\Fields\FieldRegistry;
+use App\Domain\Fields\Types\BlocksField;
 use App\Domain\Fields\Types\MediaField;
 use App\Domain\Fields\Types\SelectField;
 use App\Domain\Types\ContentTypeRegistry;
@@ -167,6 +168,11 @@ final class RevisionComparison
 
         if (is_bool($value)) {
             return $value ? 'on' : 'off';
+        }
+
+        // How many blocks, since their IDs say nothing to a person.
+        if ($field?->type instanceof BlocksField && is_array($value)) {
+            return trans_choice('1 card|:count cards', count($value));
         }
 
         $text = is_array($value) ? (string) json_encode($value) : (string) $value;

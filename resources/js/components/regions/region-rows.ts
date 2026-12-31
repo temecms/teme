@@ -21,6 +21,33 @@ export type RegionRowItem = {
     off: boolean;
 };
 
+/** The field that names a region's hidden cards by their node IDs (BuiltInFields::HIDDEN_CARDS). */
+export const HIDDEN_CARDS_FIELD = '01K5Z0F1ED00000000000000HC';
+
+/** The most IDs it holds (BlocksField::MOST). */
+export const MOST_HIDDEN = 200;
+
+/** The IDs of the cards kept and not shown, from the region's fields. */
+export function hiddenIn(fields: Record<string, unknown>): string[] {
+    const hidden = fields[HIDDEN_CARDS_FIELD];
+
+    return Array.isArray(hidden)
+        ? hidden.filter((id): id is string => typeof id === 'string')
+        : [];
+}
+
+/** How many of the document's blocks are hidden: an ID whose block has gone counts for nothing. */
+export function hiddenCount(
+    fields: Record<string, unknown>,
+    document: JSONContent,
+): number {
+    const hidden = hiddenIn(fields);
+
+    return (document.content ?? []).filter((node) =>
+        hidden.includes(String(node.attrs?.id ?? '')),
+    ).length;
+}
+
 /** Prose blocks, by node type, as the panel names them. */
 const PROSE: Record<string, { label: () => string; icon: string }> = {
     paragraph: { label: () => __('Text'), icon: 'pilcrow' },

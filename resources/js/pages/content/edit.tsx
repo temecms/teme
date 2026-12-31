@@ -1,5 +1,5 @@
 import { Head, http, router, usePage } from '@inertiajs/react';
-import type { Editor as TiptapEditor } from '@tiptap/core';
+import type { Editor as TiptapEditor, JSONContent } from '@tiptap/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
@@ -105,6 +105,7 @@ import {
     index as contentIndex,
     preview as contentPreview,
 } from '@/routes/content';
+import { hiddenCount } from '@/components/regions/region-rows';
 import { index as regionsIndex } from '@/routes/regions';
 import type { Discussion } from '@/lib/discussion';
 import type {
@@ -1759,6 +1760,10 @@ export default function ContentEdit(page: ContentEditPage) {
                                         : {
                                               themeName: themeRegion.themeName,
                                               inUse: themeRegion.inUse,
+                                              hidden: hiddenCount(
+                                                  values,
+                                                  body as JSONContent,
+                                              ),
                                           }
                                 }
                                 onGoToWriting={(check) => {
