@@ -90,6 +90,7 @@
         "lightningcss-win32-x64-msvc": "^1.29.1"
     },
     "overrides": {
+        "prosemirror-view": "1.42.8",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
     }
 }
