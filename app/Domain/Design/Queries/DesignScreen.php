@@ -416,7 +416,9 @@ final readonly class DesignScreen
             return [];
         }
 
-        return DB::table('terms')->where('taxonomy', $setting->taxonomy)->whereIn('slug', $slugs)->pluck('name', 'slug')->map(fn (mixed $name): string => (string) $name)->all();
+        // Two languages may share a slug (issue 1516): the last one read stays, the default language's where it has the term.
+        return DB::table('terms')->where('taxonomy', $setting->taxonomy)->whereIn('slug', $slugs)
+            ->orderByRaw('(language IS NULL)::int')->pluck('name', 'slug')->map(fn (mixed $name): string => (string) $name)->all();
     }
 
     /**

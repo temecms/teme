@@ -21,6 +21,8 @@ use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Phases\ImportPhase;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Source\SourceRefused;
+use App\Domain\Import\Translations\ImportedLanguages;
 use App\Domain\Jobs\JobState;
 use App\Domain\Jobs\Operations\FailJob;
 use App\Domain\Jobs\Operations\FinishJob;
@@ -33,6 +35,7 @@ use App\Domain\Jobs\Operations\ReportJobProgress;
 use App\Domain\Jobs\Operations\RetryJob;
 use App\Domain\Jobs\Operations\StartJob;
 use App\Domain\Jobs\Queries\TrackedJobList;
+use App\Domain\Support\Network\AddressRefused;
 use App\Domain\Support\Security\JobActor;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Str;
@@ -51,7 +54,7 @@ final readonly class ImportRunJobs
      */
     public const int PHASE_UNITS = 1000;
 
-    public function __construct(private ImportPhases $phases, private TrackedJobList $jobs) {}
+    public function __construct(private ImportPhases $phases, private TrackedJobList $jobs, private ImportedLanguages $languages) {}
 
     /**
      * Starts the run's tracked job, or takes up the one its last attempt
@@ -205,33 +208,58 @@ final readonly class ImportRunJobs
         'fediverse-replies', 'languages', 'translations', 'language-words', 'settings', 'deleted',
     ];
 
+    /** The steps among them that a file which names languages goes through all the same. */
+    public const array LANGUAGE_STEPS = ['languages', 'translations'];
+
     /** The steps only a run reading an export file goes through. */
     public const array ONLY_FROM_FILES = ['file-missing'];
 
     /**
      * Returns the phases a run of this kind goes through, in order: those of
-     * a run reading an export file when $fromFile, else those of the
-     * companion's, less any phase keys left behind (issue 656).
+     * a run reading an export file when $fromFile, with the languages' steps
+     * when $withLanguages, else those of the companion's, less any phase
+     * keys left behind (issue 656).
      *
      * @param  list<string>  $leftBehind
      *
      * @return list<ImportPhase>
      */
-    public function steps(ImportRunKind $kind, bool $fromFile = false, array $leftBehind = []): array
+    public function steps(ImportRunKind $kind, bool $fromFile = false, array $leftBehind = [], bool $withLanguages = false): array
     {
-        $skipped = [...($fromFile ? self::NOT_FROM_FILES : self::ONLY_FROM_FILES), ...$leftBehind];
+        $notFromFiles = $withLanguages ? array_diff(self::NOT_FROM_FILES, self::LANGUAGE_STEPS) : self::NOT_FROM_FILES;
+        $skipped = [...($fromFile ? $notFromFiles : self::ONLY_FROM_FILES), ...$leftBehind];
 
         return array_values(array_filter($this->phases->all(), fn (ImportPhase $phase): bool => ImportPhases::runs($phase, $kind) && ! in_array($phase->key(), $skipped, true)));
     }
 
     /**
-     * The steps this run goes through, with its left-behind kinds applied.
+     * Returns the steps this run goes through, with its left-behind kinds
+     * applied, and with the languages' own when its file names some.
+     *
+     * @since 5.0.0
      *
      * @return list<ImportPhase>
      */
-    private function stepsFor(ImportRun $run): array
+    public function stepsFor(ImportRun $run): array
     {
-        return $this->steps($run->kind, $run->file_id !== null, LeftBehind::of($run->choices)->phaseKeys());
+        return $this->steps($run->kind, $run->file_id !== null, LeftBehind::of($run->choices)->phaseKeys(), $this->fileNamesLanguages($run));
+    }
+
+    /**
+     * Whether the run reads a file that names languages, as an import
+     * reader's may; WordPress's own never does (issue 1566).
+     */
+    private function fileNamesLanguages(ImportRun $run): bool
+    {
+        if ($run->file_id === null) {
+            return false;
+        }
+
+        try {
+            return $this->languages->for((string) $run->source_id)->active;
+        } catch (SourceRefused|AddressRefused) {
+            return false;
+        }
     }
 
     /**

@@ -30,6 +30,7 @@ use App\Domain\Settings\SettingRules;
 use App\Domain\Settings\SettingsCheck;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Themes\ManifestValidator;
 use App\Domain\Themes\ThemeRegistry;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Validation\ValidationException;
@@ -275,7 +276,8 @@ final class SaveDesignDraft extends BaseOperation
      * be live must pass contrast against the light background of the theme
      * that would be active, so a theme switch can't slip past a brand the
      * new theme fails; the dark scheme takes a lighter version of it (I-457).
-     * Each is this save's, else the draft's, else the live one.
+     * Each is this save's, else the draft's, else the live one. So for the
+     * theme's style, and for whether the theme uses the brand (issue 1517).
      *
      * @param  array<string, array<string, mixed>>  $values
      * @param  array<string, SettingsGroupRecord>  $records
@@ -283,27 +285,33 @@ final class SaveDesignDraft extends BaseOperation
     private function checkAccent(array $values, array $records): void
     {
         $changes = $values[self::DESIGN_GROUP] ?? [];
+        $record = $records[self::DESIGN_GROUP] ?? SettingsGroupRecord::query()->find(self::DESIGN_GROUP);
 
-        if (! array_key_exists('brand', $changes) && ! array_key_exists('theme', $changes)) {
+        // Nothing kept and nothing said: the site has no brand of its own.
+        if ($record === null) {
             return;
         }
 
-        $record = $records[self::DESIGN_GROUP];
         $wouldBe = fn (string $key): string => (string) ($changes[$key] ?? $record->draft_values[$key] ?? $this->live($record, $this->setting(self::DESIGN_GROUP, $key)));
-
+        $theme = $this->themes->find($wouldBe('theme'));
+        $group = $theme === null ? '' : ThemeSlotSettings::groupKey($theme->code);
+        $own = array_intersect_key($values[$group] ?? [], [ManifestValidator::STYLE_SETTING => true, 'use_brand_colour' => true]);
         $brand = $wouldBe('brand');
 
-        if ($brand === '') {
+        if ($brand === '' || (! array_key_exists('brand', $changes) && ! array_key_exists('theme', $changes) && $own === [])) {
             return;
         }
 
-        $theme = $this->themes->find($wouldBe('theme'));
-        $problems = Contrast::accentProblems($brand, Contrast::bases($theme !== null && $theme->usable() ? $theme->manifest : null)['light']);
+        $problems = Contrast::accentProblems($brand, $this->accentBase($this->registry, $theme, $values[$group] ?? []));
 
         if ($problems !== []) {
-            $field = array_key_exists('brand', $changes) ? 'brand' : 'theme';
+            $field = match (true) {
+                array_key_exists('brand', $changes) => self::DESIGN_GROUP.'.brand',
+                array_key_exists('theme', $changes) => self::DESIGN_GROUP.'.theme',
+                default => $group.'.'.array_key_first($own),
+            };
 
-            throw ValidationException::withMessages(['groups.'.self::DESIGN_GROUP.".{$field}" => implode(' ', $problems)]);
+            throw ValidationException::withMessages(["groups.{$field}" => implode(' ', $problems)]);
         }
     }
 

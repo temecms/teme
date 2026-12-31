@@ -23,6 +23,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Taxonomy\Models\Term;
+use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Content\WriteRefused;
@@ -42,7 +43,10 @@ final readonly class RunScope implements ImportScope
 
     public function personFor(int $sourceUserId): ?string
     {
-        return $this->map->temeId($this->context->sourceId, SourceRef::of('user', $sourceUserId));
+        $id = $this->map->temeId($this->context->sourceId, SourceRef::of('user', $sourceUserId));
+
+        // Still here, as itemFor() and termFor() ask: a person can be deleted between two imports (issue 1565).
+        return $id !== null && User::query()->whereKey($id)->exists() ? $id : null;
     }
 
     public function termFor(string $taxonomy, int $sourceTermId): ?string

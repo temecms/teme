@@ -40,7 +40,7 @@ final class RemoveFediverseReply extends BaseOperation
         $remote = $this->authorizeSender($input);
         $object = FediverseObject::query()->whereKey($input->uri())->where('kind', FediverseObject::REPLY)->first();
 
-        if ($object !== null && $object->remote_actor_id !== $remote->id) {
+        if ($object !== null && ! self::wrote($remote, $object)) {
             throw new AuthorizationException('Only the account that wrote a reply takes it back.');
         }
     }
@@ -60,7 +60,7 @@ final class RemoveFediverseReply extends BaseOperation
         $comment = Comment::query()->lockForUpdate()->findOrFail($object->comment_id);
         $before = (string) $comment->status;
 
-        FediverseObject::query()->whereKey($object->uri)->update(['deleted_at' => now()]);
+        FediverseObject::query()->whereKey($object->uri)->update(['deleted_at' => now(), 'remote_actor_id' => $input->remoteActorId]);
 
         if (in_array($before, [CommentStatus::TRASH, CommentStatus::REMOVED], true)) {
             return $comment->id;

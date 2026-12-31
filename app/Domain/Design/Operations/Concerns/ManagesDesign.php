@@ -14,10 +14,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Design\Operations\Concerns;
 
+use App\Domain\Design\Contrast;
 use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Settings\DraftedWords;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingRules;
+use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Themes\ManifestValidator;
+use App\Domain\Themes\Theme;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\Validator;
@@ -87,6 +91,33 @@ trait ManagesDesign
         }
 
         return ValidatorFacade::make($values, $rules, attributes: $labels);
+    }
+
+    /**
+     * The light background a brand colour has to be read against: the
+     * theme's, or, where the theme draws its accent in the brand colour, the
+     * chosen style's over it, as the page is drawn (issue 1517). Core's own
+     * for a theme that can't be used.
+     *
+     * @param  array<string, mixed>  $changes  what this save says of the theme's own settings
+     */
+    private function accentBase(SettingsRegistry $registry, ?Theme $theme, array $changes = [], bool $drafted = true): string
+    {
+        $manifest = $theme !== null && $theme->usable() ? $theme->manifest : null;
+        $styles = $manifest?->styles() ?? [];
+
+        if ($theme === null || $styles === []) {
+            return Contrast::bases($manifest)['light'];
+        }
+
+        $group = ThemeSlotSettings::groupKey($theme->code);
+        $record = SettingsGroupRecord::query()->find($group);
+        $values = [...($record->overrides ?? []), ...($drafted ? ($record->draft_values ?? []) : []), ...$changes];
+        $usesBrand = $values['use_brand_colour'] ?? $registry->find($group)?->setting('use_brand_colour')?->default;
+        $chosen = $values[ManifestValidator::STYLE_SETTING] ?? null;
+        $style = is_string($chosen) && array_key_exists($chosen, $styles) ? $chosen : array_key_first($styles);
+
+        return Contrast::bases($manifest, $usesBrand === true ? $style : null)['light'];
     }
 
     /**

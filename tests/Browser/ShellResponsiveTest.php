@@ -10,6 +10,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Tests\Fixtures\Jobs\JobsFixtures;
 
 uses(RefreshDatabase::class);
 
@@ -67,6 +68,19 @@ it('gathers jobs, the site status and the inbox behind one button under 768 pixe
     $targets = cmSmallTargets($page);
 
     expect($targets['small'])->toBe([])->and($targets['checked'])->toBeGreaterThan(0);
+});
+
+it('closes the phone’s status sheet once a notification in it opens another page (issue 1537)', function (): void {
+    JobsFixtures::inboxItem($this->admin->id, ['kind' => 'job.finished', 'body' => ['title' => 'A release is out', 'text' => 'See it.', 'link' => ['route' => 'tools.updates.index', 'parameters' => [], 'ability' => null]]]);
+    $page = cmSignIn($this->admin)->resize(390, 844);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="status-button"]\') !== null');
+
+    $page->click('[data-test="status-button"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="status-sheet"]\')?.innerText.includes("A release is out") === true');
+    shellSettled($page, '[data-test="status-sheet"]');
+    $page->click('[data-test="status-sheet"] :text("A release is out")');
+
+    cmWaitUntil($page, 'location.pathname === "/admin/tools/updates" && document.querySelector(\'[data-test="status-sheet"]\') === null');
 });
 
 it('draws a planned entry with its Soon tag, and says so instead of opening anything', function (): void {

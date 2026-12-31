@@ -115,6 +115,27 @@ it('keeps a comment as it is when an edit gives only the reply’s address (issu
         ->and(CommentText::plain(Comment::query()->sole()->body))->toBe('Lovely harbour.');
 });
 
+it('lets the writer of a reply an import brought edit and delete it, and no one else on their server (issue 1506)', function (string $named): void {
+    $uri = 'https://remote.example/statuses/1';
+    $comment = cmComment($this->item, attributes: ['author_url' => $named]);
+    // As the import links it: with no account.
+    FediverseObject::query()->create(['uri' => $uri, 'kind' => FediverseObject::REPLY, 'comment_id' => $comment->id]);
+    $mallory = 'https://remote.example/users/mallory';
+    Actors::remote($mallory, ['profile_url' => 'https://remote.example/@mallory']);
+    $edit = fn (string $from): array => [...frepCreate($this->post, $uri, '<p>Lovely harbour, again.</p>', $from), 'type' => 'Update'];
+
+    frepRun($edit($mallory), $mallory);
+    frepRun(['id' => $mallory.'#delete', 'type' => 'Delete', 'actor' => $mallory, 'object' => $uri], $mallory);
+    expect(CommentText::plain($comment->refresh()->body))->toBe('Lovely piece.')->and($comment->status)->toBe('approved');
+
+    frepRun($edit(Inbox::ALICE));
+    expect(CommentText::plain($comment->refresh()->body))->toBe('Lovely harbour, again.')
+        ->and(FediverseObject::query()->whereKey($uri)->value('remote_actor_id'))->toBe($this->alice->id);
+
+    frepRun(['id' => $uri.'#delete', 'type' => 'Delete', 'actor' => Inbox::ALICE, 'object' => ['id' => $uri, 'type' => 'Tombstone']]);
+    expect($comment->refresh()->status)->toBe('trash');
+})->with(['by profile' => 'https://remote.example/@alice', 'by account' => Inbox::ALICE.'/']);
+
 it('lets no other account change or delete a reply', function (): void {
     frepRun(frepCreate($this->post, 'https://remote.example/statuses/1'));
     $mallory = 'https://remote.example/users/mallory';

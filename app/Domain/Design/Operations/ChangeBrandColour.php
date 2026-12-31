@@ -102,12 +102,12 @@ final class ChangeBrandColour extends BaseOperation
     {
         $live = (string) ($record->overrides['theme'] ?? $this->group()->setting('theme')->default ?? '');
         $drafted = $record->draft_values['theme'] ?? null;
-        $codes = is_string($drafted) && $drafted !== $live ? [$live, $drafted] : [$live];
 
-        foreach ($codes as $position => $code) {
+        // The live theme as it is live, then what is being previewed: another theme, or this one in another style.
+        foreach ([$live, is_string($drafted) ? $drafted : $live] as $position => $code) {
             $theme = $this->themes->find($code);
             $usable = $theme !== null && $theme->usable() ? $theme : null;
-            $problems = Contrast::accentProblems($colour, Contrast::bases($usable?->manifest)['light']);
+            $problems = Contrast::accentProblems($colour, $this->accentBase($this->registry, $theme, drafted: $position > 0));
 
             if ($problems === []) {
                 continue;

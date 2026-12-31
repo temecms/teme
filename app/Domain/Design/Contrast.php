@@ -39,16 +39,33 @@ final class Contrast
     /**
      * The background of each scheme a theme can show, scheme => colour: its
      * `base` token for light, white when it sets none, and its `tokens_dark`
-     * base for dark, only when it has one. Core's fallback has only light.
+     * base for dark, only when it has one. Core's fallback has only light. A
+     * style's own tokens lie over the theme's, as the page draws them.
      *
      * @return array<string, string>
      */
-    public static function bases(?Manifest $manifest): array
+    public static function bases(?Manifest $manifest, ?string $style = null): array
     {
-        $bases = ['light' => $manifest?->tokens()['base'] ?? self::DEFAULT_BASE];
-        $dark = $manifest?->tokensDark()['base'] ?? null;
+        $bases = ['light' => self::tokens($manifest, $style)['base'] ?? self::DEFAULT_BASE];
+        $dark = self::tokensDark($manifest, $style)['base'] ?? null;
 
         return $dark === null ? $bases : $bases + ['dark' => $dark];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function tokens(?Manifest $manifest, ?string $style): array
+    {
+        return [...($manifest?->tokens() ?? []), ...($style === null ? [] : ($manifest?->styles()[$style]['tokens'] ?? []))];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function tokensDark(?Manifest $manifest, ?string $style): array
+    {
+        return [...($manifest?->tokensDark() ?? []), ...($style === null ? [] : ($manifest?->styles()[$style]['tokens_dark'] ?? []))];
     }
 
     /**
@@ -136,11 +153,11 @@ final class Contrast
      *
      * @return array{light: array{accent: string, onAccent: string, ratio: float}, dark: array{accent: string, onAccent: string, ratio: float}|null}
      */
-    public static function accentSchemes(string $accent, ?Manifest $manifest): array
+    public static function accentSchemes(string $accent, ?Manifest $manifest, ?string $style = null): array
     {
         $accent = '#'.self::digits($accent);
-        $lightBase = self::bases($manifest)['light'];
-        $tokensDark = $manifest?->tokensDark() ?? [];
+        $lightBase = self::bases($manifest, $style)['light'];
+        $tokensDark = self::tokensDark($manifest, $style);
         $dark = null;
 
         if ($tokensDark !== []) {

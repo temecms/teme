@@ -51,7 +51,7 @@ final class UpdateFediverseReply extends BaseOperation
         $remote = $this->authorizeSender($input);
         $object = FediverseObject::query()->whereKey($input->uri())->where('kind', FediverseObject::REPLY)->first();
 
-        if ($object !== null && $object->remote_actor_id !== $remote->id) {
+        if ($object !== null && ! self::wrote($remote, $object)) {
             throw new AuthorizationException('Only the account that wrote a reply changes it.');
         }
     }
@@ -79,7 +79,9 @@ final class UpdateFediverseReply extends BaseOperation
             throw ValidationException::withMessages(['object' => 'No reply of this site’s is at that address.']);
         }
 
-        if ($object->remote_actor_id !== $input->remoteActorId) {
+        $remote = RemoteActor::query()->findOrFail($input->remoteActorId);
+
+        if (! self::wrote($remote, $object)) {
             throw new AuthorizationException('Only the account that wrote a reply changes it.');
         }
 
@@ -87,7 +89,7 @@ final class UpdateFediverseReply extends BaseOperation
             throw ValidationException::withMessages(['object' => 'The reply holds no words, or too many.']);
         }
 
-        ReceiveFediverseReply::count(RemoteActor::query()->findOrFail($input->remoteActorId), $record);
+        ReceiveFediverseReply::count($remote, $record);
     }
 
     protected function perform(OperationInput $input): string
@@ -96,6 +98,11 @@ final class UpdateFediverseReply extends BaseOperation
         $object = FediverseObject::query()->whereKey($input->uri())->lockForUpdate()->firstOrFail();
         $comment = Comment::query()->lockForUpdate()->findOrFail($object->comment_id);
         $document = app(RemoteWords::class)->document((string) $input->object['content']) ?? throw ValidationException::withMessages(['object' => 'The reply holds no words.']);
+
+        // An imported reply's account, now that it is known.
+        if ($object->remote_actor_id === null) {
+            FediverseObject::query()->whereKey($object->uri)->update(['remote_actor_id' => $input->remoteActorId]);
+        }
 
         if ($comment->body === null) {
             return $comment->id;

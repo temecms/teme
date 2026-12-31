@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Contents\Operations;
 
+use App\Domain\Contents\ContentCounts;
+use App\Domain\Contents\ContentState;
 use App\Domain\Contents\Exceptions\StaleRevisionException;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
@@ -63,7 +65,10 @@ final class MarkTranslationUpToDate extends BaseOperation
         $copy->restored_from_id = null;
         $copy->save();
 
+        // It is counted by the month of its last change, which this is (issue 1545).
+        $before = ContentState::of($version);
         $version->update(['working_revision_id' => $copy->id]);
+        ContentCounts::apply($before, ContentState::of($version));
 
         return $version->refresh();
     }

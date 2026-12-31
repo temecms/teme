@@ -1,7 +1,7 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Activity } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { InboxPanelBody, useInboxLatest } from '@/components/header/inbox-bell';
 import { JobsPanelBody } from '@/components/header/jobs-button';
 import { SiteStatusBody } from '@/components/header/site-status';
@@ -40,8 +40,24 @@ export function StatusSheet({
 }: {
     activity: ReturnType<typeof useHeaderActivity>;
 }) {
-    const { siteStatus } = usePage().props;
+    const {
+        url,
+        props: { siteStatus },
+    } = usePage();
     const [open, setOpen] = useState(false);
+    // The address the sheet was opened on: a visit elsewhere closes it, as a panel's does (issue 1537).
+    // Set as it opens and never after, since the new address can be drawn before the visit is told.
+    const openedOn = useRef(url);
+
+    useEffect(
+        () =>
+            router.on('navigate', (event) => {
+                if (event.detail.page.url !== openedOn.current) {
+                    setOpen(false);
+                }
+            }),
+        [],
+    );
     const inbox = useInboxLatest();
     const count = siteStatus.length + (activity.counts?.unread ?? 0);
     // As in the wide top bar: jobs once the person has had one, the inbox once
@@ -54,6 +70,10 @@ export function StatusSheet({
             open={open}
             onOpenChange={(next) => {
                 setOpen(next);
+
+                if (next) {
+                    openedOn.current = url;
+                }
 
                 if (next && hasJobs) {
                     activity.loadJobs();

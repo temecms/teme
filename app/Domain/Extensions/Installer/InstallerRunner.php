@@ -338,8 +338,14 @@ final class InstallerRunner
         [$kind, $source] = $this->source($request);
         $sources = $request->package !== null && $request->sourceKind !== null && $request->action !== ExtensionAction::Remove ? [$request->package => $request->sourceKind] : [];
 
+        $before = $previous === null ? null : $this->project->read($previous);
+
+        if ($before !== null && $request->action === ExtensionAction::Remove && $request->package !== null) {
+            $before = $this->project->without($before, $request->package, StageValidator::locked($release));
+        }
+
         $project = $this->project->compose(
-            $previous === null ? null : $this->project->read($previous),
+            $before,
             $this->pins,
             $kind?->repositories($source, $this->store->root()) ?? [],
             $this->packagist,

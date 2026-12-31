@@ -271,11 +271,12 @@ final readonly class BackupSite
      * How many steps a backup tells $progress of when $places places are in
      * use and each answers (I-104): the tools, asking the first place, the
      * four parts and the check after them, then a copy and a check at each
-     * other place.
+     * other place; one more for the list of installed plugins and themes, on
+     * a server that has one (issue 1569).
      */
-    public static function steps(int $places): int
+    public static function steps(int $places, bool $withExtensions = false): int
     {
-        return 5 + 2 * max(1, $places);
+        return 5 + 2 * max(1, $places) + ($withExtensions ? 1 : 0);
     }
 
     /**

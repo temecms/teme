@@ -82,7 +82,7 @@ final readonly class RedirectChains
         $into = DB::table('redirects')->where('kind', 'exact')->where('origin', 'import')
             ->where('target_kind', RedirectTarget::ADDRESS)
             ->where('target_path', PublicRequestPath::normalise($redirect['from']))
-            ->get(['source', 'status']);
+            ->get(['id', 'source', 'status', 'updated_at']);
 
         foreach ($into as $other) {
             app(ImportRedirect::class)->execute(new ImportRedirectInput(
@@ -94,6 +94,9 @@ final readonly class RedirectChains
                 actorId: $actorId,
                 overImport: true,
             ));
+
+            // The import moved it, no person did: a later import reads a newer time as someone's change (issue 1559).
+            DB::table('redirects')->where('id', $other->id)->update(['updated_at' => $other->updated_at]);
         }
     }
 }
