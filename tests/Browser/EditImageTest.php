@@ -72,11 +72,11 @@ beforeEach(function (): void {
     // The frame, or a corner of it, dragged by this much of the picture.
     $this->drag = fn (mixed $page, string $what, float $across, float $down): mixed => $page->script(<<<JS
         async () => {
-            const stage = document.querySelector('[data-test="crop-stage"]').getBoundingClientRect(), frame = document.querySelector('[data-test="crop-frame"]');
-            const held = '{$what}' === 'frame' ? frame : frame.querySelector('[data-corner="{$what}"]'), box = held.getBoundingClientRect();
-            const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-            const at = (part) => ({ bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: x + stage.width * {$across} * part, clientY: y + stage.height * {$down} * part });
-            frame.setPointerCapture = () => undefined;
+            const stage = document.querySelector('[data-test="crop-stage"]').getBoundingClientRect(), frame = document.querySelector('.ReactCrop__crop-selection');
+            const held = '{$what}' === 'frame' ? frame : ('{$what}' === 'new' ? document.querySelector('.ReactCrop__child-wrapper') : frame.querySelector('.ReactCrop__drag-handle[data-ord="{$what}"]')), box = held.getBoundingClientRect();
+            // A new frame begins at the picture's own top left corner.
+            const [x, y] = '{$what}' === 'new' ? [box.x + 2, box.y + 2] : [box.x + box.width / 2, box.y + box.height / 2];
+            const at = (part) => ({ bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, button: 0, buttons: 1, clientX: x + stage.width * {$across} * part, clientY: y + stage.height * {$down} * part });
             held.dispatchEvent(new PointerEvent('pointerdown', at(0)));
 
             for (let step = 1; step <= 5; step += 1) {
@@ -95,7 +95,7 @@ it('crops a picture by its corners and its frame, saves it wherever it is used, 
     ($this->note)($page, 'The site shows this picture in 3 places. What you change here changes in all of them.');
 
     $page->click('button:text-is("Crop")');
-    cmWaitUntil($page, "document.activeElement?.dataset.test === 'crop-frame'");
+    cmWaitUntil($page, "document.activeElement?.classList.contains('ReactCrop__crop-selection')");
     $page->assertScript("document.querySelector('[data-test=\"image-save\"]').disabled", true);
     ($this->note)($page, '1080 × 540 pixels. Drag the frame or its corners.');
 
@@ -129,18 +129,36 @@ it('crops from the keyboard and to a shape, and gives it up with Escape', functi
     $page->click('button:text-is("Crop")')->click('button:text-is("1 : 1")');
     ($this->note)($page, '540 × 540 pixels.');
 
-    // A shape is kept as a corner moves, and with Shift and the arrows.
-    ($this->drag)($page, 'se', -0.1, 0);
-    ($this->note)($page, '420 × 420 pixels.');
-    $page->keys('[data-test="crop-frame"]', 'Shift+ArrowRight');
-    ($this->note)($page, '444 × 444 pixels.');
+    // A shape is kept as a corner moves, by hand and from the keyboard.
+    $frame = '.ReactCrop__crop-selection';
+    $size = fn (): array => cmScriptArray($page, "(() => { const box = document.querySelector('{$frame}').getBoundingClientRect(); return { x: Math.round(box.x), w: Math.round(box.width), h: Math.round(box.height) }; })()");
+    $whole = $size();
+    ($this->drag)($page, 'se', -0.1, -0.2);
+    cmWaitUntil($page, "document.querySelector('{$frame}').getBoundingClientRect().width < {$whole['w']} - 20");
+    $dragged = $size();
+    $page->keys('.ReactCrop__drag-handle[data-ord="se"]', 'Shift+ArrowLeft');
+    cmWaitUntil($page, "document.querySelector('{$frame}').getBoundingClientRect().width < {$dragged['w']} - 5");
+    $keyed = $size();
+    expect(abs($dragged['w'] - $dragged['h']))->toBeLessThanOrEqual(1)->and(abs($keyed['w'] - $keyed['h']))->toBeLessThanOrEqual(1);
 
-    $left = "document.querySelector('[data-test=\"crop-frame\"]').style.left";
-    $before = $page->script($left);
-    $page->keys('[data-test="crop-frame"]', 'ArrowRight');
-    cmWaitUntil($page, "{$left} !== ".json_encode($before, JSON_THROW_ON_ERROR));
+    $page->keys($frame, 'Shift+ArrowRight');
+    cmWaitUntil($page, "document.querySelector('{$frame}').getBoundingClientRect().x > {$keyed['x']} + 5");
 
-    $page->keys('[data-test="crop-frame"]', 'Escape');
+    // A side moves by itself once any shape will do, and a click beside the frame leaves it where it is.
+    $page->click('button:text-is("Any shape")');
+    ($this->drag)($page, 'e', -0.1, 0);
+    $side = $size();
+    expect($side['h'])->toBe($keyed['h'])->and($side['w'])->toBeLessThan($keyed['w'] - 20);
+    ($this->drag)($page, 'new', 0, 0);
+    expect($size())->toBe($side);
+
+    // Drawn afresh, a quarter of the picture.
+    ($this->drag)($page, 'new', 0.5, 0.5);
+    ($this->note)($page, '600 × ');
+    $drawn = $size();
+    expect($drawn['h'])->toBeGreaterThan($drawn['w'] / 2 - 6)->toBeLessThan($drawn['w'] / 2 + 6);
+
+    $page->keys($frame, 'Escape');
     ($this->note)($page, 'The site shows this picture in 3 places.');
     cmWaitUntil($page, "document.activeElement?.textContent.trim() === 'Crop'");
     expect($this->media->refresh()->edits)->toBeNull();
@@ -179,7 +197,9 @@ it('fits a computer and a phone, passing axe with every target 24 pixels or more
     foreach ([null, 'Crop'] as $press) {
         if ($press !== null) {
             $page->click('button:text-is("Crop")');
-            cmWaitUntil($page, "document.querySelector('[data-test=\"crop-frame\"]') !== null");
+            cmWaitUntil($page, "document.querySelector('.ReactCrop__crop-selection') !== null");
+            // The picture stays within its column, as wide as it was before Crop.
+            $page->assertScript("(() => { const stage = document.querySelector('[data-test=\"crop-stage\"]'); return stage.getBoundingClientRect().right <= stage.parentElement.parentElement.getBoundingClientRect().right + 0.5; })()");
         }
 
         $page->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth');

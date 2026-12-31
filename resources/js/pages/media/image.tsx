@@ -117,10 +117,9 @@ export default function MediaImage({ item: opened, place }: ImagePage) {
     const [alt, setAlt] = useState(opened.alt ?? '');
     const [cropping, setCropping] = useState<Part | null>(null);
     const [shape, setShape] = useState('any');
-    const frame = useRef<HTMLDivElement>(null);
     const cropButton = useRef<HTMLButtonElement>(null);
-    // What takes the focus next: the frame as it opens, its button as it closes.
-    const focusNext = useRef<'frame' | 'button' | null>(null);
+    // The crop's button takes the focus back as the frame closes.
+    const closed = useRef(false);
     // Said by the save of the picture itself, so the save of its details says nothing more.
     const said = useRef(false);
     const { submit, setData, errors, processing } = useHttp<
@@ -154,12 +153,8 @@ export default function MediaImage({ item: opened, place }: ImagePage) {
     });
 
     useEffect(() => {
-        const next = focusNext.current;
-        focusNext.current = null;
-
-        if (next === 'frame') {
-            frame.current?.focus({ preventScroll: true });
-        } else if (next === 'button') {
+        if (closed.current) {
+            closed.current = false;
             cropButton.current?.focus({ preventScroll: true });
         }
     }, [cropping]);
@@ -183,7 +178,6 @@ export default function MediaImage({ item: opened, place }: ImagePage) {
     };
 
     const startCrop = () => {
-        focusNext.current = 'frame';
         setShape('any');
         setCropping(edits.crop ?? { x: 0.05, y: 0.05, w: 0.9, h: 0.9 });
     };
@@ -194,7 +188,7 @@ export default function MediaImage({ item: opened, place }: ImagePage) {
             change({ ...edits, crop: whole ? null : cropping });
         }
 
-        focusNext.current = 'button';
+        closed.current = true;
         setCropping(null);
     };
 
@@ -488,7 +482,7 @@ export default function MediaImage({ item: opened, place }: ImagePage) {
                 }
             >
                 <div
-                    className="grid gap-4"
+                    className="grid grid-cols-1 gap-4"
                     style={{ '--stage-h': '62vh' } as CSSProperties}
                 >
                     {base === null || size === null ? (
@@ -502,7 +496,6 @@ export default function MediaImage({ item: opened, place }: ImagePage) {
                             edits={edits}
                             part={cropping}
                             shape={ratioOf(shape)}
-                            frame={frame}
                             onChange={setCropping}
                             onCancel={() => endCrop(false)}
                         />

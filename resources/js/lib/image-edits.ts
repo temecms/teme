@@ -18,7 +18,7 @@ export type Point = [number, number];
 export const NO_EDITS: ImageEdits = { turn: 0, flip: false, crop: null };
 
 /** The smallest part of a side the crop frame keeps. */
-const LEAST = 0.05;
+export const LEAST_PART = 0.05;
 
 const within = (value: number, least: number, most: number) =>
     Math.min(most, Math.max(least, value));
@@ -168,52 +168,6 @@ export const flipped = ({ turn, flip, crop }: ImageEdits): ImageEdits => ({
     flip: !flip,
     crop: crop === null ? null : { ...crop, x: 1 - crop.x - crop.w },
 });
-
-/** The crop frame moved, kept inside the picture. */
-export const movedPart = (part: Part, across: number, down: number): Part => ({
-    ...part,
-    x: within(part.x + across, 0, 1 - part.w),
-    y: within(part.y + down, 0, 1 - part.h),
-});
-
-export type Corner = 'nw' | 'ne' | 'sw' | 'se';
-
-/**
- * The crop frame with one corner moved, the one across from it staying. With
- * a shape (its width over its height, in pixels) the frame keeps it.
- */
-export function resizedPart(
-    part: Part,
-    corner: Corner,
-    across: number,
-    down: number,
-    [width, height]: Size,
-    shape: number | null,
-): Part {
-    const east = corner.endsWith('e');
-    const south = corner.startsWith('s');
-    const roomAcross = east ? 1 - part.x : part.x + part.w;
-    const roomDown = south ? 1 - part.y : part.y + part.h;
-    let w = within(part.w + (east ? across : -across), LEAST, roomAcross);
-    let h = within(part.h + (south ? down : -down), LEAST, roomDown);
-
-    if (shape !== null) {
-        const tall = width / height / shape;
-        h = w * tall;
-
-        if (h > roomDown) {
-            h = roomDown;
-            w = h / tall;
-        }
-    }
-
-    return {
-        x: east ? part.x : part.x + part.w - w,
-        y: south ? part.y : part.y + part.h - h,
-        w,
-        h,
-    };
-}
 
 /** The largest frame of this shape, a little inside the picture and in its middle. */
 export function shapedPart([width, height]: Size, shape: number): Part {
