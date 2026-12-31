@@ -26,7 +26,7 @@ When you have made the changes below that concern you, name the new kit in both 
 
 In `composer.json`, require `teme/contracts` at `^2.0`.
 
-A plugin that names kit 2 can't be installed on Teme 4. Sites there keep the version they have.
+Do both. The line in `composer.json` is what keeps the new version off a site on Teme 4 or older, which goes on with the version it has. `^2.0` in the manifest alone doesn't: those releases read it as Teme 2, and accept it.
 
 ## What changed
 
