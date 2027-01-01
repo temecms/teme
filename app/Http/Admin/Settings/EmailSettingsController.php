@@ -51,7 +51,7 @@ final class EmailSettingsController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => match (true) {
             ! $email->sends() => __('Saved. The site sends no email until it is set up.'),
-            ($email->lastTest()['worked'] ?? false) => __('Saved. The site sends its email this way from now on.'),
+            ($email->lastTest()['worked'] ?? false) => __('Saved.'),
             default => __('Saved. Send a test to be sure it arrives.'),
         }]);
 

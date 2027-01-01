@@ -79,6 +79,7 @@ A plugin or theme that names kit 1 in `requires` keeps running on Teme 5, as kit
 - **A plugin update that asks for more access** needs one yes, not two (#2040).
 - **A plugin's page** has **In your menu**, which moves it or takes it out (#1934).
 - **Long text in lists** wraps, and the buttons stay in view (#2008, #2010). On a phone every list is cards.
+- **Messages after a save** say "Saved." and nothing more, unless there is something left for you to do (#2107).
 - **The packages Teme is built on** are up to date, with the security fixes published for them (#2032).
 
 ### Fixed

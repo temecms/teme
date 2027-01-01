@@ -242,7 +242,7 @@ describe('saving your own code', function (): void {
         Notification::fake();
         User::factory()->create()->assignRole('administrator');
 
-        ($this->press)($this->admin, $this->code)->assertInertiaFlash('toast.message', 'Saved. Its scripts and the websites it names are allowed.');
+        ($this->press)($this->admin, $this->code)->assertInertiaFlash('toast.message', 'Saved.');
 
         expect(($this->scripts)())->toBe([$this->own => 'approved'])
             ->and(($this->websites)())->toBe(['show.adnet.example' => 'allowed'])
