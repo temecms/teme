@@ -242,7 +242,7 @@ describe('saving your own code', function (): void {
         Notification::fake();
         User::factory()->create()->assignRole('administrator');
 
-        ($this->press)($this->admin, $this->code)->assertInertiaFlash('toast.message', 'Saved.');
+        ($this->press)($this->admin, $this->code)->assertInertiaFlash('toast.message', 'Ad saved.');
 
         expect(($this->scripts)())->toBe([$this->own => 'approved'])
             ->and(($this->websites)())->toBe(['show.adnet.example' => 'allowed'])
@@ -258,15 +258,15 @@ describe('saving your own code', function (): void {
     });
 
     it('asks for no password when the save brings no script and no website', function (): void {
-        ($this->press)($this->admin, '<b>Our own offer</b>', typed: false)->assertInertiaFlash('toast.message', 'Saved.');
+        ($this->press)($this->admin, '<b>Our own offer</b>', typed: false)->assertInertiaFlash('toast.message', 'Ad saved.');
         ($this->press)($this->admin, $this->code, ($this->id)());
-        ($this->press)($this->admin, $this->code.'<p>More words</p>', ($this->id)(), typed: false)->assertInertiaFlash('toast.message', 'Saved.');
+        ($this->press)($this->admin, $this->code.'<p>More words</p>', ($this->id)(), typed: false)->assertInertiaFlash('toast.message', 'Ad saved.');
 
         expect(DB::table('placard_ads')->count())->toBe(1);
     });
 
     it('leaves an editor’s waiting, and asks them for no password', function (): void {
-        ($this->press)($this->editor, $this->code, typed: false)->assertInertiaFlash('toast.message', 'Saved.');
+        ($this->press)($this->editor, $this->code, typed: false)->assertInertiaFlash('toast.message', 'Ad saved.');
 
         expect(($this->scripts)())->toBe([$this->own => 'waiting'])->and(($this->websites)())->toBe(['show.adnet.example' => 'waiting']);
     });
@@ -285,7 +285,7 @@ describe('saving your own code', function (): void {
         PluginWebsite::query()->update(['state' => 'refused']);
         PluginWebsites::forget();
 
-        ($this->press)($this->admin, $this->code)->assertInertiaFlash('toast.message', 'Saved.');
+        ($this->press)($this->admin, $this->code)->assertInertiaFlash('toast.message', 'Ad saved.');
 
         expect(($this->scripts)())->toBe([$this->own => 'refused'])->and(($this->websites)())->toBe(['show.adnet.example' => 'refused']);
     });

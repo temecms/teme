@@ -247,7 +247,7 @@ final class PluginAreaController extends Controller
 
         $saved = $save->execute(new SavePluginRecordInput($code, $record, $id, $values, (string) $request->user()?->getAuthIdentifier(), approves: true));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => self::savedWords($saved, $areas->find($code)->label ?? $code)]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => self::savedWords($saved, $areas->find($code)->label ?? $code, $areas->find($code)?->area->record($record)['label'] ?? null)]);
 
         // A key the save generated is shown once, on the form it leads to.
         if ($saved['generated'] !== []) {
@@ -400,13 +400,13 @@ final class PluginAreaController extends Controller
      *
      * @param  array{waiting: list<string>, approved: array{scripts: int, websites: int}}  $saved
      */
-    private static function savedWords(array $saved, string $plugin): string
+    private static function savedWords(array $saved, string $plugin, ?string $thing): string
     {
         if ($saved['waiting'] !== []) {
             return __('Saved. :plugin can’t reach :hosts yet: it waits for someone who manages plugins to agree.', ['plugin' => $plugin, 'hosts' => implode(', ', $saved['waiting'])]);
         }
 
-        return __('Saved.');
+        return $thing === null ? __('Saved.') : __(':thing saved.', ['thing' => $thing]);
     }
 
     private function form(Request $request, string $code, string $record, ?string $id, PluginAreaScreen $screen, PluginRecordForm $form): Response

@@ -347,7 +347,7 @@ it('saves a plugin\'s area time field as typed', function (): void {
     // The save bar slides in as the form changes; a click mid-slide misses.
     cmWaitUntil($page, "document.querySelector('[data-test=\"save-bar\"]')?.getAnimations().length === 0");
     $page->click('[data-test="save-bar-save"]');
-    cmWaitUntil($page, "document.body.innerText.includes('Saved.')");
+    cmWaitUntil($page, "document.body.innerText.includes('Ad saved.')");
 
     for ($tries = 0; $tries < 100 && ! DB::table('placard_ads')->where('name', 'Morning banner')->exists(); $tries++) {
         $page->wait(0.1);
