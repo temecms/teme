@@ -84,7 +84,7 @@ it('keeps what was typed while Statistics shows and the period changes, and Save
         ->assertScript('document.querySelector(\'[data-test="save-bar"]\')?.hidden === false');
 
     $page->click('[data-test="save-bar-save"]');
-    cmWaitUntil($page, 'document.body.innerText.includes("Saved.")');
+    cmWaitUntil($page, 'document.body.innerText.includes(" saved.")');
 
     expect(TallyArea::$links['2']['name'] ?? null)->toBe('Autumn sale, extended');
     cmNoJavaScriptErrors($page);
