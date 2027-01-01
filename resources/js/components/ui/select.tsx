@@ -55,7 +55,7 @@ function SelectContent({
   position = "popper",
   side = "bottom",
   sideOffset = 4,
-  align = "center",
+  align = "start",
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   return (

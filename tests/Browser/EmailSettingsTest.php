@@ -60,6 +60,16 @@ it('passes axe with a service chosen and a test that failed, every target 24 pix
         ->and($page->script('() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)'))->toBe(0);
 })->with([['light', 1280], ['dark', 375]]);
 
+it('opens the list of services where its box starts, not out to the left of it (issue 2111)', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin)->resize(1280, 900), '/admin/settings/email');
+    ($this->seen)($page, 'This site can’t send email yet');
+    $page->click('#email-service');
+    cmWaitUntil($page, '(() => { const list = document.querySelector(\'[data-slot="select-content"]\'); return list !== null && list.getAnimations().length === 0; })()');
+    $page->screenshot(false, 'email-services');
+
+    expect(abs((float) $page->script('() => document.querySelector(\'[data-slot="select-content"]\').getBoundingClientRect().left - document.querySelector(\'#email-service\').getBoundingClientRect().left')))->toBeLessThan(1.0);
+});
+
 it('fills in a service’s server, tries what is typed, saves it, and never shows the password again', function (): void {
     $this->server = MailServerProcess::that('takes');
 
