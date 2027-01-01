@@ -268,7 +268,7 @@ it('adds an ad through its form: a condition shows a field, a repeater adds, mov
     cmWaitUntil($page, 'document.querySelectorAll(\'[data-field="versions"] [data-test="repeater-item"]\').length === 1');
 
     $page->click('[data-test="save-bar-save"]');
-    ($this->seen)($page, 'Saved.');
+    ($this->seen)($page, 'Ad saved.');
 
     $saved = DB::table('placard_ads')->where('name', 'Sponsor banner')->first();
     $data = json_decode((string) $saved?->data, true);
