@@ -153,10 +153,10 @@ final class WordPressSettings
             FeedsSection::ITEMS => max(1, min(100, abs($number('posts_per_rss', 10)))),
             FeedsSection::CONTENT => $on('rss_use_excerpt') ? FeedsSection::EXCERPT : FeedsSection::FULL,
         ];
-        $discourage = self::text($options['blog_public'] ?? '1') === '0';
-        $values[SearchAndSocial::KEY] = [WholeSite::DISCOURAGE => $discourage];
 
-        if ($discourage) {
+        // Only ever switched on: a site being prepared that asks search engines to stay away goes on doing so (issue 2100).
+        if (self::text($options['blog_public'] ?? '1') === '0') {
+            $values[SearchAndSocial::KEY] = [WholeSite::DISCOURAGE => true];
             $messages[] = new ImportMessage('setting.discouraged', 'The old site asked search engines to stay away, so this one does too. Switch it off in Settings › Search and social once the site should be found.');
         }
 

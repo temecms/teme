@@ -106,6 +106,7 @@ A plugin or theme that names kit 1 in `requires` keeps running on Teme 5, as kit
 
 **Imports**
 
+- An import no longer switches **Discourage search engines** off, so a site being prepared stays out of search until you say so (#2100).
 - Very large export files no longer run out of memory (#1473), and files that were never imported are deleted (#1476).
 - An import of chosen categories brings no pictures of the posts left out (#1477), and keeps a post's own social image when pictures come later (#1478).
 - The suggested category address counts links with `www` and without (#1558). An import keeps its own redirects up to date (#1559), tidies its list of misplaced pages (#1560), says the right reason when it can't change addresses (#1561), brings a changed number (#1548), shows each step (#1566), and names a site connected live as that (#1570).

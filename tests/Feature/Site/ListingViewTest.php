@@ -84,7 +84,10 @@ it('reads an author\'s page straight from the published-order index, with no sor
 it('counts a date archive only as far as its deepest page, never its whole range (1.6h)', function (): void {
     pageArticle($this->author, 'Story');
     planFillerPosts($this->author);
-    $year = (int) now()->year;
+    // All in one year, whatever today is: the filler posts are dated from yesterday back.
+    $year = 2025;
+    DB::statement("UPDATE contents SET published_at = timestamptz '2025-07-15 12:00:00+00' - random() * interval '30 days'");
+    DB::statement('ANALYZE contents');
 
     $view = app(ListingViews::class)->forDate($year, null, null, 1);
     $plan = planOf(fn () => app(ListingViews::class)->forDate($year, null, null, 1), 'count(*)');
