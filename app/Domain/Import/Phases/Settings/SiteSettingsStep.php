@@ -37,6 +37,7 @@ use App\Domain\Redirects\Operations\ImportRedirect;
 use App\Domain\Redirects\Operations\Input\ImportRedirectInput;
 use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Seo\SocialCards;
+use App\Domain\Seo\WholeSite;
 use App\Domain\Settings\SettingsRegistry;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -106,6 +107,11 @@ final readonly class SiteSettingsStep implements StepPhase
         $later = WordPressSettings::later($options, WordPressAddresses::temeType(WordPressAddresses::POSTS), $pageType, $this->settings->stringList('discussion', 'open_for'), $this->tookComments($context->sourceId));
         $values = $later['values'];
         $messages = $later['messages'];
+
+        if (! isset($values[SearchAndSocial::KEY]) && $this->settings->bool(SearchAndSocial::KEY, WholeSite::DISCOURAGE)) {
+            $messages[] = new ImportMessage('setting.still-discouraged', 'This site still asks search engines to stay away, as it did before the import. Switch it off in Settings › Search and social once the site should be found.');
+        }
+
         [$home, $said] = $this->home($options, $context->sourceId, $pageType);
         $messages = [...$messages, ...$said];
         $plugin = is_string($answer['seo_plugin'] ?? null) ? $answer['seo_plugin'] : null;

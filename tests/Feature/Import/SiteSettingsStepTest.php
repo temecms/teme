@@ -71,6 +71,23 @@ it('copies the title, the tagline, posts per page, the feeds and the search engi
         ->and($said[1]->message)->toBe('The old site’s date format (j F Y), time format (H:i) and first day of the week aren’t kept: Teme writes dates as the site’s language does.');
 });
 
+it('leaves a site that asks search engines to stay away as it is, and says so (issue 2100)', function (): void {
+    $version = (int) (DB::table('settings')->where('group_key', 'seo')->value('version') ?? 0);
+    app()->call(fn (): mixed => scElevated(fn (): mixed => app(UpdateSettings::class)->execute(new UpdateSettingsInput('seo', ['discourage_search_engines' => true], [], [], $version, (string) $this->admin->id))));
+
+    $said = ssRun($this->source, $this->run, (new OldSite)->options(['blog_public' => '1']));
+
+    expect(app(SettingsReader::class)->bool('seo', 'discourage_search_engines'))->toBeTrue()
+        ->and(ssCodes($said))->toContain('setting.still-discouraged')->not->toContain('setting.discouraged');
+});
+
+it('switches nothing on for a site open to search engines, and says nothing of it', function (): void {
+    $said = ssRun($this->source, $this->run, (new OldSite)->options(['blog_public' => '1']));
+
+    expect(app(SettingsReader::class)->bool('seo', 'discourage_search_engines'))->toBeFalse()
+        ->and(ssCodes($said))->not->toContain('setting.still-discouraged')->not->toContain('setting.discouraged');
+});
+
 it('maps Discussion as I-586 says, the page size only when the old site paged its comments', function (): void {
     ssRun($this->source, $this->run, (new OldSite)->options([
         'default_comment_status' => 'open', 'comment_registration' => '1', 'close_comments_for_old_posts' => '1', 'close_comments_days_old' => '30',

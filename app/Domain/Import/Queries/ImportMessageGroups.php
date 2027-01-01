@@ -259,6 +259,7 @@ final class ImportMessageGroups
         'setting.posts-page-missing' => ['group' => 'Posts page not imported', 'sentence' => null],
         'setting.refused' => ['group' => 'Settings Teme wouldn’t take', 'sentence' => null],
         'setting.sitemap-refused' => ['group' => 'Sitemaps not sent on', 'sentence' => null],
+        'setting.still-discouraged' => ['group' => 'Search engines still asked to stay away', 'sentence' => null],
         'shortcode.imported' => ['group' => 'Shortcodes kept as imported content', 'sentence' => null],
         'shortcode.inline' => ['group' => 'Shortcode words kept in their line', 'sentence' => null],
         'shortcode.removed' => ['group' => 'Shortcodes removed', 'sentence' => 'A shortcode’s plugin isn’t on Teme, so the shortcode was taken out of the content.'],
