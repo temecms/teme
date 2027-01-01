@@ -39,6 +39,8 @@ export type AdminNavScreen = {
     key: string;
     label: string;
     icon: string;
+    /** A plugin's own picture, shown before its icon (issue 1193); absent when it ships none. */
+    picture?: string;
     href: string;
     /** A plugin's own tabs and shortcuts (issue 1758); absent for Teme's own screens. */
     tabs?: AdminNavPage[];

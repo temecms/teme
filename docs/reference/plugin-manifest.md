@@ -146,7 +146,8 @@
 | `contributes.columns[].label` | string | yes | The heading and the name in Columns. |  |
 | `contributes.columns[].kind` | enum | yes | What a cell holds; group is several small counts and icons. | "text", "number", "badge", "group" |
 | `contributes.columns[].width` | enum | no |  | "narrow", "medium", "wide" |
-| `contributes.columns[].types` | array | no | Content type keys; absent means every listed type. |  |
+| `contributes.columns[].types` | array | no | Content type keys; absent, or ["*"] alone, means every listed type. |  |
+| `contributes.columns[].typesFrom` | string | no | One of the plugin's content type settings: of the types above, the column is offered only on those chosen there, and on none while nothing is. |  |
 | `contributes.feedLinks` | array | no | Links core writes in every feed, after its own rel="self". Needs feeds.links. |  |
 | `contributes.feedLinks[].rel` | enum | yes |  | "hub" |
 | `contributes.feedLinks[].href` | string | yes | An https:// address, or {key} naming one of the plugin's own url or urls settings (a urls setting gives a link for each address, at most 5). | ^(https://.+\|\{[a-z][a-z0-9_]{1,40}\})$ |
@@ -196,7 +197,8 @@
 | `contributes.editorPanels[].label` | string | yes | The panel's name in the editor's Tools and at the head of its pane. |  |
 | `contributes.editorPanels[].description` | string | no | One line at the top of the panel. |  |
 | `contributes.editorPanels[].icon` | enum | no | The tool's icon. | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line", "sparkles", "pen-line", "list-checks", "mail", "inbox", "layout", "list", "user", "globe", "code", "grid" |
-| `contributes.editorPanels[].types` | array | yes | The content types whose editor shows the panel. |  |
+| `contributes.editorPanels[].types` | array | yes | The content types whose editor shows the panel, or ["*"] alone for every content type. |  |
+| `contributes.editorPanels[].typesFrom` | string | no | One of the plugin's content type settings: of the types above, the panel shows only on those chosen there, and on none while nothing is. |  |
 | `contributes.editorPanels[].permission` | string | no | One of the plugin's permissions, which a person must hold to see the panel. | ^[a-z][a-z0-9-]{1,23}$ |
 | `contributes.editorPanels[].actions` | array | no | What the panel can be asked to do: each queues one of the plugin's jobs on the item, as the person. |  |
 | `contributes.editorPanels[].actions[].id` | string | yes | The action's id, in the job's payload. | ^[a-z][a-z0-9-]{1,23}$ |
@@ -219,12 +221,12 @@
 | `contributes.editorChecks[].id` | string | yes | The check's id, which each result names. | ^[a-z][a-z0-9-]{1,23}$ |
 | `contributes.editorChecks[].label` | string | yes | The check's name in the editor, unless a result gives its own. |  |
 | `contributes.editorChecks[].types` | array | yes | The content types whose editor runs the check. |  |
-| `contributes.searchSection` | object | no | The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box or a section in its side panel: saved with each item's revision, under the plugin's key. |  |
+| `contributes.searchSection` | object | no | The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box, on its Search tab or as a section in its side panel: saved with each item's revision, under the plugin's key. |  |
 | `contributes.searchSection.label` | string | yes | The tab's name. |  |
 | `contributes.searchSection.description` | string | no | One line at the top of the tab. |  |
 | `contributes.searchSection.types` | array | yes | The content types whose editor shows the fields, or ["*"] alone for every content type. |  |
 | `contributes.searchSection.position` | enum | no | Where the tab sits among core's; last when absent. | "after-search", "after-social", "last" |
-| `contributes.searchSection.placement` | enum | no | Where the editor draws the fields: a tab in Search and social, the default, or a section in the side panel. | "tab", "side" |
+| `contributes.searchSection.placement` | enum | no | Where the editor draws the fields: a tab in Search and social, the default; a section in the side panel; or the Search tab itself, under the result preview, for at most two fields. | "tab", "side", "search" |
 | `contributes.searchSection.fields` | array | yes |  |  |
 | `contributes.searchSection.fields[].key` | string | yes | The value's key under the plugin's own. | ^[a-z][a-z0-9_]{0,31}$ |
 | `contributes.searchSection.fields[].type` | enum | yes | The kind of field. | "text", "textarea", "number", "boolean", "select", "url", "date", "email", "multiselect", "list" |
@@ -237,6 +239,7 @@
 | `contributes.searchSection.fields[].max` | number | no | A number field's greatest value. |  |
 | `contributes.searchSection.fields[].summary` | boolean | no | Whether the field's value shows in the tab's one-line summary; the first field's does when none says. |  |
 | `contributes.searchSection.fields[].search` | boolean | no | Whether a text, textarea or list field's words join the item's search text while it is published. |  |
+| `contributes.searchSection.fields[].quickEdit` | boolean | no | Whether the field also shows in a list's Quick edit, for at most three fields; not a multiselect, a list, or a select whose choices the plugin lists. |  |
 | `contributes.exports` | array | no | Files the plugin adds to the site's export, each named plugin_{code}_{id}.ndjson; the plugin implements HasExportKinds. |  |
 | `contributes.exports[].id` | string | yes | The export's id, in its file name. | ^[a-z][a-z0-9-]{1,23}$ |
 | `contributes.exports[].noun` | string | yes | What one line is, one and many, such as booking\|bookings. | ^[^\|]{1,40}\\|[^\|]{1,40}$ |

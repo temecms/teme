@@ -42,6 +42,7 @@ use Teme\Contracts\Ai\SiteAiRuns;
 use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\EditorialStages;
 use Teme\Contracts\Hooks\HookContract;
 use Teme\Contracts\Hooks\HookSender;
 use Teme\Contracts\Http\OutboundDelete;
@@ -525,6 +526,8 @@ final readonly class ManifestValidator
                 $errors[] = __(':class asks for PluginSecretStore, but the plugin declares no secret setting.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(SiteAiRuns::class) && (! in_array(Capability::Ai->value, $read->capabilities(), true) || ! array_any(PluginAiTasks::of($read), fn (DeclaredAiTask $task): bool => $task->runs()))) {
                 $errors[] = __(':class asks for SiteAiRuns, but the plugin declares no AI task that uses tools.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(EditorialStages::class) && ! in_array(Capability::ContentStatuses->value, $read->capabilities(), true)) {
+                $errors[] = __(':class asks for EditorialStages, but the plugin doesn’t ask for content.statuses.', ['class' => $class]);
             }
         }
 

@@ -48,7 +48,8 @@ it('draws the same HTML as bodyHtml, which stays', function (): void {
 
     $view = app(ArticleViews::class)->published($article->refresh());
 
-    expect(implode('', array_map(fn (Block $block): string => $block->html, $view->blocks)))->toBe($view->bodyHtml);
+    expect(implode('', array_map(fn (Block $block): string => $block->html, $view->blocks)))->toBe($view->bodyHtml)
+        ->and($view->withUrl('/elsewhere/')->parts)->toEqual($view->blocks);
 });
 
 it('has no blocks for an empty body', function (): void {

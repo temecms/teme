@@ -23,14 +23,26 @@ import ReviewController from '@/actions/App/Http/Admin/Contents/ReviewController
 import PluginListActionController from '@/actions/App/Http/Admin/PluginListActionController';
 import { CommentsCell } from '@/components/comments/comments-cell';
 import { ConfirmAction } from '@/components/confirm-action';
+import { ParentPicker } from '@/components/content/parent-picker';
+import type { ParentPage } from '@/components/content/parent-picker';
+import {
+    changedValues,
+    PluginQuickFields,
+} from '@/components/content/plugin-quick-fields';
 import InputError from '@/components/input-error';
 import { BulkBar } from '@/components/list/bulk-bar';
-import { BulkEditDialog } from '@/components/list/bulk-edit-dialog';
+import {
+    BulkEditDialog,
+    useBulkBatches,
+} from '@/components/list/bulk-edit-dialog';
 import type {
     BulkChanges,
     BulkEditReport,
 } from '@/components/list/bulk-edit-dialog';
+import { BulkResult } from '@/components/list/bulk-result';
 import { ColumnChooser } from '@/components/list/column-chooser';
+import { pluginHolds } from '@/components/list/holds';
+import { LongText } from '@/components/list/long-text';
 import { ConfirmItems } from '@/components/list/confirm-items';
 import { DataTable } from '@/components/list/data-table';
 import type { Column, SortDirection } from '@/components/list/data-table';
@@ -107,6 +119,7 @@ import {
 } from '@/routes/content';
 import { show as showMedia } from '@/routes/media';
 import type {
+    BulkReport,
     ContentIndexPage,
     ContentListAction,
     ContentRow,
@@ -120,7 +133,6 @@ import type { PluginCellValue } from '@/types/plugin-columns';
 import { showToast } from '@/components/flash-toast';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { formatDate, formatRecent, formatTime } from '@/lib/dates';
-import { cn } from '@/lib/utils';
 
 /** A title box saves on Enter, as a one-line field does: a title never holds a line break (issue 1216). */
 function saveOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -189,11 +201,14 @@ function QuickEdit({
         0,
     );
     const [picking, setPicking] = useState(false);
+    const [parent, setParent] = useState<ParentPage | null>(row.parent ?? null);
     const shownDate =
         row.publishedAt === null || row.publishedAt === undefined
             ? ''
             : zonedInput(row.publishedAt, page.siteTimezone);
     const [publishedAt, setPublishedAt] = useState(shownDate);
+    const own = row.pluginValues ?? {};
+    const [pluginValues, setPluginValues] = useState(own);
     const [day = '', time = ''] = publishedAt.split('T');
     const publishedIso =
         time === '' ? '' : zonedToIso(day, time, page.siteTimezone);
@@ -204,6 +219,18 @@ function QuickEdit({
                 type: page.type,
                 content: row.id,
             })}
+            // Only the plugins' values that changed, so a save never writes one over.
+            transform={(data) => {
+                const changed = changedValues(
+                    page.quickEditFields,
+                    own,
+                    pluginValues,
+                );
+
+                return Object.keys(changed).length === 0
+                    ? data
+                    : { ...data, plugin_values: changed };
+            }}
             onSuccess={onClose}
             className="flex min-h-0 flex-1 flex-col"
         >
@@ -369,6 +396,33 @@ function QuickEdit({
                                     message={errors.slug}
                                 />
                             </div>
+                            {/* As the author is: whoever may edit everyone's (issue 57). Sent only when changed. */}
+                            {page.hasParent && page.can.changeAuthor && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor={`parent-${row.id}`}>
+                                        {__('Under')}
+                                    </Label>
+                                    <ParentPicker
+                                        id={`parent-${row.id}`}
+                                        content={row.id}
+                                        value={parent}
+                                        onChange={setParent}
+                                        describedBy={`parent-${row.id}-error`}
+                                        invalid={errors.parent !== undefined}
+                                    />
+                                    {parent?.id !== row.parent?.id && (
+                                        <input
+                                            type="hidden"
+                                            name="parent_id"
+                                            value={parent?.id ?? ''}
+                                        />
+                                    )}
+                                    <InputError
+                                        id={`parent-${row.id}-error`}
+                                        message={errors.parent}
+                                    />
+                                </div>
+                            )}
                             <div className="grid items-start gap-4 sm:grid-cols-2">
                                 {page.can.changeAuthor && (
                                     <div className="grid gap-2">
@@ -510,6 +564,21 @@ function QuickEdit({
                         {page.typeTaxonomies.length > 0 && termCount === 0 && (
                             <input type="hidden" name="terms" value="" />
                         )}
+                        {page.quickEditFields.map((group) => (
+                            <PluginQuickFields
+                                key={group.key}
+                                group={group}
+                                item={row.id}
+                                values={pluginValues[group.key] ?? {}}
+                                errors={errors}
+                                onChange={(values) =>
+                                    setPluginValues((current) => ({
+                                        ...current,
+                                        [group.key]: values,
+                                    }))
+                                }
+                            />
+                        ))}
                     </SheetBody>
                     <SheetFooter data-test="quick-edit-actions">
                         <TextButton
@@ -1021,7 +1090,12 @@ export default function ContentIndex(page: ContentIndexPage) {
     const [bulkEditing, setBulkEditing] = useState(false);
     // Bulk Edit sets no flash: its report is the dialog's own, added up
     // from its batches.
-    const [editReport, setEditReport] = useState<BulkEditReport | null>(null);
+    const [editReport, setEditReport] = useState<
+        (BulkEditReport & { undone?: boolean }) | null
+    >(null);
+    const sendBatches = useBulkBatches(page.type);
+    // The report the person closed, by itself: the next one shows again.
+    const [bulkClosed, setBulkClosed] = useState<BulkReport | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [bulkBusy, setBulkBusy] = useState(false);
     const [bulkError, setBulkError] = useState<string | null>(null);
@@ -1154,7 +1228,27 @@ export default function ContentIndex(page: ContentIndexPage) {
                     ),
             },
         );
-    // The run that moved every match to the trash, undone as another (issue 1376).
+    const nounFor = (count: number) => (count === 1 ? singular : plural);
+    const changedWords = (count: number) =>
+        count === 0
+            ? __('Nothing changed.')
+            : __(':count :noun changed.', {
+                  count: count.toLocaleString(),
+                  noun: nounFor(count),
+              });
+    // An edit of a selection, put back as each item was (issue 2046).
+    const undoEdit = async (report: BulkEditReport) => {
+        setBulkBusy(true);
+        const back = report.changed.filter(({ id }) => id in report.was);
+        const undone = await sendBatches(back, {
+            action: 'undo',
+            was: report.was,
+        });
+        setBulkBusy(false);
+        setEditReport({ ...undone, undone: true });
+        router.reload();
+    };
+    // The run that changed every match, undone as another (issues 1376 and 2046).
     const undoRun = (undoes: string) =>
         router.post(
             BulkMatchingController.url({ type: page.type }),
@@ -1280,7 +1374,9 @@ export default function ContentIndex(page: ContentIndexPage) {
         [
             'author',
             'stage',
+            'language',
             ...page.typeTaxonomies.map((taxonomy) => taxonomy.key),
+            ...page.listFilters.map((listFilter) => listFilter.key),
         ]
             .map((key) => page.filters[key])
             .filter((value) => value !== undefined).length +
@@ -1436,7 +1532,7 @@ export default function ContentIndex(page: ContentIndexPage) {
         header: __('Title'),
         sort: sortBy('title'),
         minWidth: 320,
-        className: 'whitespace-normal max-sm:min-w-60',
+        className: 'max-sm:min-w-60',
         // A trashed item has no editor (it answers 404), and someone else's
         // the person may not edit answers 403, so either title stays plain.
         cell: (row) => (
@@ -1469,6 +1565,7 @@ export default function ContentIndex(page: ContentIndexPage) {
         owner: 'core',
         header: __('Status'),
         width: 120,
+        holds: 'state',
         cell: (row) => <StatusCell row={row} inTrash={inTrash} />,
     };
     const optional: (Column<ContentRow> & { label: string })[] = [
@@ -1491,9 +1588,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                       },
                       cell: (row: ContentRow) =>
                           row.parent ? (
-                              <span className="block truncate">
-                                  {shownTitle(row.parent.title)}
-                              </span>
+                              shownTitle(row.parent.title)
                           ) : (
                               <span className="text-ink-3">
                                   <span aria-hidden="true">—</span>
@@ -1513,9 +1608,7 @@ export default function ContentIndex(page: ContentIndexPage) {
             width: WIDTHS.author,
             fold: { order: 1, say: (row) => row.authorName ?? null },
             sort: authorSortable ? sortBy('author') : undefined,
-            cell: (row) => (
-                <span className="block truncate">{row.authorName ?? '—'}</span>
-            ),
+            cell: (row) => row.authorName ?? '—',
         },
         ...page.typeTaxonomies.map(
             (taxonomy): Column<ContentRow> & { label: string } => ({
@@ -1524,6 +1617,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                 header: taxonomy.plural,
                 label: taxonomy.plural,
                 width: taxonomy.hierarchical ? 146 : 168,
+                holds: 'state',
                 fold: {
                     order: taxonomy.hierarchical ? 9 : 8,
                     say: (row) =>
@@ -1578,23 +1672,13 @@ export default function ContentIndex(page: ContentIndexPage) {
                     return value === undefined ? (
                         <span className="text-ink-3">—</span>
                     ) : (
-                        <span
-                            className={cn(
-                                'block max-w-(--col-text)',
-                                field.kind === 'url'
-                                    ? 'line-clamp-2 wrap-anywhere whitespace-normal'
-                                    : 'truncate',
-                            )}
-                            title={
-                                field.kind === 'datetime' ? undefined : value
-                            }
-                        >
+                        <LongText>
                             {field.kind === 'datetime'
                                 ? formatDate(value)
                                 : field.kind === 'url'
                                   ? value.replace(/^https?:\/\//, '')
                                   : value}
-                        </span>
+                        </LongText>
                     );
                 },
             }),
@@ -1611,11 +1695,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                           order: 4,
                           say: (row: ContentRow) => row.template ?? null,
                       },
-                      cell: (row: ContentRow) => (
-                          <span className="block truncate">
-                              {row.template ?? __('Default')}
-                          </span>
-                      ),
+                      cell: (row: ContentRow) => row.template ?? __('Default'),
                   },
               ]
             : []),
@@ -1627,6 +1707,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                       header: __('Comments'),
                       label: __('Comments'),
                       width: WIDTHS.comments,
+                      holds: 'number' as const,
                       fold: {
                           order: 6,
                           say: (row: ContentRow) =>
@@ -1655,6 +1736,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                       header: __('Languages'),
                       label: __('Languages'),
                       width: 168,
+                      holds: 'state' as const,
                       // The marks are under the title already.
                       fold: { order: 3, say: () => null },
                       cell: (row: ContentRow) => (
@@ -1682,6 +1764,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                               ? __('Views, 7 days')
                               : __('Views, 30 days'),
                       width: WIDTHS.views,
+                      holds: 'number',
                       fold: {
                           order: 7,
                           say: (row) =>
@@ -1712,6 +1795,7 @@ export default function ContentIndex(page: ContentIndexPage) {
             header: __('Date'),
             label: __('Date'),
             width: WIDTHS.date,
+            holds: 'date',
             fold: { order: 2, say: (row) => dateWords(row, page) },
             sort: sortBy(dateSort),
             cell: (row) => <DateCell row={row} page={page} />,
@@ -1731,6 +1815,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                 label: column.label,
                 plugin: column.plugin,
                 width: column.width,
+                holds: pluginHolds(column.kind),
                 fold: {
                     order: 5,
                     say: (row) =>
@@ -1755,6 +1840,7 @@ export default function ContentIndex(page: ContentIndexPage) {
         id: 'menu',
         owner: 'core',
         width: 56,
+        holds: 'actions',
         className: 'px-2',
         header: <span className="sr-only">{__('Actions')}</span>,
         cell: (row) => {
@@ -2305,111 +2391,65 @@ export default function ContentIndex(page: ContentIndexPage) {
             )}
 
             {page.undoable !== null && page.undoable.id !== undoClosed && (
-                <Notice tone="info" role="status">
-                    <div
-                        data-test="undo-run"
-                        className="flex flex-wrap items-center gap-2"
-                    >
-                        <p>
-                            {__(':count :noun moved to the trash.', {
-                                count: page.undoable.count.toLocaleString(),
-                                noun:
-                                    page.undoable.count === 1
-                                        ? singular
-                                        : plural,
-                            })}
-                        </p>
-                        <Button
-                            type="button"
-                            variant="neutral"
-                            size="sm"
-                            disabled={bulkBusy}
-                            onClick={() => undoRun(page.undoable?.id ?? '')}
-                        >
-                            {__('Undo')}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => closeUndo(page.undoable?.id ?? '')}
-                        >
-                            {__('Close')}
-                        </Button>
-                    </div>
-                </Notice>
+                <BulkResult
+                    testId="undo-run"
+                    title={
+                        page.undoable.action === 'edit'
+                            ? changedWords(page.undoable.count)
+                            : __(':count :noun moved to the trash.', {
+                                  count: page.undoable.count.toLocaleString(),
+                                  noun: nounFor(page.undoable.count),
+                              })
+                    }
+                    left={
+                        page.undoable.skipped === 0
+                            ? undefined
+                            : page.undoable.refusal === null
+                              ? __(':count skipped.', {
+                                    count: page.undoable.skipped.toLocaleString(),
+                                })
+                              : __(':count skipped: :reason', {
+                                    count: page.undoable.skipped.toLocaleString(),
+                                    reason: page.undoable.refusal,
+                                })
+                    }
+                    busy={bulkBusy}
+                    onUndo={() => undoRun(page.undoable?.id ?? '')}
+                    onClose={() => closeUndo(page.undoable?.id ?? '')}
+                />
             )}
 
             {editReport && (
-                <Notice
-                    tone={editReport.notSent.length > 0 ? 'warn' : 'info'}
-                    role="status"
-                    title={__(':done changed; :skipped skipped', {
-                        done: editReport.done,
-                        skipped: editReport.skipped.length,
-                    })}
-                >
-                    {editReport.notSent.length > 0 && (
-                        <p>
-                            {__(':count not changed', {
-                                count: editReport.notSent.length,
-                            })}
-                        </p>
-                    )}
-                    {editReport.changed.length > 0 && (
-                        <ul className="list-disc ps-5">
-                            {editReport.changed.map((line) => (
-                                <li key={line.id}>
-                                    {shownTitle(line.title)}: {line.summary}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    {editReport.skipped.length > 0 && (
-                        <>
-                            <p className="font-medium">{__('Skipped:')}</p>
-                            <ul className="list-disc ps-5">
-                                {editReport.skipped.map((skip) => (
-                                    <li key={skip.id}>
-                                        {shownTitle(skip.title)} — {skip.reason}
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    )}
-                    {editReport.notSent.length > 0 && (
-                        <p className="text-danger-ink">
-                            {__(
-                                'Something went wrong, so these weren’t changed: :titles. Select them and try again.',
-                                {
-                                    titles: editReport.notSent
-                                        .map((item) => shownTitle(item.title))
-                                        .join(', '),
-                                },
-                            )}
-                        </p>
-                    )}
-                </Notice>
+                <BulkResult
+                    title={
+                        editReport.undone && editReport.done > 0
+                            ? __(':count :noun put back as before.', {
+                                  count: editReport.done.toLocaleString(),
+                                  noun: nounFor(editReport.done),
+                              })
+                            : changedWords(editReport.done)
+                    }
+                    skipped={editReport.skipped}
+                    failed={editReport.notSent}
+                    busy={bulkBusy}
+                    onUndo={
+                        Object.keys(editReport.was).length === 0
+                            ? undefined
+                            : () => void undoEdit(editReport)
+                    }
+                    onClose={() => setEditReport(null)}
+                />
             )}
 
-            {page.bulk && page.bulk.skipped.length > 0 && (
-                <Notice
-                    tone="info"
-                    role="status"
-                    title={__(':done changed; :skipped skipped:', {
-                        done: page.bulk.done,
-                        skipped: page.bulk.skipped.length,
-                    })}
-                >
-                    <ul className="list-disc ps-5">
-                        {page.bulk.skipped.map((skip) => (
-                            <li key={skip.id}>
-                                {shownTitle(skip.title)} — {skip.reason}
-                            </li>
-                        ))}
-                    </ul>
-                </Notice>
-            )}
+            {page.bulk &&
+                page.bulk.skipped.length > 0 &&
+                page.bulk !== bulkClosed && (
+                    <BulkResult
+                        title={changedWords(page.bulk.done)}
+                        skipped={page.bulk.skipped}
+                        onClose={() => setBulkClosed(page.bulk)}
+                    />
+                )}
 
             {selected.length > 0 && (
                 <BulkBar

@@ -40,9 +40,9 @@ An update is a new image. You never change code on a running server. You change 
 
 ## Seeing new releases
 
-Teme asks GitHub once an hour which releases exist. It sends nothing about the site. Tools › Updates shows the version running, the newest release and what it brings, with a link to every release on GitHub; a banner says when one is available.
+Teme asks GitHub once an hour which releases exist. It sends nothing about the site. **Tools › Updates** shows whether a newer version is ready, what an update means for the site, and what is new in it, in the release's own words and pictures; a banner on every page says when one is available. The site fetches those words itself and keeps them, so nobody's browser contacts GitHub. A release that says nothing of itself shows its changelog instead.
 
-To ask now, run the check in the scheduler's container, the only one with the token:
+To ask now, press **Check now** on that page. The scheduler looks within a minute, and the page says what it found. From the shell, run the check in the scheduler's container, the only one with the token:
 
 ```sh
 docker compose exec scheduler php artisan teme:updates:check
@@ -52,7 +52,9 @@ docker compose exec scheduler php artisan teme:updates:check
 
 On Dokploy, with the `updater` service running and a Dokploy API key pasted in **Settings › Updates** ([Running Teme on Dokploy](platforms/dokploy.md#switch-on-update-from-the-admin) says how), open **Tools › Updates** and press **Update now**. Teme says what will happen, asks for your password, records the request, and emails every administrator. The updater starts it within a minute: the deploy (which backs up and migrates), then `web`, the workers and the scheduler on the new release, then a last check, then the updater itself.
 
-While it runs, one screen says that Teme is updating. It shows no steps, because the site that would report them is the part being restarted. It asks the site every few seconds and opens the result by itself, and you can close it: the update carries on. After ten minutes with no answer it says so. **Technical details** keeps the steps of the last update, the deploys, the settings updating needs and how to update by hand.
+While it runs, one screen says that Teme is updating. It shows no steps, because the site that would report them is the part being restarted. It asks the site every few seconds and opens the result by itself, and you can close it: the update carries on. After ten minutes with no answer it says so. **Your last updates** then lists each version the site ran, and any update that didn't work with the reason. **Copy details for support** copies the version, the build, the host and the steps of the last update, with no key or token in it. The settings updating needs are in [Configuring Teme](configure.md).
+
+When the updater's last look at your host failed, the page says why, and still lets you try if an update may work: a host can refuse a check and accept an update. A failed try leaves the site as it is. When nothing can run an update, the button is off and the page gives the reason.
 
 When Teme runs as [one container](platforms/one-container.md), the admin's **Update** says to update from the host's own panel, except on a Dokploy Application that runs from the image, where the same button changes the image and redeploys it.
 

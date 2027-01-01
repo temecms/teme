@@ -9,7 +9,8 @@ screens:
 sources:
   - resources/js/components/header/site-status.tsx
   - resources/js/components/header/status-sheet.tsx
-  - resources/js/components/dashboard/site-status-panel.tsx
+  - resources/js/components/dashboard/needs-you.tsx
+  - resources/js/components/dashboard/site-health.tsx
   - app/Domain/Status
   - app/Domain/Seo
   - app/Domain/Addresses/AddressSettingsGroup.php
@@ -19,7 +20,7 @@ sources:
 
 # The site's status messages
 
-When something is wrong or in progress that you can fix, the **Site status** mark in the top bar shows how many things need a look. Choose it to read them, each with what to do. Home's **Site status** panel lists the same checks, with a tick beside those that pass. This page says what each message means and what to do.
+When something is wrong or in progress that you can fix, the **Site status** mark in the top bar shows how many things need a look. Choose it to read them, each with what to do. On Home, the same problems stand in **Needs you**, and **Site health** names the checks that pass. This page says what each message means and what to do.
 
 ## To act on a message
 
@@ -46,7 +47,19 @@ The banner says the scheduler hasn't run, or when it last did. Scheduled posts, 
 
 <!-- banner: VisitorAddressesHidden -->
 
-The banner says a proxy in front of the site passes visitors' addresses along, but Teme doesn't trust that proxy, so every reader looks like the proxy. Comments, sign-in limits and statistics then all see one address. It has no button. Tell whoever runs the server, and give them the banner's words: the setting is `TRUSTED_PROXIES`, in the host's environment, and the site must be deployed again after it is added. The banner goes by itself once the setting is right and a visitor has come in.
+The banner says a proxy in front of the site passes visitors' addresses along, but Teme doesn't trust that proxy, so every reader looks like the proxy. Comments, sign-in limits and statistics then all see one address. It has no button. Tell whoever runs the server, and give them the banner's words: the setting is `TRUSTED_PROXIES`, in the host's environment, and the site must be deployed again after it is added. When the banner says `TRUSTED_PROXIES` is right as it is, the proxy in front of Teme is what to change: it must trust Cloudflare's addresses. The banner goes by itself once the setting is right and a visitor has come in.
+
+## What to do when the banner says visitors are asking for another address
+
+<!-- banner: SiteAddressAnswers -->
+
+The banner names an address visitors keep asking for, and the only one this site answers to. Everyone who asks for the other one sees "This page can't be shown". It has no button. Tell whoever runs the server, and give them the banner's words. If the address visitors ask for is the right one, they set `APP_URL` to it in the host's environment and deploy again. If it isn't, such as `www` in front of the site's name, they send it on to the site's own address in the proxy or at the DNS provider. The banner goes within an hour of the last visitor who asked for it.
+
+## What to do when the banner says the site can't send email
+
+<!-- banner: EmailSetUp -->
+
+The banner says the site can't send email, so password resets, invitations and backup warnings reach nobody. Administrators see it. Choose **Set up email** to open **Settings › Email**, choose your email service there and send a test: [Settings](settings.md#to-set-up-the-sites-email) says how. The banner goes once email is set up.
 
 ## What to do when the banner says background work is waiting
 
@@ -129,7 +142,7 @@ The banner says a taxonomy saved on this site can't be used: its key or admin ad
 
 <!-- banner: UpdateAvailable -->
 
-The banner says a newer Teme release exists and which version the site runs. It says so with security fixes when any newer release carries them. Choose **See the update** to read what changed and how to update the server. The link is not shown on **Tools › Updates** itself, since you are already there. Administrators see it. It is the least urgent banner, unless it mentions security fixes.
+The banner says a newer Teme release exists and which version the site runs. It says so with security fixes when any newer release carries them. Choose **See the update** to read what is new and what updating means for the site. The link is not shown on **Tools › Updates** itself, since you are already there. Administrators see it. It is the least urgent banner, unless it mentions security fixes.
 
 ## What to do when the banner says a plugin can't run
 

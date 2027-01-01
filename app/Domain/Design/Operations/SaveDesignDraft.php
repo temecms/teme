@@ -19,14 +19,18 @@ namespace App\Domain\Design\Operations;
 use App\Domain\Design\Contrast;
 use App\Domain\Design\Operations\Concerns\ManagesDesign;
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
+use App\Domain\Design\ThemeWords;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Menus\CarriedMenus;
 use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\ThemeSlotSettings;
+use App\Domain\Settings\DraftedWords;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingRules;
 use App\Domain\Settings\SettingsCheck;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Themes\ManifestValidator;
 use App\Domain\Themes\ThemeRegistry;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Validation\ValidationException;
@@ -67,6 +71,17 @@ final class SaveDesignDraft extends BaseOperation
             }
 
             foreach (array_keys($values) as $key) {
+                $words = DraftedWords::split((string) $key);
+
+                // A theme's own words in one of the site's other languages, `footer_note@fr` (issue 1940).
+                if ($words !== null) {
+                    if (! in_array($words[0], $this->container->make(ThemeWords::class)->keys((string) $group), true) || ! in_array($words[1], $this->container->make(SiteLanguages::class)->others(), true)) {
+                        $problems["groups.{$group}.{$key}"] = [__('This setting has no words in that language.')];
+                    }
+
+                    continue;
+                }
+
                 $setting = $definition->setting((string) $key);
 
                 if ($setting === null || $setting->type === SettingType::Secret) {
@@ -132,7 +147,10 @@ final class SaveDesignDraft extends BaseOperation
             $draft = $record->draft_values ?? [];
 
             foreach ($changes as $key => $value) {
-                if ($value === $this->live($record, $this->setting($group, $key))) {
+                $words = DraftedWords::split($key);
+                $live = $words === null ? $this->live($record, $this->setting($group, $key)) : ($record->translations[$words[1]][$words[0]] ?? '');
+
+                if ($value === $live) {
                     unset($draft[$key]);
                 } else {
                     $draft[$key] = $value;
@@ -205,7 +223,7 @@ final class SaveDesignDraft extends BaseOperation
     private function checkMenus(array $values): void
     {
         $problems = [];
-        $menuKeys = $this->menuSettingKeys(array_keys($values));
+        $menuKeys = $this->menuSettingKeys($this->themes, array_keys($values));
 
         foreach ($values as $group => $changes) {
             foreach ($changes as $key => $value) {
@@ -224,41 +242,12 @@ final class SaveDesignDraft extends BaseOperation
     }
 
     /**
-     * Each theme group's keys whose manifest type is menu.
-     *
-     * @param  list<array-key>  $groups
-     *
-     * @return array<string, list<string>>
-     */
-    private function menuSettingKeys(array $groups): array
-    {
-        $keys = [];
-
-        foreach ($groups as $group) {
-            $group = (string) $group;
-
-            if (! str_starts_with($group, ThemeSlotSettings::GROUP_PREFIX)) {
-                continue;
-            }
-
-            $theme = $this->themes->find(substr($group, strlen(ThemeSlotSettings::GROUP_PREFIX)));
-
-            foreach ($theme?->manifest?->settings() ?? [] as $setting) {
-                if (($setting['type'] ?? null) === 'menu' && is_string($setting['key'] ?? null)) {
-                    $keys[$group][] = $setting['key'];
-                }
-            }
-        }
-
-        return $keys;
-    }
-
-    /**
      * When this save changes the brand or the theme, the brand that would
      * be live must pass contrast against the light background of the theme
      * that would be active, so a theme switch can't slip past a brand the
      * new theme fails; the dark scheme takes a lighter version of it (I-457).
-     * Each is this save's, else the draft's, else the live one.
+     * Each is this save's, else the draft's, else the live one. So for the
+     * theme's style, and for whether the theme uses the brand (issue 1517).
      *
      * @param  array<string, array<string, mixed>>  $values
      * @param  array<string, SettingsGroupRecord>  $records
@@ -266,34 +255,40 @@ final class SaveDesignDraft extends BaseOperation
     private function checkAccent(array $values, array $records): void
     {
         $changes = $values[self::DESIGN_GROUP] ?? [];
+        $record = $records[self::DESIGN_GROUP] ?? SettingsGroupRecord::query()->find(self::DESIGN_GROUP);
 
-        if (! array_key_exists('brand', $changes) && ! array_key_exists('theme', $changes)) {
+        // Nothing kept and nothing said: the site has no brand of its own.
+        if ($record === null) {
             return;
         }
 
-        $record = $records[self::DESIGN_GROUP];
         $wouldBe = fn (string $key): string => (string) ($changes[$key] ?? $record->draft_values[$key] ?? $this->live($record, $this->setting(self::DESIGN_GROUP, $key)));
-
+        $theme = $this->themes->find($wouldBe('theme'));
+        $group = $theme === null ? '' : ThemeSlotSettings::groupKey($theme->code);
+        $own = array_intersect_key($values[$group] ?? [], [ManifestValidator::STYLE_SETTING => true, 'use_brand_colour' => true]);
         $brand = $wouldBe('brand');
 
-        if ($brand === '') {
+        if ($brand === '' || (! array_key_exists('brand', $changes) && ! array_key_exists('theme', $changes) && $own === [])) {
             return;
         }
 
-        $theme = $this->themes->find($wouldBe('theme'));
-        $problems = Contrast::accentProblems($brand, Contrast::bases($theme !== null && $theme->usable() ? $theme->manifest : null)['light']);
+        $problems = Contrast::accentProblems($brand, $this->accentBase($this->registry, $theme, $values[$group] ?? []));
 
         if ($problems !== []) {
-            $field = array_key_exists('brand', $changes) ? 'brand' : 'theme';
+            $field = match (true) {
+                array_key_exists('brand', $changes) => self::DESIGN_GROUP.'.brand',
+                array_key_exists('theme', $changes) => self::DESIGN_GROUP.'.theme',
+                default => $group.'.'.array_key_first($own),
+            };
 
-            throw ValidationException::withMessages(['groups.'.self::DESIGN_GROUP.".{$field}" => implode(' ', $problems)]);
+            throw ValidationException::withMessages(["groups.{$field}" => implode(' ', $problems)]);
         }
     }
 
     private function setting(string $group, string $key): Setting
     {
-        // validate() has checked both exist.
-        return $this->registry->find($group)?->setting($key) ?? throw new LogicException("No setting [{$key}] in group [{$group}].");
+        // validate() has checked both exist; words in another language are their setting's.
+        return $this->registry->find($group)?->setting(DraftedWords::split($key)[0] ?? $key) ?? throw new LogicException("No setting [{$key}] in group [{$group}].");
     }
 
     /**

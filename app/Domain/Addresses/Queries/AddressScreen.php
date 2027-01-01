@@ -138,9 +138,8 @@ final class AddressScreen
             ->map(fn (mixed $id): string => (string) $id)
             ->all();
         $chosen = PrimaryCategory::pick($idsInTaxonomy, $fields[BuiltInFields::PRIMARY_CATEGORY] ?? null);
-        $values['category'] = $chosen === null
-            ? 'uncategorized'
-            : (string) (DB::table('terms')->where('id', $chosen)->value('slug') ?? 'uncategorized');
+        // Its parents before it, as in the address the item gets.
+        $values['category'] = $chosen === null ? 'uncategorized' : Addresses::termPath($chosen);
 
         return $values;
     }

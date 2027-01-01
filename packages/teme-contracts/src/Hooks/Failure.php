@@ -16,7 +16,7 @@ namespace Teme\Contracts\Hooks;
 /**
  * What a listener's failure does, declared by core on the hook, never by
  * the plugin. Only a Transform or a Collect may fail the operation; a
- * Notification goes on, a Gate refuses and a Resolve answers nothing.
+ * Notification and a Gate go on, and a Resolve answers nothing.
  *
  * @since 0.5.0
  */

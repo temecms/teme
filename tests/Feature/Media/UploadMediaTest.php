@@ -151,6 +151,14 @@ it('lets the operator add files from the command line', function (): void {
     expect(Media::query()->sole()->uploaded_by)->toBeNull();
 });
 
+it('goes on to the files after one that isn’t there, and says the command failed (issue 1629)', function (): void {
+    $this->artisan('teme:media:add', ['paths' => ['/nowhere/at-all.jpg', mediaJpeg()]])
+        ->expectsOutputToContain('/nowhere/at-all.jpg: there is no file here')
+        ->assertFailed();
+
+    expect(Media::query()->count())->toBe(1);
+});
+
 it('refuses an image it can’t read, such as a damaged GIF, saying what to do, and writes nothing', function (): void {
     expect(fn () => mediaUpload($this->author, mediaDamagedGif(), 'Quick-Money1.gif'))
         ->toThrow(ValidationException::class, 'This file looks like an image but can’t be read. It may be damaged. Open it in an image editor, save it again and upload it.')

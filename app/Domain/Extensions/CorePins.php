@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Extensions;
 
+use App\Domain\Updates\TemeVersion;
 use JsonException;
 use RuntimeException;
 
@@ -22,6 +23,9 @@ final readonly class CorePins
 {
     /** Where `teme:extensions:pins` writes the pins at image build. */
     public const string CACHE = 'bootstrap/cache/teme-core-pins.php';
+
+    /** The developer kit's package. */
+    private const string KIT = 'teme/contracts';
 
     /**
      * The pins for what Composer installed: every package and what each one
@@ -49,7 +53,7 @@ final readonly class CorePins
             }
 
             $version = (string) ($package['version'] ?? '');
-            $replace[$package['name']] = $version;
+            $replace[$package['name']] = $package['name'] === self::KIT ? self::kits($version) : $version;
 
             foreach (is_array($package['replace'] ?? null) ? $package['replace'] : [] as $name => $constraint) {
                 $replace[(string) $name] ??= $constraint === 'self.version' ? $version : (string) $constraint;
@@ -68,6 +72,16 @@ final readonly class CorePins
             'provide' => $provide,
             'hash' => substr(hash('sha256', json_encode([$replace, $provide], JSON_THROW_ON_ERROR)), 0, 16),
         ];
+    }
+
+    /**
+     * What the kit's pin stands for: its own version and, from 2.0.0, the
+     * last of kit 1 too, whose plugins still run (issue 820). Without it one
+     * plugin still written for kit 1 would keep every other from updating.
+     */
+    private static function kits(string $version): string
+    {
+        return str_starts_with(ltrim($version, 'vV'), '2.') ? TemeVersion::LAST_KIT_ONE.' || '.$version : $version;
     }
 
     /**

@@ -130,6 +130,11 @@ it('never lets a purge that fails break the Operation that asked for it', functi
         {
             return [];
         }
+
+        public function count(string $tag): int
+        {
+            return 0;
+        }
     });
 
     expect(cacheProbe($this->ferry)->execute(schedProbeInput()))->toBeNull();

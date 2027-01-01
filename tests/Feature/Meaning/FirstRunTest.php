@@ -154,8 +154,10 @@ it('keeps what was learned when switched off, so switching back on sends only wh
         ->and($this->store->activeSpace()?->id)->toBe($space->id);
 });
 
-it('removes every vector when switched off with remove', function (): void {
+it('removes every vector when switched off with remove, those of the model used before too (issue 1727)', function (): void {
     MeaningFixtures::switchOn();
+    MeaningFixtures::switchOn('voyage:voyage-3.5-lite');
+    expect($this->store->spaces)->toHaveCount(2);
 
     app(SwitchMeaningOff::class)->execute(new SwitchMeaningOffInput(keep: false, actorId: (string) $this->admin->id));
 

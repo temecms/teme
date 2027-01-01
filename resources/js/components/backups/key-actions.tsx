@@ -77,6 +77,12 @@ function CheckKey() {
             } else {
                 setError(__('The key could not be checked. Try again.'));
             }
+        } catch {
+            setError(
+                __(
+                    'The key could not be checked. Check your connection and try again.',
+                ),
+            );
         } finally {
             setBusy(false);
         }

@@ -19,12 +19,17 @@ use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Phases\Addresses\WordPressAddresses;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ImportFiles
 {
     /** How long an uploaded file is kept after the last import from it ends. */
     public const int KEEP_DAYS = 30;
+
+    /** How long an upload left unfinished, or a file that was refused, is kept. */
+    public const int UNFINISHED_HOURS = 24;
 
     /**
      * Returns one file as the upload form needs it, or null when it isn’t there.
@@ -47,28 +52,6 @@ final readonly class ImportFiles
             'state' => $file->state,
             'refused' => $file->refused,
             'sourceId' => $file->source_id === null ? null : (string) $file->source_id,
-        ];
-    }
-
-    /**
-     * Returns the export file linked to a source, if any, for the sites list’s subtitle.
-     *
-     * @return array{uploadedAt: string}|null
-     */
-    public function forSource(string $sourceId): ?array
-    {
-        $file = ImportFile::query()
-            ->where('source_id', $sourceId)
-            ->whereNull('deleted_at')
-            ->orderByDesc('created_at')
-            ->first();
-
-        if ($file === null) {
-            return null;
-        }
-
-        return [
-            'uploadedAt' => $file->created_at->utc()->toIso8601String(),
         ];
     }
 
@@ -233,17 +216,25 @@ final readonly class ImportFiles
     }
 
     /**
-     * Returns the IDs of the files Teme deletes by itself now: not deleted, with no import from them running, and whose last import ended more than 30 days ago.
+     * Returns the IDs of the files Teme deletes by itself now: not deleted, with no import from them running, and whose last import ended more than 30 days ago; or, with no import from them at all, an upload left unfinished for a day, a file refused a day ago, and one unused for 30 days (issue 1476).
      *
      * @return list<string>
      */
     public function due(): array
     {
+        $runs = fn (Builder $runs): Builder => $runs->selectRaw('1')->from('import_runs')->whereColumn('import_runs.file_id', 'import_files.id');
+
         return ImportFile::query()
             ->whereNull('deleted_at')
-            ->whereNotExists(fn ($runs) => $runs->selectRaw('1')->from('import_runs')->whereColumn('import_runs.file_id', 'import_files.id')->whereNull('ended_at'))
-            ->whereExists(fn ($runs) => $runs->selectRaw('1')->from('import_runs')->whereColumn('import_runs.file_id', 'import_files.id')->whereNotNull('ended_at'))
-            ->whereRaw('(SELECT max(ended_at) FROM import_runs WHERE import_runs.file_id = import_files.id) < ?', [now()->subDays(self::KEEP_DAYS)])
+            ->whereNotExists(fn (Builder $running): Builder => $runs($running)->whereNull('ended_at'))
+            ->where(fn (EloquentBuilder $either): EloquentBuilder => $either
+                ->whereRaw('(SELECT max(ended_at) FROM import_runs WHERE import_runs.file_id = import_files.id) < ?', [now()->subDays(self::KEEP_DAYS)])
+                ->orWhere(fn (EloquentBuilder $unused): EloquentBuilder => $unused
+                    ->whereNotExists($runs)
+                    ->where(fn (EloquentBuilder $old): EloquentBuilder => $old
+                        ->where('updated_at', '<', now()->subDays(self::KEEP_DAYS))
+                        // A piece received moves updated_at, so an upload still going on is never one of these.
+                        ->orWhere(fn (EloquentBuilder $left): EloquentBuilder => $left->whereIn('state', ['uploading', 'refused'])->where('updated_at', '<', now()->subHours(self::UNFINISHED_HOURS))))))
             ->orderBy('id')
             ->pluck('id')
             ->map(fn (mixed $id): string => (string) $id)

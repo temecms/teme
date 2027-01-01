@@ -33,7 +33,7 @@ beforeEach(function (): void {
 });
 
 it('shows both, the guest first, in the view data and on a card', function (): void {
-    $both = [new Person('Reuters', '/author/reuters/', 'News agency'), new Person('Ada Lovelace', $this->adaPage, null)];
+    $both = [new Person('Reuters', '/author/reuters/', 'News agency', account: $this->reuters), new Person('Ada Lovelace', $this->adaPage, null, account: (int) $this->ada->id)];
 
     expect(app(ArticleViews::class)->published($this->article)->authors)->toEqual($both)
         ->and(app(ListingViews::class)->items([(string) $this->article->id])[0]->authors)->toEqual($both);

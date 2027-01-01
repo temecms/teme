@@ -106,6 +106,14 @@ final readonly class PageCache
     public const string REDIRECT_OK = 'teme.page-cache.redirect-ok';
 
     /**
+     * The request attribute PublicController sets to what the page is, one
+     * of PageTags' kinds, when it is an item's or a search's.
+     *
+     * @since 5.0.0
+     */
+    public const string KIND = 'teme.page-cache.kind';
+
+    /**
      * A rate limit's headers: one reader's own count, kept by no stored
      * page and sent on no answer a shared cache may keep.
      */
@@ -369,9 +377,11 @@ final readonly class PageCache
 
         $status = $response->getStatusCode();
 
-        // Its address's, then everything it drew (I-263): taken before the
+        $kind = $status === 404 ? PageTags::KIND_NOT_FOUND : $request->attributes->get(self::KIND, PageTags::KIND_OTHER);
+
+        // Its address's and what it is, then everything it drew (I-263): taken before the
         // clock is read, since reading the site's clock records the settings.
-        $tags = array_values(array_unique([$key->urlTag(), ...$this->record->tags()]));
+        $tags = array_values(array_unique([$key->urlTag(), (string) $kind, ...$this->record->tags()]));
 
         try {
             $entry = new PageEntry(

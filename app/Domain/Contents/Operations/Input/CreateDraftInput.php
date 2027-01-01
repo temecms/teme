@@ -35,6 +35,8 @@ final readonly class CreateDraftInput implements OperationInput
         public ?string $language = null,
         public ?string $via = null,
         public string $kind = 'save',
+        /** Whether it may show pictures from other sites: only for a caller that has them copied into the library (issue 587). */
+        public bool $addsOutsidePictures = false,
     ) {}
 
     public function actorId(): ?string
@@ -52,6 +54,6 @@ final readonly class CreateDraftInput implements OperationInput
      */
     public function with(string $title, array $fields): self
     {
-        return new self($this->type, $title, $this->document, $fields, $this->actorId, $this->terms, $this->language, $this->via, $this->kind);
+        return new self($this->type, $title, $this->document, $fields, $this->actorId, $this->terms, $this->language, $this->via, $this->kind, $this->addsOutsidePictures);
     }
 }

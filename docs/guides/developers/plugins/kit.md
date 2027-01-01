@@ -49,15 +49,42 @@ You may not need the kit at all. A page of figures, tables and buttons can be dr
 | Component | What it is for |
 |---|---|
 | `DataTable` | The admin's table. Needs `columns`, `rows`, `rowKey` and a `caption`; `empty` is what it shows with no rows |
+| `LongText` | Text of any length in a cell that holds more than the text: two lines, then "…", with the whole of it on hover or a tap. `plain` is for text inside a link or a button |
 | `FilterRow` | The row above a table. Needs `search` and `active`, how many filters are on; `filters` and `clear` are optional. On a phone it folds the filters away |
 | `ColumnChooser` | Lets a person choose a content list's columns |
 | `BulkBar` | What can be done with the ticked rows. Needs `count`; `noun` names them, and its children are the buttons |
 | `Pager` | Newer and older. Needs both addresses, `newer` and `older`, `null` where there is none |
+| `SortableList` | A list people put in order; see [below](#a-list-people-put-in-order) |
 | `StatusPill` | A state in a word. `tone` is `ok`, `neutral`, `info`, `warn` or `danger` |
 | `TermChips` | A few terms in a cell, the rest behind a number. Needs `terms`, `noun` and `emptyLabel` |
 | `Badge`, `Kbd` | A small mark, and a key to press |
 
 A column of `DataTable` has an `id`, an `owner` (your plugin's code), a `header` and a `cell`, which draws one row's value. Give it a `minWidth`, and a `sort` when it can be sorted.
+
+Say what a column holds with `holds`, so a long name never pushes a button out of sight:
+
+- `text` wraps, to two lines when the cell is only text. A column that says nothing is this.
+- `number`, `date` and `state` stay on one line.
+- `actions` are buttons, always in view at the end of the row.
+
+On a phone each row is a card, with no work of yours: the first column of text at the top, then a line for each other column, and the buttons at the foot.
+
+### A list people put in order
+
+`SortableList` is for a list where the order matters, such as share buttons or the steps of a form. It is in the kit from Teme 5.0, so ask for `^5.0` in `requires`.
+
+```jsx
+<SortableList label="Share buttons" items={links} itemKey={(link) => link.id} itemName={(link) => link.name}
+    renderItem={(link) => link.name} onReorder={setLinks} />
+```
+
+A person drags an item by its handle, with a mouse or a finger, or moves it with the arrow keys from the handle, or with the arrows at its end. Each move is said to a screen reader, and the focus stays on the item. You write none of that.
+
+- `label` names the list, and `itemName` each item. A person who can't see the screen has only these.
+- `itemKey` tells items apart. Keep it the same when an item changes.
+- `onReorder` is called once for each move, with every item in its new order. Keep that order in your state and give it back as `items`. Nothing is saved until you save it.
+- `renderItem` draws the item, and `renderEnd`, optional, what stands after its arrows, such as a `Switch` that hides it.
+- `layout` is `rows` unless you say `grid`, which wraps. `disabled` stops every move.
 
 ## What happened
 
@@ -89,6 +116,7 @@ Never leave a person with a blank screen. Show a `Skeleton` while you load, an `
 |---|---|
 | `Panel`, `PanelHeader`, `PanelBody` | A raised box around things that belong together |
 | `PluginMark` | Your plugin's name beside something of its own on another screen. Needs `name` |
+| `SitePreview` | Your public markup in the site's own theme; see [below](#showing-what-readers-will-see) |
 | `Icon` | Draws an icon you give it in `iconNode` |
 
 ## Your data and actions
@@ -115,6 +143,19 @@ openMediaPicker({ caller: 'choose', action: 'Use this picture', multi: false, on
 ```
 
 `kinds` offers other files than images: `video`, `audio` or `document`.
+
+## Showing what readers will see
+
+`SitePreview` draws your plugin's public markup in the site's own theme: its colours, its fonts and its stylesheet, with yours. Use it beside settings that change how something looks to readers, on your own page or as a [preview beside a section](form-layout.md). It is in the kit from Teme 5.0.
+
+```jsx
+<SitePreview plugin="your-code" html={props.sample} title="The buttons in an article" />
+```
+
+- `html` is the markup readers get. Make it in PHP with the code that draws it on the site, and give it again when a setting changes: the preview follows at once.
+- Your sheets under `contributes.styles` are used, as [Stylesheets for a plugin's output](styles.md) says. `output` names one of them; without it, all are.
+- It stands between two lines of sample text. People switch between a phone's width and a computer's, and between light and dark when the theme follows the reader.
+- It is a picture. No script in your markup runs, and nothing in it can be pressed.
 
 ## What stays the same
 

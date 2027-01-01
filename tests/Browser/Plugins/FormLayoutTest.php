@@ -127,7 +127,7 @@ it('draws a record’s form with a column at the side, and its row with a switch
         ->assertSee('2 words.');
     expect(($this->sideways)($page))->toBe(0);
 
-    $page->click('button:has-text("Save")')->assertSee('Saved.');
+    $page->click('button:has-text("Save")')->assertSee(' saved.');
 
     $page = cmNavigate($page, '/admin/plugin/stylist');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="row-switch"]\') !== null');

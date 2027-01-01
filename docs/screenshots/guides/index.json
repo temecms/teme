@@ -19,6 +19,11 @@
         "light": "content.index.png",
         "dark": "content.index-dark.png"
     },
+    "content.tree": {
+        "label": "Pages tree",
+        "light": "content.tree.png",
+        "dark": "content.tree-dark.png"
+    },
     "dashboard": {
         "label": "Home",
         "light": "dashboard.png",
@@ -33,6 +38,11 @@
         "label": "Sign in",
         "light": "login.png",
         "dark": "login-dark.png"
+    },
+    "media.edit-image": {
+        "label": "Edit image",
+        "light": "media.edit-image.png",
+        "dark": "media.edit-image-dark.png"
     },
     "media.index": {
         "label": "Media",
@@ -104,10 +114,20 @@
         "light": "settings.discussion.png",
         "dark": "settings.discussion-dark.png"
     },
+    "settings.email": {
+        "label": "Email",
+        "light": "settings.email.png",
+        "dark": "settings.email-dark.png"
+    },
     "settings.fediverse": {
         "label": "Fediverse",
         "light": "settings.fediverse.png",
         "dark": "settings.fediverse-dark.png"
+    },
+    "settings.management-api": {
+        "label": "Apps and AI assistants",
+        "light": "settings.management-api.png",
+        "dark": "settings.management-api-dark.png"
     },
     "settings.seo": {
         "label": "Search and social",
@@ -178,5 +198,15 @@
         "label": "Types",
         "light": "types.index.png",
         "dark": "types.index-dark.png"
+    },
+    "users.index": {
+        "label": "People",
+        "light": "users.index.png",
+        "dark": "users.index-dark.png"
+    },
+    "users.profile.edit": {
+        "label": "A person’s profile",
+        "light": "users.profile.edit.png",
+        "dark": "users.profile.edit-dark.png"
     }
 }

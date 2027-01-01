@@ -76,14 +76,14 @@ If you don't manage plugins, **Plugins** in your menu lists the ones you may use
 
 On the plugin's page, choose **Add to menu**. It goes in the part of the menu it fits, such as **Structure**, and its pages are listed under its line.
 
-To move it, go to **Plugins**, open the menu with three dots (⋯) on its row, and choose a place under **In your menu**:
+To move it or take it out, choose **In your menu** on the same page. The menu with three dots (⋯) on its row in **Plugins** has the same choices:
 
 - **At the top** puts it under **Pinned**, for a plugin you use every day.
 - The next choice names the part it fits, such as Structure, and puts it there.
 - **Under Plugins** gives it a smaller line there. Its pages are then tabs on its own page.
-- **Nowhere** takes it out of your menu.
+- **Take it out of the menu** leaves it on **Plugins** only.
 
-Only your own menu changes, and each place holds ten.
+The message that follows has **Undo**, which puts the plugin back where it was. Only your own menu changes. The top and **Under Plugins** hold ten plugins each.
 
 If you manage plugins, the same menu can show a plugin to everyone who may use it. Some plugins ask for this when you turn them on: untick **Show it in everyone’s menu** if you don't want it. Each person can still move it or take it out of their own menu.
 
@@ -131,6 +131,8 @@ The **Plugins** page always opens, because plugins don't run on it.
 ## To change how the site looks
 
 On **Themes**, choose **Customise**. The theme's settings open beside your site, one group at a time. Your changes show in the preview as you make them, and nothing reaches readers until you choose **Save**. You can look at the home page, an article or an archive, at the width of a phone, a tablet or a desktop.
+
+On a site in more than one language, choose a language under **Words in** to write the theme's words in it, such as a button's or a line in the footer. Those boxes are marked with the language, and the preview shows a page in it. Under each box is what readers see while it is empty: the theme's own words in that language, if it brings any, or yours in the site's default language. Every other setting is the same in all languages.
 
 ## To try another theme
 

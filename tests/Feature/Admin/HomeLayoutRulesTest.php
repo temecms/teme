@@ -114,4 +114,76 @@ it('moves panels within their section and writes only sizes that differ', functi
             'dashboard.sizes' => ['my_drafts:full'],
         ],
     ],
+    'in two columns a panel moves among those of its own column' => [
+        [
+            'call' => 'moveBy',
+            'layout' => [
+                'order' => ['needs_you', 'publishing', 'latest_posts', 'scheduled'],
+                'hidden' => [],
+                'sizes' => ['needs_you' => 'large', 'publishing' => 'small', 'latest_posts' => 'large', 'scheduled' => 'small'],
+                'columns' => true,
+            ],
+            'owners' => ['needs_you' => 'core', 'publishing' => 'core', 'latest_posts' => 'core', 'scheduled' => 'core'],
+            'key' => 'needs_you',
+            'step' => 1,
+        ],
+        ['latest_posts', 'publishing', 'needs_you', 'scheduled'],
+    ],
+    'dropped in the side column a panel turns small, and stands where it was dropped' => [
+        [
+            'call' => 'dropOn',
+            'layout' => [
+                'order' => ['needs_you', 'publishing', 'latest_posts', 'scheduled'],
+                'hidden' => [],
+                'sizes' => ['needs_you' => 'large', 'publishing' => 'small', 'latest_posts' => 'large', 'scheduled' => 'small'],
+                'columns' => true,
+            ],
+            'owners' => ['needs_you' => 'core', 'publishing' => 'core', 'latest_posts' => 'core', 'scheduled' => 'core'],
+            'declared' => ['needs_you' => 'large', 'publishing' => 'small', 'latest_posts' => 'large', 'scheduled' => 'small'],
+            'key' => 'latest_posts',
+            'target' => 'publishing',
+            'after' => false,
+        ],
+        [
+            'order' => ['needs_you', 'latest_posts', 'publishing', 'scheduled'],
+            'hidden' => [],
+            'sizes' => ['needs_you' => 'large', 'publishing' => 'small', 'latest_posts' => 'small', 'scheduled' => 'small'],
+            'columns' => true,
+        ],
+    ],
+    'dropped in the wide column a panel declared small turns large' => [
+        [
+            'call' => 'dropOn',
+            'layout' => [
+                'order' => ['needs_you', 'publishing'],
+                'hidden' => [],
+                'sizes' => ['needs_you' => 'large', 'publishing' => 'small'],
+                'columns' => true,
+            ],
+            'owners' => ['needs_you' => 'core', 'publishing' => 'core'],
+            'declared' => ['needs_you' => 'large', 'publishing' => 'small'],
+            'key' => 'publishing',
+            'target' => 'needs_you',
+            'after' => true,
+        ],
+        [
+            'order' => ['needs_you', 'publishing'],
+            'hidden' => [],
+            'sizes' => ['needs_you' => 'large', 'publishing' => 'large'],
+            'columns' => true,
+        ],
+    ],
+    'an arrangement of the two columns is saved as one' => [
+        [
+            'call' => 'toPreferences',
+            'layout' => ['order' => ['needs_you'], 'hidden' => [], 'sizes' => ['needs_you' => 'large'], 'columns' => true],
+            'declared' => ['needs_you' => 'large'],
+        ],
+        [
+            'dashboard.order' => ['needs_you'],
+            'dashboard.hidden' => [],
+            'dashboard.sizes' => [],
+            'dashboard.columns' => true,
+        ],
+    ],
 ]);

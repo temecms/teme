@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { numberOf } from '@/hooks/use-typed-number';
 import { __ } from '@/lib/i18n';
-import type { CardMedia, DesignField } from '@/types';
+import type { CardMedia, DesignField, WordsLanguage } from '@/types';
 import type { FieldDefinition } from '@/types/settings';
 
 /** Whether every condition holds: the other setting has this value, or one of these. */
@@ -70,16 +70,32 @@ export function DesignFieldInput({
     onChange,
     media,
     menus = [],
+    language,
+    hint,
 }: {
     field: DesignField;
     value: unknown;
+    /** The language a box of words is written in, marked beside its label, on a site in more than one (issue 1940). */
+    language?: WordsLanguage;
+    /** What an empty box means, after the setting's own help. */
+    hint?: string;
     error?: string;
     onChange: (value: unknown) => void;
     media?: CardMedia | null;
     menus?: { id: string; name: string }[];
 }) {
     const id = `design-${field.key}`;
-    const help = field.description !== '' ? field.description : undefined;
+    const help =
+        [field.description, hint ?? '']
+            .filter((line) => line !== '')
+            .join(' ') || undefined;
+    const written =
+        language === undefined
+            ? {}
+            : {
+                  lang: language.tag,
+                  dir: field.type === 'url' ? 'ltr' : language.direction,
+              };
 
     if (field.type === 'boolean') {
         return (
@@ -148,7 +164,26 @@ export function DesignFieldInput({
     }
 
     return (
-        <Field htmlFor={id} label={field.label} help={help} error={error}>
+        <Field
+            htmlFor={id}
+            label={
+                language === undefined ? (
+                    field.label
+                ) : (
+                    <>
+                        {field.label}{' '}
+                        <span
+                            lang={language.tag}
+                            className="bg-surface-3 text-caption text-ink-2 ms-1 inline-flex h-5 items-center rounded-full px-2"
+                        >
+                            {language.name}
+                        </span>
+                    </>
+                )
+            }
+            help={help}
+            error={error}
+        >
             {field.type === 'select' && short(field.options) ? (
                 <Segmented
                     id={id}
@@ -213,6 +248,7 @@ export function DesignFieldInput({
             ) : field.type === 'textarea' ? (
                 <Textarea
                     id={id}
+                    {...written}
                     rows={4}
                     value={text(value)}
                     onChange={(event) => onChange(event.target.value)}
@@ -220,6 +256,7 @@ export function DesignFieldInput({
             ) : field.type === 'url' ? (
                 <Input
                     id={id}
+                    {...written}
                     type="url"
                     value={text(value)}
                     onChange={(event) => onChange(event.target.value)}
@@ -234,6 +271,7 @@ export function DesignFieldInput({
             ) : (
                 <Input
                     id={id}
+                    {...written}
                     value={text(value)}
                     onChange={(event) => onChange(event.target.value)}
                 />

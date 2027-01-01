@@ -43,6 +43,7 @@ import {
     useUploadTarget,
 } from './card-environment';
 import type { CardSettingsProps } from './card-environment';
+import { imageCredit } from './image-credit';
 
 type ImageAttrs = {
     mediaId: string | null;
@@ -54,6 +55,8 @@ type ImageAttrs = {
     decorative: boolean | null;
     caption: CardCaptionValue;
     credit: string | null;
+    /** No credit under the picture here, neither its own nor the library's. */
+    hideCredit?: boolean | null;
     width: string | null;
     /** Where the image links, as a text link stores it, or null. */
     href?: string | null;
@@ -111,6 +114,7 @@ export function ImageCard({
     const missingAlt = item !== undefined && isMissingAlt(attrs, item);
     const widths = optionsFor(manifest, 'image', 'width');
     const href = attrs.href ?? '';
+    const credit = imageCredit(attrs, item);
 
     return (
         <>
@@ -201,9 +205,12 @@ export function ImageCard({
                                 }
                                 className="text-small text-ink-2 min-w-0 flex-1"
                             />
-                            {attrs.credit && (
-                                <span className="text-caption text-ink-3 shrink-0 uppercase">
-                                    {attrs.credit}
+                            {credit !== '' && (
+                                <span
+                                    data-slot="card-credit"
+                                    className="text-caption text-ink-3 max-w-1/2 wrap-anywhere uppercase"
+                                >
+                                    {credit}
                                 </span>
                             )}
                         </figcaption>
@@ -491,6 +498,20 @@ export function ImageSettings({
     const item =
         typeof raw.mediaId === 'string' ? media[raw.mediaId] : undefined;
     const attrs = raw as ImageAttrs;
+    const hidden = attrs.hideCredit === true;
+    let creditHint: string | undefined;
+
+    if (hidden) {
+        creditHint = item?.credit
+            ? __(
+                  'Readers see no credit under this picture. It stays in the library.',
+              )
+            : __('Readers see no credit under this picture.');
+    } else if (item?.credit) {
+        creditHint = __("Leave empty to use the library's: “:credit”.", {
+            credit: item.credit,
+        });
+    }
 
     return (
         <>
@@ -530,9 +551,26 @@ export function ImageSettings({
             />
             <TextSetting
                 label={__('Credit')}
+                hint={creditHint}
                 value={attrs.credit}
                 onChange={(credit) => updateAttributes({ credit })}
+                disabled={hidden}
             />
+            {(hidden || item?.credit) && (
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                        id={`${String(raw.id)}-hide-credit`}
+                        data-test="image-hide-credit"
+                        checked={hidden}
+                        onCheckedChange={(checked) =>
+                            updateAttributes({ hideCredit: checked === true })
+                        }
+                    />
+                    <Label htmlFor={`${String(raw.id)}-hide-credit`}>
+                        {__('Show no credit here')}
+                    </Label>
+                </div>
+            )}
             <CardField label={__('Width')}>
                 {(props) => (
                     <SelectField

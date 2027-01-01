@@ -53,6 +53,8 @@ final class UserController extends Controller
             'roleCounts' => $screen['roleCounts'],
             'tabs' => $screen['tabs'],
             'users' => $screen['users'],
+            // The people articles credit who can't sign in, in their own view (issue 1903).
+            'writers' => $screen['writers'],
             'paging' => $screen['paging'],
             // Asked for when the delete dialog opens: everyone, however many.
             'reassignOptions' => Inertia::optional(fn (): array => $users->reassignOptions()),
@@ -70,6 +72,7 @@ final class UserController extends Controller
             email: $request->string('email')->toString(),
             role: $request->string('role')->toString(),
             actorId: $this->actorId($request),
+            personId: $request->filled('person') ? $request->string('person')->toString() : null,
         ));
 
         // As InviteUser stores it.

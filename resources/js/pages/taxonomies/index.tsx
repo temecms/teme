@@ -5,6 +5,7 @@ import TypesController from '@/actions/App/Http/Admin/TypesController';
 import { ConfirmAction } from '@/components/confirm-action';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
+import { LongText } from '@/components/list/long-text';
 import type { RowAction } from '@/components/list/row-actions';
 import { RowLine } from '@/components/list/row-line';
 import { RowMenu } from '@/components/list/row-menu';
@@ -12,6 +13,7 @@ import { ListPage } from '@/components/patterns/list-page';
 import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Notice } from '@/components/ui/notice';
+import { PluginMark } from '@/components/ui/plugin-mark';
 import { StatusPill } from '@/components/ui/status-pill';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __ } from '@/lib/i18n';
@@ -48,12 +50,14 @@ export default function TaxonomiesIndex({
             id: 'taxonomy',
             owner: 'core',
             header: __('Taxonomy'),
+            minWidth: 240,
             cell: (row) => <TaxonomyCell row={row} locked={locked} />,
         },
         {
             id: 'arranged',
             owner: 'core',
             header: __('Arranged'),
+            holds: 'state',
             className: 'hidden md:table-cell',
             cell: (row) => (row.hierarchical ? __('Nested') : __('Flat')),
         },
@@ -61,7 +65,6 @@ export default function TaxonomiesIndex({
             id: 'used-by',
             owner: 'core',
             header: __('Used by'),
-            className: 'hidden sm:table-cell',
             cell: (row) =>
                 row.usedBy.length === 0 ? __('None') : andList(row.usedBy),
         },
@@ -85,6 +88,7 @@ export default function TaxonomiesIndex({
             id: 'terms',
             owner: 'core',
             header: __('Terms'),
+            holds: 'number',
             className: 'text-end tabular-nums',
             cell: (row) => row.terms.toLocaleString(),
         },
@@ -92,13 +96,14 @@ export default function TaxonomiesIndex({
             id: 'source',
             owner: 'core',
             header: __('Source'),
-            className: 'hidden sm:table-cell',
+            holds: 'state',
             cell: (row) => <SourceBadge source={row.source} />,
         },
         {
             id: 'menu',
             owner: 'core',
             width: 56,
+            holds: 'actions',
             header: <span className="sr-only">{__('Actions')}</span>,
             cell: (row) =>
                 deletable(row, locked) ? (
@@ -174,16 +179,26 @@ function TaxonomyCell({ row, locked }: { row: TaxonomyRow; locked: boolean }) {
                     href={show.url(row.key)}
                     className="text-ink focus-visible:outline-ring justify-self-start rounded-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
-                    {row.plural}
+                    <LongText plain>{row.plural}</LongText>
                 </Link>
-                <div className="flex flex-wrap items-center gap-2">
-                    <code className="text-caption text-ink-2 font-mono break-all">
-                        {row.key}
-                    </code>
-                    <span className="sm:hidden">
-                        <SourceBadge source={row.source} />
-                    </span>
-                </div>
+                <code className="text-caption text-ink-2 font-mono break-all">
+                    {row.key}
+                </code>
+                {row.plugin !== null && (
+                    <p className="text-ink-2 text-caption mt-1 flex flex-wrap items-center gap-1">
+                        <PluginMark name={row.plugin} />
+                        <span>
+                            {row.pluginEnabled
+                                ? __('Comes from :plugin', {
+                                      plugin: row.plugin,
+                                  })
+                                : __(
+                                      'Comes from :plugin, which isn’t enabled: hidden, with its terms kept',
+                                      { plugin: row.plugin },
+                                  )}
+                        </span>
+                    </p>
+                )}
                 {row.source === 'refused' && row.reason !== null && (
                     <p className="text-danger-ink text-caption flex items-start gap-1 text-pretty">
                         <span className="flex h-lh shrink-0 items-center">
@@ -199,6 +214,10 @@ function TaxonomyCell({ row, locked }: { row: TaxonomyRow; locked: boolean }) {
 }
 
 function SourceBadge({ source }: { source: TaxonomyRow['source'] }) {
+    if (source === 'plugin') {
+        return <StatusPill tone="neutral">{__('Plugin')}</StatusPill>;
+    }
+
     if (source === 'code') {
         return <StatusPill tone="neutral">{__('Code')}</StatusPill>;
     }
@@ -212,14 +231,19 @@ function SourceBadge({ source }: { source: TaxonomyRow['source'] }) {
 
 /** A taxonomy made here with no terms: the only kind that can go. */
 function deletable(row: TaxonomyRow, locked: boolean): boolean {
-    return !locked && row.source !== 'code' && row.terms === 0;
+    return (
+        !locked &&
+        row.source !== 'code' &&
+        row.plugin === null &&
+        row.terms === 0
+    );
 }
 
 /** Under the name, always shown: View or Edit, and Open the terms. */
 function lineActions(row: TaxonomyRow, locked: boolean): RowAction[] {
     const href = show.url(row.key);
     const items: RowAction[] = [
-        row.source === 'code' || locked
+        row.source === 'code' || row.plugin !== null || locked
             ? { id: 'view', owner: 'core', label: __('View'), href }
             : {
                   id: 'edit',

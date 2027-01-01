@@ -49,6 +49,27 @@ final class TermCounts
     }
 
     /**
+     * What published() gives for each of these terms, by term ID, in one statement; a term with none isn't there.
+     *
+     * @param  list<string>  $termIds
+     * @param  list<string>  $types
+     *
+     * @return array<string, int>
+     *
+     * @since 5.0.0
+     */
+    public function publishedEach(array $termIds, array $types): array
+    {
+        if ($termIds === [] || $types === []) {
+            return [];
+        }
+
+        return DB::table('term_counts')->whereIn('term_id', $termIds)->whereIn('type', $types)->groupBy('term_id')
+            ->selectRaw('term_id, sum(published) as listed')->pluck('listed', 'term_id')
+            ->map(fn (mixed $listed): int => (int) $listed)->all();
+    }
+
+    /**
      * Applies one term's change for one type, by upsert. Call in a fixed term
      * order, as TermProjection does, so two Operations cannot deadlock.
      */

@@ -21,7 +21,6 @@ import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
 import { PluginMark } from '@/components/ui/plugin-mark';
 import { Progress } from '@/components/ui/progress';
 import { SelectField } from '@/components/ui/select-field';
-import { SoonTag } from '@/components/ui/soon-tag';
 import { StatusPill } from '@/components/ui/status-pill';
 import {
     costWords,
@@ -33,7 +32,7 @@ import {
 import { __, __n } from '@/lib/i18n';
 import { show as showSettings } from '@/routes/settings';
 import { index as toolsIndex } from '@/routes/tools';
-import { index } from '@/routes/tools/ai-activity';
+import { exportMethod as exportCsv, index } from '@/routes/tools/ai-activity';
 import type {
     AiActivityPage,
     AiActivityRow,
@@ -241,6 +240,7 @@ function ByPlugin({
             id: 'requests',
             owner: 'core',
             header: __('Requests'),
+            holds: 'number',
             className: 'text-right',
             cell: (row) => (
                 <span className={row.code === 'all' ? 'font-semibold' : ''}>
@@ -512,7 +512,7 @@ export default function AiActivity(page: AiActivityPage) {
             id: 'when',
             owner: 'core',
             header: __('When'),
-            className: 'whitespace-nowrap',
+            holds: 'date',
             cell: (row) => <time dateTime={row.at}>{when(row)}</time>,
         },
         {
@@ -582,7 +582,7 @@ export default function AiActivity(page: AiActivityPage) {
                         <OutcomeBadge outcome={row.outcome} />
                     )}
                     {row.why !== null && (
-                        <span className="text-ink-2 text-caption mt-1 block max-w-64 whitespace-normal">
+                        <span className="text-ink-2 text-caption mt-1 block">
                             {row.why}
                         </span>
                     )}
@@ -634,7 +634,7 @@ export default function AiActivity(page: AiActivityPage) {
             id: 'actions',
             owner: 'core',
             header: <span className="sr-only">{__('Actions')}</span>,
-            className: 'w-px text-right',
+            holds: 'actions',
             cell: (row) => (
                 <Button
                     variant="outline"
@@ -781,17 +781,19 @@ export default function AiActivity(page: AiActivityPage) {
                             </Link>
                         </Button>
                     )}
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        className="ms-auto"
-                        disabled
-                        data-test="ai-export"
-                    >
-                        <Download aria-hidden="true" />
-                        {__('Export CSV')}
-                        <SoonTag />
-                    </Button>
+                    {rows.length > 0 && (
+                        <Button variant="ghost" className="ms-auto" asChild>
+                            {/* A file, not a page: the browser downloads it. */}
+                            <a
+                                href={exportCsv({ query: keep }).url}
+                                download
+                                data-test="ai-export"
+                            >
+                                <Download aria-hidden="true" />
+                                {__('Export CSV')}
+                            </a>
+                        </Button>
+                    )}
                 </div>
 
                 <DataTable

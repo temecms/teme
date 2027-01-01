@@ -14,7 +14,7 @@ The contract is in `teme/contracts` from the release that adds it; its `@since` 
 
 ## Ask for the door
 
-Add `terms.write` to the manifest's `capabilities`, and ask for `Teme\Contracts\Taxonomy\TermWriter` in your plugin's constructor. People enabling the plugin read that it will "Create, change and remove terms of the taxonomies it brings". Asking for the door without the capability keeps the plugin from starting.
+Add `terms.write` to the manifest's `capabilities`, and ask for `Teme\Contracts\Taxonomy\TermWriter` in your plugin's constructor. People enabling the plugin read that it will "Create, change and remove terms of the taxonomies it brings, and add a category, tag or other term your site lacks when it files an article". Asking for the door without the capability keeps the plugin from starting.
 
 ## Create, update, list and remove
 
@@ -37,13 +37,13 @@ Teme writes through the same Operations the admin uses, as the site. A refusal i
 
 ## What it never does
 
-- It never touches core's taxonomies, the site's own, or another plugin's.
+- It never touches core's taxonomies, the site's own, or another plugin's. To read those, ask for `TermReader`: see [Reading content](content-read.md).
 - It never makes or changes a translation of a term, and it refuses a parent that is a translation.
 - Removing a term that items still use, or that has children, is refused.
 
-## ContentWriter still creates terms by name
+## Adding a missing term while filing an item
 
-`ContentWriter` (and editor suggestions) can still create a missing term by name when filing an item, under the acting person's rights, on any taxonomy that person may manage. That path stays. Use `TermWriter` when your plugin owns the taxonomy and needs to fill, rename or clear it without attaching it to an item.
+With `terms.write`, `ContentWriter` also creates a term by its name when you file an item under one the site lacks, under the acting person's rights, on any taxonomy that person may manage. Without the capability that write is refused. A plugin that names developer kit 1 may still do it without, until Teme 6. A term in an editor suggestion needs no capability, because a person accepts it. Use `TermWriter` when your plugin owns the taxonomy and needs to fill, rename or clear it without attaching it to an item.
 
 ## Test it
 

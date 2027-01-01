@@ -48,6 +48,7 @@ use stdClass;
  * @property int|null $uploaded_by
  * @property string|null $source_url
  * @property string|null $uploaded_for
+ * @property array<string, mixed>|null $edits
  * @property int $working_uses
  * @property int $published_uses
  */
@@ -71,6 +72,7 @@ final class Media extends Model
             'focal_x' => 'integer',
             'focal_y' => 'integer',
             'variant_set' => 'integer',
+            'edits' => 'array',
             'uploaded_by' => 'integer',
             'working_uses' => 'integer',
             'published_uses' => 'integer',

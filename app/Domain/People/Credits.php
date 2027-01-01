@@ -194,6 +194,23 @@ final class Credits
     }
 
     /**
+     * The item's own bylines in order, by the keys SetBylines takes; none
+     * while it credits its owner.
+     *
+     * @return list<string>
+     */
+    public function bylines(string $contentId): array
+    {
+        return array_values(DB::table('content_bylines')
+            ->join('people', 'people.id', '=', 'content_bylines.person_id')
+            ->where('content_bylines.content_id', $contentId)
+            ->orderBy('content_bylines.position')
+            ->get(['people.id', 'people.user_id'])
+            ->map(fn (object $row): string => ($row->user_id === null ? Credit::person((string) $row->id) : Credit::account((int) $row->user_id))->key())
+            ->all());
+    }
+
+    /**
      * The address slug of the item's first credit as stored now, or null;
      * one statement, read only for a pattern that holds {author}.
      */

@@ -22,6 +22,12 @@ final readonly class Manifest
     /** Listing pages' length when a theme doesn't set its own, as 1.6a's listings were. */
     public const int PER_PAGE = 10;
 
+    /** How many related posts an article gets when a theme doesn't say. */
+    public const int RELATED = 3;
+
+    /** The most related posts a theme may ask for. */
+    public const int MOST_RELATED = 12;
+
     /** Between a page's title and the site's name when a theme doesn't say. */
     public const string TITLE_SEPARATOR = '–';
 
@@ -113,6 +119,20 @@ final readonly class Manifest
     }
 
     /**
+     * The navigation slots in which the theme draws the icon someone chose for an item (issue 1412), each a slot it declares.
+     *
+     * @return list<string>
+     *
+     * @since 5.0.0
+     */
+    public function navigationIcons(): array
+    {
+        $slots = $this->raw['navigation_icons'] ?? null;
+
+        return is_array($slots) ? array_values(array_intersect(array_map(strval(...), array_keys($this->navigations())), $slots)) : [];
+    }
+
+    /**
      * The regions the theme draws, slug => their declaration (1.6e).
      *
      * @return array<string, array<string, mixed>>
@@ -201,6 +221,18 @@ final readonly class Manifest
         $perPage = $this->raw['per_page'] ?? null;
 
         return is_int($perPage) ? $perPage : self::PER_PAGE;
+    }
+
+    /**
+     * How many related posts an article gets; 0 when the theme draws none, so none are read.
+     *
+     * @since 5.0.0
+     */
+    public function related(): int
+    {
+        $related = $this->raw['related'] ?? null;
+
+        return is_int($related) ? max(0, min(self::MOST_RELATED, $related)) : self::RELATED;
     }
 
     /**

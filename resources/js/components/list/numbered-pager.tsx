@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { __ } from '@/lib/i18n';
 import { savePreferences } from '@/lib/preferences';
 import type { ListPages } from '@/types/list-pages';
@@ -265,8 +266,14 @@ function RowsBox({
 }) {
     const perPage = usePage().props.preferences['lists.per_page'];
     const [value, setValue] = useState(String(perPage));
+    // From Enter until the new rows are there, both requests long (issue 2043).
+    const [busy, setBusy] = useState(false);
 
     const apply = async () => {
+        if (busy) {
+            return;
+        }
+
         const typed = Number.parseInt(value, 10);
 
         if (!Number.isFinite(typed)) {
@@ -282,9 +289,15 @@ function RowsBox({
             return;
         }
 
+        setBusy(true);
+
         if (await savePreferences({ 'lists.per_page': chosen })) {
-            router.visit(href({ page: '1' }), { preserveScroll: true });
+            router.visit(href({ page: '1' }), {
+                preserveScroll: true,
+                onFinish: () => setBusy(false),
+            });
         } else {
+            setBusy(false);
             setValue(String(perPage));
             toast.error(__('Couldn’t save. Try again in a moment.'));
         }
@@ -311,16 +324,28 @@ function RowsBox({
                         void apply();
                     }
                 }}
+                readOnly={busy}
                 className="h-8 w-14 px-2 text-center tabular-nums"
             />
+            {busy && (
+                <span
+                    role="status"
+                    data-test="pager-rows-busy"
+                    className="flex items-center gap-2"
+                >
+                    <Spinner role={undefined} aria-hidden="true" />
+                    {__('Loading…')}
+                </span>
+            )}
         </label>
     );
 }
 
 /**
- * A small numeric box for a page number: Enter goes to that page, and a
- * number past the last goes to the last. On a phone it holds the current
- * page; beside the numbers it starts empty.
+ * A small numeric box for a page number: Enter goes to that page, and so
+ * does leaving the box, since an iPhone's number pad has only Done (issue
+ * 1683). A number past the last goes to the last. On a phone it holds the
+ * current page; beside the numbers it starts empty.
  */
 function PageBox({
     page,
@@ -336,7 +361,7 @@ function PageBox({
     const [value, setValue] = useState(page === null ? '' : String(page));
 
     const go = () => {
-        const number = Number.parseInt(value, 10);
+        const number = Math.min(Number.parseInt(value, 10), last);
 
         if (!Number.isFinite(number) || number < 1 || number === page) {
             setValue(page === null ? '' : String(page));
@@ -344,7 +369,9 @@ function PageBox({
             return;
         }
 
-        router.visit(href({ page: String(Math.min(number, last)) }));
+        // Beside the numbers the box is empty again, so leaving it goes nowhere twice.
+        setValue(page === null ? '' : String(number));
+        router.visit(href({ page: String(number) }));
     };
 
     return (
@@ -357,6 +384,7 @@ function PageBox({
             onChange={(event) =>
                 setValue(event.target.value.replace(/\D/g, '').slice(0, 6))
             }
+            onBlur={go}
             onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                     event.preventDefault();

@@ -74,7 +74,7 @@ it('draws the address popover headed with close, copy, and no Change address but
         ->toContain('data-test="address-copy"')
         ->toContain('Copy the address')
         ->toContain('Address copied')
-        ->toContain("The last part of this post's address.")
+        ->toContain('The last part of the :noun’s address.')
         ->toContain('The old address will keep sending readers here once you update.')
         ->toContain('tidySlug')
         ->toContain('slugFromTitle')

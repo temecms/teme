@@ -200,6 +200,11 @@ it('checks a recovery key in its dialog, place by place', function (): void {
         $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
         ($this->seen)($page, 'Opens the backups at This server.');
         $page->assertScript('document.querySelector(\'[role="dialog"]\').innerText.includes("This is Recovery key.")');
+
+        // A connection that drops says so (issue 1651).
+        $page->script("XMLHttpRequest.prototype.send = function () { setTimeout(() => this.dispatchEvent(new Event('error')), 10); }");
+        $page->click('[data-test="check-key-submit"]');
+        ($this->seen)($page, 'The key could not be checked. Check your connection and try again.');
     } finally {
         $ready->delete();
     }
@@ -213,6 +218,8 @@ it('answers a restore’s pause: this server is now the site', function (): void
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/backups');
     ($this->seen)($page, 'Backups are paused because this site was restored');
+    // The held button says why (issue 1653).
+    $page->assertScript("document.getElementById(document.querySelector('[data-test=\"backup-now\"]').getAttribute('aria-describedby'))?.textContent.startsWith('Backups are paused')", true);
     $page->click('[data-test="restored-site"]');
     cmWaitUntil($page, $settled);
     $page->click('[role="dialog"] >> text="This server is now the site"');

@@ -142,6 +142,20 @@ it('brings an own image that isn’t in the media list, with no outside site tic
         ->and(oisSaid())->toBe([]);
 });
 
+it('brings no picture of a post that was left behind (issue 1477)', function (): void {
+    $this->files['cdn.partner.example/photos/harbour.jpg'] = $this->harbour;
+    $this->files['cdn.partner.example/photos/left.jpg'] = dlJpeg(320, 240);
+    $this->companion->items('content', [
+        oisItem(20, '<p><img src="https://cdn.partner.example/photos/harbour.jpg"></p>'),
+        [...oisItem(21, '<p><img src="https://cdn.partner.example/photos/left.jpg"></p>'), 'status' => 'draft'],
+    ]);
+    importPhaseAlone(app(OutsideImagesStep::class));
+    importRun($this->source, choices: ['outside_images' => ['cdn.partner.example'], 'drafts' => false]);
+
+    expect(Media::query()->pluck('source_url')->all())->toBe(['https://cdn.partner.example/photos/harbour.jpg'])
+        ->and(oisAsked('cdn.partner.example'))->toBe(1);
+});
+
 it('brings each image from a ticked site once, keyed by its address, and leaves other sites’ images alone (I-1703)', function (): void {
     $this->files['cdn.partner.example/photos/harbour.jpg'] = $this->harbour;
     $this->files['photos.other.example/boat.jpg'] = dlJpeg(320, 240);

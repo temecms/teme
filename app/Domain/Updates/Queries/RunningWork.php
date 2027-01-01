@@ -19,6 +19,7 @@ use App\Domain\Ai\Asking\Jobs\AnswerAiRequest;
 use App\Domain\Backups\Jobs\SendBackupAlertEmails;
 use App\Domain\Cache\Jobs\PurgeCdn;
 use App\Domain\Cache\Jobs\WarmPages;
+use App\Domain\Cache\PageWarmingJobKind;
 use App\Domain\Cache\PurgeDeferredPages;
 use App\Domain\Comments\Jobs\SendCommentApprovedEmail;
 use App\Domain\Comments\Jobs\SendCommentWaitingEmails;
@@ -63,6 +64,7 @@ final readonly class RunningWork
         PluginJobKind::KEY => 'plugins',
         ImportedBlockConversionJobKind::KEY => 'plugins',
         MediaRegenerationJobKind::KEY => 'media',
+        PageWarmingJobKind::KEY => 'cache',
     ];
 
     /** Queued work no tracked job covers, by the job's class: each job waiting or taken counts once. */

@@ -22,6 +22,7 @@ use App\Domain\Search\Operations\ReindexSearchEngine;
 use App\Domain\Search\PostgresSiteSearch;
 use App\Domain\Search\SearchEngineSync;
 use App\Domain\Search\SearchFeed;
+use App\Domain\Search\Snippet;
 use App\Domain\Site\ListingViews;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
@@ -66,6 +67,18 @@ it('shows the hits the chosen engine gives', function (): void {
     $hits = app(SiteSearch::class)->search(new SearchRequest('manger', 1, 10, null, 'fr'));
 
     expect(array_map(fn (SearchHit $hit): string => $hit->contentId, $hits->hits))->toBe([$id]);
+});
+
+it('passes on an engine’s counts of the types a search may find, and that there are more (issue 1729)', function (): void {
+    $id = LanguageSite::version($this->site->editor, 'Ils mangeaient', 'fr', null, [], publish: true);
+    Searcher::$answer = fn (SearchRequest $request): SearchHits => new SearchHits([new SearchHit($id, 'engine')], 1000, true, ['post' => 900, 'secret_type' => 100]);
+
+    $asked = app(SiteSearch::class)->search(new SearchRequest('manger', 1, 10, null, 'fr', counts: true));
+    $notAsked = app(SiteSearch::class)->search(new SearchRequest('manger', 1, 10, null, 'fr'));
+
+    expect($asked->counts)->toBe(['post' => 900])
+        ->and($asked->totalCapped)->toBeTrue()
+        ->and($notAsked->counts)->toBe([]);
 });
 
 it('falls back to core’s search when the engine fails', function (): void {
@@ -141,14 +154,24 @@ it('sends every published item again on a reindex, through the operation', funct
     expect(Searcher::$indexed)->toHaveKey($id);
 });
 
-it('escapes an engine’s snippet, and lets only a mark through', function (): void {
+it('shows an engine’s snippet as text, and marks the matches it points at (issue 820)', function (): void {
     $id = LanguageSite::version($this->site->editor, 'Ils mangeaient', 'fr', null, [], publish: true);
-    Searcher::$answer = fn (SearchRequest $request): SearchHits => new SearchHits([new SearchHit($id, '<mark>manger</mark> <script>alert(1)</script><b onmouseover="x()">hi</b>')], 1, false);
+    Searcher::$answer = fn (SearchRequest $request): SearchHits => new SearchHits([new SearchHit($id, 'Où manger ? <script>alert(1)</script><b onmouseover="x()">hi</b> <mark>', [[3, 6]])], 1, false);
 
     $hit = app(SiteSearch::class)->search(new SearchRequest('manger', 1, 10, null, 'fr'))->hits[0];
 
-    expect($hit->snippetHtml)->toBe('<mark>manger</mark> &lt;script&gt;alert(1)&lt;/script&gt;&lt;b onmouseover=&quot;x()&quot;&gt;hi&lt;/b&gt;');
+    expect(Snippet::html($hit))->toBe('Où <mark>manger</mark> ? &lt;script&gt;alert(1)&lt;/script&gt;&lt;b onmouseover=&quot;x()&quot;&gt;hi&lt;/b&gt; &lt;mark&gt;');
 });
+
+it('leaves out a match that isn’t in the snippet, or lies over another (issue 820)', function (array $marks, string $html): void {
+    expect(Snippet::html(new SearchHit('x', 'a <b> c', $marks)))->toBe($html);
+})->with([
+    'none' => [[], 'a &lt;b&gt; c'],
+    'one that splits what would be an entity' => [[[2, 1], [3, 1]], 'a <mark>&lt;</mark><mark>b</mark>&gt; c'],
+    'past the end' => [[[6, 2], [90, 1]], 'a &lt;b&gt; c'],
+    'over an earlier one' => [[[0, 3], [2, 2]], '<mark>a &lt;</mark>b&gt; c'],
+    'not whole numbers' => [[['0', '1'], [-1, 2], [0, 0], [0], 'x'], 'a &lt;b&gt; c'],
+]);
 
 it('never shows a password-protected item the engine names', function (): void {
     $id = LanguageSite::version($this->site->editor, 'Ils mangeaient', 'fr', null, [], publish: true);

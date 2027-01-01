@@ -241,12 +241,15 @@ export function EditorHeader({
     /** Live preview's toggle, where the item has a page to show. */
     live?: ReactNode;
 }) {
-    const pinnable = [...PINNABLE_TOOLS, ...pluginTools.map((tool) => tool.id)];
-    const { pins, saving, refused, toggle } = usePins(pinnable);
     const tools = offeredTools([
         ...coreTools(panes, { assistant, canShare }),
         ...pluginTools,
     ]);
+    const pinnable = [
+        ...PINNABLE_TOOLS,
+        ...pluginTools.map((tool) => tool.id),
+    ].filter((id) => tools.some((tool) => tool.id === id));
+    const { pins, saving, refused, toggle } = usePins(pinnable);
     const icon = (tool: EditorTool) => (
         <Button
             key={tool.id}

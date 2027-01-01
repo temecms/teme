@@ -71,11 +71,11 @@ it('closes comments on two posts from Bulk edit, and reports each (I-688)', func
         ->click('[aria-label="Select Harbour news"]')
         ->click('[aria-label="Select Market day"]')
         ->click('[role="region"][aria-label="Bulk actions"] >> text="Edit…"')
-        ->click('[role="dialog"] [role="combobox"][id$="-discussion"]')
-        ->click('[role="option"] >> text="Closed"')
-        ->press('Apply to 2')
-        ->assertSee('Harbour news: discussion set to Closed')
-        ->assertSee('Market day: discussion set to Closed');
+        ->click('[data-test="bulk-edit-discussion"] button')
+        ->click('[data-test="bulk-edit-discussion"] label:text-is("Closed")')
+        ->assertSeeIn('[role="dialog"]', '1 change to 2 posts')
+        ->press('Change 2 posts')
+        ->assertSee('2 posts changed.');
 
     expect(($this->discussionOf)($this->harbour))->toBe(Discussion::Closed)
         ->and(($this->discussionOf)($this->market))->toBe(Discussion::Closed);
@@ -98,7 +98,7 @@ it('passes axe on Posts with Quick edit open, and with Bulk edit open, every tar
         ->assertNotPresent('[role="dialog"]')
         ->click('[aria-label="Select Harbour news"]')
         ->click('[role="region"][aria-label="Bulk actions"] >> text="Edit…"')
-        ->assertSee('Each change applies to every item listed.')
+        ->assertSee('What you leave alone stays as it is.')
         ->assertNotPresent('[role="listbox"]')
         // The dialog and its overlay fade in, and axe doesn't retry: it would read their colours mid-fade.
         ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [role=\"dialog\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1');

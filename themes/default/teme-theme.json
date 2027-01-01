@@ -8,7 +8,7 @@
     "license": "MIT",
     "screenshot": "screenshot.png",
     "requires": {
-        "teme": ">=0.1.0-dev <2.0"
+        "teme": ">=0.1.0-dev <3.0"
     },
     "title_separator": "–",
     "per_page": 12,
@@ -103,6 +103,7 @@
         "primary": "Header",
         "footer": "Footer"
     },
+    "navigation_icons": ["primary"],
     "regions": {
         "after-content": {
             "label": "After the article",
@@ -223,6 +224,22 @@
                 "hidden": "Hidden"
             },
             "default": "wide"
+        },
+        {
+            "key": "show_writer_picture",
+            "type": "boolean",
+            "label": "Show the writer’s picture beside their name",
+            "description": "On articles. Someone with no picture has their initials.",
+            "fieldset": "content",
+            "default": false
+        },
+        {
+            "key": "show_writer_picture_on_cards",
+            "type": "boolean",
+            "label": "Show it on cards in lists too",
+            "description": "Smaller, on the front page, categories and search.",
+            "fieldset": "content",
+            "default": false
         },
         {
             "key": "show_author_box",

@@ -60,7 +60,7 @@ Two-factor sign-in means a stolen password is not enough to get in. An administr
 
 *Warning:* if you lose both your phone and your recovery codes, only an administrator can get you back in.
 
-Once it is on, **Security** and **Two-factor sign-in** show it as **On**. To see your codes again, choose **Show recovery codes**. To turn it off, choose **Turn off…**, then **Turn off**.
+Once it is on, **Security** and **Two-factor sign-in** show it as **On**. To see your codes again, choose **Show recovery codes**. If you have used most of them, or someone may have seen them, choose **Make new codes…**, then **Make new codes**: the old ones stop working at once. To turn it off, choose **Turn off…**, then **Turn off**.
 
 ## To use a recovery code
 
@@ -88,6 +88,6 @@ Some changes are sensitive: they can lock people out or move data. Before one, t
 
 Signing in with your password counts, and so does each time you type it here: Teme doesn't ask again for eight hours. An administrator can change how long, under **Settings › People**, **A password confirmation lasts**.
 
-A few things ask again after 15 minutes, because they open the site to someone else: inviting people and changing their roles, API tokens, backup places and recovery keys, a copy of the whole site, and your own email address. A browser that **Remember me** signed in is asked once, as nobody typed the password there.
+A few things ask again after 15 minutes, because they open the site to someone else: inviting people and changing their roles, connecting apps and making tokens, backup places and recovery keys, a copy of the whole site, and your own email address. A browser that **Remember me** signed in is asked once, as nobody typed the password there.
 
 To change your password itself, see [your account](your-account.md).

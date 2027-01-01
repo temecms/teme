@@ -25,6 +25,7 @@ final readonly class PluginWords
         'ContentSaved' => 'an item saved',
         'ContentPublished' => 'an item published',
         'ContentUnpublished' => 'an item unpublished',
+        'ItemAddressChanged' => 'an item’s address changed',
         'ContentScheduled' => 'an item scheduled',
         'ContentTrashed' => 'an item moved to the trash',
         'ContentRestored' => 'an item taken out of the trash',
@@ -109,7 +110,7 @@ final readonly class PluginWords
                 : __('Use the site’s connected :providers accounts, without ever seeing their keys', ['providers' => implode(', ', $accounts)]),
             Capability::SecurityRead->value => __('Read the security log’s lines about its own rules and notes'),
             Capability::PeopleSignins->value => __('Hear when people sign in, fail to sign in and sign out'),
-            Capability::TermsWrite->value => __('Create, change and remove terms of the taxonomies it brings'),
+            Capability::TermsWrite->value => __('Create, change and remove terms of the taxonomies it brings, and add a category, tag or other term your site lacks when it files an article'),
             Capability::SiteScripts->value => __('Run its own code in visitors’ browsers on the pages that show its output'),
             Capability::Tools->value => trans_choice('Offer :count tool that can be run from the management API|Offer :count tools that can be run from the management API', $tools, ['count' => $tools]),
             Capability::MeaningRead->value => __('Find which of your published items are closest in meaning to one of them, or to text it sends. Text it sends is turned into numbers by your site’s AI connection and spends its AI budget.'),
@@ -120,7 +121,7 @@ final readonly class PluginWords
             Capability::ContentStatuses->value => __('Add stages of its own to your drafts, such as “Pitch” or “Assigned”, and let the people it names move drafts between them'),
             Capability::RequestsGate->value => __('Refuse visitors to your site, its API, sign-in and admin, by rules it gives Teme: by address, country, browser, path and how often they ask. The Plugins, Extensions and Updates pages are never refused'),
             Capability::PagesHeaders->value => __('Add security headers to every page'),
-            Capability::FiguresProvide->value => __('Tell you how many views and visitors your pages have, and, if it counts them itself, be told each page that is viewed (which page and when, never who)'),
+            Capability::FiguresProvide->value => __('Tell you how many views and visitors your pages have, and, if it counts them itself, be told each page that is viewed: which page, when, and a code for the reader that changes every day and says nothing of who they are'),
             Capability::SiteConsent->value => __('Decide which scripts may run before a reader agrees'),
             default => $capability,
         });
@@ -268,6 +269,24 @@ final readonly class PluginWords
     public static function searchSection(string $label, array $types): string
     {
         return __('Add a tab, “:label”, to Search and social for :types, whose values are saved with each item.', ['label' => $label, 'types' => implode(', ', $types)]);
+    }
+
+    /**
+     * The consent's line for a plugin's own fields on core's Search tab, by
+     * their labels and the types' names.
+     *
+     * @param  list<string>  $labels  the fields' labels
+     * @param  list<string>  $types  the types' names, as the admin shows them
+     *
+     * @since 5.0.0
+     */
+    public static function fieldsOnSearch(array $labels, array $types): string
+    {
+        $quoted = array_map(fn (string $label): string => '“'.$label.'”', $labels);
+        $last = array_pop($quoted);
+        $named = $quoted === [] ? (string) $last : implode(', ', $quoted).' '.__('and').' '.$last;
+
+        return __('Add :fields to the Search tab of Search and social for :types, saved with each item.', ['fields' => $named, 'types' => implode(', ', $types)]);
     }
 
     /**

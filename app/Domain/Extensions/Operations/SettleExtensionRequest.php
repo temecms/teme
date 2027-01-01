@@ -4,8 +4,10 @@
  * Finishes an updated plugin in a process that runs its new version (issue
  * 1373): keeps the agreement given while the installer waited, as the person
  * who gave it, or runs its waiting database changes, as the person who asked.
- * Only the operator. Done once: what is refused is logged and stays on the
- * plugin's row, where its own button deals with it.
+ * The installer kept the yes already, as the new version began
+ * (KeepAgreedAccess, issue 2040); this does the rest of enabling. Only the
+ * operator. Done once: what is refused is logged, the yes goes back, and the
+ * plugin's row says why, where its own button deals with it.
  *
  * @package Teme
  * @since   3.0.0
@@ -18,6 +20,7 @@ namespace App\Domain\Extensions\Operations;
 
 use App\Domain\Extensions\ExtensionAction;
 use App\Domain\Extensions\ExtensionKind;
+use App\Domain\Extensions\Operations\Input\KeepAgreedAccessInput;
 use App\Domain\Extensions\Operations\Input\SettleExtensionRequestInput;
 use App\Domain\Extensions\RequestStatus;
 use App\Domain\Extensions\Sources\ExtensionRequest;
@@ -33,11 +36,15 @@ use App\Domain\Support\Security\Operator;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
 use Throwable;
 
 final class SettleExtensionRequest extends BaseOperation
 {
+    /** The key of the request's report that says why the yes couldn't be kept. */
+    private const string REFUSED = 'refused';
+
     public function __construct(private readonly PluginRegistry $registry) {}
 
     protected function authorize(OperationInput $input): void
@@ -71,9 +78,31 @@ final class SettleExtensionRequest extends BaseOperation
             return DB::transaction(fn (): bool => $this->settle($request, $request->package));
         } catch (Throwable $refused) {
             report($refused);
+            $this->takeBack($request, $refused);
 
             return false;
         }
+    }
+
+    /** The yes goes back to what it was, so the plugin waits for one, and why is kept for its row. */
+    private function takeBack(ExtensionRequest $request, Throwable $refused): void
+    {
+        if (app(KeepAgreedAccess::class)->execute(new KeepAgreedAccessInput($request, null)) !== true) {
+            return;
+        }
+
+        $why = $refused instanceof ValidationException ? $refused->getMessage() : __('Teme couldn’t finish the update; the server’s log has the details.');
+        DB::table('extension_requests')->where('id', $request->id)->update(['report' => json_encode([...$request->report, self::REFUSED => $why], JSON_THROW_ON_ERROR)]);
+    }
+
+    /** Why the yes to this version of the plugin couldn't be kept, or null when nothing refused it. */
+    public static function refusal(string $package, string $version): ?string
+    {
+        $row = DB::table('extension_requests')->where('package', $package)->where('kind', ExtensionKind::Plugin->value)->where('status', RequestStatus::Done->value)->orderByDesc('finished_at')->first();
+        $request = $row === null ? null : ExtensionRequest::fromRow($row);
+        $why = $request->report[self::REFUSED] ?? null;
+
+        return is_string($why) && ($request->agreed['access']['version'] ?? null) === $version ? $why : null;
     }
 
     private function settle(ExtensionRequest $request, string $package): bool
@@ -87,7 +116,7 @@ final class SettleExtensionRequest extends BaseOperation
 
         $agreed = $request->agreed['access'] ?? null;
 
-        if (! Consent::covers($record->consent, $manifest)) {
+        if (isset($record->consent['before']) || ! Consent::covers($record->consent, $manifest)) {
             // Only what was read and agreed to: EnablePlugin refuses anything else.
             if (! is_array($agreed) || $request->agreedBy === null) {
                 return false;

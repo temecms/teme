@@ -2,6 +2,19 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
+## 1.4.0
+
+It needs Teme 5.0.
+
+### Changed
+
+- **The target keyword is on the Search tab** of Search and social, above the SEO title and the description that are written for it. The Teme SEO tab, which held only that field, is gone. Every keyword you have is kept (#1933).
+- **A line under the keyword says how well it is used,** such as "Used in 3 of 5 places", with a link to the details (#1933).
+
+### Added
+
+- **The target keyword in Quick edit,** so you can set it from the Posts and Pages lists (#1841).
+
 ## 1.3.1
 
 ### Fixed

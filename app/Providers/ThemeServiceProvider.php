@@ -24,14 +24,18 @@ use App\Domain\Design\SiteIconSizes;
 use App\Domain\Design\SiteLogoCheck;
 use App\Domain\Design\ThemeSettings;
 use App\Domain\Menus\SlotMenus;
+use App\Domain\People\PublicProfiles;
 use App\Domain\Regions\RegionDrawing;
 use App\Domain\Regions\Regions;
 use App\Domain\Settings\Events\SettingsChanged;
 use App\Domain\Settings\SettingsCheck;
 use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Site\Icons;
+use App\Domain\Site\NetworkIcons;
 use App\Domain\Site\OpeningWords;
 use App\Domain\Site\PageWarnings;
 use App\Domain\Site\PublishedCounts;
+use App\Domain\Site\TermAncestors;
 use App\Domain\Status\Checks\NavigationSlotsBound;
 use App\Domain\Status\Checks\ThemeUsable;
 use App\Domain\Status\StatusChecks;
@@ -45,6 +49,7 @@ use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
 
 final class ThemeServiceProvider extends ServiceProvider
@@ -55,6 +60,10 @@ final class ThemeServiceProvider extends ServiceProvider
         $this->app->scoped(ActiveTheme::class);
         $this->app->scoped(OpeningWords::class);
         $this->app->scoped(PublishedCounts::class);
+        $this->app->scoped(TermAncestors::class);
+        $this->app->scoped(PublicProfiles::class);
+        $this->app->scoped(NetworkIcons::class);
+        $this->app->scoped(Icons::class);
         $this->app->scoped(ComponentOverrides::class);
         $this->app->scoped(ComposerRegistry::class);
         $this->app->scoped(PageWarnings::class);
@@ -79,6 +88,9 @@ final class ThemeServiceProvider extends ServiceProvider
         // @regionHasContent('sidebar') … @endregionHasContent: true when <x-teme::region name="sidebar"> would draw anything, the answer it draws from.
         Blade::if('regionHasContent', fn (string $name): bool => $this->app->make(RegionDrawing::class)->hasContent($name));
 
+        // @number($page->total): a number as the page's language writes it, such as 14,000 or 14.000; @number($share, 1) with one decimal place.
+        Blade::directive('number', fn (string $expression): string => '<?php echo e(\\'.Number::class.'::format('.$expression.', locale: app()->getLocale())); ?>');
+
         // One dispatcher for every theme view: a composer registered on its
         // own couldn't be taken back when the active theme changes.
         View::composer('theme::*', fn (ViewContract $view) => $this->app->make(ComposerRegistry::class)->compose($view));
@@ -92,7 +104,7 @@ final class ThemeServiceProvider extends ServiceProvider
         // Favicon sizes for design.site_icon, queued after publish (issue 388).
         Event::listen(SettingsChanged::class, SiteIconSizes::class);
 
-        // The site logo is a PNG, JPEG or WebP picture (issue 22).
+        // The site logo is a PNG, JPEG, WebP or SVG picture (issue 22).
         $this->app->tag([SiteLogoCheck::class], SettingsCheck::TAG);
 
         // Administrators are told when the site's theme can't draw it.

@@ -1,9 +1,10 @@
 <?php
 
 /**
- * The one request the update check makes (I-?? draft): Teme's release list
- * from GitHub's API, with the read-only token while the repository is
- * private, sending nothing about this site; and what the answer means.
+ * What the update check asks GitHub (I-?? draft): Teme's release list from
+ * its API, with the read-only token while the repository is private, sending
+ * nothing about this site; what the answer means; and, once for each newer
+ * release, the file with what it says of itself (issue 1918).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -14,8 +15,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Updates;
 
+use App\Domain\Updates\WhatsNew\WordsFormat;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 final readonly class GitHubReleases
 {
@@ -66,6 +70,59 @@ final readonly class GitHubReleases
                 : "GitHub can’t find {$repository}. ".self::AGAIN),
             default => ReleaseCheck::failed("GitHub answered {$status}. ".self::AGAIN),
         };
+    }
+
+    /**
+     * What a release says of itself (issue 1918), from the address the list
+     * gave: the file, or null when it couldn't be had or is larger than a
+     * site reads. GitHub sends a file on to its own storage once, which is
+     * followed there alone and never with the token.
+     */
+    public function words(string $address): ?string
+    {
+        $token = config('teme.updates.token');
+
+        try {
+            $response = $this->file($address, is_string($token) && $token !== '' ? $token : null);
+
+            if ($response->redirect()) {
+                $storage = $response->header('Location');
+
+                if (preg_match('{^https://[a-z0-9-]+\.githubusercontent\.com/}', $storage) !== 1) {
+                    return null;
+                }
+
+                $response = $this->file($storage, null);
+            }
+
+            if ($response->status() !== 200) {
+                return null;
+            }
+
+            $body = $response->toPsrResponse()->getBody();
+            $contents = '';
+
+            while (! $body->eof() && strlen($contents) <= WordsFormat::MOST_BYTES) {
+                $contents .= $body->read(65_536);
+            }
+        } catch (ConnectionException|RuntimeException) {
+            return null;
+        }
+
+        return strlen($contents) > WordsFormat::MOST_BYTES ? null : $contents;
+    }
+
+    private function file(string $address, ?string $token): Response
+    {
+        $request = Http::withUserAgent(self::USER_AGENT)
+            ->accept('application/octet-stream')
+            ->withoutRedirecting()
+            // Read as it comes, so one too large is left there.
+            ->withOptions(['stream' => true])
+            ->connectTimeout(5)
+            ->timeout(30);
+
+        return ($token === null ? $request : $request->withToken($token))->get($address);
     }
 
     private function found(mixed $items, string $repository, string $etag): ReleaseCheck

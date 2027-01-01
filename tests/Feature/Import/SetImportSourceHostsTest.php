@@ -129,7 +129,7 @@ it('refuses while a run is running and writes nothing', function (): void {
         ['cdn.example.com'],
         (string) $this->admin->id,
     ))))->toThrow(function (ValidationException $refusal): void {
-        expect($refusal->errors()['source'][0] ?? null)->toBe('Stop the import that’s running first: it needs the application password.');
+        expect($refusal->errors()['source'][0] ?? null)->toBe('The import that’s running uses these addresses. Stop it, or wait until it ends, then save them.');
     });
 
     expect($this->source->fresh()->other_hosts)->toBe($before);

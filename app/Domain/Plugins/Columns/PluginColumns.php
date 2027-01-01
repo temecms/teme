@@ -18,6 +18,7 @@ use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Plugins\Area\AreaPlugin;
 use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
+use App\Domain\Plugins\Contributions\ShownTypes;
 use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\ManifestText;
@@ -50,6 +51,7 @@ final class PluginColumns
         private readonly PluginRegistry $registry,
         private readonly ColumnClock $clock,
         private readonly Container $container,
+        private readonly ShownTypes $types,
     ) {}
 
     /**
@@ -105,9 +107,10 @@ final class PluginColumns
                     continue;
                 }
 
-                $types = $entry['types'] ?? null;
+                $types = array_values(array_filter(is_array($entry['types'] ?? null) ? $entry['types'] : [], is_string(...)));
+                $from = is_string($entry['typesFrom'] ?? null) ? $entry['typesFrom'] : null;
 
-                if (is_array($types) && $types !== [] && ! in_array($type, $types, true)) {
+                if (! in_array($type, $this->types->of($record->code, $types === [] ? [ShownTypes::EVERY] : $types, $from), true)) {
                     continue;
                 }
 

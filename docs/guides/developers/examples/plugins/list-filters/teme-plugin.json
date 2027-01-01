@@ -5,7 +5,7 @@
     "label": "Review scores",
     "description": "Keeps a review state for each post and page, so the lists can filter by it.",
     "version": "1.0.0",
-    "requires": { "teme": "^1.8" },
+    "requires": { "teme": "^2.0" },
     "plugin": "Example\\ReviewScores\\ReviewScores",
     "capabilities": [],
     "owns": { "tables": ["review_scores_states"] },

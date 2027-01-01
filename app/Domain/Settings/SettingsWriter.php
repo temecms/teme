@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\Settings;
 
 use App\Domain\Cache\PublicChanges;
+use App\Domain\Design\ThemeWords;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Hooks\PendingNotifications;
 use App\Domain\Security\SecurityEventType;
@@ -39,6 +40,30 @@ final readonly class SettingsWriter
     private const int HISTORY_KEPT = 100;
 
     public function __construct(private SettingsRegistry $registry) {}
+
+    /**
+     * Whether two values are the same, whatever order an item's fields are
+     * in: PostgreSQL gives a stored repeater's back in its own (issue 1618).
+     */
+    private static function same(mixed $one, mixed $other): bool
+    {
+        return self::ordered($one) === self::ordered($other);
+    }
+
+    private static function ordered(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $value = array_map(self::ordered(...), $value);
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
 
     /**
      * Applies the write and returns the group's version after it. A write
@@ -68,13 +93,13 @@ final readonly class SettingsWriter
             $value = SettingRules::normalise($setting, $raw);
             $current = array_key_exists($key, $overrides) ? $overrides[$key] : $setting->default;
 
-            if ($value === $current) {
+            if (self::same($value, $current)) {
                 continue;
             }
 
             // Defaults are never written: a value equal to the default
             // removes the override instead (docs/architecture/settings.md).
-            if ($value === $setting->default) {
+            if (self::same($value, $setting->default)) {
                 unset($overrides[$key]);
             } else {
                 $overrides[$key] = $value;
@@ -251,7 +276,8 @@ final readonly class SettingsWriter
             $value = SettingRules::normalise($setting, $raw);
             $default = array_key_exists($key, $record->overrides) ? $record->overrides[$key] : $setting->default;
 
-            if ($value === '' || $value === null || $value === $default) {
+            // The same as the default language's says nothing, unless a theme would bring its own words in its place (issue 1940).
+            if ($value === '' || $value === null || ($value === $default && app(ThemeWords::class)->brought($group, $key, $language) === null)) {
                 unset($words[$key]);
             } else {
                 $words[$key] = $value;

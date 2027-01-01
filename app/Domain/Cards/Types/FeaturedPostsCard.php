@@ -25,6 +25,7 @@ use App\Domain\Cards\RegionCard;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Regions\FeaturedPosts;
 use App\Domain\Site\ListingViews;
+use App\Domain\Site\TypeItems;
 use App\Domain\Themes\ActiveTheme;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Support\Facades\View;
@@ -51,7 +52,7 @@ final class FeaturedPostsCard implements CardType, RegionCard
 
     public function description(): string
     {
-        return 'A short list of posts: ones you choose, the latest of a type, or a random mix that changes every day, optionally filed under one category or tag.';
+        return 'A short list of posts: ones you choose, those of a type by date or by title, or a random mix that changes every day, optionally filed under one category or tag.';
     }
 
     public function since(): string
@@ -70,6 +71,10 @@ final class FeaturedPostsCard implements CardType, RegionCard
             'termId' => new CardAttribute('termId', ['nullable', 'string', 'regex:'.self::ID]),
             'count' => new CardAttribute('count', ['integer', 'min:1', 'max:'.self::MOST], 5),
             'images' => new CardAttribute('images', ['boolean'], true),
+            // For posts the card picks itself, and not for a mix (issue 2003).
+            'order' => new CardAttribute('order', ['in:'.implode(',', TypeItems::ORDERS)], TypeItems::NEWEST),
+            // Leaves out what the page shows already (issue 1413); posts chosen by hand always show.
+            'unique' => new CardAttribute('unique', ['boolean'], false),
         ];
     }
 
@@ -92,6 +97,8 @@ final class FeaturedPostsCard implements CardType, RegionCard
             'type' => $attrs['type'] ?? 'post',
             'termId' => $attrs['termId'] ?? null,
             'count' => $attrs['count'] ?? 5,
+            'order' => $attrs['order'] ?? TypeItems::NEWEST,
+            'unique' => (bool) ($attrs['unique'] ?? false),
         ]);
 
         if ($items === []) {
@@ -178,7 +185,7 @@ final class FeaturedPostsCard implements CardType, RegionCard
             $parts[] = 'heading changed';
         }
 
-        foreach (['source', 'items', 'type', 'termId', 'count'] as $key) {
+        foreach (['source', 'items', 'type', 'termId', 'count', 'order', 'unique'] as $key) {
             if (ChangeList::differs($before, $after, $key)) {
                 $parts[] = 'posts listed changed';
 

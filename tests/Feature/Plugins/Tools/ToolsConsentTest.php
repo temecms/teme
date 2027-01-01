@@ -81,9 +81,8 @@ it('names each tool’s permission in words on the Plugins page, as the consent 
     ]);
 });
 
-it('offers keys the ability to run plugin tools, with its hint', function (): void {
-    $abilities = collect(app(ManagementApiScreen::class)->data()['abilities'])->keyBy('value');
+it('offers apps and tokens to run plugins’ tools, with its hint', function (): void {
+    $plugins = collect(app(ManagementApiScreen::class)->data()['groups'])->firstWhere('label', 'Plugins');
 
-    expect($abilities['tools.run'])->toBe(['value' => 'tools.run', 'label' => 'Run plugin tools', 'hint' => 'This token may run plugin tools, with a preview first.'])
-        ->and($abilities['site.read'])->not->toHaveKey('hint');
+    expect($plugins['ticks'])->toBe([['value' => 'tools', 'label' => 'Run your plugins’ tools', 'hint' => 'With a preview first.', 'risky' => false]]);
 });

@@ -70,6 +70,8 @@ final class ImageCard implements CardType
             'decorative' => new CardAttribute('decorative', ['boolean'], false),
             'caption' => new CardAttribute('caption', ['nullable']),
             'credit' => new CardAttribute('credit', ['nullable', 'string', 'max:255']),
+            // No credit for this use, neither its own nor the library's (issue 2013).
+            'hideCredit' => new CardAttribute('hideCredit', ['boolean'], false),
             'width' => new CardAttribute('width', ['in:column,wide,full'], 'column'),
             // Where the image links: as a text link stores it, but only on the web.
             'href' => new CardAttribute('href', ['nullable', 'string', 'max:2048', 'regex:'.self::WEB_LINK]),
@@ -109,7 +111,7 @@ final class ImageCard implements CardType
         $classes = 'card-image card-image--'.($attrs['width'] ?? 'column');
 
         $caption = CardCaption::html($attrs['caption'] ?? null, $context);
-        $credit = trim((string) ($attrs['credit'] ?? ''));
+        $credit = self::credit($attrs, $item['credit'] ?? null);
         $figcaption = $caption === '' && $credit === '' ? '' : sprintf(
             '<figcaption>%s%s</figcaption>',
             $caption,
@@ -171,6 +173,23 @@ final class ImageCard implements CardType
         $source = $attrs['source'] ?? null;
 
         return is_string($source) && $source !== '' ? $source : null;
+    }
+
+    /**
+     * The credit readers see: its own for this use, else the library's, as
+     * the alt text is; '' for none, or when this use shows none (issue 2013).
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    public static function credit(array $attrs, ?string $library): string
+    {
+        if (($attrs['hideCredit'] ?? false) === true) {
+            return '';
+        }
+
+        $own = trim((string) ($attrs['credit'] ?? ''));
+
+        return $own === '' ? trim((string) $library) : $own;
     }
 
     /**
@@ -269,6 +288,10 @@ final class ImageCard implements CardType
             if (ChangeList::differs($before, $after, $key)) {
                 $parts[] = $words;
             }
+        }
+
+        if ((bool) ($before['hideCredit'] ?? false) !== (bool) ($after['hideCredit'] ?? false)) {
+            $parts[] = ($after['hideCredit'] ?? false) ? 'credit hidden' : 'credit shown again';
         }
 
         if ((bool) ($before['sponsored'] ?? false) !== (bool) ($after['sponsored'] ?? false)) {

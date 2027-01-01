@@ -81,6 +81,30 @@ it('stops counting once TRUSTED_PROXIES is changed', function (): void {
     expect(app(HiddenVisitorAddresses::class)->seen())->toBeFalse();
 });
 
+it('says it again at once when TRUSTED_PROXIES is changed to another that is wrong (issue 1579)', function (): void {
+    Edge::trustProxies(null);
+    $this->withServerVariables(Edge::viaTraefik(Edge::READER))->get('http://example.com/_teme/edge-probe');
+
+    Edge::trustProxies('203.0.113.7');
+    $this->withServerVariables(Edge::viaTraefik(Edge::READER))->get('http://example.com/_teme/edge-probe');
+
+    expect(app(HiddenVisitorAddresses::class)->seen())->toBeTrue();
+});
+
+it('says so when the address it takes is Cloudflare’s own, and which of the two settings to change (issue 2066)', function (?string $trusted, string $chain, ?string $words): void {
+    Edge::trustProxies($trusted);
+
+    $this->withServerVariables([...Edge::viaTraefik($chain), 'HTTP_CF_CONNECTING_IP' => Edge::READER])->get('http://example.com/_teme/edge-probe')->assertOk();
+
+    $message = app(VisitorAddressesHidden::class)->banner()?->message;
+
+    $words === null ? expect($message)->toBeNull() : expect($message)->toContain($words);
+})->with([
+    'the proxy in front replaced the chain' => ['private,cloudflare', Edge::CLOUDFLARE, 'TRUSTED_PROXIES is right as it is'],
+    'Cloudflare is not trusted' => ['private', Edge::READER.', '.Edge::CLOUDFLARE, 'Add TRUSTED_PROXIES=private,cloudflare'],
+    'both are right' => ['private,cloudflare', Edge::READER.', '.Edge::CLOUDFLARE, null],
+]);
+
 it('says it on the first-run page and on Status, and not before it is seen', function (): void {
     $this->seed(RoleSeeder::class);
     Edge::trustProxies(null);

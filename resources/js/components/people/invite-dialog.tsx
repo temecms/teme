@@ -28,11 +28,14 @@ export function InviteDialog({
     onOpenChange,
     roles,
     days,
+    writer,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     roles: RoleOption[];
     days: number;
+    /** A writer with no account, whose articles and page the new one takes over (issue 1903). */
+    writer?: { id: string; name: string };
 }) {
     const form = useRef<FormComponentRef | null>(null);
     const [asking, setAsking] = useState(false);
@@ -50,7 +53,11 @@ export function InviteDialog({
         >
             <ResponsiveDialogContent size="sm" data-test="invite-dialog">
                 <DialogHeader>
-                    <DialogTitle>{__('Invite someone')}</DialogTitle>
+                    <DialogTitle>
+                        {writer === undefined
+                            ? __('Invite someone')
+                            : __('Invite :name', { name: writer.name })}
+                    </DialogTitle>
                     <DialogDescription>
                         {__n(
                             'They get an email with a link that works for :count day, where they choose their own password. You can send it again or revoke it under Invited.|They get an email with a link that works for :count days, where they choose their own password. You can send it again or revoke it under Invited.',
@@ -76,14 +83,22 @@ export function InviteDialog({
                 >
                     {({ processing, errors }) => (
                         <>
+                            {writer !== undefined && (
+                                <input
+                                    type="hidden"
+                                    name="person"
+                                    value={writer.id}
+                                />
+                            )}
                             <Field
                                 htmlFor="invite-name"
                                 label={__('Name')}
-                                error={errors.name}
+                                error={errors.name ?? errors.person}
                             >
                                 <Input
                                     id="invite-name"
                                     name="name"
+                                    defaultValue={writer?.name}
                                     required
                                     autoComplete="off"
                                 />

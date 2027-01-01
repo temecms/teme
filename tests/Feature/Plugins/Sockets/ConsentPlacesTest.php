@@ -11,6 +11,11 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
+// The fixture's own classes first: loaded from the copy made below, a later file in the same worker couldn't load them.
+foreach (glob(dirname(__DIR__, 3).'/Fixtures/plugins/workbench/src/*.php') ?: [] as $file) {
+    require_once $file;
+}
+
 // "What it adds to the admin" names the places a plugin adds, not each of its settings (issue 877).
 
 uses(RefreshDatabase::class);

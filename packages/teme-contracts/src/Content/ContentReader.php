@@ -48,7 +48,8 @@ interface ContentReader
     /**
      * Unpublished items by status, draft, in review or scheduled, that the
      * person may edit, oldest first, one page at a time: the queue as it
-     * stands, including what was there before the plugin was enabled.
+     * stands, including what was there before the plugin was enabled. Since
+     * 1.42.0 it lists published items too, when the query names them.
      *
      * @throws ReadRefused when the person isn't the one this work acts for
      * @throws InvalidArgumentException for a cursor this reader didn't give, an unknown status, or a value outside QueueQuery's bounds

@@ -113,6 +113,13 @@ final class PlaceImportedPage extends BaseOperation
         $slug = Str::afterLast(trim((string) ($facts['path'] ?? ''), '/'), '/');
 
         if ($now === $target && $placed === $target) {
+            // It is where it belongs, so a note saying why it wasn't no longer holds (issue 1560).
+            [, $note] = $this->suffixed($page, $slug, $title);
+
+            if (($facts['parent_note'] ?? null) !== $note) {
+                $this->note($entry, [], $note);
+            }
+
             return new PlacedPage(PlacedPage::UNCHANGED);
         }
 
@@ -134,12 +141,12 @@ final class PlaceImportedPage extends BaseOperation
         $before = Footprints::content($page);
         DB::table('contents')->where('id', $page->id)->update($target);
         $page->refresh();
-        // Later (issue 364): announce the address change here.
-        app(PathProjection::class)->syncContent($page);
+        // What an import writes isn't announced to plugins.
+        app(PathProjection::class)->syncContent($page, announce: false);
         $kept = [];
 
         if ($chainBefore !== null) {
-            $outcome = $this->subtree->follow($page, $chainBefore, $input->actorId());
+            $outcome = $this->subtree->follow($page, $chainBefore, $input->actorId(), announce: false);
             $kept = $outcome->kept;
 
             foreach ($outcome->purges as $purge) {
@@ -149,14 +156,23 @@ final class PlaceImportedPage extends BaseOperation
 
         $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::CONTENT, (string) $page->id, [...$before, ...Footprints::content($page)]));
 
-        // The import gave it another slug than WordPress's (I-1710): it keeps it.
-        [$code, $note] = $slug !== '' && $slug !== $page->slug
-            ? ['page.slug-suffixed', __(':title is at :address: another page had the name :slug when it was imported.', ['title' => $title, 'address' => Addresses::toUrl((string) Paths::current('content', (string) $page->id), (string) $page->type), 'slug' => $slug])]
-            : [null, null];
-
+        [$code, $note] = $this->suffixed($page, $slug, $title);
         $this->note($entry, ['placed' => $target], $note);
 
         return new PlacedPage(PlacedPage::PLACED, $code, $note, $kept);
+    }
+
+    /**
+     * The note of a page the import gave another slug than WordPress's
+     * (I-1710), which it keeps; its code and its words, or null for both.
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    private function suffixed(Content $page, string $slug, string $title): array
+    {
+        return $slug !== '' && $slug !== $page->slug
+            ? ['page.slug-suffixed', __(':title is at :address: another page had the name :slug when it was imported.', ['title' => $title, 'address' => Addresses::toUrl((string) Paths::current('content', (string) $page->id), (string) $page->type), 'slug' => $slug])]
+            : [null, null];
     }
 
     /**

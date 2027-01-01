@@ -166,7 +166,7 @@ final class UpdateImportedMedia extends BaseOperation
         $disk = MediaDisks::forOriginal($file->kind);
         $old = $media->original_path;
         $oldCopies = MediaCopies::onDemand() && $media->isImage() ? MediaCopies::pathsOf($media) : [];
-        $stream = fopen((string) $input->path, 'rb');
+        $stream = $file->open((string) $input->path);
         $disk->writeStream($path, $stream);
 
         if (is_resource($stream)) {
@@ -187,6 +187,9 @@ final class UpdateImportedMedia extends BaseOperation
             'width' => $file->width,
             'height' => $file->height,
             'animated' => $file->animated,
+            'edits' => null,
+            // The new picture's own is read as its copies are made (issue 1608).
+            'colour' => null,
             'processing' => $media->isImage() && ! MediaCopies::onDemand() ? 'pending' : 'ready',
             ...($media->isImage() && MediaCopies::onDemand() ? ['variants' => []] : []),
             'processing_error' => null,

@@ -19,7 +19,36 @@ use App\Domain\Updates\Updater\UpdaterPlatforms;
 
 final readonly class UpdaterRefusal
 {
-    public function __construct(private UpdaterPlatforms $platforms, private PlatformCheck $check) {}
+    public function __construct(private UpdaterPlatforms $platforms, private PlatformCheck $check, private TemeUpdates $updates) {}
+
+    /**
+     * What Tools › Updates says of it, or null. It is `certain` only where no
+     * update can run at all, as with a driver this site doesn't have: a host
+     * may refuse the updater's check and still take the update (issue 1919).
+     * So the last update that went through is named with the refusal, and one
+     * that did since the host began to refuse shows it wrong: nothing is said.
+     *
+     * @return array{words: string, certain: bool, checkedAt: string|null, updatedAt: string|null}|null
+     */
+    public function shown(): ?array
+    {
+        $words = $this->sentence();
+
+        if ($words === null) {
+            return null;
+        }
+
+        if ($this->platforms->unknown()) {
+            return ['words' => $words, 'certain' => true, 'checkedAt' => null, 'updatedAt' => null];
+        }
+
+        $last = $this->check->last();
+        $updated = $this->updates->lastDone();
+
+        return $last === null || ($updated !== null && $updated->greaterThan($last['since']))
+            ? null
+            : ['words' => $words, 'certain' => false, 'checkedAt' => $last['checkedAt']->toIso8601String(), 'updatedAt' => $updated?->toIso8601String()];
+    }
 
     /**
      * The sentence, in the viewer's language, or null.

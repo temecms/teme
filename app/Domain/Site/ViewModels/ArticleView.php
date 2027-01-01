@@ -44,7 +44,7 @@ final class ArticleView
         public readonly string $type,
         /** The item's title. */
         public readonly string $title,
-        /** The item's address. */
+        /** The item's address, site-relative; `fullUrl` is the whole one. */
         public readonly string $url,
         /** The page template the item chose, or null for the theme's default. */
         public readonly ?string $template,
@@ -71,7 +71,7 @@ final class ArticleView
         /** The body as HTML, drawn by core. */
         public readonly string $bodyHtml,
         public readonly array $tags,
-        /** Up to three related posts, each with the reason it is shown; empty when nothing is shared. */
+        /** Related posts, each with the reason it is shown, up to the `related` number in the theme's manifest, three when it gives none; empty when nothing is shared. */
         public readonly array $related,
         public readonly ?CommentsView $comments = null,
         /** The revision shown: the published one, or the one a preview shares. */
@@ -90,9 +90,18 @@ final class ArticleView
         public readonly array $ancestors = [],
         public readonly array $children = [],
         public readonly array $headings = [],
-        /** @var array<string, Deferred> the values read only when a template asks: siblings, previous, next and blocks */
+        /** @var array<string, Deferred> the values read only when a template asks: siblings, previous, next, blocks and parts */
         private readonly array $later = [],
     ) {}
+
+    /**
+     * The item's whole address, starting with the site's own, such as `https://example.com/news/herons-return/`: for a share link, or anything read away from the site. An empty string while it has no address.
+     *
+     * @since 5.0.0
+     */
+    public string $fullUrl {
+        get => $this->url === '' ? '' : rtrim(url('/'), '/').$this->url;
+    }
 
     /**
      * The published items of its type under the same parent, itself among them, in menu order, at most 100. Top-level pages are siblings of each other. None for a type that doesn't nest. Read from the database the first time a template asks, never otherwise.
@@ -127,11 +136,22 @@ final class ArticleView
     }
 
     /**
+     * The body in parts, in the order readers see: its blocks, with what plugins place among them, such as ads, each a part of its own marked `inserted`. Every part's HTML joined is `bodyHtml` exactly, so a template can move, wrap or leave out parts without reading HTML. Drawn the first time a template asks, never otherwise.
+     *
+     * @var list<Block>
+     *
+     * @since 5.0.0
+     */
+    public array $parts {
+        get => $this->read('parts') ?? [];
+    }
+
+    /**
      * The same article at another address. Its deferred values stay deferred.
      */
     public function withUrl(string $url): self
     {
-        return new self(...[...array_diff_key(get_object_vars($this), array_flip(['siblings', 'previous', 'next', 'blocks'])), 'url' => $url]);
+        return new self(...[...array_diff_key(get_object_vars($this), array_flip(['fullUrl', 'siblings', 'previous', 'next', 'blocks', 'parts'])), 'url' => $url]);
     }
 
     private function read(string $name): mixed

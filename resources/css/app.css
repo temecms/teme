@@ -471,6 +471,11 @@
         line-height: var(--text-body--line-height);
     }
 
+    /* An open dialog takes the page's clicks away through the body; what a browser extension adds beside the admin, such as a password manager's panel, keeps its own (issue 1749). */
+    body[style*='pointer-events: none'] > :not(#app) {
+        pointer-events: auto;
+    }
+
     b,
     strong {
         font-weight: 600;
@@ -717,4 +722,47 @@ html.editor-workspace #main-content {
 /* A card draws its own ring when selected (design-system.md, 4.39). */
 .teme-prose .ProseMirror-selectednode:has([data-slot='card-head']) {
     outline: none;
+}
+
+/* Edit image's crop frame, react-image-crop's, in Teme's looks: a plain line
+   for its moving dashes, and round handles with room around them to press. */
+.teme-crop .ReactCrop {
+    --rc-drag-handle-size: 24px;
+    --rc-drag-handle-mobile-size: 40px;
+    --rc-focus-color: var(--ring);
+}
+
+.teme-crop .ReactCrop__child-wrapper {
+    height: 100%;
+}
+
+.teme-crop .ReactCrop__crop-mask {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+}
+
+.teme-crop .ReactCrop:not(.ReactCrop--no-animate) .ReactCrop__crop-selection {
+    background-image: none;
+    border: 2px solid var(--on-photo);
+    animation: none;
+}
+
+.teme-crop .ReactCrop__drag-handle {
+    border: 0;
+    border-radius: 50%;
+    padding: 5px;
+    background: var(--on-photo) content-box;
+}
+
+.teme-crop .ReactCrop__drag-handle:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -3px;
+}
+
+@media (pointer: coarse) {
+    .teme-crop .ReactCrop__drag-handle {
+        padding: 11px;
+    }
 }

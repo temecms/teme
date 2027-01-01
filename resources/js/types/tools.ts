@@ -45,6 +45,17 @@ export type ToolsIndexPage = {
 
 export type PageCachePage = {
     on: boolean;
+    /** How many pages are saved now; null when the store can't be read. */
+    stored: {
+        all: number;
+        items: number;
+        searches: number;
+        notFound: number;
+    } | null;
+    /** How far a warming that runs now has got. */
+    warming: { done: number; total: number } | null;
+    /** The most pages one warming draws. */
+    warms: number;
     keptIn: string;
     lives: { any: string; search: string; notFound: string };
     cdn: string | null;
@@ -289,13 +300,6 @@ export type AiActivityPage = {
     canChangeSettings: boolean;
 };
 
-/** One section of a release's notes, as plain text (never HTML). */
-export type ReleaseNoteSection = {
-    heading: string | null;
-    paragraphs: string[];
-    items: string[];
-};
-
 export type UpdateRelease = {
     version: string;
     prerelease: boolean;
@@ -303,7 +307,37 @@ export type UpdateRelease = {
     maintenance: boolean;
     publishedAt: string;
     url: string | null;
-    notes: ReleaseNoteSection[];
+};
+
+/** What a release says of itself (issue 1918): one to three highlights, then the smaller changes. */
+export type ReleaseWords = {
+    highlights: {
+        title: string;
+        words: string;
+        /** The screen it is on, as the menu names it. */
+        where: string;
+        /** That screen's address, once this site runs the release. */
+        show: string | null;
+        picture: {
+            src: string;
+            alt: string;
+            width: number;
+            height: number;
+        } | null;
+    }[];
+    small: string[];
+};
+
+/** A release as What's new draws it: its own words, else the changelog's, else, for the older of many, neither. */
+export type ReleaseWithWords = UpdateRelease & {
+    said: ReleaseWords | null;
+    changes: {
+        intro: string | null;
+        groups: {
+            heading: string;
+            items: { title: string; words: string }[];
+        }[];
+    } | null;
 };
 
 /** Tools › Updates (I-3329). */
@@ -318,9 +352,11 @@ export type UpdatesPage = {
         channel: 'stable' | 'prerelease';
         channelSet: boolean;
     };
-    newer: UpdateRelease[];
-    /** What the newer releases bring, in the changelog's own words; at most five. */
-    headlines: string[];
+    newer: ReleaseWithWords[];
+    /** The release this site runs, with what it brought; null while a newer one waits. */
+    current: ReleaseWithWords | null;
+    /** The host the updater runs on, by its driver's name. */
+    platform: string | null;
     newest: UpdateRelease | null;
     check: {
         enabled: boolean;
@@ -328,6 +364,8 @@ export type UpdatesPage = {
         succeededAt: string | null;
         error: string | null;
         tokenSet: boolean;
+        /** Someone pressed Check now, and the scheduler hasn't looked yet. */
+        asked: boolean;
     };
     deploys: {
         version: string;
@@ -342,11 +380,23 @@ export type UpdatesPage = {
     rollback: { version: string; refusal: string | null } | null;
     updaterSeenAt: string | null;
     canUpdate: string | null;
-    /** Why the updater can't run here (no API key, no updater…), for the banner; null when nothing is known against it (issue 1002). */
-    cannotRun: string | null;
+    /**
+     * Why the updater can't run here (issue 1002), or, when not `certain`,
+     * what the host said to its last check, and when an update last went
+     * through; null when nothing is known against it, or an update showed
+     * the check wrong (issue 1919).
+     */
+    cannotRun: {
+        words: string;
+        certain: boolean;
+        checkedAt: string | null;
+        updatedAt: string | null;
+    } | null;
     siteTimezone: string;
     /** The long-running work an update would meet now, by kind (issue 796). */
     runningWork: { kind: string; count: number }[];
+    /** How many minutes the last update took on this site; null before the first (issue 2006). */
+    lastTookMinutes: number | null;
     /** How many minutes an update waits for the jobs a worker has in hand. */
     updateWaitMinutes: number;
 };

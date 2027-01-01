@@ -24,6 +24,8 @@ final readonly class RestoreRevisionInput implements OperationInput
         public ?string $actorId,
         public ?string $expectedRevisionId = null,
         public bool $keepAutosaves = false,
+        /** What brought it back when it wasn't a person in the editor, such as `api:` and a key's name. */
+        public ?string $via = null,
     ) {}
 
     public function actorId(): ?string

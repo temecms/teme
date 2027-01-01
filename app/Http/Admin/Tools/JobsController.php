@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Tools › Jobs (I-104): the person's own jobs or everyone's, in one state or
- * all, a keyset page at a time, polled while one is under way; retrying and cancelling through RetryJob and
+ * Tools › Jobs (I-104): the jobs the person asked for or everyone's, in one state or
+ * all, a keyset page at a time, and those that run on a schedule, one line each (issue 2009), polled while one is under way; retrying and cancelling through RetryJob and
  * CancelJob, and retrying every failed job in the background through RetryFailedJobs. It changes nothing itself.
  *
  * @package Teme
@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Http\Admin\Tools;
 
 use App\Domain\Backups\Tracking\BackupJobKind;
+use App\Domain\Cache\PageWarmingJobKind;
 use App\Domain\Contents\BulkRunJobKind;
 use App\Domain\Import\Tracking\ImportJobKind;
 use App\Domain\Import\Tracking\PageParentsJobKind;
@@ -28,7 +29,9 @@ use App\Domain\Jobs\Operations\RetryJob;
 use App\Domain\Jobs\Queries\TrackedJobList;
 use App\Domain\Media\MediaRegenerationJobKind;
 use App\Domain\Plugins\ImportedBlocks\ImportedBlockConversionJobKind;
+use App\Domain\Plugins\Queries\ScheduledJobs;
 use App\Domain\Preferences\Queries\PreferencesFor;
+use App\Domain\Support\Queries\ListPages;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,17 +42,18 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final class JobsController extends Controller
 {
-    public function index(Request $request, TrackedJobList $list, SettingsReader $settings): Response
+    public function index(Request $request, TrackedJobList $list, ScheduledJobs $scheduled, SettingsReader $settings): Response
     {
         $found = null;
-        $whose = $request->query('whose') === 'everyone' ? 'everyone' : 'mine';
+        $whose = in_array($request->query('whose'), ['everyone', 'schedule'], true) ? (string) $request->query('whose') : 'mine';
         $state = JobState::tryFrom($request->string('state')->toString());
         $me = (int) $request->user()?->getAuthIdentifier();
         $startedBy = $whose === 'mine' ? $me : null;
 
         // One read serves the rows and the pager, and none when a poll asks for the failed count alone.
-        $read = function () use (&$found, $list, $request, $startedBy, $state): array {
-            return $found ??= $list->page(self::optional($request, 'after'), self::optional($request, 'before'), (int) PreferencesFor::user($request->user())['lists.per_page'], $startedBy, $state, $request->query('page'));
+        $read = function () use (&$found, $list, $request, $startedBy, $state, $whose): array {
+            // The schedules' tab has a line for each and no pages.
+            return $found ??= $whose === 'schedule' ? ['rows' => [], 'paging' => ListPages::describe(1, 1, 0, null, 0, null, null)] : $list->page(self::optional($request, 'after'), self::optional($request, 'before'), (int) PreferencesFor::user($request->user())['lists.per_page'], $startedBy, $state, $request->query('page'));
         };
 
         return Inertia::render('tools/jobs', [
@@ -57,7 +61,9 @@ final class JobsController extends Controller
             'paging' => fn (): array => $read()['paging'],
             'whose' => $whose,
             'state' => $state?->value,
-            'counts' => fn (): array => ['mine' => $list->count($me), 'everyone' => $list->count()],
+            // Each job that runs on a schedule, one line each (issue 2009).
+            'scheduled' => fn (): array => $whose === 'schedule' ? $scheduled->all() : [],
+            'counts' => fn (): array => ['mine' => $list->count($me), 'everyone' => $list->count(), 'schedule' => $scheduled->count()],
             'failed' => fn (): int => $list->failedCount(),
             'siteTimezone' => $settings->string('general', 'timezone'),
             'inboxHref' => route('inbox.index', [], false),
@@ -129,6 +135,7 @@ final class JobsController extends Controller
             BackupJobKind::KEY => ['label' => __('Backups'), 'href' => route('tools.backups.index', [], false)],
             BulkRunJobKind::KEY => ['label' => __('Bulk change'), 'href' => null],
             MediaRegenerationJobKind::KEY => ['label' => __('Media'), 'href' => route('settings.show', ['group' => 'media'], false)],
+            PageWarmingJobKind::KEY => ['label' => __('Page cache'), 'href' => route('tools.page-cache.show', [], false)],
             ImportedBlockConversionJobKind::KEY => ['label' => __('Plugins'), 'href' => route('plugins.index', [], false)],
             default => null,
         };

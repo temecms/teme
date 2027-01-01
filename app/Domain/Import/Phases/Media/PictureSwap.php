@@ -137,6 +137,35 @@ final class PictureSwap
     }
 
     /**
+     * The fields with the post's own social image set once its file is here,
+     * found by the first of the keys it waited for that has one; one that is
+     * set already stays (issue 1478).
+     *
+     * @param  array<string, mixed>  $fields
+     * @param  list<string>  $keys
+     *
+     * @return array<string, mixed>
+     *
+     * @since 5.0.0
+     */
+    public static function social(array $fields, array $keys, MediaTargets $media): array
+    {
+        if (isset($fields[BuiltInFields::SOCIAL_IMAGE])) {
+            return $fields;
+        }
+
+        foreach ($keys as $key) {
+            $found = str_starts_with($key, 'a:') ? $media->attachment((int) substr($key, 2)) : ImageTrace::lookup(substr($key, 2), $media);
+
+            if ($found !== null) {
+                return [...$fields, BuiltInFields::SOCIAL_IMAGE => ['id' => $found, 'alt' => null, 'decorative' => false]];
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
      * The waiting keys whose file isn't in the library yet.
      *
      * @param  list<string>  $keys

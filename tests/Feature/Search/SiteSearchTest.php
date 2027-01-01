@@ -86,8 +86,10 @@ it('runs no search for a query of only stop words', function (): void {
 });
 
 it('escapes the text before it marks the matches', function (): void {
-    expect(Snippet::fromHeadline("a <script>x</script> \u{E000}lifeboat\u{E001} b"))
-        ->toBe('a &lt;script&gt;x&lt;/script&gt; <mark>lifeboat</mark> b');
+    $hit = Snippet::fromHeadline('x', "é <script>x</script> \u{E000}lifeboat\u{E001} b \u{E000}boat\u{E001}");
+
+    expect([$hit->snippet, $hit->marks])->toBe(['é <script>x</script> lifeboat b boat', [[21, 8], [32, 4]]])
+        ->and(Snippet::html($hit))->toBe('é &lt;script&gt;x&lt;/script&gt; <mark>lifeboat</mark> b <mark>boat</mark>');
 });
 
 it('caps the total, and says so', function (): void {

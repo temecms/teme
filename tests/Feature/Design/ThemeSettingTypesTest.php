@@ -12,11 +12,16 @@
 
 declare(strict_types=1);
 
+use App\Domain\Design\Operations\Input\PublishDesignInput;
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
+use App\Domain\Design\Operations\PublishDesign;
 use App\Domain\Design\Operations\SaveDesignDraft;
 use App\Domain\Design\SiteDesign;
+use App\Domain\Languages\PageLanguage;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Menus\Operations\CreateNavigation;
 use App\Domain\Menus\Operations\Input\CreateNavigationInput;
+use App\Domain\Menus\SlotMenus;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Themes\ManifestValidator;
 use App\Models\User;
@@ -27,6 +32,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Settings\SettingsReader;
+use Tests\Fixtures\Languages\Languages;
 
 uses(RefreshDatabase::class);
 
@@ -165,6 +171,18 @@ it('saves each new type and refuses a bad value, writing nothing', function (): 
     expect($reader->get($group, 'per_row'))->toBe(4);
 });
 
+it('publishes no design whose menu setting names a menu deleted since it was saved (issue 1621)', function (): void {
+    $group = typedTheme([['key' => 'footer_menu', 'type' => 'menu', 'label' => 'Footer menu', 'fieldset' => 'site', 'default' => '']]);
+    $menu = navCreate($this->admin, 'Footer');
+    app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput([$group => ['footer_menu' => $menu->id]], (string) $this->admin->id));
+    DB::table('navigations')->where('id', $menu->id)->delete();
+    $before = DB::table('settings')->where('group_key', $group)->first();
+
+    expect(fn () => app(PublishDesign::class)->execute(new PublishDesignInput((string) $this->admin->id)))
+        ->toThrow(ValidationException::class, 'The menu chosen for Footer menu was deleted. Choose another.')
+        ->and(DB::table('settings')->where('group_key', $group)->first())->toEqual($before);
+});
+
 it('gives the template an image\'s address and alt, and a menu\'s items as navigation slots do', function (): void {
     $group = typedTheme([
         ['key' => 'logo', 'type' => 'image', 'label' => 'Logo', 'fieldset' => 'site', 'default' => ''],
@@ -246,7 +264,9 @@ it('builds theme settings once per request, and marks the current menu item', fu
     Cache::memo()->forget(SettingsRepository::cacheKey($group));
 
     $design = app(SiteDesign::class);
-    $design->start('/about/');
+    $design->start();
+    // The page's address marks a menu's current item, a setting's as a slot's.
+    app(SlotMenus::class)->start('/about/');
 
     DB::flushQueryLog();
     DB::enableQueryLog();
@@ -363,6 +383,25 @@ it('round-trips a terms setting and gives the template term links in the order c
     expect($settings['topic']->name)->toBe('News')
         ->and($settings['topic']->taxonomy)->toBe('category')
         ->and(array_map(fn ($link): string => $link->name, $settings['topics']))->toBe(['Tides', 'Herons']);
+});
+
+it('links a chosen term to the page’s own language when two languages share its slug, else to the default’s (issue 1516)', function (): void {
+    $group = typedTheme([['key' => 'topic', 'type' => 'term', 'taxonomy' => 'category', 'label' => 'Topic', 'fieldset' => 'site', 'default' => '']]);
+    Languages::set(['fr']);
+    $english = taxonomyTerm('category', 'Sport');
+    $french = taxonomyTerm('category', 'Le sport');
+    DB::table('terms')->where('id', $french->id)->update(['slug' => $english->slug, 'language' => 'fr']);
+    DB::table('settings')->updateOrInsert(['group_key' => $group], ['overrides' => json_encode(['topic' => $english->slug]), 'version' => 1]);
+    Cache::memo()->forget(SettingsRepository::cacheKey($group));
+    $topic = function (string $tag): string {
+        app()->forgetScopedInstances();
+        app(PageLanguage::class)->use($tag);
+
+        return app(SiteDesign::class)->themeSettings()['topic']->name;
+    };
+
+    expect($topic('fr'))->toBe('Le sport')
+        ->and($topic(app(SiteLanguages::class)->defaultTag()))->toBe('Sport');
 });
 
 it('refuses a term that its taxonomy does not have, writing nothing', function (): void {

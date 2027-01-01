@@ -1,5 +1,5 @@
 import { Head, http, router, usePage } from '@inertiajs/react';
-import type { Editor as TiptapEditor } from '@tiptap/core';
+import type { Editor as TiptapEditor, JSONContent } from '@tiptap/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
@@ -53,7 +53,10 @@ import {
     featuredMissingAlt,
     regionFacts,
 } from '@/components/editor/rail/checks';
-import { writingChecks } from '@/components/editor/rail/writing-checks';
+import {
+    outsideCards,
+    writingChecks,
+} from '@/components/editor/rail/writing-checks';
 import type { CheckId } from '@/components/editor/rail/checks';
 import { AssistantProvider } from '@/components/editor/assistant/assistant-context';
 import { DocumentOverview } from '@/components/editor/rail/document-panel';
@@ -68,6 +71,7 @@ import { addressOf } from '@/components/editor/rail/publish-panel';
 import { SearchPanel } from '@/components/editor/rail/search-panel';
 import type { ChosenTerm } from '@/components/editor/rail/taxonomy-panel';
 import { templateChoice } from '@/components/editor/rail/template-choice';
+import { UnderRow } from '@/components/editor/rail/under-row';
 import { useMetadataBinding } from '@/components/editor/rail/use-metadata';
 import { SaveState } from '@/components/editor/save-state';
 import { SharePane } from '@/components/editor/share-panel';
@@ -104,6 +108,7 @@ import {
     index as contentIndex,
     preview as contentPreview,
 } from '@/routes/content';
+import { hiddenCount } from '@/components/regions/region-rows';
 import { index as regionsIndex } from '@/routes/regions';
 import type { Discussion } from '@/lib/discussion';
 import type {
@@ -1164,6 +1169,7 @@ export default function ContentEdit(page: ContentEditPage) {
                 hasMetaDescription,
                 hasFeaturedImageField: featured !== undefined,
                 noun,
+                pictureHosts: page.pictureHosts,
             }),
         [
             title,
@@ -1175,6 +1181,7 @@ export default function ContentEdit(page: ContentEditPage) {
             hasMetaDescription,
             featured,
             noun,
+            page.pictureHosts,
         ],
     );
     const searchCount = searchToCheck(search.checks);
@@ -1253,8 +1260,8 @@ export default function ContentEdit(page: ContentEditPage) {
     // to an unreachable article, or the first card with an image that has no
     // alt text, which opens its inspector.
     // A plugin's check puts the cursor on the field it names: one of the
-    // plugin's own, in its Search and social tab or its section in the side
-    // panel, or one of the item's.
+    // plugin's own, in its Search and social tab, on the Search tab or in its
+    // section in the side panel, or one of the item's.
     const goToPlugin = (code: string, result: PluginCheckResult) => {
         const own = page.searchTabs.find((each) => each.code === code);
 
@@ -1264,7 +1271,9 @@ export default function ContentEdit(page: ContentEditPage) {
                     setRailOpen(true);
                 } else {
                     setSearchOpen(true);
-                    setSearchTab(own.key);
+                    setSearchTab(
+                        own.placement === 'search' ? 'search' : own.key,
+                    );
                 }
             });
 
@@ -1303,7 +1312,7 @@ export default function ContentEdit(page: ContentEditPage) {
         }
     };
 
-    const goToCheck = (check: CheckId) => {
+    const goToCheck = (check: CheckId | 'outside') => {
         if (check === 'title') {
             document.getElementById('editor-title')?.focus();
         } else if (check === 'excerpt') {
@@ -1374,8 +1383,14 @@ export default function ContentEdit(page: ContentEditPage) {
                     .scrollIntoView()
                     .run();
             }
-        } else if (check === 'alt' && editor !== null) {
-            const [first] = cardsMissingAlt(body, media);
+        } else if (
+            (check === 'alt' || check === 'outside') &&
+            editor !== null
+        ) {
+            const first =
+                check === 'alt'
+                    ? cardsMissingAlt(body, media)[0]
+                    : outsideCards(body, page.pictureHosts)[0]?.id;
             let found: number | null = null;
 
             editor.state.doc.descendants((node, pos) => {
@@ -1756,6 +1771,10 @@ export default function ContentEdit(page: ContentEditPage) {
                                         : {
                                               themeName: themeRegion.themeName,
                                               inUse: themeRegion.inUse,
+                                              hidden: hiddenCount(
+                                                  values,
+                                                  body as JSONContent,
+                                              ),
                                           }
                                 }
                                 onGoToWriting={(check) => {
@@ -1831,6 +1850,15 @@ export default function ContentEdit(page: ContentEditPage) {
                                 passwordUnreadable={passwordUnreadable}
                                 onChangeVisibility={changeVisibility}
                                 themeRegion={themeRegion !== null}
+                                under={
+                                    page.place === null ? undefined : (
+                                        <UnderRow
+                                            content={session.id}
+                                            place={page.place}
+                                            onMoved={setAddressPattern}
+                                        />
+                                    )
+                                }
                                 author={author}
                                 authors={page.authors}
                                 onChangeAuthor={changeAuthor}
@@ -2008,7 +2036,7 @@ export default function ContentEdit(page: ContentEditPage) {
                                 onGoToCheck={goToCheck}
                                 tab={searchTab}
                                 onTabChange={setSearchTab}
-                                pluginTabs={page.searchTabs.filter(
+                                pluginSections={page.searchTabs.filter(
                                     (each) => each.placement !== 'side',
                                 )}
                                 pluginChecks={pluginChecks}

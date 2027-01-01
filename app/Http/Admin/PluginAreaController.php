@@ -247,7 +247,7 @@ final class PluginAreaController extends Controller
 
         $saved = $save->execute(new SavePluginRecordInput($code, $record, $id, $values, (string) $request->user()?->getAuthIdentifier(), approves: true));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => self::savedWords($saved, $areas->find($code)->label ?? $code)]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => self::savedWords($saved, $areas->find($code)->label ?? $code, $areas->find($code)?->area->record($record)['label'] ?? null)]);
 
         // A key the save generated is shown once, on the form it leads to.
         if ($saved['generated'] !== []) {
@@ -389,30 +389,24 @@ final class PluginAreaController extends Controller
             return back();
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $approve ? __('Approved. It shows in full now.') : __('Refused. It stays blocked.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $approve ? __('Approved.') : __('Refused.')]);
 
         return back();
     }
 
     /**
-     * What a save says it did: that it approved the scripts and websites it brought, and any host still to be agreed to.
+     * What a save says: that it saved, and only what someone still has to do, a host to be agreed to.
+     * That it approved the scripts and websites it brought goes without saying (issue 1877).
      *
      * @param  array{waiting: list<string>, approved: array{scripts: int, websites: int}}  $saved
      */
-    private static function savedWords(array $saved, string $plugin): string
+    private static function savedWords(array $saved, string $plugin, ?string $thing): string
     {
-        ['scripts' => $scripts, 'websites' => $websites] = $saved['approved'];
-
         if ($saved['waiting'] !== []) {
             return __('Saved. :plugin can’t reach :hosts yet: it waits for someone who manages plugins to agree.', ['plugin' => $plugin, 'hosts' => implode(', ', $saved['waiting'])]);
         }
 
-        return match (true) {
-            $scripts > 0 && $websites > 0 => __('Saved. Its scripts and the websites it names are allowed.'),
-            $scripts > 0 => __('Saved. Its scripts are allowed.'),
-            $websites > 0 => __('Saved. The websites it names are allowed.'),
-            default => __('Saved.'),
-        };
+        return $thing === null ? __('Saved.') : __(':thing saved.', ['thing' => $thing]);
     }
 
     private function form(Request $request, string $code, string $record, ?string $id, PluginAreaScreen $screen, PluginRecordForm $form): Response

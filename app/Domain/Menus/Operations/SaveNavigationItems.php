@@ -25,8 +25,10 @@ use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\Operations\Concerns\ManagesNavigation;
 use App\Domain\Menus\Operations\Concerns\ReplacesNavigationItems;
 use App\Domain\Menus\Operations\Input\SaveNavigationItemsInput;
+use App\Domain\Site\Icons;
 use App\Domain\Support\Operations\BaseOperation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Menus\MenuChanged;
@@ -189,7 +191,7 @@ final class SaveNavigationItems extends BaseOperation
      * What is wrong with one item on its own, or null. Targets are checked
      * after, all at once.
      *
-     * @param  array{path: list<int>, kind: string, target_id: string|null, url: string|null, label: string|null, description: string|null, children: int, options: array<mixed>|null}  $item
+     * @param  array{path: list<int>, kind: string, target_id: string|null, url: string|null, label: string|null, description: string|null, icon: string|null, children: int, options: array<mixed>|null}  $item
      */
     private static function problem(array $item): ?string
     {
@@ -207,6 +209,10 @@ final class SaveNavigationItems extends BaseOperation
 
         if ($item['description'] !== null && mb_strlen($item['description']) > 200) {
             return __('The description is 200 characters at most.');
+        }
+
+        if ($item['icon'] !== null && ! app(Icons::class)->has($item['icon'])) {
+            return __('Teme has no icon called “:icon”.', ['icon' => Str::limit($item['icon'], 40)]);
         }
 
         if ($item['kind'] === 'heading') {

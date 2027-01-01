@@ -45,7 +45,7 @@ final class PreviewController extends Controller
         app(PageWarnings::class)->start();
         app(CardUsage::class)->start();
         app(SlotMenus::class)->start($request->getPathInfo());
-        app(SiteDesign::class)->start($request->getPathInfo());
+        app(SiteDesign::class)->start();
         app(Regions::class)->start();
 
         $preview = $links->resolve($token);

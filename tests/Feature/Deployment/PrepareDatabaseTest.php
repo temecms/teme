@@ -170,8 +170,38 @@ it('refuses, in its own words and without the password, when the login is wrong'
 
 it('names the login after the database, so two sites on one server never share one', function (): void {
     expect(PrepareDatabase::loginFor('teme'))->toBe('teme_app_teme')
-        ->and(PrepareDatabase::loginFor('Blog-Site.2'))->toBe('teme_app_blog_site_2')
+        ->and(PrepareDatabase::loginFor('Blog-Site.2'))->toMatch('/^teme_app_blog_site_2_[0-9a-f]{8}$/')
         ->and(strlen(PrepareDatabase::loginFor(str_repeat('x', 80))))->toBeLessThanOrEqual(63);
+});
+
+it('gives names that clean or cut to the same login one each', function (): void {
+    $names = ['my-site', 'my_site', 'my.site', 'My_Site', str_repeat('x', 60).'aa', str_repeat('x', 60).'ab'];
+
+    expect(array_unique(array_map(PrepareDatabase::loginFor(...), $names)))->toHaveCount(count($names));
+});
+
+it('keeps the login a site made before names carried a mark, and gives a new site beside it another', function (): void {
+    $dashed = strtr($this->site, '_', '-');
+    $old = "teme_app_{$this->site}";
+    $this->admin->statement("CREATE DATABASE \"{$dashed}\" OWNER \"{$this->given}\" TEMPLATE template0 ENCODING 'UTF8'");
+
+    try {
+        // As an earlier Teme left it: the dashed database belongs to the unmarked login.
+        $this->admin->statement("CREATE ROLE \"{$old}\" LOGIN");
+        $this->admin->statement("ALTER DATABASE \"{$dashed}\" OWNER TO \"{$old}\"");
+        $this->roles[] = $old;
+
+        $first = (new PrepareDatabase)->run(($this->address)($this->given, $this->givenPassword, $dashed), PD_KEY, 'pd_named_verify');
+        $second = (new PrepareDatabase)->run(($this->address)($this->given, $this->givenPassword), PD_KEY, 'pd_named_verify');
+        $this->roles[] = $second->username;
+
+        expect($first->username)->toBe($old)
+            ->and($second->username)->not->toBe($old)
+            ->and(($this->as)($first->username, $first->password, $dashed)->scalar('select current_user'))->toBe($old)
+            ->and((new PrepareDatabase)->run(($this->address)($this->given, $this->givenPassword), PD_KEY, 'pd_named_verify')->username)->toBe($second->username);
+    } finally {
+        $this->admin->statement("DROP DATABASE IF EXISTS \"{$dashed}\" WITH (FORCE)");
+    }
 });
 
 it('writes the login as lines a shell reads, each value quoted', function (): void {

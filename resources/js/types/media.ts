@@ -1,3 +1,4 @@
+import type { ImageEdits } from '@/lib/image-edits';
 import type { ListPages } from '@/types/list-pages';
 
 export type FeaturedImage = {
@@ -72,6 +73,12 @@ export type MediaSourceItem = {
     credit: string;
     licence: string;
     thumbUrl: string | null;
+    /** What the source offers for the library (issue 1938); null when it gives it only once the picture is used. */
+    alt: string | null;
+    caption: string | null;
+    /** The name the file will have, with no extension, and the extension when the source says it. */
+    fileName: string;
+    extension: string;
     /** The library file it became when it was brought in before; null when it wasn't. */
     mediaId: string | null;
 };
@@ -85,6 +92,8 @@ export type MediaDetailsData = MediaRow & {
     focalX: number;
     focalY: number;
     previewUrl: string | null;
+    /** How an image is turned, flipped and cropped from its original, the original's width and height, and a picture of it whole; null for not at all (issue 79). */
+    edits: (ImageEdits & { of: [number, number]; wholeUrl: string }) | null;
     fileUrl: string | null;
     /** The file's public address, for Copy: an image's widest copy (originals are private), else the file itself. */
     fileAddress: string | null;

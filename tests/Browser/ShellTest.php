@@ -192,6 +192,26 @@ it('frames Account with one h1 and the segmented Colors control, passing axe and
         ->and($targets['checked'])->toBeGreaterThan(0);
 })->with(['light', 'dark']);
 
+it('keeps the colours chosen when Back brings Preferences again (issue 1740)', function (): void {
+    lscrPrefer($this->admin, ['appearance.mode' => 'light']);
+    $page = cmSignIn($this->admin)->navigate('/admin/account/preferences');
+    $page->click('[data-test="appearance-mode"] >> text="Dark"');
+    cmWaitUntil($page, "document.documentElement.classList.contains('dark')");
+
+    for ($tries = 0; $tries < 100 && ($this->admin->refresh()->preferences['appearance.mode'] ?? null) !== 'dark'; $tries++) {
+        $page->wait(0.1);
+    }
+
+    cmSettled($page);
+    $page->click('a[href$="/admin/tools"]');
+    cmWaitUntil($page, "location.pathname === '/admin/tools'");
+    $page->script('history.back()');
+    cmWaitUntil($page, "location.pathname === '/admin/account/preferences' && document.querySelector('[data-test=\"appearance-mode\"]') !== null");
+    cmSettled($page);
+
+    $page->assertScript("document.documentElement.classList.contains('dark')", true);
+});
+
 it('opens the palette from the search button', function (): void {
     cmSignIn($this->admin)
         ->click('[data-test="palette-button"]')

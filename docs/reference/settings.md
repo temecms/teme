@@ -98,6 +98,22 @@ Changing these requires `settings.security.manage`. Since 1.22.0.
 |---|---|---|---|---|
 | `profiles.pictures` | select | `"initials"` | Initials draw a person’s initials on a plain circle. Gravatar shows the picture a person has set at Gravatar for their email address; Teme’s own server fetches it, so nobody’s browser contacts Gravatar. | 1.22.0 |
 
+## Email
+
+How the site sends email, and who it comes from.
+
+Changing these requires `settings.email.manage`. Since 5.0.0.
+
+| Setting | Type | Default | Description | Since |
+|---|---|---|---|---|
+| `email.service` | select | `""` | The company that delivers the email. | 5.0.0 |
+| `email.host` | text | `""` | Your service calls it the SMTP server or host. | 5.0.0 |
+| `email.port` | number | `587` | Usually 587 or 465. The connection is always encrypted. | 5.0.0 |
+| `email.username` | text | `""` | From your account with the service, under SMTP. | 5.0.0 |
+| `email.password` | secret | — | Kept encrypted, and never shown again. | 5.0.0 |
+| `email.from_name` | text | `""` | Your site’s name, unless you change it. | 5.0.0 |
+| `email.from_address` | email | `""` | An address of your own site. Your email service asks you to confirm the domain once. | 5.0.0 |
+
 ## Addresses
 
 The public addresses of every public type, taxonomy and author, and what the home page shows.
@@ -156,6 +172,10 @@ Changing these requires `settings.seo.manage`. Since 0.1.0.
 
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
+| `seo.home_description` | textarea | `""` | What search results may show under the home page’s title while it shows the latest posts. Empty uses the tagline. | 5.0.0 |
+| `seo.home_social_image` | media | `""` | On the card when someone shares the home page while it shows the latest posts. Empty uses the site’s default social image. 1200 × 630 pixels suits most services. | 5.0.0 |
+| `seo.home_social_title` | text | `""` | On the same card. Empty uses the home page’s title. | 5.0.0 |
+| `seo.home_social_text` | textarea | `""` | On the same card. Empty uses the home page’s description. | 5.0.0 |
 | `seo.title_separator` | text | `""` | Goes between the parts of every title. Empty uses the one the active theme suggests. | 0.1.0 |
 | `seo.title_type_post` | text | `"{title} {sep} {site}"` | The title search results and browser tabs show for each post, made from tokens such as {title}, {sep} and {site}. A post’s own SEO title takes its place, word for word. | 0.1.0 |
 | `seo.hide_type_post` | boolean | `false` | Every post asks search engines not to show it, and posts leave the sitemap. To hide one post, use Search and social in the editor. | 0.1.0 |
@@ -241,6 +261,8 @@ Changing these requires `settings.media.manage`. Since 0.1.0.
 |---|---|---|---|---|
 | `media.max_upload_mb` | number, required | `64` | The biggest file, in megabytes, anyone can upload. Your server’s own upload limit must be at least this large. | 0.1.0 |
 | `media.max_megapixels` | number, required | `50` | The most megapixels an uploaded image may have. It stops a small file that would expand to gigabytes in memory. | 0.1.0 |
+| `media.words_from_name` | boolean | `false` | So harbour-at-dawn-1024x768.jpg becomes “Harbour at dawn”. Check the words: a file’s name may not say what the picture shows, and Teme no longer lists that picture as missing alt text. A name with no words, such as IMG_2041, fills in nothing. | 5.0.0 |
+| `media.picture_hosts` | textarea | `""` | When an app or an assistant sends an article, Teme copies its pictures from other sites into Media. Name a site here, one on each line, such as images.example.com, and its pictures are shown from there instead. | 5.0.0 |
 | `media.copy_format` | select, required | `"webp"` | The format of the smaller copies Teme makes of each image. Changing it affects new copies only; use Regenerate copies, below, to remake the ones that exist. | 1.20.1 |
 | `media.import_downloads` | number, required | `4` | The most media files an import from an export file downloads at the same time. It goes only as fast as the queue workers allow: each worker fetches one file, so set the server’s workers to match. The old site gets that many requests at once. | 1.5.0 |
 
@@ -309,7 +331,7 @@ Changing these requires `settings.design.manage`. Since 0.1.0.
 | `design.theme` | select | `"default"` | The theme the public site is drawn with. A theme that can't be used gives visitors plain pages until it is fixed. | 0.1.0 |
 | `design.brand` | color | `""` | The site's identity colour: the browser tab, and --teme-brand for themes. Empty leaves the token unset. A theme may opt to use it as its accent. | 1.8.0 |
 | `design.site_icon` | media | `""` | The favicon and home-screen icon. Empty uses the active theme’s default, when it has one. | 1.8.0 |
-| `design.site_logo` | media | `""` | A PNG, JPEG or WebP picture. | 1.17.0 |
+| `design.site_logo` | media | `""` | A PNG, JPEG, WebP or SVG picture. | 1.17.0 |
 
 ## Teme Default
 
@@ -329,6 +351,8 @@ Changing these requires `settings.design.manage`. Since 0.1.0.
 | `theme.default.feed_layout` | select | `"list"` | Feed layout | 0.1.0 |
 | `theme.default.feed_images` | boolean | `true` | Images in the list | 0.1.0 |
 | `theme.default.featured_image_style` | select | `"wide"` | Featured image | 0.1.0 |
+| `theme.default.show_writer_picture` | boolean | `false` | On articles. Someone with no picture has their initials. | 0.1.0 |
+| `theme.default.show_writer_picture_on_cards` | boolean | `false` | Smaller, on the front page, categories and search. | 0.1.0 |
 | `theme.default.show_author_box` | boolean | `true` | Show the author box | 0.1.0 |
 | `theme.default.show_related` | boolean | `true` | Show related posts | 0.1.0 |
 | `theme.default.show_reading_time` | boolean | `true` | Show reading time | 0.1.0 |
@@ -358,16 +382,17 @@ Changing these requires `extensions.install`. Since 1.2.0.
 |---|---|---|---|---|
 | `directory.enabled` | boolean | `true` | On, Add plugin and Add theme list the directory’s packages and can install them; each list is checked against the directory’s signature first. Off, Teme asks nothing of the directory and installs nothing from it. | 1.2.0 |
 
-## API tokens
+## Apps and AI assistants
 
-Keys for programs that manage the site: create a token, see what each one may do, and revoke it when it is no longer needed.
+Let AI apps and scripts work on your site, choose what each may do, and see what it did.
 
 Changing these requires `api.keys.manage`. Since 1.0.0.
 
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
-| `management_api.enabled` | boolean | `false` | Lets outside tools sign in with a token at /api/manage/v1. While it is off, every token is refused. | 1.0.0 |
-| `management_api.per_minute` | number | `60` | How many requests one token may make in a minute before it is asked to wait. | 1.0.0 |
+| `management_api.enabled` | boolean | `false` | Each one does only what you allowed it. Switch this off and all of them stop at once. | 1.0.0 |
+| `management_api.per_minute` | number | `60` | How many requests one may make in a minute before it is asked to wait. | 1.0.0 |
+| `management_api.changes_per_hour` | number | `200` | A brake if an AI assistant runs away with itself. It is asked to wait, and you get a notice. | 5.0.0 |
 
 ## Fediverse
 

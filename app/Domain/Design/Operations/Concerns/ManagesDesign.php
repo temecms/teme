@@ -14,9 +14,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Design\Operations\Concerns;
 
+use App\Domain\Design\Contrast;
 use App\Domain\Menus\ThemeSlotSettings;
+use App\Domain\Settings\DraftedWords;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingRules;
+use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Themes\ManifestValidator;
+use App\Domain\Themes\Theme;
+use App\Domain\Themes\ThemeRegistry;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\Validator;
@@ -55,7 +61,7 @@ trait ManagesDesign
      * setting key. One group at a time: a group key such as theme.good has a
      * dot, which the validator would read as nesting.
      *
-     * @param  array<array-key, mixed>  $values  a key that is no setting, or a secret, is left out
+     * @param  array<array-key, mixed>  $values  a key that is no setting, or a secret, is left out; words in another language are checked as their setting is
      */
     private function valuesValidator(SettingsGroup $definition, array $values): Validator
     {
@@ -64,7 +70,7 @@ trait ManagesDesign
 
         foreach (array_keys($values) as $key) {
             $key = (string) $key;
-            $setting = $definition->setting($key);
+            $setting = $definition->setting(DraftedWords::split($key)[0] ?? $key);
 
             if ($setting === null || $setting->type === SettingType::Secret) {
                 continue;
@@ -86,6 +92,63 @@ trait ManagesDesign
         }
 
         return ValidatorFacade::make($values, $rules, attributes: $labels);
+    }
+
+    /**
+     * Each theme group's keys whose manifest type is menu.
+     *
+     * @param  array<array-key, array-key>  $groups
+     *
+     * @return array<string, list<string>>
+     */
+    private function menuSettingKeys(ThemeRegistry $themes, array $groups): array
+    {
+        $keys = [];
+
+        foreach ($groups as $group) {
+            $group = (string) $group;
+
+            if (! str_starts_with($group, ThemeSlotSettings::GROUP_PREFIX)) {
+                continue;
+            }
+
+            $theme = $themes->find(substr($group, strlen(ThemeSlotSettings::GROUP_PREFIX)));
+
+            foreach ($theme?->manifest?->settings() ?? [] as $setting) {
+                if (($setting['type'] ?? null) === 'menu' && is_string($setting['key'] ?? null)) {
+                    $keys[$group][] = $setting['key'];
+                }
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The light background a brand colour has to be read against: the
+     * theme's, or, where the theme draws its accent in the brand colour, the
+     * chosen style's over it, as the page is drawn (issue 1517). Core's own
+     * for a theme that can't be used.
+     *
+     * @param  array<string, mixed>  $changes  what this save says of the theme's own settings
+     */
+    private function accentBase(SettingsRegistry $registry, ?Theme $theme, array $changes = [], bool $drafted = true): string
+    {
+        $manifest = $theme !== null && $theme->usable() ? $theme->manifest : null;
+        $styles = $manifest?->styles() ?? [];
+
+        if ($theme === null || $styles === []) {
+            return Contrast::bases($manifest)['light'];
+        }
+
+        $group = ThemeSlotSettings::groupKey($theme->code);
+        $record = SettingsGroupRecord::query()->find($group);
+        $values = [...($record->overrides ?? []), ...($drafted ? ($record->draft_values ?? []) : []), ...$changes];
+        $usesBrand = $values['use_brand_colour'] ?? $registry->find($group)?->setting('use_brand_colour')?->default;
+        $chosen = $values[ManifestValidator::STYLE_SETTING] ?? null;
+        $style = is_string($chosen) && array_key_exists($chosen, $styles) ? $chosen : array_key_first($styles);
+
+        return Contrast::bases($manifest, $usesBrand === true ? $style : null)['light'];
     }
 
     /**

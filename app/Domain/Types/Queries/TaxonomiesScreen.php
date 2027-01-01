@@ -22,15 +22,16 @@ use App\Domain\Types\Taxonomy;
 use App\Domain\Types\TaxonomyDefinition;
 use App\Domain\Types\TaxonomyRegistry;
 use App\Domain\Types\TypeAccess;
+use App\Domain\Types\TypeOwners;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use JsonException;
 use Teme\Contracts\Settings\SettingsReader;
 
 /**
- * @phpstan-type TaxonomyRow array{key: string, singular: string, plural: string, segment: string, icon: string, source: string, reason: ?string, hierarchical: bool, usedBy: list<string>, address: ?string, terms: int, termsUrl: ?string}
+ * @phpstan-type TaxonomyRow array{key: string, singular: string, plural: string, segment: string, icon: string, source: string, reason: ?string, hierarchical: bool, usedBy: list<string>, address: ?string, terms: int, termsUrl: ?string, plugin: ?string, pluginEnabled: bool}
  * @phpstan-type TaxonomyValues array{key: string, singular: string, plural: string, segment: string, icon: string, hierarchical: bool, public: bool, base: ?string, types: list<string>}
- * @phpstan-type TaxonomyPage array{mode: string, source: ?string, reason: ?string, taxonomy: TaxonomyValues, made: ?string, terms: int, under: int, address: ?string, example: ?string, termsUrl: ?string, options: array{types: list<array{key: string, plural: string, locked: bool}>}}
+ * @phpstan-type TaxonomyPage array{mode: string, source: ?string, reason: ?string, taxonomy: TaxonomyValues, made: ?string, terms: int, under: int, address: ?string, example: ?string, termsUrl: ?string, options: array{types: list<array{key: string, plural: string, locked: bool, plugin: bool}>}, plugin: ?string, pluginEnabled: bool}
  */
 final readonly class TaxonomiesScreen
 {
@@ -56,17 +57,22 @@ final readonly class TaxonomiesScreen
         }
 
         $refused = $registry->refused();
+        $owners = TypeOwners::of('taxonomies');
+        $dormant = array_flip(TypeOwners::dormant('taxonomies'));
 
         foreach ($this->rows() as $row) {
             $definition = $this->lenient($row);
             $reason = $refused[$definition->key] ?? null;
+            $plugin = $owners[$definition->key] ?? null;
 
             $listed[] = $this->row(
                 $definition->key, $definition->singular, $definition->plural, $definition->segment, $definition->icon,
-                $reason === null ? 'stored' : 'refused', $reason, $definition->hierarchical,
+                self::source($reason, $plugin), $reason, $definition->hierarchical,
                 $this->usedBy($definition),
                 $reason === null ? $this->liveAddress($definition->key, $definition->public, $addresses) : $this->settledAddress($definition),
                 $counts[$definition->key]['terms'] ?? 0,
+                $plugin,
+                ! isset($dormant[$definition->key]),
             );
         }
 
@@ -125,6 +131,8 @@ final readonly class TaxonomiesScreen
             'example' => null,
             'termsUrl' => null,
             'options' => ['types' => $this->options('', [], [])],
+            'plugin' => null,
+            'pluginEnabled' => false,
         ];
     }
 
@@ -181,7 +189,7 @@ final readonly class TaxonomiesScreen
      *
      * @return TaxonomyRow
      */
-    private function row(string $key, string $singular, string $plural, string $segment, string $icon, string $source, ?string $reason, bool $hierarchical, array $usedBy, ?string $address, int $terms): array
+    private function row(string $key, string $singular, string $plural, string $segment, string $icon, string $source, ?string $reason, bool $hierarchical, array $usedBy, ?string $address, int $terms, ?string $plugin = null, bool $running = true): array
     {
         return [
             'key' => $key,
@@ -195,8 +203,17 @@ final readonly class TaxonomiesScreen
             'usedBy' => $usedBy,
             'address' => $address,
             'terms' => $terms,
-            'termsUrl' => $source === 'refused' ? null : route('terms.index', ['taxonomy' => $segment], false),
+            // While its plugin is off, a taxonomy has no term screen (issue 1510).
+            'termsUrl' => $source === 'refused' || ! $running ? null : route('terms.index', ['taxonomy' => $segment], false),
+            'plugin' => $plugin === null ? null : TypeOwners::label($plugin),
+            'pluginEnabled' => $plugin !== null && $running,
         ];
+    }
+
+    /** Where a stored taxonomy comes from, or that the registry refused it. */
+    private static function source(?string $reason, ?string $plugin): string
+    {
+        return $reason !== null ? 'refused' : ($plugin === null ? 'stored' : 'plugin');
     }
 
     /**
@@ -208,10 +225,13 @@ final readonly class TaxonomiesScreen
         $reason = app(TaxonomyRegistry::class)->refused()[$definition->key] ?? null;
         $counts = $this->counts()[$definition->key] ?? ['terms' => 0, 'under' => 0];
         $types = $this->typesUsing($definition);
+        // A plugin's taxonomy is changed by the plugin's updates, never here, as its types are.
+        $plugin = TypeOwners::owner('taxonomies', $definition->key);
+        $running = $plugin === null || ! in_array($definition->key, TypeOwners::dormant('taxonomies'), true);
 
         return [
-            'mode' => TypeAccess::locked() ? 'view' : 'edit',
-            'source' => $reason === null ? 'stored' : 'refused',
+            'mode' => $plugin !== null || TypeAccess::locked() ? 'view' : 'edit',
+            'source' => self::source($reason, $plugin),
             'reason' => $reason,
             'taxonomy' => $this->values($definition, $types),
             'made' => $this->made((string) $row->created_at),
@@ -221,8 +241,10 @@ final readonly class TaxonomiesScreen
                 ? $this->liveAddress($definition->key, $definition->public, AddressSettings::current())
                 : $this->settledAddress($definition),
             'example' => $this->example($definition->key),
-            'termsUrl' => $reason === null ? route('terms.index', ['taxonomy' => $definition->segment], false) : null,
+            'termsUrl' => $reason === null && $running ? route('terms.index', ['taxonomy' => $definition->segment], false) : null,
             'options' => ['types' => $this->options($definition->key, $types, $this->taxonomyTermsInItems($definition->key))],
+            'plugin' => $plugin === null ? null : TypeOwners::label($plugin),
+            'pluginEnabled' => $plugin !== null && $running,
         ];
     }
 
@@ -259,6 +281,8 @@ final readonly class TaxonomiesScreen
             'example' => $this->example($taxonomy->key),
             'termsUrl' => route('terms.index', ['taxonomy' => $taxonomy->segment], false),
             'options' => ['types' => $this->options($taxonomy->key, $types, [])],
+            'plugin' => null,
+            'pluginEnabled' => false,
         ];
     }
 
@@ -331,20 +355,28 @@ final readonly class TaxonomiesScreen
 
     /**
      * Every listed type, registry order, with whether it is ticked and its
-     * items hold the taxonomy's terms, so it can't be taken off.
+     * items hold the taxonomy's terms, so it can't be taken off, and
+     * whether a plugin brought it, whose updates alone choose its
+     * taxonomies (issue 1615).
      *
      * @param  list<string>  $ticked
      * @param  list<string>  $holding  the type keys whose items, trashed ones included, carry a term
      *
-     * @return list<array{key: string, plural: string, locked: bool}>
+     * @return list<array{key: string, plural: string, locked: bool, plugin: bool}>
      */
     private function options(string $taxonomy, array $ticked, array $holding): array
     {
         $options = [];
+        $owners = TypeOwners::of('types');
 
         foreach (app(ContentTypeRegistry::class)->all() as $type) {
             if ($type->listed) {
-                $options[] = ['key' => $type->key, 'plural' => $type->plural, 'locked' => in_array($type->key, $ticked, true) && in_array($type->key, $holding, true)];
+                $options[] = [
+                    'key' => $type->key,
+                    'plural' => $type->plural,
+                    'locked' => in_array($type->key, $ticked, true) && in_array($type->key, $holding, true),
+                    'plugin' => isset($owners[$type->key]),
+                ];
             }
         }
 

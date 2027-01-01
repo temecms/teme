@@ -22,6 +22,8 @@ use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class ConvertImportedBlocksCommand extends Command
@@ -34,13 +36,12 @@ final class ConvertImportedBlocksCommand extends Command
 
     public function handle(ConvertImportedBlocks $convert): int
     {
-        $as = (string) $this->option('as');
-        $actor = $as !== ''
-            ? User::query()->where('email', $as)->first()
-            : User::role('administrator')->orderBy('id')->first();
+        // As it is stored, and an administrator's only, as the option says (issue 1631).
+        $as = Str::lower(trim((string) $this->option('as')));
+        $actor = User::role('administrator')->whereNull('suspended_at')->when($as !== '', fn (Builder $query): Builder => $query->where('email', $as))->orderBy('id')->first();
 
         if ($actor === null) {
-            $this->components->error(__('No administrator to save the new revisions as.'));
+            $this->components->error($as === '' ? __('No administrator to save the new revisions as.') : __('No administrator has the email :email.', ['email' => $as]));
 
             return self::FAILURE;
         }

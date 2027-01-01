@@ -88,6 +88,20 @@ final class MediaVariants
     }
 
     /**
+     * Every size a page can name for an original of this type: an SVG is
+     * drawn at any size from one file, so it has its own width and the
+     * thumbnail's name, and nothing between.
+     *
+     * @since 5.0.0
+     *
+     * @return list<string>
+     */
+    public static function keysOf(string $extension, int $originalWidth): array
+    {
+        return $extension === SvgCleaner::EXTENSION ? ['w'.min($originalWidth, max(self::WIDTHS)), 'thumb'] : self::onDemandKeys($originalWidth);
+    }
+
+    /**
      * The file extension a copy is stored with. Site icons are PNG, because iOS reads an
      * apple-touch-icon and some browsers read a favicon only as PNG; every other size takes
      * the site's copy format ($format: webp, jpg, png or avif, as MediaCopyFormat resolves it).

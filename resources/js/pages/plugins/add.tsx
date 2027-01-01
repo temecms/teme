@@ -103,7 +103,8 @@ export default function AddPlugin({
                     ready === null ? null : (settingHosts[ready.name] ?? null)
                 }
                 aiSite={aiSite}
-                onClose={() => router.visit(pluginsIndex.url())}
+                // Later stays in the directory, where another can be installed (issue 2048).
+                onClose={() => setReady(null)}
                 onConfirm={(plugin, inMenu) =>
                     ask({
                         url: PluginsController.enable.url({

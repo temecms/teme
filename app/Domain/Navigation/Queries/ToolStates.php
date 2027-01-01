@@ -55,9 +55,11 @@ final readonly class ToolStates
      */
     public function for(User $user, array $keys): array
     {
+        // Two checks may share a key, as the page cache's do: a row is said for each (issue 1623).
+        $all = $this->checks->bannersFor($user);
         $banners = [];
 
-        foreach ($this->checks->bannersFor($user) as $banner) {
+        foreach ($all as $banner) {
             $banners[$banner->key] = $banner;
         }
 
@@ -83,14 +85,14 @@ final readonly class ToolStates
 
         $checks = [];
 
-        foreach ($banners as $key => $banner) {
+        foreach ($all as $banner) {
             // A tool's own row says it already.
-            if (isset($states[self::SPEAKS_FOR[$key] ?? ''])) {
+            if (isset($states[self::SPEAKS_FOR[$banner->key] ?? ''])) {
                 continue;
             }
 
             $checks[] = [
-                'key' => (string) $key,
+                'key' => $banner->key,
                 'label' => $banner->label,
                 'words' => $banner->message,
                 'tone' => self::tone($banner),
@@ -144,10 +146,11 @@ final readonly class ToolStates
         $failed = $this->jobs->failedCount();
 
         if ($failed > 0) {
-            return self::state(trans_choice('One job failed and can be tried again.|:count jobs failed and can be tried again.', $failed, ['count' => $failed]), __('Look'), 'warn', needs: true, action: self::go(__('See what failed'), $open.'?state=failed'));
+            return self::state(trans_choice('One job failed and can be tried again.|:count jobs failed and can be tried again.', $failed, ['count' => $failed]), __('Look'), 'warn', needs: true, action: self::go(__('See what failed'), $open.'?whose=everyone&state=failed'));
         }
 
-        $running = DB::table('tracked_jobs')->where('state', 'running')->orderByDesc('created_at')->first(['label', 'done', 'total']);
+        // A schedule's run is over in a moment, and has a tab of its own (issue 2009).
+        $running = DB::table('tracked_jobs')->where('state', 'running')->whereRaw("cause <> 'schedule'")->orderByDesc('created_at')->first(['label', 'done', 'total']);
 
         if ($running === null) {
             return self::state(__('Nothing is running.'), null);
@@ -158,7 +161,7 @@ final readonly class ToolStates
             ? __(':job: :percent% done', ['job' => (string) $running->label, 'percent' => min(100, intdiv(100 * (int) $running->done, $total))])
             : (string) $running->label;
 
-        return self::state($words, __('Running'), 'info', action: self::go(__('Follow it'), $open));
+        return self::state($words, __('Running'), 'info', action: self::go(__('Follow it'), $open.'?whose=everyone'));
     }
 
     /**

@@ -110,7 +110,9 @@ final class MediaField implements FieldType
             return null;
         }
 
-        return new ImageRef($id, is_string($value['alt'] ?? null) ? $value['alt'] : null, (bool) ($value['decorative'] ?? false), colour: app(CardMedia::class)->colourOf($id));
+        $media = app(CardMedia::class);
+
+        return new ImageRef($id, is_string($value['alt'] ?? null) ? $value['alt'] : null, (bool) ($value['decorative'] ?? false), ...$media->sizeOf($id), colour: $media->colourOf($id));
     }
 
     /** Not sortable. */
@@ -144,10 +146,15 @@ final class MediaField implements FieldType
             return null;
         }
 
+        $width = is_int($value['width'] ?? null) ? $value['width'] : null;
+        $height = is_int($value['height'] ?? null) ? $value['height'] : null;
+
         return new ImageRef(
-            OutsideImage::id($value['source'], is_int($value['width'] ?? null) ? $value['width'] : null, is_int($value['height'] ?? null) ? $value['height'] : null),
+            OutsideImage::id($value['source'], $width, $height),
             is_string($value['alt'] ?? null) ? $value['alt'] : null,
             false,
+            width: $width,
+            height: $height,
         );
     }
 

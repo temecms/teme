@@ -44,7 +44,8 @@ final readonly class InboxGate
 
     /**
      * Whether the path is an inbox of this site: the shared inbox, or an
-     * enabled actor's own, new or imported.
+     * actor's own, new or imported. One that is off keeps its followers, so
+     * it still hears who leaves (issue 1612); it takes no new follow.
      */
     public function isInbox(string $url): bool
     {
@@ -52,7 +53,7 @@ final readonly class InboxGate
             return true;
         }
 
-        return FediverseActor::query()->where('enabled', true)->whereRaw("urls->>'inbox' = ?", [$url])->exists();
+        return FediverseActor::query()->whereRaw("urls->>'inbox' = ?", [$url])->exists();
     }
 
     public function receive(PublicRequest $request): InboxAnswer

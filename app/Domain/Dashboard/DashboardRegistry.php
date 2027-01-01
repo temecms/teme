@@ -45,6 +45,10 @@ final class DashboardRegistry
             }
         }
 
+        if (in_array($panel->kind, DashboardPanel::WITH_DATA, true) && ($panel->data === null || ! is_subclass_of($panel->data, DashboardPanelData::class))) {
+            throw new InvalidArgumentException("Dashboard panel [{$panel->key}]'s data must implement DashboardPanelData.");
+        }
+
         $this->panels[$panel->key] = $panel->size === $size
             ? $panel
             : new DashboardPanel(
@@ -59,6 +63,7 @@ final class DashboardRegistry
                 $panel->seeAllQuery,
                 $size,
                 $panel->kind,
+                $panel->data,
             );
     }
 

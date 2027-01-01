@@ -2,7 +2,9 @@
 
 /**
  * Deletes one chunk of jobs that ended before a moment, as the operator
- * (I-104: kept 90 days after they end); a job under way is never deleted.
+ * (I-104: kept 90 days after they end), or of a schedule's runs past the last
+ * few that went well (issue 2009); a job under way is never deleted, and a
+ * scheduled one that failed is kept as long as any other.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -23,6 +25,9 @@ use Teme\Contracts\Operations\OperationInput;
 
 final class PruneJobs extends BaseOperation
 {
+    /** The runs of each scheduled job kept once they went well, or were cancelled. */
+    public const int SCHEDULED_KEPT = 10;
+
     protected function authorize(OperationInput $input): void
     {
         if ($input->actorId() !== null || ! Operator::isPresent()) {
@@ -39,6 +44,24 @@ final class PruneJobs extends BaseOperation
     protected function perform(OperationInput $input): int
     {
         /** @var PruneJobsInput $input */
+        if ($input->scheduled) {
+            return DB::delete(<<<'SQL'
+                WITH ranked AS MATERIALIZED (
+                    SELECT id, row_number() OVER (PARTITION BY owner, run_id ORDER BY created_at DESC, id DESC) AS place
+                    FROM tracked_jobs
+                    WHERE cause = 'schedule' AND state IN ('finished', 'cancelled')
+                ), chunk AS MATERIALIZED (
+                    SELECT j.id FROM tracked_jobs AS j
+                    JOIN ranked AS r ON r.id = j.id
+                    WHERE r.place > ?
+                    LIMIT ?
+                    FOR UPDATE OF j SKIP LOCKED
+                )
+                DELETE FROM tracked_jobs
+                WHERE id IN (SELECT id FROM chunk)
+                SQL, [self::SCHEDULED_KEPT, $input->limit]);
+        }
+
         // One chunk, oldest first; a row another transaction holds is
         // skipped, never waited on, and the next run takes it.
         // The chunk is picked once, as its own materialised step: a subquery

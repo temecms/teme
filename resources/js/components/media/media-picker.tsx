@@ -103,6 +103,12 @@ const BODY_STYLE = {
     '--picker-rows': 'minmax(0, 3fr) minmax(0, 2fr)',
 } as CSSProperties;
 
+/** While a source's picture is being named, its fields have the larger part of a phone (issue 1938). */
+const NAMING_STYLE = {
+    ...BODY_STYLE,
+    '--picker-rows': 'minmax(0, 2fr) minmax(0, 3fr)',
+} as CSSProperties;
+
 /** The picker's title for its caller (docs/architecture/design-system.md, section 4.38). */
 function titleFor(caller: MediaPickerCaller, kinds: MediaKind[]): string {
     switch (caller) {
@@ -368,6 +374,11 @@ export function MediaPickerDialog({
     const openSource =
         sources.find((each) => sourceTabValue(each) === tab) ?? null;
     const sourceUse = useBringIn(openSource);
+    // A picture not in the library yet is chosen, and its fields are open.
+    const naming =
+        openSource !== null &&
+        sourceItem !== null &&
+        sourceItem.mediaId === null;
 
     // The picture is in the library now: chosen here, ready for the main button.
     const useSourceItem = async (item: MediaSourceItem) => {
@@ -568,6 +579,15 @@ export function MediaPickerDialog({
                           )
                         : __('Select a file. Space selects; Enter confirms.');
 
+    // Nothing chosen and nothing to say but how the keyboard works.
+    const idle =
+        chosen.length === 0 &&
+        uploads.pending === 0 &&
+        uploaded === null &&
+        !unusable &&
+        !stalled &&
+        !waiting;
+
     const side =
         sideId !== null && chosen.includes(sideId)
             ? sideId
@@ -655,7 +675,7 @@ export function MediaPickerDialog({
 
                     <div
                         className="grid min-h-0 flex-1 max-md:grid-rows-(--picker-rows) md:grid-cols-(--picker-cols)"
-                        style={BODY_STYLE}
+                        style={naming ? NAMING_STYLE : BODY_STYLE}
                     >
                         <ScrollArea className="px-6 pt-2 pb-6">
                             <TabsContent value="library" className="grid gap-4">
@@ -832,6 +852,9 @@ export function MediaPickerDialog({
                                     <MediaSourceDetails
                                         tab={openSource}
                                         item={sourceItem}
+                                        words={sourceUse.words}
+                                        onWords={sourceUse.setWords}
+                                        errors={sourceUse.errors}
                                         working={sourceUse.working}
                                         problem={sourceUse.problem}
                                         onUse={(item) =>
@@ -875,10 +898,16 @@ export function MediaPickerDialog({
                     </div>
                 </Tabs>
 
-                <div className="border-edge flex flex-wrap items-center gap-x-4 gap-y-2 border-t ps-6 pe-4 pt-3 pb-3">
+                <div className="border-edge flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t ps-6 pe-4 pt-3 pb-3">
                     <section
                         aria-label={__('Selected')}
-                        className="flex min-w-0 flex-1 flex-wrap items-center gap-3"
+                        className={cn(
+                            'flex min-w-0 flex-1 flex-wrap items-center gap-3',
+                            // On a phone, what is chosen has a row above the buttons, and none until there is something to say (issue 2035).
+                            idle ? 'max-md:sr-only' : 'max-md:basis-full',
+                            // A phone's room goes to the fields.
+                            naming && 'max-md:hidden',
+                        )}
                     >
                         <span className="text-small text-ink-2">
                             {chosen.length > 0

@@ -5,6 +5,7 @@ kind: task
 who: Administrators change settings; other roles can read this page to know what exists
 screens:
   - settings.show
+  - settings.email
   - settings.discussion
   - settings.seo
   - settings.addresses.show
@@ -21,9 +22,13 @@ sources:
   - resources/js/pages/themes
   - resources/js/components/themes
   - app/Domain/Settings
+  - app/Domain/Mail
+  - resources/js/components/email
   - app/Domain/Seo
   - app/Domain/Addresses
   - app/Domain/SiteCode
+  - resources/js/components/seo
+  - resources/js/components/regions
   - resources/js/components/editor/cards/site-code-card.tsx
   - resources/js/components/media/regenerate-copies.tsx
   - app/Domain/Ai
@@ -86,6 +91,29 @@ A copy of the site that isn't the live one asks search engines to stay away, wha
 
 To change these for one item, see [writing](writing.md).
 
+## To say what search engines and social sites show for the home page
+
+While the home page shows your latest posts, open **Settings › Search and social**. **Home page** is its first part.
+
+1. Under **Description**, write one or two sentences on what the site is about. Left empty, your tagline is used. The preview under the fields shows the result as you write.
+2. To choose what a shared link shows, open **When someone shares the link**: a **Picture**, a title and a text. Each one left empty uses what the line under it says.
+3. With more than one language, choose each in turn. A language with no description of its own uses its own tagline.
+4. Choose **Save**. It saves every language at once.
+
+While a page is the home page, all of this is in that page's own **Search and social** box, and a button here opens it.
+
+## To set up the site's email
+
+Open **Settings › Email**. The site sends email by itself: password resets, invitations, notices about comments and backup warnings. It needs an account with an email service; some are free for a small number of emails. This isn't for newsletters, and it reads no mail.
+
+1. Choose **Your email service**. The ones made for sending from a website are best. A mailbox you already have works for a small site, but it limits how many emails it sends in an hour. If yours isn't listed, choose **Another service** and fill in its mail server and port.
+2. Fill in the two boxes with what the service gives you, usually on a page of its own about SMTP. They are often not what you sign in to its website with.
+3. Under **Who it comes from**, give an address of your own site. Your email service asks you to confirm that you own its domain, once. The name is the site's own unless you type another.
+4. Choose **Send a test email**. It goes to your own address and uses what is on the page, saved or not. If it fails, the page says what to do, with the mail server's answer under it.
+5. Choose **Save**. Teme asks for your password.
+
+The password or key is kept encrypted and never shown again; choose **Replace** to type a new one. If the page says your server's own settings come first, whoever runs the server set the email up, and changes it there. The test still works.
+
 ## To add code to every page
 
 Open **Settings › Site code**. Use it for code that belongs on every public page, such as analytics. Code here runs in every reader's browser, so add only code you trust.
@@ -102,7 +130,7 @@ This page is for the site's own code. An ad or another piece of code in a plugin
 
 To see everything a plugin may run and load, open **Plugins**, then **What it may do** in the menu on its row. It lists each script and website, who allowed it and when, and lets you take one back or allow one that was refused. A website allowed there applies to everything the plugin shows. One marked as kept on the update was already in code saved before Teme asked about websites.
 
-Code for one spot, such as an ad in a sidebar, goes in a theme region instead: open the region under **Structure › Regions**, add a **Custom HTML** card and paste the code into its **Code** box. If the code loads from hosts it doesn't name itself, add them under **More: hosts this code loads from** in the card's settings. Only administrators see or change that code, and saving or publishing a change asks for your password again. The card has no switch: to take the code off the site, remove the card and publish, and the region's history brings it back.
+Code for one spot, such as an ad in a sidebar, goes in a theme region instead: open the region under **Structure › Regions**, add a **Custom HTML** card and paste the code into its **Code** box. If the code loads from hosts it doesn't name itself, add them under **More: hosts this code loads from** in the card's settings. Only administrators see or change that code, and saving or publishing a change asks for your password again. To take the code off the site for a while, choose **Hide** on the card and publish; **Show** puts it back, with your password asked again. Removing the card works too, and the region's history brings it back.
 
 ## To choose the theme
 
@@ -116,13 +144,17 @@ Open **Themes**. A theme draws the site; it adds no features of its own.
 
 ## To set the logo and the site icon
 
-Open **Themes**, then **Customise**. Under **Logo and icon**, choose a **Logo** and a **Site icon** from the media library, then choose **Save**. The logo is a PNG, JPEG or WebP picture. The theme shows it in its header, linked to the home page, and shows the site title when there is none. A theme that shows only the site title says so there; the logo is still given to search engines when the publisher under Settings › Search and social has no logo of its own. Moving the logo to the trash puts the site title back in the header.
+Open **Themes**, then **Customise**. Under **Logo and icon**, choose a **Logo** and a **Site icon** from the media library, then choose **Save**. The logo is a PNG, JPEG, WebP or SVG picture; an SVG stays sharp at any size. The theme shows it in its header, linked to the home page, and shows the site title when there is none. A theme that shows only the site title says so there; the logo is still given to search engines when the publisher under Settings › Search and social has no logo of its own. Moving the logo to the trash puts the site title back in the header.
 
 ## What each Settings page is for
 
 ### General
 
 The site's name, tagline, contact address, time zone, language and brand color. Administrators change it.
+
+### Email
+
+How the site sends email, and who it comes from. Administrators change it.
 
 ### Trash
 
@@ -164,7 +196,7 @@ The AI services Teme may use, the model each task uses, and how much people may 
 
 A plugin whose AI tasks search the web has a "Web search for" switch here, under its name. It is on once you agree to the plugin, and switching it off stops those tasks. The AI service picks its search words from what the task sends, so a search may quote a draft, and each search adds a fee that counts against the AI budgets.
 
-**Runs with tools** under Models is the model a plugin's runs with tools use. Only models that can use tools are offered, and with none chosen no run can use tools. **Tools the assistant may use** has a switch for each tool a run may offer the model: three read the site (search, read one item, list categories and tags) and two only propose (a new draft, a change), so nothing is ever changed without the person it is for. Every tool runs as that person, with exactly their rights. **Most rounds in one run** caps how many times a run may go back to the model. When every tool is off, no run can start. Tools › AI activity shows each run as one row, with its rounds, the tools it called and what it proposed, never what it was asked or answered. **Runs with tools only** narrows that list to them, and a run's **Details** list every tool it called, in order, with what each came to.
+**Runs with tools** under Models is the model a plugin's runs with tools use. Only models that can use tools are offered, and with none chosen no run can use tools. **Tools the assistant may use** has a switch for each tool a run may offer the model: three read the site (search, read one item, list categories and tags) and two only propose (a new draft, a change), so nothing is ever changed without the person it is for. Every tool runs as that person, with exactly their rights. **Most rounds in one run** caps how many times a run may go back to the model. When every tool is off, no run can start. Tools › AI activity shows each run as one row, with its rounds, the tools it called and what it proposed, never what it was asked or answered. **Runs with tools only** narrows that list to them, and a run's **Details** list every tool it called, in order, with what each came to. **Export CSV** there downloads the requests the filters leave, for a spreadsheet: when, who, the task, the item, the result, the model, the tokens and the cost. A cost Teme doesn't know is left empty.
 
 What a run proposes waits for you in a **Proposals** block that Teme itself draws, on the plugin's page. Each proposal shows what it would change beside what the item holds now. **Use** saves a change as a new revision (or makes the draft), **Discard** puts it aside, and Discard, or Use on a change, can be undone for a few seconds. If someone saved the item after it was proposed, the proposal says who and when, and can no longer be used. A proposal nobody uses within 7 days lapses.
 
@@ -172,9 +204,9 @@ What a run proposes waits for you in a **Proposals** block that Teme itself draw
 
 The language your site is written in, and the other languages it publishes in. **Default language** names the language every item is in unless it says otherwise; change it on **General**. **Other languages** lists each one with its address prefix, whether readers see it, and how much is written in it: **Add a language** adds another, **Change** changes its prefix or hides it from readers while it is translated, and **Remove** removes it once nothing is written in it. **Translated content** says which content types and taxonomies have versions in other languages. Administrators change it.
 
-### API tokens
+### Apps and AI assistants
 
-Whether outside tools, such as an importer or a script, may write to the site, and the tokens they sign in with. Each token acts as one person, with only the abilities chosen for it. Making a token asks you to confirm your password. Administrators change it.
+Whether AI assistants, other apps and scripts may work on the site, what each one may do, and what it did, with **Undo**. Each works as one person and can't do more than that person may. **Limits** holds how much one may do in a minute and in an hour. Connecting one asks you to confirm your password. [Apps and AI assistants](apps-and-ai-assistants.md) says how. Administrators change it.
 
 ### Fediverse
 

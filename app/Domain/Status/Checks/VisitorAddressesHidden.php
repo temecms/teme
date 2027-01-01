@@ -39,8 +39,8 @@ final readonly class VisitorAddressesHidden implements StatusCheck
 
     public function banner(): ?StatusBanner
     {
-        return $this->hidden->seen()
-            ? new StatusBanner('warning', HiddenVisitorAddresses::message(), null, null, 65)
-            : null;
+        $words = $this->hidden->words();
+
+        return $words === null ? null : new StatusBanner('warning', $words, null, null, 65);
     }
 }

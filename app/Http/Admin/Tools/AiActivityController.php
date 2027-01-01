@@ -3,7 +3,7 @@
 /**
  * Tools › AI activity (I-1307): every AI request in the record, a page at a
  * time, narrowed by person, task and month, with the month's spend above it
- * and a drawer that has its own address. It reads only; nothing here changes
+ * and a drawer that has its own address; and the same as a CSV file. It reads only; nothing here changes
  * anything, and a filter it cannot read is ignored.
  *
  * @package Teme
@@ -17,16 +17,19 @@ namespace App\Http\Admin\Tools;
 
 use App\Domain\Ai\AiAvailability;
 use App\Domain\Ai\AiKeys;
+use App\Domain\Ai\Queries\AiActivityExport;
 use App\Domain\Ai\Queries\AiActivityFilters;
 use App\Domain\Ai\Queries\AiActivityList;
 use App\Domain\Ai\Queries\AiActivityRequest;
 use App\Domain\Ai\Queries\AiMonthSummary;
 use App\Domain\Ai\Tasks\AltText\Queries\AltTextChanges;
 use App\Domain\Preferences\Queries\PreferencesFor;
+use App\Domain\Support\Csv;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Teme\Contracts\Settings\SettingsReader;
 
 final class AiActivityController extends Controller
@@ -83,6 +86,29 @@ final class AiActivityController extends Controller
             'aiOn' => $availability->enabled(),
             'canChangeSettings' => $request->user()?->can('settings.ai.manage') === true,
         ]);
+    }
+
+    /**
+     * Every request the address's filters leave, as a CSV file, streamed as
+     * the record is read (issue 206).
+     */
+    public function export(Request $request, AiActivityExport $export): StreamedResponse
+    {
+        $wanted = new AiActivityRequest(
+            person: self::person($request),
+            task: self::task($request),
+            month: self::month($request),
+            plugin: self::plugin($request),
+            runsOnly: $request->boolean('runs'),
+        );
+
+        return response()->streamDownload(function () use ($export, $wanted): void {
+            echo Csv::START;
+
+            foreach ($export->lines($wanted) as $line) {
+                echo $line;
+            }
+        }, $wanted->month === null ? 'ai-activity.csv' : 'ai-activity-'.substr($wanted->month, 0, 7).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**

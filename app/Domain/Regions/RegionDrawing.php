@@ -18,6 +18,7 @@ namespace App\Domain\Regions;
 
 use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\Site\Insertions\PageInsertions;
+use App\Domain\Site\ViewModels\Block;
 use App\Domain\Themes\ActiveTheme;
 use Teme\Contracts\Insertions\PagePosition;
 
@@ -32,7 +33,7 @@ final readonly class RegionDrawing
 
     /**
      * The region as the page draws it. `html` is its own content, null when
-     * the region is empty or unpublished; `before` and `after` what plugins
+     * the region is empty or unpublished, and `cards` the same card by card; `before` and `after` what plugins
      * place around it, '' for none, which is drawn also when it is empty;
      * `undeclared` whether the theme's manifest lacks the region while the
      * site is not in production; `minWidth` the viewport width a region
@@ -41,7 +42,7 @@ final readonly class RegionDrawing
      * and after its content, '' for none, drawn only where the region has
      * content and does not wait for a width.
      *
-     * @return array{html: string|null, before: string, after: string, start: string, end: string, undeclared: bool, minWidth: int|null}
+     * @return array{html: string|null, cards: list<Block>, before: string, after: string, start: string, end: string, undeclared: bool, minWidth: int|null}
      */
     public function for(string $name): array
     {
@@ -60,7 +61,28 @@ final readonly class RegionDrawing
     }
 
     /**
-     * @return array{html: string|null, before: string, after: string, start: string, end: string, undeclared: bool, minWidth: int|null}
+     * The region card by card, in the order its page draws them, with what
+     * plugins place around and inside it among them, each `inserted` (issue
+     * 1952). None for a region that waits for a width: it is loaded as one.
+     *
+     * @return list<Block>
+     *
+     * @since 5.0.0
+     */
+    public function cards(string $name): array
+    {
+        $drawn = $this->for($name);
+        $placed = fn (string $html): array => trim($html) === '' ? [] : [new Block('', [], $html, true)];
+
+        return $drawn['minWidth'] !== null ? [] : [
+            ...$placed($drawn['before']), ...$placed($drawn['start']),
+            ...($drawn['html'] === null ? [] : $drawn['cards']),
+            ...$placed($drawn['end']), ...$placed($drawn['after']),
+        ];
+    }
+
+    /**
+     * @return array{html: string|null, cards: list<Block>, before: string, after: string, start: string, end: string, undeclared: bool, minWidth: int|null}
      */
     private function build(string $name): array
     {
@@ -71,9 +93,10 @@ final readonly class RegionDrawing
         // noted for this page's head and policy, though the component prints only a placeholder (docs/guides/developers/themes/regions.md).
         $waitsForWidth = $declared && ($declaration['minWidth'] ?? null) !== null;
         // Its plugin outputs are kept apart, so their scripts come with the region's fragment rather than the page.
-        $html = ! $declared ? '' : ($waitsForWidth
-            ? app(PluginStyleUsage::class)->whileWaiting(fn (): string => $this->draw->html($theme, $name, $declaration))
-            : $this->draw->html($theme, $name, $declaration));
+        $cards = ! $declared ? [] : ($waitsForWidth
+            ? app(PluginStyleUsage::class)->whileWaiting(fn (): array => $this->draw->cards($theme, $name, $declaration))
+            : $this->draw->cards($theme, $name, $declaration));
+        $html = implode('', array_map(fn (Block $card): string => $card->html, $cards));
         $before = '';
         $after = '';
         $start = '';
@@ -110,6 +133,7 @@ final readonly class RegionDrawing
 
         return [
             'html' => $html,
+            'cards' => $cards,
             'before' => $before,
             'after' => $after,
             'start' => $start,

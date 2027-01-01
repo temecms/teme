@@ -103,9 +103,9 @@ final readonly class AltTextTask implements AiTask
         // One line, as the field holds it.
         $text = trim((string) preg_replace('/\s+/u', ' ', (string) $result->text));
 
-        // One pair of quotation marks around the whole answer, which models often add.
-        if (preg_match('/^["“\'](.+)["”\']$/u', $text, $quoted) === 1) {
-            $text = trim($quoted[1]);
+        // One pair of quotation marks around the whole answer, which models often add; never one from each of two quoted words (issue 1728).
+        if (preg_match('/^(?:["“]([^"“”]+)["”]|\'((?:[^\']|(?<=\p{L})\'(?=\p{L}))+)\')$/u', $text, $quoted) === 1) {
+            $text = trim($quoted[2] ?? $quoted[1]);
         }
 
         if ($result->text === null || $text === '' || mb_strlen($text) > self::LONGEST_ANSWER) {

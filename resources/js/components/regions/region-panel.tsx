@@ -13,6 +13,7 @@ import { StaleDialog } from '@/components/editor/stale-dialog';
 import { useAutosave } from '@/components/editor/use-autosave';
 import { useCardMedia } from '@/components/editor/use-card-media';
 import { useElevated } from '@/components/editor/use-elevated';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -37,7 +38,16 @@ import type {
 import { AddCardDialog, regionChoices } from './add-card-dialog';
 import { EditCardDialog } from './edit-card-dialog';
 import { changesRegion, forgetRegion } from './region-visits';
-import { appended, moved, putBack, replaced, rowsOf } from './region-rows';
+import {
+    HIDDEN_CARDS_FIELD,
+    MOST_HIDDEN,
+    appended,
+    hiddenIn,
+    moved,
+    putBack,
+    replaced,
+    rowsOf,
+} from './region-rows';
 import type { RegionRowItem } from './region-rows';
 
 /** A region files under no terms; one list, so the autosave sees no change. */
@@ -48,19 +58,28 @@ function CardRow({
     row,
     last,
     dragging,
+    hidden,
     onEdit,
+    onHide,
     onMove,
     onRemove,
     onDragStart,
+    onDragEnd,
     onDrop,
 }: {
     row: RegionRowItem;
     last: boolean;
     dragging: boolean;
+    /** Kept with its settings and not shown, by choice. */
+    hidden: boolean;
     onEdit: () => void;
+    /** Hides it, or shows it again; null for a block with no ID to remember it by. */
+    onHide: (() => void) | null;
     onMove: (to: number) => void;
     onRemove: () => void;
     onDragStart: () => void;
+    /** The drag is over, dropped on a row or not. */
+    onDragEnd: () => void;
     onDrop: () => void;
 }) {
     const Icon = lucideIcon(row.icon);
@@ -75,6 +94,7 @@ function CardRow({
                 event.dataTransfer.setData('text/plain', row.key);
                 onDragStart();
             }}
+            onDragEnd={onDragEnd}
             onDragOver={(event) => {
                 event.preventDefault();
                 event.dataTransfer.dropEffect = 'move';
@@ -86,7 +106,7 @@ function CardRow({
             className={cn(
                 'bg-surface flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-md px-2 py-2 @max-lg:flex-col @max-lg:items-stretch',
                 dragging && 'opacity-50',
-                row.off && 'bg-surface-2',
+                (row.off || hidden) && 'bg-surface-2',
             )}
         >
             <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -96,8 +116,18 @@ function CardRow({
                 />
                 {Icon !== undefined && <IconTile icon={Icon} size="sm" />}
                 <div className="grid min-w-0 gap-0.5">
-                    <span className="text-ink truncate font-semibold">
-                        {row.title !== '' ? row.title : row.label}
+                    <span className="flex min-w-0 items-center gap-2">
+                        <span
+                            className={cn(
+                                'truncate font-semibold',
+                                hidden ? 'text-ink-2' : 'text-ink',
+                            )}
+                        >
+                            {row.title !== '' ? row.title : row.label}
+                        </span>
+                        {hidden && (
+                            <Badge variant="outline">{__('Hidden')}</Badge>
+                        )}
                     </span>
                     <span className="text-small text-ink-2 truncate">
                         {row.off
@@ -140,6 +170,22 @@ function CardRow({
                         onClick={onEdit}
                     >
                         {__('Edit')}
+                    </Button>
+                )}
+                {onHide !== null && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        data-test="region-card-hide"
+                        aria-label={
+                            hidden
+                                ? __('Show :card', { card: row.label })
+                                : __('Hide :card', { card: row.label })
+                        }
+                        onClick={onHide}
+                    >
+                        {hidden ? __('Show') : __('Hide')}
                     </Button>
                 )}
                 <Button
@@ -185,6 +231,8 @@ export function RegionPanel({
         edited.current = true;
         putDocument(next);
     };
+    const [fields, setFields] = useState(session.fields);
+    const hidden = hiddenIn(fields);
     const [unpublished, setUnpublished] = useState(region.dirty);
     const [adding, setAdding] = useState(false);
     const [editing, setEditing] = useState<{
@@ -214,7 +262,7 @@ export function RegionPanel({
         askPassword: elevated.ask,
         title: session.title,
         document,
-        fields: session.fields,
+        fields,
         terms: NO_TERMS,
         basedOn: session.workingRevisionId,
         idleMs: page.editor.autosaveIdleMs,
@@ -256,6 +304,22 @@ export function RegionPanel({
 
     const change = (next: JSONContent) => {
         setDocument(next);
+        setUnpublished(true);
+    };
+
+    // Kept beside the document: the card itself doesn't change. A card since removed stays named, so Undo brings it back as it was.
+    const hide = (row: RegionRowItem) => {
+        edited.current = true;
+        setFields((now) => {
+            const before = hiddenIn(now);
+
+            return {
+                ...now,
+                [HIDDEN_CARDS_FIELD]: before.includes(row.key)
+                    ? before.filter((id) => id !== row.key)
+                    : [...before, row.key].slice(-MOST_HIDDEN),
+            };
+        });
         setUnpublished(true);
     };
 
@@ -374,6 +438,12 @@ export function RegionPanel({
                                 row={row}
                                 last={row.index === rows.length - 1}
                                 dragging={dragged === row.index}
+                                hidden={hidden.includes(row.key)}
+                                onHide={
+                                    row.key.startsWith('at:')
+                                        ? null
+                                        : () => hide(row)
+                                }
                                 onEdit={() =>
                                     setEditing({
                                         index: row.index,
@@ -389,6 +459,7 @@ export function RegionPanel({
                                 }
                                 onRemove={() => remove(row)}
                                 onDragStart={() => setDragged(row.index)}
+                                onDragEnd={() => setDragged(null)}
                                 onDrop={() => {
                                     if (dragged !== null) {
                                         change(
@@ -498,6 +569,7 @@ export function RegionPanel({
 
                     setEditing(null);
                 }}
+                onKeep={() => setEditing(null)}
                 onDone={(blocks) => {
                     if (editing !== null) {
                         change(replaced(document, editing.index, blocks));

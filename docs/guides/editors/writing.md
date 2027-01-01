@@ -10,6 +10,7 @@ screens:
 sources:
   - resources/js/pages/content/edit.tsx
   - resources/js/components/editor
+  - resources/js/components/regions
   - resources/js/components/dashboard
   - app/Domain/Cards
   - app/Domain/Fields
@@ -25,7 +26,7 @@ Everything you write is kept as structured text, not as HTML. You never see or e
 
 There are two ways in.
 
-- On **Home**, use **Quick draft**. Type a **Title**, say what it's about, and choose **Save draft**. The draft opens in the editor when you want it.
+- On **Home**, use **Quick draft**. Type a few words and choose **Save**. They become the title of a draft, which waits in your recent work until you open it.
 - On a list, such as **Posts** or **Pages**, use the add button at the top. It opens an empty item.
 
 A new item is a draft. Nobody sees it until it is published; see [publishing](publishing.md).
@@ -60,9 +61,11 @@ A card is a block that is more than text. Insert one with **Insert** on the tool
 These cards go only in a theme's region, under **Structure › Regions**:
 
 - **Custom HTML**: code of its own, such as one ad unit, which only an administrator pastes, reads or changes, with their password asked again when they save or publish it. You see the card and may move or remove it; you never see its code, and the site draws it exactly as pasted.
-- **Featured posts**: a short list of posts. **Latest** shows the newest of a type, **Random** a mix of old and new that changes every day, and **Chosen** the posts you pick, up to 12, in the order you set. Latest and Random can keep to one category or tag.
+- **Featured posts**: a short list of posts. **Automatic** fills itself with those of a type, in the **Order** you choose: **Newest first**, **Oldest first**, **Title, A to Z** or **Title, Z to A**. **Random** shows a mix of old and new that changes every day, and **Chosen** the posts you pick, up to 12, in the order you set. Automatic and Random can keep to one category or tag, and with **Leave out posts already shown on the page** they show no post the page has already.
 - **Plugin card**: a card a plugin offers, such as an ad slot or a sign-up form, listed in Add card under the plugin's own name. You fill in the fields the plugin asks for, and the plugin draws it on the site. While its plugin is disabled the card is kept, greyed, and shows nothing.
 - **Theme card**: a card the site's theme brings for its own regions, such as an author bio, listed in Add card under the theme's name. You fill in its fields, and the theme draws it. While another theme is in use the card is kept with its region and shows nothing; it comes back with its theme.
+
+To take any card off the site for a while, such as a Christmas row in January, choose **Hide** on its row under **Structure › Regions**, then **Publish region**. The card stays in the list, marked **Hidden**, with everything you set on it, and still takes one of the region's places. **Show** brings it back once you publish.
 
 ## To link to another item
 
@@ -81,7 +84,7 @@ Fill in these on the card:
 
 - **Alt text** says what the image shows, for someone who cannot see it. Write it for every image that carries meaning.
 - Tick **Decorative: it adds nothing a reader would miss** only for an image that is purely for show; the alt text is then left out on purpose.
-- **Caption** and **Credit** are shown with the image. A caption is one line: its words can be **bold**, *italic* or a link, such as a photo credit linking to the photographer. Select the words and choose **Bold**, **Italic** or **Link** beside the caption; the link box is the same as for the text. The captions of galleries, audio, video, embeds and code work the same way, in the card's settings.
+- **Caption** and **Credit** are shown with the image. Leave **Credit** empty to show the one the picture has in **Media**; what you type here is for this use only. Tick **Show no credit here** to leave it out under this picture; it stays in **Media**. A caption is one line: its words can be **bold**, *italic* or a link, such as a photo credit linking to the photographer. Select the words and choose **Bold**, **Italic** or **Link** beside the caption; the link box is the same as for the text. The captions of galleries, audio, video, embeds and code work the same way, in the card's settings.
 - **Width** sets how wide it stands in the column.
 
 To make the image a link, select the card and choose **Link** in its toolbar. The same link box as for words opens: find something on this site by its title, or paste an address, and choose **Apply**. Tick **Sponsored or affiliate link** when the link was paid for: search engines are told so. A chip on the image then shows where it links. To take the link off, choose **Link** again, then **Remove link**.
@@ -121,7 +124,7 @@ If you are offline, keep the tab open. Your changes are saved when the connectio
 
 The editor has a side panel for the item's settings, named after the kind of item, such as **Post settings**. The last button in the editor's bar hides it to give the text more room, and shows it again.
 
-At the top of the panel are **Preview**, **Publish…** and **Save draft**. Under them are when the item goes live, its address, who may read it, its comments and its author, then the categories and the tags. The rest is folded until you open it: **Checks**, **Outline** (the headings; choose one to go to it) and **More settings**, which has the template, the history and moving the item to the trash. Each section's header says what it holds, such as "6 headings" or "1 to look at".
+At the top of the panel are **Preview**, **Publish…** and **Save draft**. Under them are when the item goes live, its address, who may read it, its comments and its author, then the categories and the tags. A page also has **Under**: the page it sits beneath, whose address its own begins with (see [lists](lists.md)). The rest is folded until you open it: **Checks**, **Outline** (the headings; choose one to go to it) and **More settings**, which has the template, the history and moving the item to the trash. Each section's header says what it holds, such as "6 headings" or "1 to look at".
 
 In the editor's bar you also find:
 
@@ -133,7 +136,7 @@ Under the text, the count line gives the words, the characters and the minutes i
 
 ## To check an item before you publish
 
-Open **Checks** in the side panel. It reads the writing and lists what it finds: the title's length, the excerpt, the featured image's alt text, images in the text with no alt text, headings that skip a level, and links to items readers can't reach. Choose **Show** to go to a problem. Then it says how many search checks want a look; choose that line to open **Search and social**. Nothing here stops you from publishing; it tells you what you may want to fix first.
+Open **Checks** in the side panel. It reads the writing and lists what it finds: the title's length, the excerpt, the featured image's alt text, images in the text with no alt text, headings that skip a level, images still shown from another site, and links to items readers can't reach. Choose **Show** to go to a problem. An image shown from another site is lost if that site takes it down, so replace it with one from the media library. Then it says how many search checks want a look; choose that line to open **Search and social**. Nothing here stops you from publishing; it tells you what you may want to fix first.
 
 ## If someone else is editing the item
 

@@ -680,7 +680,10 @@ it('wraps a long address inside its column, never under the row’s menu, with t
     cmNavigate($page, '/admin/movies');
     cmWaitUntil($page, "document.querySelector('td[data-column=\"field-{$key}\"]') !== null");
 
-    $cell = cmScriptArray($page, "(() => { const td = document.querySelector('td[data-column=\"field-{$key}\"]'); const span = td.querySelector('span'); const inside = span.getBoundingClientRect().right <= td.getBoundingClientRect().right; return [Math.round(td.getBoundingClientRect().width) < 260, inside, span.getClientRects()[0].height > 30, span.title, span.textContent.startsWith('example.com/')]; })()", 'ContentListPatternTest');
+    $cell = cmScriptArray($page, "(() => { const td = document.querySelector('td[data-column=\"field-{$key}\"]'); const span = td.querySelector('span'); const inside = span.getBoundingClientRect().right <= td.getBoundingClientRect().right; return [Math.round(td.getBoundingClientRect().width) < 260, inside, span.getClientRects()[0].height > 30, span.textContent]; })()", 'ContentListPatternTest');
 
-    expect($cell)->toBe([true, true, true, $address, true]);
+    // Two lines hold what they hold; the rest is one hover away (issue 2010).
+    expect($cell)->toBe([true, true, true, substr($address, strlen('https://'))]);
+    $page->hover("td[data-column=\"field-{$key}\"] [data-cut]");
+    cmWaitUntil($page, 'document.querySelector(\'[data-slot="tooltip-content"]\')?.textContent.includes('.json_encode(substr($address, strlen('https://')), JSON_THROW_ON_ERROR).') === true');
 });

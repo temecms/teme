@@ -48,7 +48,7 @@ final readonly class PluginRecordFile
     /** The most pages one record's export reads. */
     public const int MOST_PAGES = 200;
 
-    /** The most records one file's preview checks. */
+    /** The most records one file holds: what its preview checks, and so what an export gives. */
     public const int MOST_ROWS = 5_000;
 
     public function __construct(
@@ -93,6 +93,7 @@ final readonly class PluginRecordFile
         $plugin = $this->areas->find($code);
         $records = [];
         $leftOut = [];
+        $count = 0;
 
         foreach ($this->declared($code) as $declared) {
             if ($plugin === null) {
@@ -121,6 +122,11 @@ final readonly class PluginRecordFile
                     }
 
                     $items[] = ['key' => $item['key'], 'values' => $this->out($fields, $item['values'])];
+
+                    // No more than an import takes, or the file could never be read back (issue 1600).
+                    if (++$count > self::MOST_ROWS) {
+                        throw new PluginSettingsRefused(__(':plugin has more than :count records, the most one file can bring to another site. Nothing was exported.', ['plugin' => $plugin->label, 'count' => number_format(self::MOST_ROWS)]));
+                    }
                 }
 
                 $after = $answered->next;

@@ -27,10 +27,7 @@ final class SocialLinks
     /** The most links a site lists. */
     public const int MOST = 20;
 
-    /** @var array<string, array{name: string, path: string}>|null */
-    private ?array $networks = null;
-
-    public function __construct(private readonly SettingsReader $settings) {}
+    public function __construct(private readonly SettingsReader $settings, private readonly NetworkIcons $icons) {}
 
     /** The setting, as Settings › General holds it. */
     public static function setting(): Setting
@@ -52,9 +49,9 @@ final class SocialLinks
 
         foreach ($this->stored() as $link) {
             $network = SocialNetwork::of($link['url']);
-            $known = $network === null ? null : ($this->networks()[$network] ?? null);
+            $known = $network === null ? null : $this->icons->name($network);
             $host = preg_replace('~^www\.~', '', strtolower((string) parse_url($link['url'], PHP_URL_HOST)));
-            $links[] = new SocialLink($link['url'], $link['name'] !== '' ? $link['name'] : ($known['name'] ?? (string) $host), $network, $known['path'] ?? $this->networks()['link']['path'] ?? '');
+            $links[] = new SocialLink($link['url'], $link['name'] !== '' ? $link['name'] : ($known ?? (string) $host), $network, $this->icons->path($network));
         }
 
         return $links;
@@ -88,19 +85,5 @@ final class SocialLinks
         }
 
         return $links;
-    }
-
-    /**
-     * @return array<string, array{name: string, path: string}>
-     */
-    private function networks(): array
-    {
-        if ($this->networks === null) {
-            /** @var array<string, array{name: string, path: string}> $read */
-            $read = json_decode((string) file_get_contents(resource_path('data/social-networks.json')), true, flags: JSON_THROW_ON_ERROR);
-            $this->networks = $read;
-        }
-
-        return $this->networks;
     }
 }

@@ -91,7 +91,7 @@ Asked once each time an article is drawn, on the site, in a feed or by the API, 
 | Parameter | Description |
 |---|---|
 | `links` | each link the article draws, once each |
-| `attributes` |  |
+| `attributes` | by place in $links, as earlier listeners left them |
 
 ## BeforeSave
 
@@ -109,7 +109,7 @@ An item is about to be saved: a new draft, a saved draft or a publish. It is ask
 | `language` | the item's language, or null for the site's default |
 | `title` | the title as it would be saved |
 | `document` | the document as it would be saved, as Tiptap JSON |
-| `fields` |  |
+| `fields` | the fields as they would be saved |
 | `actorId` | the account ID of the person saving it, or null when none |
 
 ## BeforeSaveChange
@@ -302,6 +302,20 @@ Who may read an item changed: it was made private, protected by a password, or p
 | `formerUrl` | the live address it had, or null when it had none |
 | `actorId` | the account ID of the person who changed it, or null when no signed-in person did |
 
+## ItemAddressChanged
+
+A live item's address changed, whatever changed it: its own slug, author, date or place, the site's address pattern, or a term or person whose slug the pattern holds. Sent once for each item after the change is saved, never during an import run. After a new pattern the items follow in the background, hundreds at a time. Teme sends readers on from the old address itself.
+
+- **Class:** `Teme\Contracts\Content\ItemAddressChanged`
+- **Verb:** Notification
+- **Capability:** `content.read`
+- **Since:** 1.42.0
+
+| Parameter | Description |
+|---|---|
+| `item` | the item, with its address now |
+| `formerUrl` | the address it had, absolute |
+
 ## ActivityReceived
 
 An activity another fediverse server sent the site, once its signature was checked and its server is not blocked: a Like, an Announce, a Follow or any other. Sent from the queued job that takes it, never for one refused at the inbox.
@@ -313,7 +327,7 @@ An activity another fediverse server sent the site, once its signature was check
 
 | Parameter | Description |
 |---|---|
-| `activity` |  |
+| `activity` | the activity as it arrived, decoded from its JSON |
 | `type` | its type, such as Like or Announce |
 | `actorUri` | the address of the account that signed it |
 
@@ -328,7 +342,7 @@ An activity the site queued for its followers, sent after it is stored: a Create
 
 | Parameter | Description |
 |---|---|
-| `activity` |  |
+| `activity` | the activity as it is sent |
 | `type` | its type, such as Create or Accept |
 | `actorUri` | the address of the site's account that sends it |
 
@@ -343,7 +357,7 @@ Lets plugins change one of the site's accounts as other servers read it, such as
 
 | Parameter | Description |
 |---|---|
-| `document` |  |
+| `document` | the account's document as Teme built it |
 | `actorUri` | the account's address |
 
 ## CollectActivityHandlers
@@ -375,7 +389,7 @@ Lets plugins change an item's object before it is answered or sent, such as addi
 
 | Parameter | Description |
 |---|---|
-| `object` |  |
+| `object` | the object as Teme built it |
 | `item` | the item it is built from |
 
 ## FeedsChanged
@@ -405,7 +419,7 @@ Another plugin announced one of the notification hooks it declares under `contri
 |---|---|
 | `plugin` | the announcing plugin's code |
 | `hook` | the hook's short name, as the plugin declares it |
-| `payload` |  |
+| `payload` | the hook's public values, as plain values |
 
 ## BeforeUpload
 
@@ -485,7 +499,7 @@ A file was moved to the trash. Its files stay, so restoring it brings every use 
 
 ## MediaUpdated
 
-A file's details were changed: its title, alt text, caption, credit, licence or focal point. Sent after the change is saved. An import run does not send it yet.
+A file's details were changed: its title, alt text, caption, credit, licence or focal point, or how an image is cropped, turned or flipped, which gives it a new size and new addresses. Sent after the change is saved. An import run does not send it yet.
 
 - **Class:** `Teme\Contracts\Media\MediaUpdated`
 - **Verb:** Notification
@@ -740,7 +754,7 @@ An item's terms changed: terms were added to it or taken off it. Sent once for t
 | Parameter | Description |
 |---|---|
 | `item` | the item, as it is after the change |
-| `changes` |  |
+| `changes` | for each taxonomy that changed, keyed by its name such as category, the IDs of the terms added to the item and taken off it |
 | `actorId` | the account ID of the person who made the change, or null when no signed-in person did |
 
 ## TermCreated
@@ -784,4 +798,5 @@ A category or tag was renamed, or its slug, parent or description changed. Sent 
 |---|---|
 | `term` | the term, as it is after the change (as it was before the row went, for a deletion) |
 | `actorId` | the account ID of the person who changed it, or null when no signed-in person did |
+| `formerSlug` | the slug it had, for a plugin that keeps terms by slug; null when the slug didn't change |
 

@@ -59,7 +59,8 @@ it('keeps a script source and an ad network\'s meta in the head, and drops every
     $response = addrGet('/')->assertOk();
     $head = hiHead((string) $response->getContent());
 
-    expect($head)->toContain('<script async="" src="https://ads.billboard.example/tag.js" crossorigin="anonymous"></script>')
+    // The script itself waits for someone to allow its website too (issue 820).
+    expect($head)->not->toContain('ads.billboard.example/tag.js')
         ->toContain('<meta name="google-adsense-account" content="ca-pub-1">')
         ->not->toContain('noindex')
         ->not->toContain('a.css')
@@ -72,7 +73,10 @@ it('keeps a script source and an ad network\'s meta in the head, and drops every
     $admin = User::factory()->create()->assignRole('administrator');
     app(AllowPluginWebsite::class)->execute(new AllowPluginWebsiteInput('billboard', 'script', 'ads.billboard.example', (string) $admin->id));
 
-    expect(hiPolicy(addrGet('/')->assertOk()))->toMatch('~script-src [^;]*https://ads\.billboard\.example~');
+    $response = addrGet('/')->assertOk();
+
+    expect(hiPolicy($response))->toMatch('~script-src [^;]*https://ads\.billboard\.example~')
+        ->and(hiHead((string) $response->getContent()))->toContain('<script async="" src="https://ads.billboard.example/tag.js" crossorigin="anonymous"></script>');
 });
 
 it('keeps a preconnect link to an https origin and a module script, and drops the meta names the page owns', function (): void {
@@ -86,6 +90,9 @@ it('keeps a preconnect link to an https origin and a module script, and drops th
         '<meta name="viewport" content="width=1">',
         '<base href="https://evil.example/">',
     ]))];
+
+    $admin = User::factory()->create()->assignRole('administrator');
+    app(AllowPluginWebsite::class)->execute(new AllowPluginWebsiteInput('billboard', 'script', 'cdn.billboard.example', (string) $admin->id));
 
     $head = hiHead((string) addrGet('/')->assertOk()->getContent());
 

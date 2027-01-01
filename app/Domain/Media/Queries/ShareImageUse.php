@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Whether an image is used as a featured or social image, or is the site's
- * default social image, which is what earns it the share images (I-855). Items'
- * uses are read from media_usages, which records every revision's media fields
+ * Whether an image is used as a featured or social image, or on the site's own
+ * cards, the default one and the home page's, which is what earns it the share
+ * images (I-855). Items' uses are read from media_usages, which records every revision's media fields
  * as field:{key}.
  *
  * @package Teme
@@ -33,11 +33,11 @@ final class ShareImageUse
 
     /**
      * Whether any item's working or published revision uses the image so, or
-     * it is the site's default social image.
+     * it is one of the site's own cards'.
      */
     public static function wanted(string $mediaId): bool
     {
-        return SocialCards::defaultImage() === $mediaId
+        return in_array($mediaId, SocialCards::images(), true)
             || DB::table('media_usages')->where('media_id', $mediaId)->whereIn('ref', self::refs())->exists();
     }
 
@@ -51,13 +51,13 @@ final class ShareImageUse
 
     /**
      * Up to $limit images after $lastId, in ID order, that are wanted and
-     * have no share images yet (the site's default social image counted), for teme:media:regenerate to page through.
+     * have no share images yet (those of the site's own cards counted), for teme:media:regenerate to page through.
      *
      * @return list<string>
      */
     public static function lacking(?string $lastId, int $limit): array
     {
-        $default = SocialCards::defaultImage();
+        $own = SocialCards::images();
 
         return DB::table('media')
             ->where('kind', 'image')
@@ -65,7 +65,7 @@ final class ShareImageUse
             ->whereNull('variants->social')
             ->where(fn ($wanted) => $wanted
                 ->whereExists(fn ($uses) => $uses->select(DB::raw(1))->from('media_usages')->whereColumn('media_usages.media_id', 'media.id')->whereIn('media_usages.ref', self::refs()))
-                ->when($default !== null, fn ($query) => $query->orWhere('media.id', $default)))
+                ->when($own !== [], fn ($query) => $query->orWhereIn('media.id', $own)))
             ->when($lastId !== null, fn ($query) => $query->where('id', '>', $lastId))
             ->orderBy('id')
             ->limit($limit)

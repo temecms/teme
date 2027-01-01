@@ -240,6 +240,27 @@ it('brings the pictures after the articles by itself, and swaps each post\'s out
         ->and(ImportMapEntry::query()->where('object_type', 'post')->where('object_id', '12')->sole()->facts['waiting_media'])->toBe([]);
 });
 
+it('gives a post its own social image once that file is here (issue 1478)', function (): void {
+    $meta = fn (string $key, string $value): string => "<wp:postmeta><wp:meta_key><![CDATA[{$key}]]></wp:meta_key><wp:meta_value><![CDATA[{$value}]]></wp:meta_value></wp:postmeta>";
+    $social = $meta('_yoast_wpseo_opengraph-image-id', '15').$meta('_yoast_wpseo_opengraph-image', 'https://old.example/wp-content/uploads/2024/05/Quay.jpg');
+    $bytes = ppExport($this->bytes, '<!-- wp:paragraph --><p>Boats.</p><!-- /wp:paragraph -->');
+    $bytes = (string) preg_replace_callback('~<item>.*?</item>~s', fn (array $item): string => str_contains($item[0], '<wp:post_id>12</wp:post_id>') && ! str_contains($item[0], 'attachment')
+        ? str_replace('</item>', $social.'</item>', $item[0])
+        : $item[0], $bytes);
+    $this->oldFilesGone = true;
+    $run = FileImports::run(FileImports::ready('companion-site.xml', $this->admin, $bytes), ['media' => 'later']);
+
+    expect(ppPost()->fields)->not->toHaveKey(BuiltInFields::SOCIAL_IMAGE);
+
+    $this->oldFilesGone = false;
+    app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id));
+    $quay = app(ImportMap::class)->entry((string) $run->source_id, SourceRef::of('attachment', 15))?->teme_id;
+
+    expect($quay)->not->toBeNull()
+        ->and(ppPost()->fields[BuiltInFields::SOCIAL_IMAGE] ?? null)->toBe(['id' => $quay, 'alt' => null, 'decorative' => false])
+        ->and(ImportMapEntry::query()->where('object_type', 'post')->where('object_id', '12')->sole()->facts['waiting_media'])->toBe([]);
+});
+
 it('starts the picture pass after a person-started import with no password session, as the worker does', function (): void {
     $file = FileImports::ready('companion-site.xml', $this->admin, $this->bytes);
     $run = ImportRun::query()->create([

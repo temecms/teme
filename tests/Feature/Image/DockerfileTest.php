@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Deployment\SecretFiles;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\Process;
 use Tests\Fixtures\Deployment\ImageFiles;
 
 /*
@@ -106,6 +108,18 @@ it('starts as root only so teme-entrypoint can drop to www-data, or keep root fo
         // No role keeps the way every compose service always started: as www-data, before anything runs.
         ->and(strpos($entrypoint, 'if [ "$role" != all ]'))->toBeLessThan(strpos($entrypoint, 'start-all'));
 });
+
+it('keeps a database password aside whole, whatever quotes it holds (issue 1720)', function (string $password): void {
+    preg_match('/^keep_aside\(\) \{.*?^\}$/ms', ImageFiles::text('docker/teme/lib/start-all'), $function);
+    $folder = sys_get_temp_dir().'/teme-aside-'.bin2hex(random_bytes(4));
+    mkdir($folder);
+
+    $run = new Process(['sh', '-euc', 'private="$1"; '.$function[0].'; keep_aside DB_PASSWORD "$2"; . "$private/admin.env"; printf %s "$DB_PASSWORD"', 'sh', $folder, $password]);
+    $run->run();
+    File::deleteDirectory($folder);
+
+    expect($run->getOutput())->toBe($password)->and($run->isSuccessful())->toBeTrue();
+})->with(["ab'cd", "a'b'c", '\'"$HOME`\\', 'plain']);
 
 it('never lets root run PHP: the shim comes after every build step that does', function (): void {
     $runtime = ImageFiles::stage('runtime');

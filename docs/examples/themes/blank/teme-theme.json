@@ -7,7 +7,7 @@
     "author": "Your name",
     "license": "MIT",
     "requires": {
-        "teme": "^1.0"
+        "teme": "^2.0"
     },
     "navigations": {
         "primary": "Header"

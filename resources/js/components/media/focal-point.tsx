@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -28,10 +28,13 @@ export function FocalPoint({
     value,
     disabled = false,
     size,
+    picture,
     onChange,
     onLeave,
 }: {
     src: string;
+    /** Drawn in place of the picture at `src`, filling the room `size` holds: Edit image's, turned or cropped and not saved yet. */
+    picture?: ReactNode;
     /** The file's name, for the picture's label. */
     name: string;
     /** Across and down, in percent. */
@@ -100,15 +103,17 @@ export function FocalPoint({
                 onKeyDown={move}
                 onBlur={onLeave}
             >
-                <img
-                    src={src}
-                    alt=""
-                    draggable={false}
-                    className={cn(
-                        'outline-img-outline block rounded-md outline-1 -outline-offset-1',
-                        size ? 'size-full' : 'w-full',
-                    )}
-                />
+                {picture ?? (
+                    <img
+                        src={src}
+                        alt=""
+                        draggable={false}
+                        className={cn(
+                            'outline-img-outline block rounded-md outline-1 -outline-offset-1',
+                            size ? 'size-full' : 'w-full',
+                        )}
+                    />
+                )}
                 {THIRDS.map((at) => (
                     <span
                         key={`across-${at}`}

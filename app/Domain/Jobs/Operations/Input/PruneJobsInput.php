@@ -17,10 +17,14 @@ use Teme\Contracts\Operations\OperationInput;
 
 final readonly class PruneJobsInput implements OperationInput
 {
+    /**
+     * @param  bool  $scheduled  deletes the scheduled runs past the last few of each job that went well, whenever they ended, in place of the old ones (issue 2009)
+     */
     public function __construct(
         public CarbonImmutable $endedBefore,
         public int $limit = 1000,
         public ?string $actorId = null,
+        public bool $scheduled = false,
     ) {}
 
     public function actorId(): ?string

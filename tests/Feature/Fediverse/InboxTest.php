@@ -172,6 +172,20 @@ it('removes the follower on Undo of the Follow', function (): void {
     expect(Follower::query()->count())->toBe(0);
 });
 
+it('hears who leaves an account that is off, at its own inbox too, and takes no new follow for it (issue 1612)', function (): void {
+    Inbox::post('/ap/inbox', Inbox::follow(url('/ap/blog')))->assertStatus(202);
+    $this->blog->forceFill(['enabled' => false])->save();
+    $own = (string) parse_url((string) $this->blog->urls['inbox'], PHP_URL_PATH);
+
+    Inbox::post($own, ['id' => Inbox::ALICE.'#undo/1', 'type' => 'Undo', 'actor' => Inbox::ALICE, 'object' => Inbox::follow(url('/ap/blog'))])->assertStatus(202);
+
+    expect(Follower::query()->count())->toBe(0);
+
+    Inbox::post($own, Inbox::follow(url('/ap/blog'), id: Inbox::ALICE.'#follows/2'))->assertStatus(202);
+
+    expect(Follower::query()->count())->toBe(0);
+});
+
 it('keeps the follower on Undo of a Follow of an account that isn’t this site’s', function (): void {
     Inbox::post('/ap/inbox', Inbox::follow(url('/ap/blog')))->assertStatus(202);
 

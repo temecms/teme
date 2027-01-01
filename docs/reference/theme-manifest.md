@@ -18,6 +18,7 @@
 | `license` | string | no | Shown to people only; Teme reads nothing from it. |  |
 | `templates` | object | no | Content type, then template slug, then label. Every slug but default needs views/templates/single-{type}-{slug}.blade.php: only the theme's files can say whether it exists. |  |
 | `navigations` | object | no | The places the theme draws a menu: slot, then label. |  |
+| `navigation_icons` | array | no | The slots, each one navigations declares, where the theme draws the icon someone chose for a menu item. The menu's screen offers an icon only for a menu shown in one of them. |  |
 | `regions` | object | no | The places the theme puts the site's own content: slug, then label, group, cards, max, size and minWidth. A region takes every card unless its cards name the ones it takes: Teme's cards by name, a plugin's as code:id. Every core card named must be a registered card: only Teme's registry can say which are. |  |
 | `regions.*.label` | string | yes |  |  |
 | `regions.*.cards` |  | no | "*" or absent for every card; else the cards the region takes. |  |
@@ -38,7 +39,7 @@
 | `settings[].max` | integer | no | A number setting's greatest value. |  |
 | `settings[].step` | integer | no | A number setting's step on the form. |  |
 | `settings[].unit` | string | no | A number setting's unit, shown beside its field. |  |
-| `settings[].default` |  | yes | A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text; a menu's or image's is ""; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}; a term's is "" and a terms' is []. |  |
+| `settings[].default` |  | yes | A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text, or the theme's words by language, such as {"en": "Subscribe", "fr": "S’abonner"}; a menu's or image's is ""; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}; a term's is "" and a terms' is []. |  |
 | `settings[].visible_when` | object | no | Earlier setting keys, each with a value or a list of values. |  |
 | `assets` | object | no | The theme's Vite build. |  |
 | `assets.manifest` | string | yes | A relative path inside the theme. |  |
@@ -99,6 +100,7 @@
 | `cards.provides.*.fields[].label` | string | yes | The name people see. |  |
 | `composers` | array | no | Class names of the theme's view composers, each asking only for Teme\Contracts interfaces. |  |
 | `per_page` | integer | no | Items per page of a listing; 10 when absent. |  |
+| `related` | integer | no | How many related posts an article gets as $page->related; 3 when absent. 0 for a theme that draws none, so none are read. |  |
 | `csp` | object | no | Outside hosts the theme's pages load from, by kind. Each is a host name or *.host; https is implied. A theme's own files are always allowed. |  |
 | `csp.style` | array | no |  |  |
 | `csp.font` | array | no |  |  |

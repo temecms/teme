@@ -35,7 +35,16 @@ final class PurgePageCache extends Command
         $tags = array_values(array_filter((array) $this->argument('tags'), 'is_string'));
 
         foreach ((array) $this->option('url') as $url) {
-            $tags[] = PageTags::url((string) (parse_url((string) $url, PHP_URL_PATH) ?: '/'));
+            $url = trim((string) $url);
+
+            // A host is told from a path only by what comes before it (issue 1734).
+            if (preg_match('#^(?:/|https?://)#i', $url) !== 1) {
+                $this->components->error("Write {$url} from its first slash, such as /about/, or whole, with https://.");
+
+                return self::FAILURE;
+            }
+
+            $tags[] = PageTags::url((string) (parse_url($url, PHP_URL_PATH) ?: '/'));
         }
 
         if ($tags === []) {

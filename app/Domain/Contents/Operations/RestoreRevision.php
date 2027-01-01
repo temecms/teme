@@ -83,6 +83,7 @@ final class RestoreRevision extends BaseOperation
             $terms,
             kind: 'restore',
             restoredFromId: $revision->id,
+            via: $input->via,
         ));
 
         // The actor's own unsaved work was based on the revision this replaces;

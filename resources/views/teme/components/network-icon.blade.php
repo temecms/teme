@@ -1,0 +1,1 @@
+{{-- A social network's icon, from <x-teme::network-icon>: core's own SVG, or nothing for a network Teme doesn't know. --}}{!! $icon !!}

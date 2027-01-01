@@ -54,7 +54,7 @@ export function UndeclaredScriptsLine({
     return (
         <p data-test={testId} className="text-small text-warn-ink">
             {__(
-                'Writes scripts straight into your pages without declaring them. Teme can’t tell where they are needed.',
+                'Writes scripts into your pages without declaring them. Teme leaves those out, except for a plugin made before Teme 5.',
             )}
         </p>
     );

@@ -1004,9 +1004,14 @@
                                 "type": "array",
                                 "items": {
                                     "type": "string",
-                                    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                                    "pattern": "^(\\*|[a-z][a-z0-9_]{0,31})$"
                                 },
-                                "description": "Content type keys; absent means every listed type."
+                                "description": "Content type keys; absent, or [\"*\"] alone, means every listed type."
+                            },
+                            "typesFrom": {
+                                "type": "string",
+                                "$comment": "@since 1.42.0",
+                                "description": "One of the plugin's content type settings: of the types above, the column is offered only on those chosen there, and on none while nothing is."
                             }
                         }
                     }
@@ -1422,9 +1427,14 @@
                                 "minItems": 1,
                                 "items": {
                                     "type": "string",
-                                    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                                    "pattern": "^(\\*|[a-z][a-z0-9_]{0,31})$"
                                 },
-                                "description": "The content types whose editor shows the panel."
+                                "description": "The content types whose editor shows the panel, or [\"*\"] alone for every content type."
+                            },
+                            "typesFrom": {
+                                "type": "string",
+                                "$comment": "@since 1.42.0",
+                                "description": "One of the plugin's content type settings: of the types above, the panel shows only on those chosen there, and on none while nothing is."
                             },
                             "permission": {
                                 "type": "string",
@@ -1580,7 +1590,7 @@
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["label", "types", "fields"],
-                    "description": "The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box or a section in its side panel: saved with each item's revision, under the plugin's key.",
+                    "description": "The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box, on its Search tab or as a section in its side panel: saved with each item's revision, under the plugin's key.",
                     "properties": {
                         "label": {
                             "type": "string",
@@ -1607,8 +1617,8 @@
                             "description": "Where the tab sits among core's; last when absent."
                         },
                         "placement": {
-                            "enum": ["tab", "side"],
-                            "description": "Where the editor draws the fields: a tab in Search and social, the default, or a section in the side panel."
+                            "enum": ["tab", "side", "search"],
+                            "description": "Where the editor draws the fields: a tab in Search and social, the default; a section in the side panel; or the Search tab itself, under the result preview, for at most two fields."
                         },
                         "fields": {
                             "type": "array",
@@ -1684,6 +1694,10 @@
                                     "search": {
                                         "type": "boolean",
                                         "description": "Whether a text, textarea or list field's words join the item's search text while it is published."
+                                    },
+                                    "quickEdit": {
+                                        "type": "boolean",
+                                        "description": "Whether the field also shows in a list's Quick edit, for at most three fields; not a multiselect, a list, or a select whose choices the plugin lists."
                                     }
                                 }
                             }

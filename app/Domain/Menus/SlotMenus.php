@@ -17,13 +17,20 @@ declare(strict_types=1);
 namespace App\Domain\Menus;
 
 use App\Domain\Menus\Models\Navigation;
+use App\Domain\Site\PagePlace;
 use App\Domain\Themes\ActiveTheme;
 
+/**
+ * @phpstan-import-type DrawnItem from NavigationTree
+ */
 final class SlotMenus
 {
     private string $path = '';
 
-    /** @var array<string, array{label: string, tree: list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null}>|null */
+    /** The view model of the page being drawn; null for a view that isn't a page. */
+    private ?object $page = null;
+
+    /** @var array<string, array{label: string, tree: list<DrawnItem>|null}>|null */
     private ?array $slots = null;
 
     /** @var array<string, int> How many times each slot's menu has been drawn on this page. */
@@ -33,6 +40,7 @@ final class SlotMenus
         private readonly ActiveTheme $active,
         private readonly ThemeSlotSettings $settings,
         private readonly PluginMenuItems $plugins,
+        private readonly PagePlace $place,
     ) {}
 
     /**
@@ -41,8 +49,20 @@ final class SlotMenus
     public function start(string $path): void
     {
         $this->path = $path;
+        $this->page = null;
         $this->slots = null;
         $this->drawn = [];
+    }
+
+    /**
+     * Says which page it is, before the first view of it is drawn: the items it is inside are found from it.
+     *
+     * @since 5.0.0
+     */
+    public function page(object $page): void
+    {
+        $this->page = $page;
+        $this->slots = null;
     }
 
     /**
@@ -64,7 +84,7 @@ final class SlotMenus
      * its label and its menu's tree, or null when it has none; empty with no
      * usable theme.
      *
-     * @return array<string, array{label: string, tree: list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null}>
+     * @return array<string, array{label: string, tree: list<DrawnItem>|null}>
      */
     public function all(): array
     {
@@ -83,6 +103,7 @@ final class SlotMenus
         $menus = Navigation::query()->whereIn('id', array_values(array_filter($bound)))->get()->keyBy('id');
         $trees = [];
         $slots = [];
+        $above = $menus->isEmpty() ? [] : $this->above();
 
         foreach ($labels as $slot => $label) {
             $menu = $bound[$slot] === null ? null : $menus->get($bound[$slot]);
@@ -90,7 +111,7 @@ final class SlotMenus
             // A menu shown in two slots is built once.
             $slots[$slot] = [
                 'label' => $label,
-                'tree' => $menu === null ? null : ($trees[$menu->id] ??= $this->plugins->for((string) $menu->handle, NavigationTree::for($menu, $this->path), $this->path)),
+                'tree' => $menu === null ? null : ($trees[$menu->id] ??= NavigationTree::inside($this->plugins->for((string) $menu->handle, NavigationTree::for($menu, $this->path), $this->path), $above)),
             ];
         }
 
@@ -98,9 +119,35 @@ final class SlotMenus
     }
 
     /**
+     * The addresses the page is under, as NavigationTree::inside() compares
+     * them: decoded, with no slash at the end. A listing's later page is
+     * under its first, whichever listing it is.
+     *
+     * @return list<string>
+     */
+    private function above(): array
+    {
+        $first = preg_match('~^(.+)/page/[0-9]+/?$~', $this->path, $found) === 1 ? [$found[1]] : [];
+
+        return array_map(fn (string $address): string => rtrim(rawurldecode($address), '/'), [...$first, ...$this->place->above($this->page)]);
+    }
+
+    /**
+     * A menu drawn outside a slot, as a theme's own menu setting is, with the items the page is inside marked as a slot's are.
+     *
+     * @return list<DrawnItem>
+     *
+     * @since 5.0.0
+     */
+    public function drawn(Navigation $menu): array
+    {
+        return NavigationTree::inside(NavigationTree::for($menu, $this->path), $this->above());
+    }
+
+    /**
      * One slot, or null when the active theme doesn't declare it.
      *
-     * @return array{label: string, tree: list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null}|null
+     * @return array{label: string, tree: list<DrawnItem>|null}|null
      */
     public function slot(string $slot): ?array
     {

@@ -160,9 +160,10 @@ it('still adds a category from Content bulk edit', function (): void {
 
     cmWaitUntil($page, "document.querySelector('[role=\"dialog\"]') !== null");
 
-    $page->click("[role=\"dialog\"] label[for$=\"-{$news->id}\"]")
-        ->press('Apply to 1')
-        ->assertSee('Harbour notes: terms changed');
+    $page->click('[data-test="bulk-edit-category"] button')
+        ->click("[role=\"dialog\"] label[for$=\"-{$news->id}\"]")
+        ->press('Change 1 post')
+        ->assertSee('1 post changed.');
 
     expect(json_decode((string) DB::table('content_revisions')
         ->where('id', Content::query()->whereKey($item->id)->value('working_revision_id'))

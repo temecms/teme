@@ -25,6 +25,7 @@ use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Transfer\PluginRecordFile;
 use App\Domain\Plugins\Transfer\PluginSettingsFile;
+use App\Domain\Plugins\Transfer\PluginSettingsRefused;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
@@ -33,6 +34,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Admin\RecordPage;
 use Teme\Contracts\Admin\Saved;
 use Teme\Contracts\Content\WriteRefused;
 use Tests\Fixtures\Plugins\PluginFixtures;
@@ -103,6 +105,34 @@ it('exports the records only when asked, with their names and targets and nothin
     $settingsOnly = json_decode($this->actingAs($this->admin)->get('/admin/settings/plugin/tally/export')->assertOk()->streamedContent(), true);
 
     expect($settingsOnly)->not->toHaveKey('records');
+});
+
+it('gives no file an import would refuse: too many records, said where Export was pressed (issue 1600)', function (): void {
+    $page = 0;
+    TallyArea::$on['exportRecords'] = function () use (&$page): RecordPage {
+        $page++;
+
+        return new RecordPage(array_map(fn (int $n): array => ['key' => "Link {$page}-{$n}", 'values' => ['name' => "Link {$page}-{$n}", 'target' => 'https://example.org/']], range(1, 100)), $page > 50 ? null : (string) $page);
+    };
+
+    $this->actingAs($this->admin)->from('/admin/plugins')->get('/admin/settings/plugin/tally/export?include=records')
+        ->assertRedirect('/admin/plugins')
+        ->assertInertiaFlash('toast.type', 'error')
+        ->assertInertiaFlash('toast.message', 'Tally has more than 5,000 records, the most one file can bring to another site. Nothing was exported.');
+
+    $page = 0;
+    $this->actingAs($this->admin)->getJson('/admin/settings/plugin/tally/export?include=records')->assertStatus(422);
+});
+
+it('writes a file on one line when only that is small enough to import, and none beyond it (issue 1600)', function (): void {
+    $rows = fn (int $bytes): array => ['records' => ['link' => array_fill(0, 40_000, ['a' => str_repeat('x', $bytes)])]];
+
+    $text = PluginSettingsFile::text($rows(80));
+
+    expect(strlen($text))->toBeLessThanOrEqual(PluginSettingsFile::MOST_BYTES)
+        ->and(substr_count($text, "\n"))->toBe(1)
+        ->and(substr_count(PluginSettingsFile::text(['settings' => ['greeting' => 'Hello']]), "\n"))->toBeGreaterThan(1)
+        ->and(fn () => PluginSettingsFile::text($rows(200)))->toThrow(PluginSettingsRefused::class, '5 MB');
 });
 
 it('names the records the settings page can carry in a file', function (): void {

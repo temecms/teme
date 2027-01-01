@@ -86,6 +86,15 @@ function dayOf(at: Moment, inZone: string): string {
     }).format(new Date(at));
 }
 
+/** The day before one written "2026-11-13", by the calendar alone. */
+function dayBefore(day: string): string {
+    const [year, month, date] = day.split('-').map(Number);
+
+    return new Date(Date.UTC(year, month - 1, date - 1))
+        .toISOString()
+        .slice(0, 10);
+}
+
 /** A moment as short as it can be said without being mistaken: its time today, its day and time before that. */
 export function formatSince(
     at: Moment,
@@ -123,7 +132,8 @@ export function formatRecent(
         return words.today(time);
     }
 
-    if (day === dayOf(new Date(now).getTime() - 86_400_000, inZone)) {
+    // The calendar's day before, which a clock change makes 23 or 25 hours long (issue 1741).
+    if (day === dayBefore(dayOf(now, inZone))) {
         return words.yesterday(time);
     }
 

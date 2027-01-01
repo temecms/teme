@@ -52,4 +52,15 @@ final class SocialCards implements SearchAndSocialSection
 
         return $id === '' ? null : $id;
     }
+
+    /**
+     * Every image the site's own cards use, the default one first: each
+     * earns its share images (ShareImageUse).
+     *
+     * @return list<string>
+     */
+    public static function images(): array
+    {
+        return array_values(array_unique(array_filter([self::defaultImage(), ...HomePageWords::images()])));
+    }
 }

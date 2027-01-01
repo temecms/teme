@@ -18,6 +18,7 @@ namespace App\Domain\Site;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Cards\CardCaption;
+use App\Domain\Cards\Types\ImageCard;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\Types\MediaField;
@@ -56,7 +57,7 @@ final class LeadImage
             $media = self::live($featured['id']);
 
             if ($media !== null) {
-                return ['ref' => new ImageRef($featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false), self::text($media->caption), self::text($media->credit), self::text($media->colour)), 'nodeId' => null];
+                return ['ref' => new ImageRef($featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false), self::text($media->caption), self::text($media->credit), self::text($media->colour), (int) $media->width ?: null, (int) $media->height ?: null), 'nodeId' => null];
             }
         }
 
@@ -73,7 +74,7 @@ final class LeadImage
 
                 return $media === null
                     ? ['ref' => null, 'nodeId' => null]
-                    : ['ref' => new ImageRef($id, self::text($attrs['alt'] ?? null), (bool) ($attrs['decorative'] ?? false), self::text(CardCaption::text($attrs['caption'] ?? null)), self::text($attrs['credit'] ?? null), self::text($media->colour)), 'nodeId' => (string) ($attrs['id'] ?? '')];
+                    : ['ref' => new ImageRef($id, self::text($attrs['alt'] ?? null), (bool) ($attrs['decorative'] ?? false), self::text(CardCaption::text($attrs['caption'] ?? null)), self::text(ImageCard::credit($attrs, $media->credit)), self::text($media->colour), (int) $media->width ?: null, (int) $media->height ?: null), 'nodeId' => (string) ($attrs['id'] ?? '')];
             }
 
             if (in_array($node['type'] ?? null, self::TEXT_NODES, true) && self::hasText($node)) {
@@ -85,7 +86,7 @@ final class LeadImage
     }
 
     /**
-     * The media item's caption, credit and main colour while it is live, or null when it is missing or in the trash.
+     * The media item's caption, credit, main colour and size while it is live, or null when it is missing or in the trash.
      */
     private static function live(string $mediaId): ?object
     {
@@ -95,7 +96,7 @@ final class LeadImage
 
         app(RenderRecord::class)->tag(PageTags::media($mediaId));
 
-        return DB::table('media')->where('id', $mediaId)->whereNull('deleted_at')->first(['caption', 'credit', 'colour']);
+        return DB::table('media')->where('id', $mediaId)->whereNull('deleted_at')->first(['caption', 'credit', 'colour', 'width', 'height']);
     }
 
     /**

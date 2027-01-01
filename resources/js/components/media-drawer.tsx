@@ -56,7 +56,7 @@ import {
 } from '@/routes/media';
 import type { MediaDetailsData, MediaUsage, UploadedFor } from '@/types';
 
-/** The first page of where a file is used, and the cursor to more. */
+/** Where a file is used, as far as it is loaded, and the cursor to more. */
 type Usages = { rows: MediaUsage[]; older: string | null };
 
 /** The picture beside its 360 of details, and the tallest it may be drawn (docs/architecture/design-system.md, section 4.36). */
@@ -318,6 +318,32 @@ export function MediaViewer({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id, tries]);
 
+    // The rest of Used in, a page at a time (issue 1649); another file shown meanwhile keeps its own.
+    const moreUses = async (shown: Usages) => {
+        try {
+            const next = (await submit(
+                mediaUsages({ media: id }, { query: { after: shown.older } }),
+            )) as Usages;
+
+            setFoundIn((now) =>
+                now?.id === id && now.usages.older === shown.older
+                    ? {
+                          id,
+                          usages: {
+                              rows: [...shown.rows, ...next.rows],
+                              older: next.older,
+                          },
+                      }
+                    : now,
+            );
+        } catch {
+            showToast({
+                type: 'error',
+                message: __('Couldn’t load where else it is used. Try again.'),
+            });
+        }
+    };
+
     // ← and → step while focus is in the dialog and not in a field. Esc closes at once, where a tooltip that is open would take the first press.
     const keyDown = (event: KeyboardEvent<HTMLElement>) => {
         const target = event.target as HTMLElement;
@@ -352,8 +378,11 @@ export function MediaViewer({
     };
 
     // At either end the button pressed can't be pressed again: focus goes to the other, never out of the dialog.
+    // The browser drops focus from the button only as it next draws, so until then it is still there.
     useEffect(() => {
-        if (document.activeElement === document.body) {
+        const at = document.activeElement;
+
+        if (at === document.body || at?.matches(':disabled') === true) {
             content.current?.focus();
         }
     }, [id]);
@@ -434,6 +463,11 @@ export function MediaViewer({
                                     ? () => setTries((count) => count + 1)
                                     : null
                             }
+                            onMoreUsages={
+                                usages !== null && usages.older !== null
+                                    ? () => moreUses(usages)
+                                    : null
+                            }
                             zone={zone}
                             uploadedForHref={uploadedForHref}
                             onClose={onClose}
@@ -457,6 +491,7 @@ function DetailBody({
     item,
     usages,
     onRetryUsages,
+    onMoreUsages,
     zone,
     uploadedForHref,
     onClose,
@@ -467,6 +502,8 @@ function DetailBody({
     usages: Usages | null;
     /** Asks again where the file is used, once that couldn't be loaded; else null. */
     onRetryUsages: (() => void) | null;
+    /** Brings the next page of where it is used; null when all are shown. */
+    onMoreUsages: (() => Promise<void>) | null;
     zone: string;
     uploadedForHref?: (itemId: string) => string;
     onClose: () => void;
@@ -479,6 +516,7 @@ function DetailBody({
         item.focalX,
         item.focalY,
     ]);
+    const [fetchingUses, setFetchingUses] = useState(false);
     const [fileError, setFileError] = useState<string | undefined>(undefined);
     // How far a replacement is, from 0 to 1; null while none is sent.
     const [replacing, setReplacing] = useState<number | null>(null);
@@ -821,6 +859,24 @@ function DetailBody({
                             ))}
                         </ul>
                     )}
+                    {onMoreUsages !== null && (
+                        <Button
+                            type="button"
+                            variant="neutral"
+                            size="sm"
+                            className="justify-self-start"
+                            loading={fetchingUses}
+                            data-test="media-used-in-more"
+                            onClick={() => {
+                                setFetchingUses(true);
+                                void onMoreUsages().finally(() =>
+                                    setFetchingUses(false),
+                                );
+                            }}
+                        >
+                            {__('Show more')}
+                        </Button>
+                    )}
                 </section>
 
                 {/* Only on the Media screen: the server sends the parts with it. */}
@@ -841,6 +897,7 @@ function DetailBody({
 
                 <section className="flex flex-wrap gap-2">
                     {item.kind === 'image' &&
+                        item.extension !== 'svg' &&
                         item.previewUrl &&
                         item.can.edit &&
                         !item.trashed && (

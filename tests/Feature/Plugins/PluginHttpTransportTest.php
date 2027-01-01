@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Domain\Plugins\Doors\PluginHttp;
 use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\Handler\CurlHandler;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Http;
+use Teme\Contracts\Http\AnswerTooLarge;
 
 /*
  * The outbound door's options through the real curl handler: Http::fake()
@@ -61,6 +63,14 @@ it('connects to the pinned address alone, past any proxy the environment names',
     }
 
     expect($errno)->toBe(CURLE_COULDNT_CONNECT);
+});
+
+it('reads the length a HEAD names, however large the file, and refuses it for an answer with a body (issue 1494)', function (): void {
+    $large = new Response(200, ['Content-Length' => '50000000']);
+    $check = fn (bool $bodyless): mixed => PluginHttp::transport('api.example.com', '127.0.0.1', 1024, $bodyless)['on_headers']($large);
+
+    expect($check(true))->toBeNull()
+        ->and(fn () => $check(false))->toThrow(AnswerTooLarge::class);
 });
 
 it('refuses plain http in the handler itself, before any connection', function (): void {

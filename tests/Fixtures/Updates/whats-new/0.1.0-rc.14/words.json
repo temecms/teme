@@ -1,0 +1,27 @@
+{
+    "highlights": [
+        {
+            "title": "Give your older posts another day",
+            "words": "Featured posts can show a random mix of old and new posts. It changes every day.",
+            "where": "Structure › Regions",
+            "opens": "regions.index",
+            "picture": {
+                "file": "regions.png",
+                "alt": "Featured posts, with Latest, Random and Chosen to choose from"
+            }
+        },
+        {
+            "title": "Add pages to a menu without searching",
+            "words": "Posts and pages each have their own place in the list.",
+            "where": "Structure › Navigation",
+            "opens": "navigation.index"
+        }
+    ],
+    "small": [
+        "A click outside a card’s window no longer throws your changes away.",
+        "The rows of a menu line up, and a long address is cut short.",
+        "A card’s title and buttons stay in view while you scroll.",
+        "Before you install a plugin, a link opens its page with its pictures.",
+        "What a plugin may do is told in plain words."
+    ]
+}

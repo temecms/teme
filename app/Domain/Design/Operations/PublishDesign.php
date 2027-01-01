@@ -19,12 +19,16 @@ namespace App\Domain\Design\Operations;
 
 use App\Domain\Design\Operations\Concerns\ManagesDesign;
 use App\Domain\Design\Operations\Input\PublishDesignInput;
+use App\Domain\Design\ThemeWords;
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\ThemeSlotSettings;
+use App\Domain\Settings\DraftedWords;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Settings\SettingsWrite;
 use App\Domain\Settings\SettingsWriter;
 use App\Domain\Support\Operations\BaseOperation;
+use App\Domain\Themes\ThemeRegistry;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
 
@@ -35,6 +39,9 @@ final class PublishDesign extends BaseOperation
     public function __construct(
         private readonly SettingsRegistry $registry,
         private readonly SettingsWriter $writer,
+        private readonly ThemeWords $words,
+        private readonly SiteLanguages $languages,
+        private readonly ThemeRegistry $themes,
     ) {}
 
     protected function authorize(OperationInput $input): void
@@ -58,6 +65,8 @@ final class PublishDesign extends BaseOperation
         $published = [];
         $problems = [];
 
+        $menuKeys = $this->menuSettingKeys($this->themes, $records->pluck('group_key')->all());
+
         foreach ($records as $record) {
             $definition = $this->registry->find($record->group_key);
 
@@ -67,15 +76,17 @@ final class PublishDesign extends BaseOperation
 
             foreach ($stale as $path) {
                 $key = explode('.', $path)[0];
-                $problems["groups.{$record->group_key}.{$key}"] = __('The theme no longer takes the value chosen for :setting. Choose another.', ['setting' => $definition->setting($key)->label ?? $key]);
+                $problems["groups.{$record->group_key}.{$key}"] = __('The theme no longer takes the value chosen for :setting. Choose another.', ['setting' => $definition->setting(DraftedWords::split($key)[0] ?? $key)->label ?? $key]);
             }
 
             foreach ($record->draft_values ?? [] as $key => $value) {
                 $setting = $definition?->setting($key);
+                // A menu place, or a setting of the theme's own that names a menu (issue 1621).
+                $isMenu = str_starts_with($key, ThemeSlotSettings::SETTING_PREFIX) || in_array($key, $menuKeys[$record->group_key] ?? [], true);
 
                 // Checked again under lock, as BindNavigationSlot checks: a
                 // menu deleted since the draft was saved can't be published.
-                if ($setting !== null && str_starts_with($key, ThemeSlotSettings::SETTING_PREFIX) && $value !== '' && Navigation::query()->lockForUpdate()->find($value) === null) {
+                if ($setting !== null && $isMenu && $value !== '' && Navigation::query()->lockForUpdate()->find($value) === null) {
                     $problems["groups.{$record->group_key}.{$key}"] = __('The menu chosen for :slot was deleted. Choose another.', ['slot' => $setting->label]);
                 }
             }
@@ -96,6 +107,11 @@ final class PublishDesign extends BaseOperation
                 fn (string $key): bool => $definition->setting($key) !== null,
                 ARRAY_FILTER_USE_KEY,
             );
+            // And a language taken off the site since, or a setting that no longer holds words (issue 1940).
+            $words = array_filter(array_map(
+                fn (array $drafted): array => array_intersect_key($drafted, array_flip($this->words->keys($group))),
+                array_intersect_key($definition === null ? [] : DraftedWords::in($record->draft_values ?? []), array_flip($this->languages->others())),
+            ));
 
             // Cleared first, so a draft that changes nothing leaves no empty
             // version 0 row behind: the writer deletes one.
@@ -103,6 +119,14 @@ final class PublishDesign extends BaseOperation
 
             if ($values !== []) {
                 $this->writer->write(new SettingsWrite(group: $group, values: $values, actorId: $input->actorId));
+            }
+
+            // After the default language's, which each is compared with.
+            foreach ($words as $language => $changes) {
+                $this->writer->writeTranslations($group, (string) $language, $changes, [], null, $input->actorId);
+            }
+
+            if ($values !== [] || $words !== []) {
                 $published[] = $group;
             }
         }

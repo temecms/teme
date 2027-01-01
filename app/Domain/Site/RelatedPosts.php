@@ -20,12 +20,13 @@ use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Site\ViewModels\ListingItem;
+use App\Domain\Themes\Manifest;
 use App\Domain\Types\TaxonomyRegistry;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RelatedPosts
 {
-    /** The newest items taken from each term. */
+    /** The newest items taken from each term, or as many as are asked for when that is more. */
     private const int PER_TERM = 10;
 
     public function __construct(
@@ -36,12 +37,16 @@ final readonly class RelatedPosts
     /**
      * Up to $limit related items of the article's type, each with why:
      * "Also in News" for a hierarchical taxonomy's term, "Also tagged
-     * Herons" for a flat one's.
+     * Herons" for a flat one's. None asked for reads nothing.
      *
      * @return list<array{item: ListingItem, reason: string}>
      */
-    public function for(Content $post, int $limit = 3): array
+    public function for(Content $post, int $limit = Manifest::RELATED): array
     {
+        if ($limit < 1) {
+            return [];
+        }
+
         $type = (string) $post->type;
 
         // Rarest first, counted for the article's own type.
@@ -77,7 +82,7 @@ final readonly class RelatedPosts
             // Only public items go beyond the site's own pages (I-1700).
             ->where('contents.visibility', 'public')
             ->orderByDesc('contents.published_at')->orderByDesc('contents.id')
-            ->limit(self::PER_TERM)
+            ->limit(max(self::PER_TERM, $limit))
             ->select(['contents.id', 'contents.published_at']);
 
         // PDO can't bind an array: the IDs go in as one array literal, as bpchar

@@ -31,9 +31,11 @@ it('registers its section first in Search and social, with the separator and a r
     }
 
     $group = array_map(fn (Setting $setting): string => $setting->key, app(SettingsRegistry::class)->find('seo')?->settings ?? []);
-    $first = SearchAndSocial::ordered(app()->tagged(SearchAndSocial::SECTIONS))[0];
+    [$home, $titles] = SearchAndSocial::ordered(app()->tagged(SearchAndSocial::SECTIONS));
 
-    expect([$first->order(), $first->key(), $first->label()])->toBe([100, 'titles-and-listing', 'Titles in search results'])
+    // After what the home page says of itself (issue 2014).
+    expect($home->key())->toBe('home-page')
+        ->and([$titles->order(), $titles->key(), $titles->label()])->toBe([100, 'titles-and-listing', 'Titles in search results'])
         ->and(array_keys($settings))->toBe([
             'title_separator',
             'title_type_post', 'hide_type_post', 'title_type_page', 'hide_type_page',
@@ -42,7 +44,7 @@ it('registers its section first in Search and social, with the separator and a r
             'title_author', 'hide_author', 'title_date', 'hide_date',
             'title_search', 'title_not_found',
         ])
-        ->and(array_slice($group, 0, 16))->toBe(array_keys($settings))
+        ->and(array_slice($group, count($home->settings()), 16))->toBe(array_keys($settings))
         ->and($settings['title_separator']->label)->toBe('Separator')
         ->and($settings['title_separator']->maxLength)->toBe(5)
         ->and($settings['title_type_post']->label)->toBe('Title template for posts')

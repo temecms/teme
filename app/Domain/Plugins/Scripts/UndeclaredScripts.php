@@ -2,10 +2,12 @@
 
 /**
  * Plugins that write `<script src>` straight into their markup on a public page instead of declaring
- * the script under contributes.scripts, so Teme can't tell where it is needed. A finding is noted while
- * the page is drawn and kept on the plugin's row after the page is sent, once per plugin version, by
- * RecordUndeclaredScripts; the Plugins screen then warns on that row. It never stops the plugin or its
- * markup (docs/guides/developers/plugins/scripts.md). Scoped to a request.
+ * the script under contributes.scripts, so Teme can't tell where it is needed. From developer kit 2.0.0
+ * such a script is taken out of the page (issue 820), unless it comes from a website a person allowed
+ * for the plugin, as an ad's does. One from the site's own address is a finding: it is noted while the page is drawn and kept on the plugin's
+ * row after the page is sent, once per plugin version, by RecordUndeclaredScripts; the Plugins screen
+ * then warns on that row. A plugin written for kit 1 keeps its script and gets the warning alone
+ * (docs/guides/developers/plugins/scripts.md). Scoped to a request.
  *
  * @package Teme
  * @since   1.16.0
@@ -23,6 +25,8 @@ use App\Domain\Plugins\Operations\Input\RecordUndeclaredScriptsInput;
 use App\Domain\Plugins\Operations\RecordUndeclaredScripts;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Updates\TemeVersion;
+use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
@@ -45,20 +49,55 @@ final class UndeclaredScripts
     ) {}
 
     /**
-     * Notes the plugin, while the page is drawn, when its cleaned markup still carries a script loaded
-     * from an address other than one of its own declared scripts, unless its enabled row keeps this
-     * version's finding already. Nothing is written here.
+     * The markup without the scripts the plugin didn't declare: those loaded from an address that is
+     * neither one of its own declared scripts nor on a website allowed for it. The plugin is noted for
+     * one from the site's own address, while the page is drawn, unless its enabled row keeps this
+     * version's finding already. Nothing is written here. A plugin written for kit 1 gets its markup
+     * back as it came.
      *
      * @param  string  $code  the plugin's code
-     * @param  string  $html  the markup as cleaned, as the page draws it
+     * @param  string  $html  the markup as cleaned
+     * @param  list<string>  $allowed  the origins its scripts may load from, as the page's policy lists them
      */
-    public function check(string $code, string $html): void
+    public function without(string $code, string $html, array $allowed): string
     {
-        if (stripos($html, '<script') === false || ! $this->carriesScript($code, $html)) {
-            return;
+        if (stripos($html, '<script') === false) {
+            return $html;
+        }
+
+        $document = HTMLDocument::createFromString('<!DOCTYPE html><html><body>'.$html, LIBXML_NOERROR, 'UTF-8');
+        $undeclared = $this->undeclared($document, $code, $allowed);
+
+        if ($undeclared === []) {
+            return $html;
         }
 
         $plugin = $this->plugin($code);
+
+        // One from another website waits for a person's yes, which the Plugins screen asks for: no fault of the plugin's.
+        if (array_any($undeclared, fn (Element $script): bool => ! is_string(parse_url(trim((string) $script->getAttribute('src')), PHP_URL_HOST)))) {
+            $this->note($plugin);
+        }
+
+        if ($document->body === null || TemeVersion::namesKitOne($plugin?->manifest?->teme() ?? '')) {
+            return $html;
+        }
+
+        foreach ($undeclared as $script) {
+            $script->remove();
+        }
+
+        $kept = '';
+
+        foreach ($document->body->childNodes as $child) {
+            $kept .= $document->saveHtml($child);
+        }
+
+        return $kept;
+    }
+
+    private function note(?FoundPlugin $plugin): void
+    {
         $version = $plugin?->manifest?->version();
         $record = $plugin === null ? null : $this->enabledRecord($plugin->name);
 
@@ -112,22 +151,28 @@ final class UndeclaredScripts
     }
 
     /**
-     * Whether the markup has a script with an address that isn't core's own for the plugin's declared scripts.
+     * The scripts whose address is neither core's own for the plugin's declared scripts nor on an allowed website.
+     *
+     * @param  list<string>  $allowed
+     *
+     * @return list<Element>
      */
-    private function carriesScript(string $code, string $html): bool
+    private function undeclared(HTMLDocument $document, string $code, array $allowed): array
     {
-        $document = HTMLDocument::createFromString('<!DOCTYPE html><html><body>'.$html, LIBXML_NOERROR, 'UTF-8');
         $own = substr(route('teme.plugins.scripts', ['code' => $code, 'file' => 'x'], false), 0, -1);
+        $undeclared = [];
 
         foreach ($document->querySelectorAll('script[src]') as $script) {
-            $path = (string) parse_url(trim((string) $script->getAttribute('src')), PHP_URL_PATH);
+            $address = parse_url(trim((string) $script->getAttribute('src')));
+            $address = is_array($address) ? $address : [];
+            $host = isset($address['host']) ? strtolower($address['host']).(isset($address['port']) ? ':'.$address['port'] : '') : null;
 
-            if (! str_starts_with($path, $own)) {
-                return true;
+            if ($host === null ? ! str_starts_with($address['path'] ?? '', $own) : ! in_array('https://'.$host, $allowed, true)) {
+                $undeclared[] = $script;
             }
         }
 
-        return false;
+        return $undeclared;
     }
 
     private function enabledRecord(string $name): ?PluginRecord

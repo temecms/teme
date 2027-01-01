@@ -72,7 +72,9 @@ final class StartBulkRun extends BaseOperation
 
         if ($input->undoes !== null) {
             if ($input->action !== 'restore' || UndoableRun::find($input->undoes, (string) $input->actorId(), $type->key) === null) {
-                throw ValidationException::withMessages(['action' => __('This can’t be undone any more. The items are in the trash, where each can be restored.')]);
+                throw ValidationException::withMessages(['action' => UndoableRun::action($input->undoes) === 'edit'
+                    ? __('This can’t be undone any more. Each item’s history has what it was before.')
+                    : __('This can’t be undone any more. The items are in the trash, where each can be restored.')]);
             }
 
             return;
@@ -116,7 +118,7 @@ final class StartBulkRun extends BaseOperation
         $page = $this->list->page($filters->request($type, (int) $actorId, 25));
         $tab = collect($page['tabs'])->firstWhere('key', $filters->tab()) ?? $page['tabs'][0];
         $narrowed = $page['filtered'];
-        $label = $this->words->label($type, $input->action, (string) $tab['key'], (string) $tab['label'], $narrowed, $input->undoes !== null);
+        $label = $this->words->label($type, $input->action, (string) $tab['key'], (string) $tab['label'], $narrowed, $input->undoes === null ? null : UndoableRun::action($input->undoes));
 
         $runId = strtolower((string) Str::ulid());
         $jobId = $this->startJob->execute(new StartJobInput(

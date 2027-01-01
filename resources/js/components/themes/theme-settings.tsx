@@ -6,6 +6,11 @@ import {
     visible,
 } from '@/components/themes/design-field';
 import { ThemeRegions } from '@/components/themes/theme-regions';
+import {
+    emptyBoxMeans,
+    wordsKey,
+    WordsLanguages,
+} from '@/components/themes/theme-words';
 import type { useDesignDraft } from '@/components/themes/use-design-draft';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,7 +22,12 @@ import { Field } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import { index as navigationIndex } from '@/routes/navigation';
-import type { DesignField, DesignFieldset, DesignSettingsPage } from '@/types';
+import type {
+    DesignField,
+    DesignFieldset,
+    DesignSettingsPage,
+    WordsLanguage,
+} from '@/types';
 
 /** The settings sections, in the order Themes shows them. */
 function sections(): { key: DesignFieldset; label: string }[] {
@@ -139,6 +149,8 @@ export function ThemeSettings({
     name,
     only,
     query: asked,
+    language: chosen,
+    onLanguage,
     onReloadingChange,
 }: {
     page: DesignSettingsPage;
@@ -148,6 +160,9 @@ export function ThemeSettings({
     only: string | null;
     /** What is searched for. */
     query: string;
+    /** The tag of the language the theme's words are written in; null for the site's default. */
+    language: string | null;
+    onLanguage: (tag: string) => void;
     /** Called when a setting that needs the preview reloaded changes. */
     onReloadingChange: () => void;
 }) {
@@ -162,13 +177,32 @@ export function ThemeSettings({
             .toLowerCase()
             .includes(query);
 
+    const words = page.words;
+    const language =
+        words?.languages.find((each) => each.tag === chosen) ??
+        words?.languages[0];
+    const holdsWords = (field: DesignField) =>
+        words?.keys.includes(field.key) === true;
+
+    /** A setting's words in a language, as the boxes stand. */
+    const wordsIn = (field: DesignField, each: WordsLanguage): unknown =>
+        each.isDefault || themeGroup === null
+            ? design.themeValues[field.key]
+            : (design.edits[themeGroup]?.[wordsKey(field.key, each)] ??
+              words?.values[each.tag]?.[field.key] ??
+              '');
+
     /** One setting: its control, a dot once changed, and the reload note on the split view. */
     const renderField = (field: DesignField) => {
         if (themeGroup === null) {
             return null;
         }
 
-        const changed = design.edits[themeGroup]?.[field.key] !== undefined;
+        // A box of words is of the language chosen; every other setting is the same in all of them.
+        const written = holdsWords(field) ? language : undefined;
+        const key =
+            written === undefined ? field.key : wordsKey(field.key, written);
+        const changed = design.edits[themeGroup]?.[key] !== undefined;
         const reloads = reloadsPreview(field);
 
         return (
@@ -187,16 +221,35 @@ export function ThemeSettings({
                 )}
                 <DesignFieldInput
                     field={field}
-                    value={design.themeValues[field.key]}
+                    value={
+                        written === undefined
+                            ? design.themeValues[field.key]
+                            : wordsIn(field, written)
+                    }
+                    language={
+                        words !== null && words.languages.length > 1
+                            ? written
+                            : undefined
+                    }
+                    hint={
+                        words === null || written === undefined
+                            ? undefined
+                            : emptyBoxMeans(
+                                  field,
+                                  words,
+                                  written,
+                                  design.themeValues[field.key],
+                              )
+                    }
                     media={media[field.key]}
                     menus={page.menus}
-                    error={design.errorOf(themeGroup, field.key)}
+                    error={design.errorOf(themeGroup, key)}
                     onChange={(value) => {
                         if (reloads) {
                             onReloadingChange();
                         }
 
-                        design.change(themeGroup, field.key, value);
+                        design.change(themeGroup, key, value);
                     }}
                 />
                 {reloads && (
@@ -238,7 +291,7 @@ export function ThemeSettings({
                                 field={siteField(
                                     'site_logo',
                                     __('Logo'),
-                                    __('A PNG, JPEG or WebP picture.'),
+                                    __('A PNG, JPEG, WebP or SVG picture.'),
                                 )}
                                 value={design.designValues.site_logo}
                                 media={media.site_logo}
@@ -299,6 +352,7 @@ export function ThemeSettings({
                             }
                             const { top, groups } =
                                 groupedFields(visibleFields);
+                            const boxes = visibleFields.filter(holdsWords);
 
                             return (
                                 <Section
@@ -306,6 +360,28 @@ export function ThemeSettings({
                                     id={`theme-settings-${section.key}`}
                                     title={section.label}
                                 >
+                                    {words !== null &&
+                                        language !== undefined &&
+                                        words.languages.length > 1 &&
+                                        boxes.length > 0 && (
+                                            <WordsLanguages
+                                                languages={words.languages}
+                                                chosen={language}
+                                                count={boxes.length}
+                                                filled={(each) =>
+                                                    boxes.filter(
+                                                        (field) =>
+                                                            text(
+                                                                wordsIn(
+                                                                    field,
+                                                                    each,
+                                                                ),
+                                                            ).trim() !== '',
+                                                    ).length
+                                                }
+                                                onChoose={onLanguage}
+                                            />
+                                        )}
                                     {top.map(renderField)}
                                     {groups.map((group) => (
                                         <Collapsible

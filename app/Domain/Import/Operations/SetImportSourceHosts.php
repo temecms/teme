@@ -59,7 +59,7 @@ final class SetImportSourceHosts extends BaseOperation implements RequiresElevat
         $source = ImportSource::query()->whereKey($input->sourceId)->lockForUpdate()->firstOrFail();
 
         if ($source->runs()->where('state', ImportRunState::Running->value)->exists()) {
-            throw ValidationException::withMessages(['source' => 'Stop the import that’s running first: it needs the application password.']);
+            throw ValidationException::withMessages(['source' => 'The import that’s running uses these addresses. Stop it, or wait until it ends, then save them.']);
         }
 
         $home = OldSiteUrls::bare((string) parse_url($source->address, PHP_URL_HOST));

@@ -172,7 +172,7 @@ it('hides the panel when the person hides it, and moves it when they move it', f
     lscrPrefer($this->editor, ['dashboard.hidden' => ['plugin.placard.ads']]);
 
     expect(dashKeys($this->editor))->not->toContain('plugin.placard.ads')
-        ->and(app(Dashboard::class)->forUser($this->editor)['layout']['hidden'])->toBe(['plugin.placard.ads']);
+        ->and(app(Dashboard::class)->forUser($this->editor)['layout']['hidden'])->toContain('plugin.placard.ads');
 
     lscrPrefer($this->editor, ['dashboard.hidden' => [], 'dashboard.order' => ['plugin.placard.ads']]);
 

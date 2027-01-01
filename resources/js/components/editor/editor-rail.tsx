@@ -889,6 +889,7 @@ export function EditorRail({
     passwordUnreadable,
     onChangeVisibility,
     themeRegion = false,
+    under,
     author,
     authors,
     onChangeAuthor,
@@ -934,8 +935,8 @@ export function EditorRail({
     searchCount: number;
     /** A theme region's own facts, checked in place of a post's search checks; absent for any other item. */
     regionFacts?: RegionFacts;
-    /** The theme that uses a region, and whether it is in use; null for any other item. */
-    region: { themeName: string; inUse: boolean } | null;
+    /** The theme that uses a region, whether it is in use, and how many of its cards are hidden; null for any other item. */
+    region: { themeName: string; inUse: boolean; hidden: number } | null;
     onGoToWriting: (check: WritingCheck['id']) => void;
     /** Goes to Search and social under the text; undefined for a theme's region, which has none. */
     onGoToSearch?: () => void;
@@ -965,6 +966,8 @@ export function EditorRail({
     ) => Promise<VisibilityRefusal | null>;
     /** A theme region, whose Publish panel keeps only its status, schedule and revisions. */
     themeRegion?: boolean;
+    /** The row for the item it sits under; undefined for a type that doesn't nest. */
+    under?: ReactNode;
     /** The item's author: the session's, or the one just chosen. */
     author: EditorPerson | null;
     /** The people the Author select offers; null for someone who may not change who wrote it. */
@@ -1012,6 +1015,7 @@ export function EditorRail({
             template={template}
             onChangeTemplate={onChangeTemplate}
             themeRegion={themeRegion}
+            under={under}
             author={author}
             authors={authors}
             onChangeAuthor={onChangeAuthor}
@@ -1104,6 +1108,7 @@ export function EditorRail({
                 <RegionFactsSection
                     themeName={region.themeName}
                     inUse={region.inUse}
+                    hidden={region.hidden}
                     facts={regionFacts}
                 />
             ) : (

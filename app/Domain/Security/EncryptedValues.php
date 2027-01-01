@@ -39,6 +39,7 @@ final class EncryptedValues
             new EncryptedColumn('connected_accounts', 'refresh_token', 'id', EncryptedForm::String, 'Connected accounts’ renewal keys', 'connected account'),
             new EncryptedColumn('account_app_keys', 'client_secret', 'provider', EncryptedForm::String, 'Connected accounts’ app secrets', 'provider'),
             new EncryptedColumn('account_app_registrations', 'client_secret', 'id', EncryptedForm::String, 'Connected accounts’ app secrets on each server', 'registered app'),
+            new EncryptedColumn('app_signing_keys', 'private_key', 'id', EncryptedForm::String, 'The key that signs connected apps’ tokens', 'key'),
         ];
     }
 }

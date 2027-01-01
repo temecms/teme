@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Fields\BuiltInFields;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -189,7 +190,7 @@ it('edits Featured posts in a window that keeps its words, its place and its cha
 
     // Changed again and let go: the card stays as it was.
     $open();
-    $page->click('[data-test="region-card-editor"] [role="radio"]:has-text("Latest")')
+    $page->click('[data-test="region-card-editor"] [role="radio"]:has-text("Automatic")')
         ->click("{$dialog} button:has-text(\"Cancel\")");
     cmWaitUntil($page, "document.querySelector('[data-test=\"edit-card-leave\"]') !== null");
     shellSettled($page, '[data-test="edit-card-leave"]');
@@ -199,6 +200,39 @@ it('edits Featured posts in a window that keeps its words, its place and its cha
     $page->assertSee('Random: 3 posts, changed every day');
     cmNoJavaScriptErrors($page);
 })->with([[1280, 'light'], [1280, 'dark'], [390, 'light']]);
+
+it('chooses the order of a card that fills itself, and leaves out what the page shows (issues 1413 and 2003)', function (int $width): void {
+    $region = regionCreate($this->editor, 'default');
+    regionSave($region, $this->editor, [['type' => 'featured-posts', 'attrs' => ['id' => (string) Str::ulid(), 'source' => 'latest', 'type' => 'post', 'count' => 3]]]);
+    $editor = '[data-test="region-card-editor"]';
+    $page = cmNavigate(cmSignIn($this->editor)->resize($width, 900), '/admin/regions?region=after-content');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"region-card-row\"]') !== null");
+    $page->click('[data-test="region-card-row"] button:has-text("Edit")');
+    shellSettled($page, '[data-test="edit-card-dialog"]');
+
+    $page->assertSee('3 posts, newest first')
+        ->assertSee('The card fills itself and stays up to date.')
+        ->click("{$editor} label:has-text(\"Leave out posts already shown on the page\")")
+        ->click("{$editor} [role=\"combobox\"]:has-text(\"Newest first\")")
+        ->click('[role="option"]:has-text("Title, A to Z")')
+        ->assertSee('3 posts, by title, A to Z');
+    cmNoAccessibilityIssues($page, 3);
+    $page->screenshot(false, "card-order-{$width}");
+
+    // Neither is asked of posts chosen by hand, and the order isn't of a mix.
+    $page->click("{$editor} [role=\"radio\"]:has-text(\"Random\")")
+        ->assertDontSee('Title, A to Z')
+        ->assertSee('Leave out posts already shown on the page')
+        ->click("{$editor} [role=\"radio\"]:has-text(\"Chosen\")")
+        ->assertDontSee('Leave out posts already shown on the page')
+        ->click("{$editor} [role=\"radio\"]:has-text(\"Automatic\")")
+        ->click('[data-test="edit-card-done"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"edit-card-dialog\"]') === null");
+    $page->click('[data-test="region-save-draft"]');
+    cmWaitUntil($page, "document.body.innerText.includes('Draft saved.')");
+
+    expect(json_encode(Content::query()->findOrFail($region->id)->workingRevision?->document))->toContain('"order":"a-z"')->toContain('"unique":true');
+})->with([1280, 390]);
 
 it('discards a region never published back to empty', function (): void {
     $region = regionCreate($this->editor, 'default');
@@ -226,6 +260,38 @@ it('stacks a card row’s buttons under its name in a narrow panel, and passes a
 
     expect($sideways)->toBe(0)
         ->and(cmAxeViolations($page))->toBe([]);
+    cmNoJavaScriptErrors($page);
+});
+
+it('hides a card and keeps it, says so in the full editor, and shows it again (issue 1905)', function (): void {
+    $callout = regionCardNode('callout');
+    $region = regionCreate($this->editor, 'default');
+    regionSave($region, $this->editor, [$callout, docText('Hello')]);
+    $hidden = fn (): array => $region->fresh()->publishedRevision?->fields[BuiltInFields::HIDDEN_CARDS] ?? [];
+
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1280, 900), '/admin/regions?region=after-content');
+    $row = '[data-test="region-card-row"][data-block="callout"]';
+    cmWaitUntil($page, "document.querySelector('{$row}') !== null");
+    $page->click("{$row} [data-test=\"region-card-hide\"]");
+    cmWaitUntil($page, "document.querySelector('{$row} [data-slot=\"badge\"]')?.textContent === 'Hidden' && document.querySelector('{$row} [data-test=\"region-card-hide\"]').textContent === 'Show'")
+        ->assertSeeIn('[data-test="region-fill"]', '2 of 5 slots used')
+        ->assertSeeIn('[data-test="region-unpublished"]', 'Changes not published yet');
+    expect(cmAxeViolations($page))->toBe([]);
+
+    $page->click('[data-test="region-publish"]');
+    cmWaitUntil($page, "document.body.innerText.includes('Published. Readers see it on their next page.')");
+    expect($hidden())->toBe([$callout['attrs']['id']]);
+
+    cmEditorSettled(cmNavigate($page, "/admin/content/{$region->id}/edit"));
+    cmWaitUntil($page, "document.querySelector('[data-test=\"region-hidden\"]')?.textContent.startsWith('1 card isn’t shown on the site.') === true");
+
+    cmNavigate($page, '/admin/regions?region=after-content');
+    cmWaitUntil($page, "document.querySelector('{$row} [data-slot=\"badge\"]') !== null");
+    $page->click("{$row} [data-test=\"region-card-hide\"]");
+    cmWaitUntil($page, "document.querySelector('{$row} [data-slot=\"badge\"]') === null");
+    $page->click('[data-test="region-publish"]');
+    cmWaitUntil($page, "document.body.innerText.includes('Published. Readers see it on their next page.')");
+    expect($hidden())->toBe([]);
     cmNoJavaScriptErrors($page);
 });
 
@@ -359,6 +425,25 @@ it('shows a region as published when it is chosen again after publishing it', fu
         ->assertNotPresent('[data-test="region-unpublished"]');
     expect(cmAnswer($page, "document.querySelector('section[aria-labelledby=\"chosen-region\"]').innerText.includes('Published')", 'regionRequests'))->toBeTrue();
     cmNoJavaScriptErrors($page);
+});
+
+it('forgets a card let go outside the list, so it isn’t left faded or moved by a later drop (issue 1704)', function (): void {
+    $region = regionCreate($this->editor, 'default', 'after-content');
+    regionSave($region, $this->editor, [docText('Alpha'), docText('Beta')]);
+    $rows = "[...document.querySelectorAll('[data-test=\"region-card-row\"]')].map((row) => ['Alpha', 'Beta'].find((word) => row.textContent.includes(word))).join('|')";
+    $drag = fn (string $type, int $row): string => "document.querySelectorAll('[data-test=\"region-card-row\"]')[{$row}].dispatchEvent(new DragEvent('{$type}', { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() }))";
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1280, 900), '/admin/regions?region=after-content');
+    cmWaitUntil($page, "({$rows}) === 'Alpha|Beta'");
+
+    $page->script($drag('dragstart', 0));
+    cmWaitUntil($page, "document.querySelector('[data-test=\"region-card-row\"].opacity-50') !== null");
+    $page->script($drag('dragend', 0));
+    cmWaitUntil($page, "document.querySelector('[data-test=\"region-card-row\"].opacity-50') === null");
+
+    $page->script($drag('drop', 1));
+    cmSettled($page);
+
+    expect($page->script("() => {$rows}"))->toBe('Alpha|Beta');
 });
 
 it('brings back only the card whose removal is undone (issue 1703)', function (): void {

@@ -22,7 +22,7 @@ final readonly class CommentsPageView
 {
     /**
      * @param  string  $title  the item's title
-     * @param  string  $url  the item's address, which "Read the story" links to
+     * @param  string  $url  the item's address, site-relative, which "Read the story" links to
      * @param  TermLink|null  $kicker  the item's kicker, as its article shows it
      * @param  CommentsView  $comments  this page of the thread
      */

@@ -139,7 +139,7 @@ A section of the settings page, or of a record's form, can show how the result l
     "settingsSections": [ { "id": "look", "label": "Look", "preview": "sample" } ] }
 ```
 
-Its component is given `values`, everything the form holds, again at each change, and never a secret. The page's `label` is its heading. It stands beside the fields where there is room, and under them otherwise.
+Its component is given `values`, everything the form holds, again at each change, and never a secret. The page's `label` is its heading. It stands beside the fields where there is room, and under them otherwise. To show it in the site's own colours and fonts, draw it with [`SitePreview`](kit.md#showing-what-readers-will-see).
 
 A `form-field` or `form-preview` page needs the `admin.code` capability, as any page does. Unless you give it a `permission`, it is for whoever may open the form: your area's permission for a record, and `plugins.manage` for the settings.
 

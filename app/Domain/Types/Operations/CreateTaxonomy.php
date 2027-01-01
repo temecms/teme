@@ -44,6 +44,8 @@ final class CreateTaxonomy extends BaseOperation
         /** @var CreateTaxonomyInput $input */
         $problems = TaxonomyRules::problems($input->taxonomy, null, $input->types);
 
+        $problems = [...self::pluginTypeProblems($input->types), ...$problems];
+
         foreach ($input->types as $key) {
             if (! $this->stored->exists($key)) {
                 continue;

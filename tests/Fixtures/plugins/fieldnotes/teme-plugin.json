@@ -28,12 +28,15 @@
                     "label": "Focus keyphrase",
                     "maxLength": 60,
                     "summary": true,
-                    "search": true
+                    "search": true,
+                    "quickEdit": true
                 },
                 {
                     "key": "reviewed",
                     "type": "boolean",
-                    "label": "Reviewed"
+                    "label": "Reviewed",
+                    "description": "Someone has read it through.",
+                    "quickEdit": true
                 },
                 {
                     "key": "phrases",
@@ -55,7 +58,8 @@
                 {
                     "key": "contact",
                     "type": "email",
-                    "label": "Contact"
+                    "label": "Contact",
+                    "quickEdit": true
                 },
                 {
                     "key": "audiences",

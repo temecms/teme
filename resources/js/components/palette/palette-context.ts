@@ -17,6 +17,8 @@ export type PaletteCommand = {
     /** A line saying what it does. */
     description?: string;
     icon?: string;
+    /** A plugin's own picture, before the icon (issue 1193). */
+    picture?: string;
     group: string;
     order: number;
     /** Words someone might type to find it; the palette is searched. */

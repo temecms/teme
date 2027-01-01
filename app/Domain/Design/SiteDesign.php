@@ -20,10 +20,11 @@ namespace App\Domain\Design;
 use App\Domain\Addresses\Addresses;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Languages\PageLanguage;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Menus\Models\Navigation;
-use App\Domain\Menus\NavigationTree;
+use App\Domain\Menus\SlotMenus;
 use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Site\PublishedCounts;
@@ -38,8 +39,6 @@ final class SiteDesign
     /** The schemes `color_scheme` may name; auto follows the reader's own. */
     public const array SCHEMES = ['auto', 'light', 'dark'];
 
-    private string $path = '';
-
     /** @var array<string, mixed>|null */
     private ?array $themeSettings = null;
 
@@ -50,12 +49,10 @@ final class SiteDesign
     ) {}
 
     /**
-     * Empties the memo for a page about to be drawn, whose request path
-     * marks the current item in theme menu settings.
+     * Empties the memo for a page about to be drawn: a theme's menu settings mark that page's own items.
      */
-    public function start(string $path): void
+    public function start(): void
     {
-        $this->path = $path;
         $this->themeSettings = null;
     }
 
@@ -123,8 +120,10 @@ final class SiteDesign
      * group holds them (a design preview's drafts over the live values),
      * without its menu places; [] with no usable theme or no such group.
      * Every theme view gets them as `$themeSettings` (ThemeSettingsComposer).
-     * Built once per page. An image is `{url, alt}`; a menu is its items as
-     * navigation slots give them; every other type keeps its stored value.
+     * Built once per page. Its words are those of the page's language, an
+     * empty box filled as ThemeWords says. An image is `{url, alt}`; a menu
+     * is its items as navigation slots give them; every other type keeps its
+     * stored value.
      *
      * @return array<string, mixed>
      */
@@ -146,6 +145,7 @@ final class SiteDesign
             ARRAY_FILTER_USE_KEY,
         );
 
+        $values = app(ThemeWords::class)->fill($group, $values);
         $types = $this->declaredTypes();
 
         foreach ($values as $key => $value) {
@@ -198,10 +198,13 @@ final class SiteDesign
         }
 
         $found = [];
+        $language = app(PageLanguage::class)->stored();
 
         foreach ($slugs as $taxonomy => $some) {
             foreach (DB::table('terms')->leftJoin('paths', fn ($join) => $join->on('paths.target_id', '=', DB::raw('terms.id::text'))->where('paths.target_type', 'term')->where('paths.is_current', true))
                 ->where('terms.taxonomy', $taxonomy)->whereIn('terms.slug', array_values($some))
+                // Two languages may share a slug (issue 1516): the last one read stays, the page's own, else the default language's.
+                ->orderByRaw('CASE WHEN terms.language IS NOT DISTINCT FROM ? THEN 2 WHEN terms.language IS NULL THEN 1 ELSE 0 END', [$language])
                 ->get(['terms.id', 'terms.name', 'terms.slug', 'paths.path']) as $term) {
                 app(RenderRecord::class)->tag(PageTags::term((string) $term->id));
                 $found[$taxonomy][(string) $term->slug] = PublishedCounts::link((string) $term->id, (string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), $taxonomy);
@@ -291,7 +294,7 @@ final class SiteDesign
      * A menu setting for a template: its tree as navigation slots give it,
      * or null when none is chosen or the menu is gone.
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null
+     * @return list<array<string, mixed>>|null
      */
     private function menuOf(string $id): ?array
     {
@@ -301,6 +304,6 @@ final class SiteDesign
 
         $menu = Navigation::query()->find($id);
 
-        return $menu === null ? null : NavigationTree::for($menu, $this->path);
+        return $menu === null ? null : app(SlotMenus::class)->drawn($menu);
     }
 }

@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 use App\Domain\Cache\PageKey;
 use App\Domain\Figures\Beacon\Beacon;
+use App\Domain\Figures\Beacon\VisitorCode;
 use App\Domain\Figures\FiguresSource;
 use App\Domain\Figures\ListSorts;
+use App\Domain\Figures\Operations\ClearFigures;
+use App\Domain\Figures\Operations\Input\ClearFiguresInput;
 use App\Domain\Figures\Operations\Input\PruneFiguresInput;
 use App\Domain\Figures\Operations\Input\SyncFiguresInput;
 use App\Domain\Figures\Operations\PruneFigures;
 use App\Domain\Figures\Operations\SyncFigures;
+use App\Domain\Figures\Queries\FiguresItems;
 use App\Domain\Figures\Queries\FiguresReport;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
+use App\Domain\Plugins\Doors\PluginFiguresCache;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\ChooseSlotProvider;
 use App\Domain\Plugins\Operations\EnablePlugin;
@@ -23,6 +28,7 @@ use App\Domain\Plugins\Slots\PluginSlots;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -102,7 +108,7 @@ function figuresSync(?string $actor = null): mixed
 
 it('has no source until one is chosen, and shows not collecting', function (): void {
     expect(app(FiguresSource::class)->collecting())->toBeFalse()
-        ->and(app(FiguresReport::class)->week()['state'])->toBe('off')
+        ->and(app(FiguresReport::class)->over(7)['state'])->toBe('off')
         ->and(app(FiguresReport::class)->lineFor('x'))->toBeNull()
         ->and(figuresSync())->toBeNull()
         ->and(DB::table('item_figures')->count())->toBe(0);
@@ -130,6 +136,44 @@ it('keeps the provider’s answer in the cache, backfilling 30 days the first ti
     expect(Figurer::$asked[0]->from)->toBe(figuresToday(1));
 });
 
+it('asks 30 days for an item never asked about, and from the last day held after an outage', function (): void {
+    $old = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([]);
+    figuresSync();
+    $from = fn (string $id): ?string => collect(Figurer::$asked)->first(fn (FiguresQuery $query): bool => collect($query->items)->contains(fn ($item): bool => $item->item->id === $id))?->from;
+
+    $new = cmItem($this->author, 'Ferry fares');
+    Figurer::$asked = [];
+    figuresSync();
+
+    expect($from($new->id))->toBe(figuresToday(29))->and($from($old->id))->toBe(figuresToday(1));
+
+    // Ten days without an answer: the site and its items are asked from the day it stopped, which wasn't over.
+    $this->travel(10)->days();
+    Figurer::$asked = [];
+    figuresSync();
+
+    expect(Figurer::$asked[0]->items)->toBe([])
+        ->and(Figurer::$asked[0]->from)->toBe(figuresToday(10))
+        ->and($from($old->id))->toBe(figuresToday(10));
+});
+
+it('asks next about the items it asked about longest ago, though the provider had nothing to say of some', function (): void {
+    $silent = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([]);
+    figuresSync();
+    $this->travel(1)->minutes();
+    $new = cmItem($this->author, 'Ferry fares');
+
+    $order = fn (): array => array_map(fn (array $one): string => $one['item']->item->id, app(FiguresItems::class)->forSync('tests/figurer'));
+
+    expect(DB::table('figures_asked')->where('item_id', $silent->id)->count())->toBe(1)
+        ->and(DB::table('contents')->leftJoin('figures_asked', 'item_id', '=', 'id')->orderByRaw('asked_at asc nulls first')->value('id'))->toBe($new->id)
+        ->and($order())->toContain($silent->id, $new->id);
+});
+
 it('gives the provider each item’s current and older paths', function (): void {
     $post = cmItem($this->author, 'Heron count');
     figurerChosen();
@@ -155,11 +199,45 @@ it('reads the views for the lists, the editor line and Home from the cache only'
     expect($report->viewsFor([$post->id], 7))->toBe([$post->id => 5])
         ->and($report->viewsFor([$post->id], 30))->toBe([$post->id => 12])
         ->and($report->lineFor($post->id))->toBe(['week' => 5, 'month' => 12])
-        ->and($report->week()['views'])->toBe(50)
-        ->and($report->week()['visitors'])->toBe(25)
-        ->and($report->week()['top'][0]['id'])->toBe($post->id)
-        ->and($report->week()['state'])->toBe('ok')
+        ->and($report->over(7)['views'])->toBe(50)
+        ->and($report->over(7)['visitors'])->toBe(25)
+        ->and($report->over(7)['top'][0]['id'])->toBe($post->id)
+        ->and($report->over(7)['state'])->toBe('ok')
         ->and(Figurer::$asked)->toBe([]);
+});
+
+it('adds 28 days up by the week, with those of the 28 before, and what was read most in them (issue 1900)', function (): void {
+    $old = cmItem($this->author, 'Heron count');
+    $new = cmItem($this->author, 'Ferry fares');
+    figurerChosen();
+    DB::table('figures_sources')->updateOrInsert(['plugin' => 'tests/figurer'], ['last_ok_at' => now()]);
+    $row = fn (?string $item, int $back, int $views) => DB::table('item_figures')->insert(['item_id' => $item, 'day' => figuresToday($back), 'views' => $views, 'visitors' => $item === null ? $views - 1 : null, 'fetched_at' => now()]);
+
+    foreach ([0 => 10, 6 => 20, 7 => 40, 27 => 80, 28 => 5, 55 => 6] as $back => $views) {
+        $row(null, $back, $views);
+    }
+    $row($new->id, 1, 3);
+    $row($old->id, 20, 9);
+    $row($old->id, 30, 100);
+
+    $month = app(FiguresReport::class)->over(28);
+
+    expect(array_column($month['days'], 'views'))->toBe([80, 0, 40, 30])
+        ->and([$month['days'][0]['day'], $month['days'][0]['until']])->toBe([figuresToday(27), figuresToday(21)])
+        ->and(array_column($month['days'], 'today'))->toBe([false, false, false, true])
+        ->and([$month['views'], $month['previousViews'], $month['visitors'], $month['previousVisitors']])->toBe([150, 11, 146, 9])
+        ->and(array_column($month['top'], 'views', 'id'))->toBe([$old->id => 9, $new->id => 3]);
+});
+
+it('compares with the days before only when they were all counted', function (): void {
+    figurerChosen();
+
+    foreach ([0, 20, 30] as $back) {
+        DB::table('item_figures')->insert(['item_id' => null, 'day' => figuresToday($back), 'views' => 10, 'visitors' => 4, 'fetched_at' => now()]);
+    }
+
+    // Counting began 30 days ago, so the 28 days before these weren't counted in full.
+    expect(app(FiguresReport::class)->over(28))->toMatchArray(['views' => 20, 'previousViews' => 0, 'previousVisitors' => null]);
 });
 
 it('keeps the last figures and says when the provider didn’t answer', function (): void {
@@ -170,7 +248,7 @@ it('keeps the last figures and says when the provider didn’t answer', function
 
     Figurer::$fail = true;
     $result = figuresSync();
-    $week = app(FiguresReport::class)->week();
+    $week = app(FiguresReport::class)->over(7);
 
     expect($result['failed'])->toBeTrue()
         ->and($week['state'])->toBe('failing')
@@ -183,7 +261,7 @@ it('keeps the last figures and says when the provider didn’t answer', function
 it('is just installed until a first answer arrives', function (): void {
     figurerChosen();
 
-    expect(app(FiguresReport::class)->week()['state'])->toBe('new');
+    expect(app(FiguresReport::class)->over(7)['state'])->toBe('new');
 });
 
 it('refuses a sync by someone who may not manage plugins, and writes nothing', function (): void {
@@ -273,6 +351,95 @@ it('counts a signed view from an ordinary browser', function (): void {
 
     expect(Figurer::$hits)->toHaveCount(1);
 });
+
+it('gives a counted view a code that is one reader’s for one day, and says nothing of who they are (issue 1056)', function (): void {
+    figurerChosen();
+    $code = function (string $ip, string $browser = 'Firefox', string $path = '/heron-count/'): ?string {
+        $this->withServerVariables(['REMOTE_ADDR' => $ip])->withHeaders(['User-Agent' => $browser])
+            ->post('/_teme/hit', ['p' => $path, 's' => Beacon::sign($path, null)])->assertNoContent();
+
+        return end(Figurer::$hits)->visitor;
+    };
+
+    $first = $code('203.0.113.7');
+
+    expect($first)->toMatch('/^[0-9a-f]{32}$/')
+        ->and($code('203.0.113.7', path: '/about/'))->toBe($first)
+        ->and($code('203.0.113.8'))->not->toBe($first)
+        ->and($code('203.0.113.7', 'Safari'))->not->toBe($first)
+        // An IPv6 reader's device changes its address within its /64.
+        ->and($code('2001:db8:1:2:aaaa::1'))->toBe($code('2001:db8:1:2:bbbb::9'))
+        ->and($code('2001:db8:1:3::1'))->not->toBe($code('2001:db8:1:2::1'))
+        ->and(json_encode(Figurer::$hits))->not->toContain('203.0.113')->not->toContain('Firefox');
+
+    // The next day on the site's clock, not on UTC's.
+    $zone = app(SettingsReader::class)->string('general', 'timezone');
+    $this->travelTo(now($zone)->endOfDay()->subMinute());
+    $late = $code('203.0.113.7');
+    $this->travelTo(now($zone)->addMinutes(2));
+
+    expect($code('203.0.113.7'))->not->toBe($late);
+});
+
+it('forgets the secret behind the codes once the day is over, and makes none without an address (issue 1056)', function (): void {
+    $codes = app(VisitorCode::class);
+    $day = CarbonImmutable::now();
+
+    expect($codes->for(null, 'Firefox', $day))->toBeNull()
+        ->and($codes->for('not an address', 'Firefox', $day))->toBeNull();
+
+    $code = $codes->for('203.0.113.7', 'Firefox', $day);
+    expect($codes->for('::ffff:203.0.113.7', 'Firefox', $day))->toBe($code);
+
+    $this->travel(2)->days();
+
+    // Asked again about that day, it can't make the same code: nobody can.
+    expect($codes->for('203.0.113.7', 'Firefox', $day))->not->toBe($code);
+});
+
+it('clears what it keeps when the plugin that supplies it says so, and asks for 30 days again (issue 1902)', function (): void {
+    $post = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([figuresToday() => 30], [$post->id => [figuresToday() => 9]]);
+    figuresSync();
+    expect(DB::table('item_figures')->count())->toBe(2);
+
+    // Another plugin's door does nothing.
+    expect(new PluginFiguresCache('other')->clear())->toBeFalse()
+        ->and(DB::table('item_figures')->count())->toBe(2)
+        ->and(fn () => app(ClearFigures::class)->execute(new ClearFiguresInput('other')))->toThrow(AuthorizationException::class);
+
+    expect(new PluginFiguresCache('figurer')->clear())->toBeTrue()
+        ->and(DB::table('item_figures')->count())->toBe(0)
+        ->and(DB::table('figures_asked')->count())->toBe(0)
+        ->and(app(FiguresReport::class)->lineFor($post->id))->toBe(['week' => 0, 'month' => 0]);
+
+    figuresAnswering([figuresToday() => 1]);
+    Figurer::$asked = [];
+    figuresSync();
+
+    expect(Figurer::$asked[0]->from)->toBe(figuresToday(29))
+        ->and(DB::table('item_figures')->pluck('views')->all())->toBe([1]);
+});
+
+it('throws away an answer from before the clearing (issue 1902)', function (bool $syncedBefore): void {
+    figurerChosen();
+
+    if ($syncedBefore) {
+        figuresAnswering([figuresToday() => 30]);
+        figuresSync();
+    }
+
+    // The plugin deletes its counts while Teme is still asking it.
+    Figurer::$answer = function (): FiguresAnswer {
+        new PluginFiguresCache('figurer')->clear();
+
+        return new FiguresAnswer([], new ItemFigures(30, null, [figuresToday() => 30]), now()->toIso8601String());
+    };
+
+    expect(figuresSync()['rows'])->toBe(0)
+        ->and(DB::table('item_figures')->count())->toBe(0);
+})->with(['after an earlier sync' => [true], 'on the first' => [false]]);
 
 it('refuses a plugin that declares figures without the capability or the slot', function (): void {
     $errors = fn (array $contributes, array $capabilities) => app(ContributionsValidator::class)->errors($contributes, '1.0.0', $capabilities);

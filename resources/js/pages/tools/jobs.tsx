@@ -5,9 +5,11 @@ import { useEffect } from 'react';
 import JobsController from '@/actions/App/Http/Admin/Tools/JobsController';
 import { JobLabel } from '@/components/jobs/job-label';
 import { JobProgress } from '@/components/jobs/job-progress';
+import { ScheduledJobs } from '@/components/jobs/scheduled-jobs';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
+import { LongText } from '@/components/list/long-text';
 import { NumberedPager } from '@/components/list/numbered-pager';
 import { InPageNav } from '@/components/patterns/in-page-nav';
 import { ListPage } from '@/components/patterns/list-page';
@@ -15,18 +17,11 @@ import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __, __n } from '@/lib/i18n';
+import { JOB_TONES } from '@/lib/job-tones';
 import { formatInZone } from '@/lib/zoned-time';
 import { index } from '@/routes/tools';
 import { index as jobsIndex } from '@/routes/tools/jobs';
 import type { JobStateKey, JobsPage, JobsScreenRow } from '@/types/jobs';
-
-const TONES: Record<JobStateKey, 'info' | 'neutral' | 'ok' | 'danger'> = {
-    waiting: 'neutral',
-    running: 'info',
-    finished: 'ok',
-    failed: 'danger',
-    cancelled: 'neutral',
-};
 
 /** The state filter's choices, in v10's order. */
 const STATES: { value: JobStateKey; label: () => string }[] = [
@@ -49,6 +44,15 @@ function startedBy(row: JobsScreenRow): string {
         return __('by a removed account');
     }
 
+    // Whoever it runs as asked for neither of these (issue 2009).
+    if (by.kind === 'schedule') {
+        return __('on a schedule');
+    }
+
+    if (by.kind === 'plugin') {
+        return __('by :name', { name: by.name ?? '' });
+    }
+
     return row.mine ? __('by you') : __('by :name', { name: by.name ?? '' });
 }
 
@@ -57,6 +61,7 @@ export default function Jobs({
     rows,
     paging,
     whose,
+    scheduled,
     state,
     counts,
     failed,
@@ -72,12 +77,13 @@ export default function Jobs({
 
     const { start, stop } = usePoll(
         3000,
-        { only: ['rows', 'failed', 'paging', 'counts'] },
+        { only: ['rows', 'scheduled', 'failed', 'paging', 'counts'] },
         { autoStart: false },
     );
-    const underWay = rows.some(
-        (row) => row.state === 'waiting' || row.state === 'running',
-    );
+    const underWay = [
+        ...rows,
+        ...scheduled.flatMap((job) => job.runs.slice(0, 1)),
+    ].some((row) => row.state === 'waiting' || row.state === 'running');
 
     useEffect(() => {
         if (underWay) {
@@ -95,11 +101,12 @@ export default function Jobs({
         const nextWhose = next.whose ?? whose;
         const nextState = next.state === undefined ? state : next.state;
 
-        if (nextWhose === 'everyone') {
+        if (nextWhose !== 'mine') {
             query.whose = nextWhose;
         }
 
-        if (nextState) {
+        // The schedules have no such filter.
+        if (nextState && nextWhose !== 'schedule') {
             query.state = nextState;
         }
 
@@ -111,28 +118,37 @@ export default function Jobs({
             id: 'job',
             owner: 'core',
             header: __('Job'),
+            minWidth: 180,
             cell: (row) => <JobLabel job={row} />,
         },
         {
             id: 'progress',
             owner: 'core',
             header: __('Progress'),
+            holds: 'state',
             cell: (row) => <JobProgress job={row} />,
         },
         {
             id: 'state',
             owner: 'core',
             header: __('State'),
+            minWidth: 220,
             cell: (row) => (
-                <div className="grid justify-items-start gap-1">
-                    <StatusPill tone={TONES[row.state]}>
+                <div className="grid grid-cols-1 justify-items-start gap-1">
+                    <StatusPill tone={JOB_TONES[row.state]}>
                         {row.stateLabel}
                     </StatusPill>
-                    {row.message !== null && (
-                        <span className="text-small text-ink-3">
-                            {row.message}
-                        </span>
-                    )}
+                    {row.message !== null &&
+                        // Why it failed is what a person came to read, so it is never cut.
+                        (row.state === 'failed' ? (
+                            <span className="text-small text-ink-3">
+                                {row.message}
+                            </span>
+                        ) : (
+                            <LongText className="text-small text-ink-3">
+                                {row.message}
+                            </LongText>
+                        ))}
                 </div>
             ),
         },
@@ -140,6 +156,7 @@ export default function Jobs({
             id: 'started',
             owner: 'core',
             header: __('Started'),
+            holds: 'date',
             cell: (row) => (
                 <div className="text-small grid whitespace-nowrap">
                     <span>{formatInZone(row.startedAt, siteTimezone)}</span>
@@ -151,6 +168,7 @@ export default function Jobs({
             id: 'actions',
             owner: 'core',
             header: <span className="sr-only">{__('Actions')}</span>,
+            holds: 'actions',
             cell: (row) => (
                 <div className="flex justify-end gap-2">
                     {row.canRetry && (
@@ -252,79 +270,95 @@ export default function Jobs({
                                 current: whose === 'everyone',
                                 href: address({ whose: 'everyone' }),
                             },
+                            {
+                                label: __('On a schedule'),
+                                count: counts.schedule,
+                                current: whose === 'schedule',
+                                href: address({ whose: 'schedule' }),
+                            },
                         ]}
                     />
                 </div>
 
-                <div
-                    data-test="list-filters"
-                    className="flex flex-wrap items-center gap-2"
-                >
-                    <SelectField
-                        aria-label={__('State')}
-                        emptyLabel={__('All states')}
-                        className="w-48"
-                        value={state ?? ''}
-                        options={STATES.map((choice) => ({
-                            value: choice.value,
-                            label: choice.label(),
-                        }))}
-                        onValueChange={(next) =>
-                            router.visit(address({ state: next || null }), {
-                                preserveScroll: true,
-                            })
-                        }
-                    />
-                    {state !== null && (
-                        <Button variant="ghost" asChild>
-                            <Link href={address({ state: null })}>
-                                {__('Clear filters')}
-                            </Link>
-                        </Button>
-                    )}
-                </div>
+                {whose === 'schedule' ? (
+                    <ScheduledJobs jobs={scheduled} zone={siteTimezone} />
+                ) : (
+                    <>
+                        <div
+                            data-test="list-filters"
+                            className="flex flex-wrap items-center gap-2"
+                        >
+                            <SelectField
+                                aria-label={__('State')}
+                                emptyLabel={__('All states')}
+                                className="w-48"
+                                value={state ?? ''}
+                                options={STATES.map((choice) => ({
+                                    value: choice.value,
+                                    label: choice.label(),
+                                }))}
+                                onValueChange={(next) =>
+                                    router.visit(
+                                        address({ state: next || null }),
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            />
+                            {state !== null && (
+                                <Button variant="ghost" asChild>
+                                    <Link href={address({ state: null })}>
+                                        {__('Clear filters')}
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
 
-                {rows.length > 0 && (
-                    <p className="text-small text-ink-3">
-                        {__(
-                            'Newest first. Finished jobs are kept for 90 days.',
+                        {rows.length > 0 && (
+                            <p className="text-small text-ink-3">
+                                {__(
+                                    'Newest first. Finished jobs are kept for 90 days.',
+                                )}
+                                {whose === 'everyone' &&
+                                    counts.schedule > 0 &&
+                                    ` ${__('A scheduled job is here only when it failed.')}`}
+                            </p>
                         )}
-                    </p>
-                )}
 
-                <DataTable
-                    caption={__('Jobs')}
-                    footer={
-                        <NumberedPager
-                            pages={paging}
-                            href={(query) => address({}, query)}
+                        <DataTable
+                            caption={__('Jobs')}
+                            footer={
+                                <NumberedPager
+                                    pages={paging}
+                                    href={(query) => address({}, query)}
+                                />
+                            }
+                            columns={columns}
+                            rows={rows}
+                            rowKey={(row) => row.id}
+                            empty={
+                                state !== null ? (
+                                    <EmptyState
+                                        kind="nothing-matches"
+                                        title={__('No jobs match')}
+                                        description={__(
+                                            'Try another state, or everyone’s jobs.',
+                                        )}
+                                        clearHref={address({ state: null })}
+                                    />
+                                ) : (
+                                    <EmptyState
+                                        kind="nothing-yet"
+                                        icon={RefreshCw}
+                                        title={__('No jobs yet')}
+                                        description={__(
+                                            'Imports and other long tasks show their progress here.',
+                                        )}
+                                    />
+                                )
+                            }
                         />
-                    }
-                    columns={columns}
-                    rows={rows}
-                    rowKey={(row) => row.id}
-                    empty={
-                        state !== null ? (
-                            <EmptyState
-                                kind="nothing-matches"
-                                title={__('No jobs match')}
-                                description={__(
-                                    'Try another state, or everyone’s jobs.',
-                                )}
-                                clearHref={address({ state: null })}
-                            />
-                        ) : (
-                            <EmptyState
-                                kind="nothing-yet"
-                                icon={RefreshCw}
-                                title={__('No jobs yet')}
-                                description={__(
-                                    'Imports and other long tasks show their progress here.',
-                                )}
-                            />
-                        )
-                    }
-                />
+                    </>
+                )}
             </ListPage>
         </>
     );

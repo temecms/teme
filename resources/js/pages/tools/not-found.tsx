@@ -1,11 +1,13 @@
 import { CircleCheck } from 'lucide-react';
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { Form } from '@/components/form';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import RedirectController from '@/actions/App/Http/Admin/Tools/RedirectController';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
+import { FoldedFacts } from '@/components/list/folded-facts';
+import { LongText } from '@/components/list/long-text';
 import { NumberedPager } from '@/components/list/numbered-pager';
 import { ListPage } from '@/components/patterns/list-page';
 import { RedirectForm } from '@/components/tools/redirect-form';
@@ -21,6 +23,20 @@ import { formatInZone } from '@/lib/zoned-time';
 import { index as toolsIndex } from '@/routes/tools';
 import { index } from '@/routes/tools/redirects';
 import type { NotFoundPage, NotFoundRow } from '@/types';
+
+/** An address nobody has, and under it what the columns with no room say. */
+function Address({ address }: { address: string }) {
+    const folded = useContext(FoldedFacts);
+
+    return (
+        <span className="grid grid-cols-1 gap-1">
+            <LongText className="font-mono">{address}</LongText>
+            {folded !== '' && (
+                <span className="text-small text-ink-3">{folded}</span>
+            )}
+        </span>
+    );
+}
 
 /**
  * The 404 log (I-298, I-871): the addresses readers asked for that don't
@@ -42,12 +58,14 @@ export default function NotFound(page: NotFoundPage) {
             id: 'address',
             owner: 'core',
             header: __('Address'),
-            cell: (row) => <span className="font-mono">{row.address}</span>,
+            minWidth: 260,
+            cell: (row) => <Address address={row.address} />,
         },
         {
             id: 'count',
             owner: 'core',
             header: __('Times'),
+            holds: 'number',
             className: 'text-right',
             cell: (row) => row.count.toLocaleString(),
         },
@@ -55,30 +73,40 @@ export default function NotFound(page: NotFoundPage) {
             id: 'first-seen',
             owner: 'core',
             header: __('First seen'),
-            className: 'whitespace-nowrap',
+            holds: 'date',
+            // The least needed, so it goes under the address where there is no room.
+            width: 170,
+            fold: {
+                order: 1,
+                say: (row) =>
+                    __('First seen :date', {
+                        date: formatInZone(row.firstSeenAt, siteTimezone),
+                    }),
+            },
             cell: (row) => formatInZone(row.firstSeenAt, siteTimezone),
         },
         {
             id: 'last-seen',
             owner: 'core',
             header: __('Last seen'),
-            className: 'whitespace-nowrap',
+            holds: 'date',
+            width: 170,
             cell: (row) => formatInZone(row.lastSeenAt, siteTimezone),
         },
         {
             id: 'from',
             owner: 'core',
             header: __('Came from'),
-            cell: (row) =>
-                row.referrerHost ?? (
-                    <span className="text-ink-2">{__('Not known')}</span>
-                ),
+            minWidth: 150,
+            cell: (row) => row.referrerHost ?? __('Not known'),
         },
         {
             id: 'actions',
             owner: 'core',
             header: <span className="sr-only">{__('Actions')}</span>,
-            className: 'w-px text-right whitespace-nowrap',
+            holds: 'actions',
+            minWidth: 250,
+            className: 'text-right',
             cell: (row) =>
                 row.redirectId !== null ? (
                     <StatusPill tone="ok" data-test="not-found-redirected">

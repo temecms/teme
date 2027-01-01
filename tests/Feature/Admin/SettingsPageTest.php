@@ -92,6 +92,7 @@ it('shares the site title and the groups the user may manage', function (): void
     expect($shared['name'])->toBe('My Teme site')
         ->and($shared['settingsNav'])->toBe([
             $entry('general', 'General', 'Site'),
+            $entry('email', 'Email', 'Site'),
             $entry('reading', 'Home page and lists', 'Site'),
             $entry('languages', 'Languages', 'Site'),
             $entry('addresses', 'Addresses', 'Site'),
@@ -102,7 +103,7 @@ it('shares the site title and the groups the user may manage', function (): void
             $entry('fediverse', 'Fediverse', 'Being found and followed'),
             $entry('connected_accounts', 'Connected accounts', 'Being found and followed'),
             $entry('people', 'Sign-in', 'Security and access'),
-            $entry('management_api', 'API tokens', 'Security and access'),
+            $entry('management_api', 'Apps and AI assistants', 'Security and access'),
             $entry('ai', 'AI', 'Advanced'),
             $entry('site-code', 'Site code', 'Advanced'),
             $entry('updates', 'Updates', 'Advanced'),

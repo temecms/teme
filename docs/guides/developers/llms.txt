@@ -20,8 +20,10 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [Rules for plugins and themes](rules/plugins-and-themes.md): The rules every plugin and theme lives by, both the ones Teme enforces and the ones authors must keep because Teme cannot check them.
 - [Listing your plugin or theme in Teme's directory](start/publishing.md): How a plugin or theme gets into Teme's free directory, so every Teme site can find and install it from Add plugin or Add theme.
 - [For agents](for-agents.md): How agents should read this handbook and llms.txt, choose a plugin's capabilities, and write an AGENTS.md for it.
+- [Move a plugin to developer kit 2](plugins/kit-2.md): What changed between developer kit 1 and 2, what to change in your plugin, and how long a plugin written for kit 1 keeps running.
 - [Plugins writing content](plugins/content-write.md): How a plugin granted content.write creates, changes, publishes, unpublishes and schedules items, with their slugs, credits and language versions, always on behalf of a named person.
 - [Reading content](plugins/content-read.md): How a plugin with content.read lists the site's published items a page at a time, reads a published item's card, and reads an item's draft and the queue of unpublished items for the person its work acts for.
+- [Finding files in the media library](plugins/media-read.md): How a plugin with media.read finds the pictures and files the media library already holds, for a person who may open it, and what it is never given.
 - [Connected accounts](plugins/connected-accounts.md): How a plugin asks to use the site's connected accounts on other services, sends requests through them without ever holding a token, hears when one needs signing in again, and how a plugin declares a service of its own.
 - [What visitors send from a public form](plugins/submissions.md): How a plugin with content.submissions keeps what a visitor sends from its public form as an item waiting for review, written as the site itself, and how Teme limits how many it takes.
 - [Reading Teme's directory](plugins/directory.md): How a plugin with directory.read reads the plugins and themes Teme's directory lists, as Teme verified them, and why an answer may be empty.
@@ -51,6 +53,7 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [The fediverse](plugins/fediverse.md): What core does on the fediverse by itself, and the sockets a plugin can use to hear activities, handle them, change what is sent, and send its own.
 - [List columns](plugins/list-columns.md): How a plugin adds a column to the admin's content lists.
 - [List filters](plugins/list-filters.md): How a plugin adds a filter to the admin's content lists, a select of options it declares.
+- [Fields in Quick edit](plugins/quick-edit.md): How a plugin shows some of its own fields on items in the Quick edit panel of Posts, Pages and the other content lists, under its own name, saved with the rest by one button.
 - [Card attributes](plugins/card-attributes.md): How a plugin adds its own switch, note or choice to the image, gallery, video and embed cards.
 - [Editorial stages](plugins/editorial-stages.md): How a plugin adds stages such as Pitch or Assigned to drafts, and maps imported statuses onto them.
 - [List actions](plugins/list-actions.md): How a plugin adds row and bulk actions to the admin's content lists.
@@ -77,7 +80,7 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [Asking another plugin to act](plugins/plugin-actions.md): How one plugin offers actions another may ask it to do, and how that other plugin asks, at once and for a person, with core checking every step.
 - [Hearing every plugin's announcements](plugins/hearing-plugins.md): How a plugin listens to the notifications every other plugin declares, with one subscription, for forwarding or logging them.
 - [Languages in a theme](themes/languages.md): What a multilingual site gives a theme, from the page's language and direction, its other language versions, the language switcher, and the theme's own words.
-- [Addresses, listings and bodies in a template](themes/template-data.md): The values and tags a template can read for the site's logo and its own addresses, breadcrumbs, a page's siblings, a type's items, a listing's totals, reading time, search sections, heading ids and a contents list, the body's blocks, and for knowing which region a card is drawn in.
+- [Addresses, listings and bodies in a template](themes/template-data.md): The values and tags a template can read for the site's logo, its publisher and its own addresses, bylines, categories, breadcrumbs, a page's siblings, a type's items, a listing's totals, reading time, search sections, heading ids and a contents list, the body's blocks, and for knowing which region a card is drawn in.
 - [Scripts in a theme under the page policy](themes/scripts.md): What a theme's JavaScript may do under Teme's content security policy, the compressed script budget, and how the default theme stays small.
 - [Archive pages, author profiles and listing data](themes/archive-pages.md): What a theme reads on a type's archive page and an author's page, and how its script asks for search suggestions and for any listing's next page as data.
 - [Tokens, styles and fonts](themes/tokens-and-styles.md): How a theme declares core tokens, its own custom tokens, named style variations, fonts with face and unicode_range, and how the site brand colour becomes --teme-brand.

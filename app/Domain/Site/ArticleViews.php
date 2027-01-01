@@ -30,12 +30,14 @@ use App\Domain\Design\SiteDesign;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\People\Credit;
 use App\Domain\People\Credits;
+use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\Site\Insertions\InsertionCleaner;
 use App\Domain\Site\Insertions\InsertionOrigins;
 use App\Domain\Site\Insertions\InsertionPlan;
 use App\Domain\Site\Insertions\InsertionPoints;
 use App\Domain\Site\Insertions\PageInsertions;
 use App\Domain\Site\Insertions\PlanBuilder;
+use App\Domain\Site\Insertions\PluginMarkup;
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
 use App\Domain\Site\Insertions\Websites\MarkupWebsites;
 use App\Domain\Site\Links\ArticleLinkAttributes;
@@ -45,15 +47,14 @@ use App\Domain\Site\ViewModels\Crumb;
 use App\Domain\Site\ViewModels\ItemLink;
 use App\Domain\Site\ViewModels\TermLink;
 use App\Domain\Taxonomy\PrimaryCategory;
+use App\Domain\Themes\ActiveTheme;
+use App\Domain\Themes\Manifest;
 use App\Domain\Types\ContentTypeRegistry;
 use Teme\Contracts\Insertions\ArticleFacts;
 use Teme\Contracts\Insertions\Insertion;
 
 final readonly class ArticleViews
 {
-    /** A revision this much newer than the first publication shows as updated. */
-    private const int UPDATED_AFTER_HOURS = 24;
-
     public function __construct(
         private ListingViews $listings,
         private LeadImage $leads,
@@ -105,6 +106,8 @@ final readonly class ArticleViews
     private function build(Content $content, ContentRevision $revision, bool $withComments, bool $drawInsertions): ArticleView
     {
         app(RenderRecord::class)->tag(PageTags::content((string) $content->id));
+        // The reader is on it, so a list that leaves out what the page shows leaves it out too.
+        app(ShownItems::class)->add((string) $content->id);
         $fields = (array) $revision->fields;
         $document = (array) $revision->document;
         $language = $this->language->forContent($content);
@@ -134,7 +137,7 @@ final readonly class ArticleViews
         // A draft never published has no first publication yet: the revision's own time stands in.
         $published = SiteDates::inSite($content->published_at ?? $revision->created_at);
         $saved = SiteDates::inSite($revision->created_at);
-        $updated = $saved->greaterThanOrEqualTo($published->addHours(self::UPDATED_AFTER_HOURS)) ? $saved : null;
+        $updated = SiteDates::updated($published, $saved);
 
         [$kicker, $tags, $section] = $this->terms((string) $content->type, $termIds, $termLinks, $fields[BuiltInFields::PRIMARY_CATEGORY] ?? null);
         [$ancestors, $parent, $children] = $this->family($content);
@@ -157,7 +160,7 @@ final readonly class ArticleViews
             leadIsFeatured: $lead['ref'] !== null && $lead['nodeId'] === null,
             bodyHtml: $body,
             tags: $tags,
-            related: $this->related->for($content),
+            related: $this->related->for($content, app(ActiveTheme::class)->get()?->manifest?->related() ?? Manifest::RELATED),
             comments: $withComments ? app(CommentViews::class)->forItem($content, 1, $url, array_values(array_map(fn (object $person): int => (int) $person->id, array_filter($credits, fn (object $person): bool => $person->kind === Credit::ACCOUNT)))) : null,
             revisionId: (string) $revision->id,
             fields: $fields,
@@ -170,7 +173,7 @@ final readonly class ArticleViews
             ancestors: $ancestors,
             children: $children,
             headings: $headingIds->outline(),
-            later: $this->later($content, $document, $lead['nodeId'], $linkAttributes),
+            later: $this->later($content, $document, $lead['nodeId'], $linkAttributes, $plan),
         );
     }
 
@@ -229,13 +232,15 @@ final readonly class ArticleViews
         $cleaned = [];
         $origins = [];
         $hashes = [];
+        $owners = [];
 
         foreach (app(InsertionPoints::class)->owned($facts) as ['code' => $code, 'insertion' => $insertion]) {
+            $owners[$insertion->key] = $code;
             $result = InsertionCleaner::clean($insertion->html, $code === null ? [] : ApprovedScripts::for($code));
-            $cleaned[] = new Insertion($insertion->key, $insertion->at, $result['html']);
             $hashes = [...$hashes, ...$result['scripts']];
             // A plugin's markup loads only from websites a person allowed or its consent covers (issue 872).
             $found = $code === null ? $result['origins'] : app(MarkupWebsites::class)->for($code, $result['origins'], trim($result['html']) !== '');
+            $cleaned[] = new Insertion($insertion->key, $insertion->at, $code === null ? $result['html'] : app(PluginMarkup::class)->scripts($code, $result['html'], $found['script-src'] ?? []));
 
             foreach ($found as $directive => $hosts) {
                 $origins[$directive] = array_values(array_unique([...($origins[$directive] ?? []), ...$hosts]));
@@ -255,6 +260,15 @@ final readonly class ArticleViews
         // Origins wait for PublicPage to start the policy; PathResolver builds the article first.
         app(InsertionOrigins::class)->add($origins);
         app(InsertionOrigins::class)->addScriptHashes(array_values(array_unique($hashes)));
+
+        // What a plugin declared for an insertion is linked for one inside the article too (issue 2098).
+        foreach ($plan->drawn as $key) {
+            $code = $owners[$key] ?? null;
+
+            if ($code !== null && str_starts_with($key, $code.'.')) {
+                app(PluginStyleUsage::class)->record($code, 'insertion:'.substr($key, strlen($code) + 1));
+            }
+        }
 
         return new InsertionPlan($plan->at(), $origins);
     }
@@ -316,7 +330,8 @@ final readonly class ArticleViews
 
     /**
      * The values a template pays for only when it reads them: the item's
-     * siblings, the one before and the one after it, and the body as blocks.
+     * siblings, the one before and the one after it, and the body as blocks,
+     * alone or with what plugins place among them.
      * Each runs, tags the page and records its cards, at its first read.
      *
      * @param  array<mixed>  $document
@@ -324,18 +339,20 @@ final readonly class ArticleViews
      *
      * @return array<string, Deferred>
      */
-    private function later(Content $content, array $document, ?string $leadNodeId, array $linkAttributes): array
+    private function later(Content $content, array $document, ?string $leadNodeId, array $linkAttributes, ?InsertionPlan $plan): array
     {
         $nests = $this->nests($content);
+        $blocks = fn (?InsertionPlan $placed): array => array_map(
+            fn (array $block): Block => new Block($block['type'], $block['attrs'], $block['html'], $block['inserted']),
+            $this->renderer->blocks($document, new RenderContext(app(LinkResolver::class), usage: app(CardUsage::class), leadNodeId: $leadNodeId, insertions: $placed, linkAttributes: $linkAttributes, headings: new HeadingIds)),
+        );
 
         return [
             'siblings' => new Deferred(fn (): array => $nests ? $this->family->siblings($content) : []),
             'previous' => new Deferred(fn (): ?ItemLink => $nests ? $this->family->neighbour($content, true) : null),
             'next' => new Deferred(fn (): ?ItemLink => $nests ? $this->family->neighbour($content, false) : null),
-            'blocks' => new Deferred(fn (): array => array_map(
-                fn (array $block): Block => new Block($block['type'], $block['attrs'], $block['html']),
-                $this->renderer->blocks($document, new RenderContext(app(LinkResolver::class), usage: app(CardUsage::class), leadNodeId: $leadNodeId, linkAttributes: $linkAttributes, headings: new HeadingIds)),
-            )),
+            'blocks' => new Deferred(fn (): array => $blocks(null)),
+            'parts' => new Deferred(fn (): array => $blocks($plan)),
         ];
     }
 

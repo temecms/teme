@@ -85,6 +85,14 @@ interface PageStore
     public function keys(array $tags, int $limit): array;
 
     /**
+     * How many stored pages, or copies set aside, carry this tag now, for
+     * the figures on Tools › Page cache: counted from the store's index,
+     * never page by page. A page whose life has just ended may still count
+     * until the next prune.
+     */
+    public function count(string $tag): int;
+
+    /**
      * The lock one request holds while it draws the page at this key, so
      * the others are given its stale copy or wait for it
      * (docs/studies/page-cache.md §3.9), kept where the store keeps its

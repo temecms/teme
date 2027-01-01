@@ -146,6 +146,19 @@ It is **not sensitive** (changing it asks for no password), and its `cacheTags` 
 
 The generated reference, `docs/reference/settings.md`, is regenerated once at the end of slice 1.9, not by each part (I-1028), so until then it doesn't list this group.
 
+## The site's email (the `email` group)
+
+**Settings › Email** (issue 646) is a screen of its own, `settings.email`, behind `settings.email.manage`: a permission of its own, since whoever chooses the mail server sees every password reset pass. The group is sensitive, so a save asks for the password.
+
+- **Settings still never feed `config()`.** `config/mail.php` names the mailer `site` when the server names none, or the log. `SiteTransport`, behind it, asks `SiteEmail` at each email how the site sends now, so a worker sends the new way from its next one; with nothing set up it writes to the log. A `MAIL_MAILER` that names another mailer comes first: the page shows it, and saves nothing.
+- **Who it comes from.** A listener gives every email that names no sender of its own the site's address and name: the name typed in Settings, else the site's title (issue 174).
+- **The connection is always encrypted** (`MailServer`): from the first byte on port 465, with STARTTLS required on any other.
+- **The kept password goes only to the server it was typed for.** Another mail server, saved or tried, needs its own typed.
+- **A test** (`TestEmail`) uses what is on the page, saved or not, goes to the person's own address, and changes nothing, so it is no Operation. `MailRefusal` puts the server's answer in plain words. How the last one went is kept with a fingerprint of the server and sender it was of, so it is forgotten once either changes.
+- **The status check** `EmailSetUp` is an error on a live site that can't send email, and silent on a copy or under development.
+
+Providers with an address of their own to call, instead of SMTP, are for plugins.
+
 ## Not built yet
 
 Each arrives with its first consumer, recorded in `docs/ideas.md`: preview drafts for `Settings › Design` (slice 1.6); `managedBy`, for a switch whose change has side effects of its own, such as leaving the Fediverse (I-058): the first switch, comments, needs none, since its purge is its group's `cacheTags` (I-128), and `visibleWhen` was built in 1.6f; a compiled registry cache and the orphan and prune commands (phase 5, when extensions register settings); per-user preferences (slice 1.5).

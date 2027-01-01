@@ -34,8 +34,8 @@ final readonly class TrustedProxyList implements DoctorCheck
         $findings = $this->listFindings();
 
         // A proxy was seen sending a forwarded address Teme ignored (issue 994).
-        if ($this->hidden->seen()) {
-            $findings[] = new Finding(Severity::Warning, HiddenVisitorAddresses::message());
+        if (($words = $this->hidden->words()) !== null) {
+            $findings[] = new Finding(Severity::Warning, $words);
         }
 
         return $findings;

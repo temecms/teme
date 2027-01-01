@@ -4,9 +4,9 @@
     "code": "seo",
     "label": "Teme SEO",
     "description": "Suggests internal links as you write, counts the links in and out of each item, marks cornerstone items, audits the whole site, edits titles and descriptions in bulk, and shows your Search Console figures.",
-    "version": "1.3.1",
+    "version": "1.4.0",
     "requires": {
-        "teme": "^2.4"
+        "teme": "^2.0"
     },
     "plugin": "Teme\\Seo\\TemeSeo",
     "workerSafe": true,
@@ -275,6 +275,7 @@
         ],
         "searchSection": {
             "label": "Teme SEO",
+            "placement": "search",
             "types": ["post", "page"],
             "fields": [
                 {
@@ -283,7 +284,8 @@
                     "label": "Target keyword",
                     "description": "The words you want this found for. Teme SEO checks where they appear, under Checks in the side panel. Leave it empty to skip those checks.",
                     "maxLength": 100,
-                    "summary": true
+                    "summary": true,
+                    "quickEdit": true
                 }
             ]
         },

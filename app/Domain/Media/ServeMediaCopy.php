@@ -53,7 +53,7 @@ final class ServeMediaCopy
         }
 
         $item = DB::table('media')->where('id', $id)->where('kind', 'image')->whereNull('deleted_at')
-            ->first(['id', 'file_version', 'name', 'width', 'height', 'processing', 'variants']);
+            ->first(['id', 'file_version', 'name', 'extension', 'width', 'height', 'processing', 'variants']);
 
         if ($item === null || (int) $item->file_version !== $version || ! str_starts_with($stem, $item->name.'-')) {
             return MediaCopyAnswer::missing();
@@ -61,7 +61,8 @@ final class ServeMediaCopy
 
         $key = substr($stem, strlen((string) $item->name) + 1);
 
-        if (! in_array($key, MediaVariants::onDemandKeys((int) $item->width), true)) {
+        // An SVG's copies are SVGs, and no other picture's are.
+        if (! in_array($key, MediaVariants::keysOf((string) $item->extension, (int) $item->width), true) || ($extension === SvgCleaner::EXTENSION) !== ($item->extension === SvgCleaner::EXTENSION)) {
             return MediaCopyAnswer::missing();
         }
 

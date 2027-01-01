@@ -521,7 +521,7 @@ export function Verdict({ page }: { page: BackupsPage }) {
                         </>
                     }
                 >
-                    <p>
+                    <p id={BACKUP_STATE_ID}>
                         {__(
                             'Backups are paused because this site was restored, until you say whether this server is now the site.',
                         )}

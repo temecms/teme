@@ -34,6 +34,7 @@ final class SettingsSubjects
     private const array PAGES = [
         'Site' => [
             'general' => ['icon' => 'settings', 'line' => 'Name, contact address, time, language, social links and brand colour.', 'words' => 'title tagline clock'],
+            'email' => ['icon' => 'mail', 'line' => 'How the site sends email, and who it comes from.', 'words' => 'mail smtp sender password reset brevo mailgun postmark sendgrid zeptomail zoho gmail'],
             'reading' => ['icon' => 'eye', 'line' => 'What the home page shows, how lists are filled and sorted, and what feeds hold.', 'words' => 'reading front homepage rss archives'],
             'languages' => ['icon' => 'globe', 'line' => 'The languages the site publishes in.', 'words' => 'translation multilingual'],
             'addresses' => ['icon' => 'link', 'line' => 'The web addresses of posts, pages, your types and their archives.', 'words' => 'permalinks urls slugs'],
@@ -50,7 +51,7 @@ final class SettingsSubjects
         ],
         'Security and access' => [
             'people' => ['icon' => 'users', 'line' => 'Passwords, limits, how long sessions last, and people’s pictures.', 'words' => 'people security login password gravatar'],
-            'management_api' => ['icon' => 'boxes', 'line' => 'Keys for programs that manage the site.', 'words' => 'management api keys'],
+            'management_api' => ['icon' => 'boxes', 'line' => 'AI apps and scripts that work on the site, what each may do, and what it did.', 'words' => 'management api keys tokens mcp agents'],
         ],
         self::REST => [
             'ai' => ['icon' => 'wand-sparkles', 'line' => 'The AI services Teme may use, and the limits.', 'words' => 'artificial intelligence models'],

@@ -25,10 +25,10 @@ it('lists every Settings page under its subject, in the approved order (issue 13
     $subjects = collect($cards)->groupBy('heading')->map(fn ($pages) => $pages->pluck('label')->all())->all();
 
     expect($subjects)->toBe([
-        'Site' => ['General', 'Home page and lists', 'Languages', 'Addresses'],
+        'Site' => ['General', 'Email', 'Home page and lists', 'Languages', 'Addresses'],
         'Content' => ['Comments', 'Uploads and images', 'Trash'],
         'Being found and followed' => ['Search and social', 'Fediverse', 'Connected accounts'],
-        'Security and access' => ['Sign-in', 'API tokens'],
+        'Security and access' => ['Sign-in', 'Apps and AI assistants'],
         'Advanced' => ['AI', 'Site code', 'Updates'],
     ])
         ->and($cards[0])->toBe([
@@ -38,6 +38,7 @@ it('lists every Settings page under its subject, in the approved order (issue 13
             'icon' => 'settings',
             'line' => 'Name, contact address, time, language, social links and brand colour.',
             'heading' => 'Site',
+            'state' => null,
         ])
         ->and(collect($cards)->every(fn (array $card): bool => $card['line'] !== ''))->toBeTrue();
 

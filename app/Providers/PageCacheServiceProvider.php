@@ -21,11 +21,14 @@ namespace App\Providers;
 use App\Domain\Cache\CdnPurges;
 use App\Domain\Cache\FilePageStore;
 use App\Domain\Cache\PageStore;
+use App\Domain\Cache\PageWarmingJobKind;
 use App\Domain\Cache\PublicChanges;
 use App\Domain\Cache\RedisOutage;
 use App\Domain\Cache\RedisPageStore;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Cache\StaticPages;
+use App\Domain\Jobs\JobKinds;
+use App\Domain\Site\ShownItems;
 use App\Domain\Status\Checks\PageCacheCdnPurges;
 use App\Domain\Status\Checks\PageCacheFolderShared;
 use App\Domain\Status\Checks\PageHeadersNeedTeme;
@@ -41,8 +44,12 @@ final class PageCacheServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(RenderRecord::class);
+        // The items a page shows so far, kept beside the record of what it was made of.
+        $this->app->scoped(ShownItems::class);
         $this->app->scoped(PublicChanges::class);
         $this->app->scoped(RedisOutage::class);
+        // Warm now, on Tools › Page cache (issue 205).
+        $this->app->tag([PageWarmingJobKind::class], JobKinds::TAG);
 
         $this->app->bind(StaticPages::class, fn (Application $app): StaticPages => new StaticPages(
             (string) config('page_cache.stores.static.path'),

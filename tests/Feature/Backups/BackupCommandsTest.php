@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Domain\Backups\BackupDestinationKind;
 use App\Domain\Backups\BackupDestinationState;
 use App\Domain\Backups\Models\BackupDestination;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Fixtures\Backups\BackupRecords;
 use Tests\Fixtures\Backups\FixedRecoveryKeys;
 use Tests\Fixtures\Backups\ReadyBackups;
 use Tests\Fixtures\Backups\TemporaryRepository;
@@ -100,6 +102,34 @@ it('asks which place when changing, testing or removing without a name', functio
         ->expectsOutputToContain("Say which place to {$action}: php artisan teme:backup:destinations {$action} <name>.")
         ->assertExitCode(1);
 })->with(['change', 'test', 'remove']);
+
+it('clears an S3 place’s folder and region at the word none, and keeps them at Enter (issue 1733)', function (): void {
+    $place = BackupRecords::destination(['name' => 'Bucket', 'kind' => BackupDestinationKind::S3, 'location' => ['endpoint' => 'https://s3.example.com', 'bucket' => 'teme-backups', 'path' => 'site', 'region' => 'eu-1']]);
+    $restic = sys_get_temp_dir().'/teme-restic-'.bin2hex(random_bytes(4));
+    file_put_contents($restic, "#!/bin/sh\necho '{\"id\":\"{$place->repository_id}\"}'\n");
+    chmod($restic, 0o755);
+    config(['teme.backups.restic' => $restic]);
+    $change = fn (string $folder, string $region) => $this->artisan('teme:backup:destinations', ['action' => 'change', 'place' => 'Bucket'])
+        ->expectsQuestion('Name', 'Bucket')
+        ->expectsQuestion('Storage address (https://…)', 'https://s3.example.com')
+        ->expectsQuestion('Bucket', 'teme-backups')
+        ->expectsQuestion('Folder in the bucket (optional; type none to clear it)', $folder)
+        ->expectsQuestion('Region (optional; type none to clear it)', $region)
+        ->expectsQuestion('Secret access key (leave empty to keep it)', '')
+        ->expectsQuestion('Access key ID', 'AKIATEST')
+        ->assertExitCode(0)
+        ->run();
+
+    try {
+        $change('site', 'eu-1');
+        expect($place->refresh()->location)->toMatchArray(['path' => 'site', 'region' => 'eu-1']);
+
+        $change('none', 'None');
+        expect(array_filter([$place->refresh()->location['path'] ?? '', $place->location['region'] ?? '']))->toBe([]);
+    } finally {
+        unlink($restic);
+    }
+});
 
 it('names the prompt that waits for the SFTP public key to be added', function (): void {
     $this->artisan('teme:backup:destinations', ['action' => 'add'])

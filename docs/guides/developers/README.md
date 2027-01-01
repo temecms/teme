@@ -23,8 +23,10 @@ It does not cover running a server or writing content. Those have their own guid
 
 ## Sockets for plugins and themes
 
+- [Move a plugin to developer kit 2](plugins/kit-2.md)
 - [Plugins writing content](plugins/content-write.md)
 - [Reading content](plugins/content-read.md)
+- [Finding files in the media library](plugins/media-read.md)
 - [Connected accounts](plugins/connected-accounts.md)
 - [What visitors send from a public form](plugins/submissions.md)
 - [Reading Teme's directory](plugins/directory.md)
@@ -54,6 +56,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [The fediverse](plugins/fediverse.md)
 - [List columns](plugins/list-columns.md)
 - [List filters](plugins/list-filters.md)
+- [Fields in Quick edit](plugins/quick-edit.md)
 - [Card attributes](plugins/card-attributes.md)
 - [Editorial stages](plugins/editorial-stages.md)
 - [List actions](plugins/list-actions.md)

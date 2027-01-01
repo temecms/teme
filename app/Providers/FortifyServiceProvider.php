@@ -16,6 +16,7 @@ namespace App\Providers;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Users\Queries\FirstRun;
 use App\Http\Admin\Auth\ThrottleSignIn;
+use App\Http\Mcp\AskingApp;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -67,6 +68,7 @@ final class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
             'firstRun' => app(FirstRun::class)->needed(),
             'retryAfter' => self::retryAfter($request),
+            'asking' => AskingApp::waiting($request)?->name,
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [

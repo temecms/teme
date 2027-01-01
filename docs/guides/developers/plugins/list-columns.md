@@ -39,7 +39,8 @@ A plugin can add its own column to the admin's Posts, Pages and other content li
 - `label`: the heading and the name in Columns (1 to 40 characters).
 - `kind`: `text`, `number`, `badge` or `group` (since `teme/contracts` 1.28.0), several small counts and icons in one cell.
 - `width` (optional): `narrow` (100 px), `medium` (128) or `wide` (168). Default: `narrow` for number and badge, `medium` for text; a group is 216 px when it names none.
-- `types` (optional): content type keys. Absent means every listed type.
+- `types` (optional): content type keys. Absent means every listed type, and so does `["*"]` from Teme 5.0.
+- `typesFrom` (optional, from Teme 5.0): the key of one of your [`type` settings](settings.md). Of the types above, the column is then offered only on those chosen there, and on none while nothing is chosen.
 - At most **3** columns per plugin.
 - Do not set `sortable`: Teme does not sort a list by a plugin's column yet.
 
@@ -118,3 +119,5 @@ Return plain text, a number or a badge label. Teme cleans control and direction-
 ## Off until someone turns it on
 
 A plugin column is offered in Columns with its plug mark, and shown only once a person ticks it — the same rule Featured image and Languages follow. When the plugin is disabled, its keys drop out of everyone's list and the rest of their choice is kept.
+
+A column only shows a value. To let people change one from the list, see [Fields in Quick edit](quick-edit.md).

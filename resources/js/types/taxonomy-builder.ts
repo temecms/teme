@@ -1,5 +1,5 @@
 /** Where a taxonomy on Structure › Taxonomies comes from. */
-export type TaxonomySource = 'code' | 'stored' | 'refused';
+export type TaxonomySource = 'code' | 'stored' | 'plugin' | 'refused';
 
 /** One row of Structure › Taxonomies. */
 export type TaxonomyRow = {
@@ -16,8 +16,11 @@ export type TaxonomyRow = {
     /** Its public address with {slug} for a term's own, or null when it has no public pages. */
     address: string | null;
     terms: number;
-    /** Its term screen; null for a row that can't be used. */
+    /** Its term screen; null for a row that can't be used, or whose plugin is off. */
     termsUrl: string | null;
+    /** The plugin it comes from; null for code's and the site's own. */
+    plugin: string | null;
+    pluginEnabled: boolean;
 };
 
 export type TaxonomiesIndexPage = {
@@ -53,7 +56,15 @@ export type TaxonomyPage = {
     example: string | null;
     termsUrl: string | null;
     options: {
-        /** Every listed type; locked when it is ticked and its items carry the taxonomy's terms. */
-        types: { key: string; plural: string; locked: boolean }[];
+        /** Every listed type; locked when it is ticked and its items carry the taxonomy's terms, or when a plugin brought it. */
+        types: {
+            key: string;
+            plural: string;
+            locked: boolean;
+            plugin: boolean;
+        }[];
     };
+    /** The plugin it comes from; null for code's and the site's own. */
+    plugin: string | null;
+    pluginEnabled: boolean;
 };

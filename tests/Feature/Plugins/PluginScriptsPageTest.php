@@ -88,6 +88,26 @@ it('does not link a script on a page that draws no card of the plugin', function
         ->not->toContain('data-teme-plugin-script');
 });
 
+it('links the script and the stylesheet declared for an insertion inside an article, only where it is drawn (issue 2098)', function (string $output): void {
+    config(['teme.theme_paths' => []]);
+    themeActivate('default');
+    PluginFixtures::use(PluginFixtures::copy('inserts', [
+        'requires' => ['teme' => '^2.0'],
+        'capabilities' => ['content.insert', 'site.scripts'],
+        'contributes' => ['scripts' => [['output' => $output, 'file' => 'dist/ad.js']], 'styles' => [['output' => $output, 'file' => 'dist/ad.css']]],
+    ], [], ['dist/ad.js' => 'document.title;', 'dist/ad.css' => '.ad { color: red }']));
+    $manifest = app(PluginRegistry::class)->all()['tests/inserts']->manifest;
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/inserts', $manifest->version(), $manifest->capabilities(), $manifest->hosts(), [], null));
+    ($this->restart)();
+
+    // It goes after the second paragraph, so an article of one has none.
+    pageArticleFromDocument($this->editor, 'Long story', [docText('One.'), docText('Two.'), docText('Three.')]);
+    pageArticleFromDocument($this->editor, 'Short story', [docText('One.')]);
+
+    addrGet('/long-story/')->assertOk()->assertSee('data-test="insertion"', false)->assertSee('plugin-scripts/inserts/dist/ad.js?v=', false)->assertSee('inserts/dist/ad.css', false);
+    addrGet('/short-story/')->assertOk()->assertDontSee('dist/ad.js', false)->assertDontSee('dist/ad.css', false);
+})->with(['insertion:after-2', 'insertions']);
+
 it('refuses at enable a plugin that declares scripts without the site.scripts capability', function (): void {
     expect(fn () => ($this->enable)(['pages.insert']))->toThrow(ValidationException::class);
 });

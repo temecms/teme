@@ -11,9 +11,11 @@ use App\Domain\Meaning\MeaningSection;
 use App\Domain\Meaning\Operations\Input\MeaningActorInput;
 use App\Domain\Meaning\Operations\Input\StartMeaningInput;
 use App\Domain\Meaning\Operations\Input\StoreEmbeddingsInput;
+use App\Domain\Meaning\Operations\Input\SwitchMeaningOffInput;
 use App\Domain\Meaning\Operations\PauseMeaning;
 use App\Domain\Meaning\Operations\StartMeaning;
 use App\Domain\Meaning\Operations\StoreEmbeddings;
+use App\Domain\Meaning\Operations\SwitchMeaningOff;
 use App\Domain\Meaning\Queries\MeaningScreen;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -198,6 +200,33 @@ it('says why a run stopped on its own, for Try again, and keeps the estimate whe
         ->where('meaning.state', 'no-extension')
         ->where('meaning.items', 2)
         ->where('meaning.tokens', fn (int $tokens): bool => $tokens > 0)
+        ->etc());
+});
+
+it('says that catching up what is ready stopped, for Try again (issue 1725)', function (): void {
+    MeaningFixtures::operator();
+    MeaningFixtures::switchOn();
+    app(SwitchMeaningOff::class)->execute(new SwitchMeaningOffInput(keep: true, actorId: null));
+    MeaningFixtures::publish($this->admin, 'While off', 'Not sent yet.');
+    MeaningFixtures::holdBuilds();
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', null));
+    $this->texts->failNext = AiFailure::refused();
+    Exceptions::fake();
+    MeaningFixtures::runNextBuild();
+
+    ($this->screen)()->assertInertia(fn (Assert $page) => $page
+        ->where('meaning.state', 'on')
+        ->where('meaning.stopped', 'failed')
+        ->where('meaning.ready.items', 2)
+        ->etc());
+
+    MeaningFixtures::operator();
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', null));
+    MeaningFixtures::runBuilds();
+
+    ($this->screen)()->assertInertia(fn (Assert $page) => $page
+        ->where('meaning.stopped', null)
+        ->where('meaning.ready.items', 3)
         ->etc());
 });
 

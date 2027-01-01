@@ -40,6 +40,7 @@ use App\Http\Site\Middleware\DesignPreviewLink;
 use App\Http\Site\Middleware\MarkCacheable;
 use App\Http\Site\PublicPage;
 use App\Http\Standalone\ErrorReference;
+use App\Http\Standalone\RefusedHostPage;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Filesystem\Filesystem;
@@ -54,6 +55,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession as LaravelStartSession;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 $app = Application::configure(basePath: dirname(__DIR__))
@@ -177,9 +179,17 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // own three stay.
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'code', 'secrets', 'clear_secrets', 'recovery_key', 'groups', 'access_key_id', 'secret_access_key', 'private_key', 'credential']);
 
+        // A request for a name that isn't the site's own: noted, since Laravel reports none (issue 1747).
+        // First, so an answer under /api is noted too.
+        $exceptions->render(function (BadRequestHttpException $exception): null {
+            RefusedHostPage::prepare($exception);
+
+            return null;
+        });
+
         // Every error under /api is a problem (RFC 9457), never the theme's page
         // or Laravel's JSON; nothing an exception says reaches it (I-091).
-        $exceptions->render(fn (Throwable $exception, Request $request) => ApiPaths::is($request->getPathInfo())
+        $exceptions->render(fn (Throwable $exception, Request $request) => ApiPaths::is($request->getPathInfo()) || ApiPaths::isConnection($request->getMethod(), $request->getPathInfo())
             ? Problems::response($exception, $request)
             : null);
 

@@ -33,6 +33,8 @@ final readonly class RecordBulkRunStepInput implements OperationInput
         public ?string $refusal,
         public ?string $actorId,
         public array $moved = [],
+        /** @var array<string, array<string, mixed>> what an edit run changed on each item, as it was before, for its undo (issue 2046) */
+        public array $was = [],
     ) {}
 
     public function actorId(): ?string

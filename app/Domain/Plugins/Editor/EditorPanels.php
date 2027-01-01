@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Editor;
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Plugins\Contributions\ShownTypes;
 use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\ManifestText;
@@ -37,6 +38,7 @@ final readonly class EditorPanels
         private PluginRegistry $registry,
         private LoadedPlugins $loaded,
         private Actors $actors,
+        private ShownTypes $types,
     ) {}
 
     /**
@@ -189,7 +191,8 @@ final readonly class EditorPanels
                         label: $words->text($panel->label, $locale),
                         description: $words->text($panel->description, $locale),
                         icon: $panel->icon,
-                        types: $panel->types,
+                        // The ones it shows on now, so every reader below compares plain keys.
+                        types: $this->types->of($record->code, $panel->types, $panel->typesFrom),
                         permission: $panel->permission,
                         actions: array_map(fn (array $action): array => [
                             ...$action,

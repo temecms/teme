@@ -15,9 +15,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
+use App\Domain\Regions\RegionDrawing;
 use App\Domain\Site\PublishedCounts;
 use App\Domain\Site\SiteAddresses;
 use App\Domain\Site\SiteLogo;
+use App\Domain\Site\SitePublisher;
 use App\Domain\Site\SocialLinks;
 
 /**
@@ -32,7 +34,7 @@ final class SiteView
     /**
      * @param  string  $name  the site's name
      * @param  string  $tagline  the site's tagline
-     * @param  string  $url  the site's home address
+     * @param  string  $url  the site's home address, the whole of it
      * @param  string  $locale  the site's default language as a locale for PHP, such as pt_BR
      * @param  string  $language  the site's default language as the BCP 47 tag `lang` takes, such as pt-BR
      * @param  int  $year  the current year on the site's clock
@@ -48,7 +50,53 @@ final class SiteView
         private readonly ?SiteLogo $siteLogo = null,
         private readonly ?PublishedCounts $counts = null,
         private readonly ?SocialLinks $links = null,
+        private readonly ?SitePublisher $whoPublishes = null,
+        private readonly ?RegionDrawing $drawing = null,
     ) {}
+
+    /**
+     * One of the theme's regions card by card, in order, for a design that stands an editor's cards among its own parts: each with its `type`, `attrs` and `html`, safe to print unescaped. What plugins place in or around the region is among them, marked `inserted`. Use it in place of `<x-teme::region>`, never beside it, or its cards show twice. None for an empty region, one the theme doesn't declare, and one that waits for a width, which is loaded as one.
+     *
+     * @param  string  $name  the region's slug, as the theme's manifest declares it
+     *
+     * @return list<Block>
+     *
+     * @since 5.0.0
+     */
+    public function regionCards(string $name): array
+    {
+        return $this->drawing?->cards($name) ?? [];
+    }
+
+    /**
+     * Whether a region has anything to draw: the same answer `@regionHasContent` gives, as a value to join with others.
+     *
+     * @param  string  $name  the region's slug, as the theme's manifest declares it
+     *
+     * @since 5.0.0
+     */
+    public function regionHasContent(string $name): bool
+    {
+        return $this->drawing?->hasContent($name) ?? false;
+    }
+
+    /**
+     * Who publishes the site, as Settings › Search and social tells search engines, with a `name` and a `url`: an organization's name, or the site's while none is typed, and the home page; a person's name and their author page. Null while the setting names nobody. For a footer's copyright line, so the page and its structured data say the same. Read the first time a template asks, never otherwise.
+     *
+     * @since 5.0.0
+     */
+    public ?Publisher $publisher {
+        get => $this->whoPublishes?->publisher();
+    }
+
+    /**
+     * The organization that owns the publisher, with its `name` and the `url` of its own website; null when none is named there. Read as `publisher` is.
+     *
+     * @since 5.0.0
+     */
+    public ?Publisher $publisherOwner {
+        get => $this->whoPublishes?->owner();
+    }
 
     /**
      * The site's social links, in the order they were put in under Settings › General, each with its `url`, `name`, `network` and `icon()`. Read the first time a template asks, never otherwise.

@@ -159,7 +159,7 @@ final class MarkdownDocument
         $alt = (bool) ($attrs['decorative'] ?? false) ? '' : ($alt !== '' ? $alt : trim((string) ($file['alt'] ?? '')));
         $alt = (string) preg_replace('/[\[\]\\\\]/', '\\\\$0', (string) preg_replace('/\s+/u', ' ', $alt));
 
-        $words = trim($this->caption($attrs['caption'] ?? null).' '.self::escape(trim((string) preg_replace('/\s+/u', ' ', (string) ($attrs['credit'] ?? '')))));
+        $words = trim($this->caption($attrs['caption'] ?? null).' '.self::escape(trim((string) preg_replace('/\s+/u', ' ', ImageCard::credit($attrs, $file['credit'] ?? null)))));
 
         return '!['.$alt.']('.self::destination($url).')'.($words === '' ? '' : "\n\n".self::escapeLineStarts($words));
     }

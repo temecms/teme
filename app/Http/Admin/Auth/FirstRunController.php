@@ -49,7 +49,7 @@ final class FirstRunController extends Controller
         return Inertia::render('auth/set-up', [
             'timezones' => DateTimeZone::listIdentifiers(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
-            'hiddenAddresses' => $hidden->seen() ? HiddenVisitorAddresses::message() : null,
+            'hiddenAddresses' => $hidden->words(),
         ]);
     }
 

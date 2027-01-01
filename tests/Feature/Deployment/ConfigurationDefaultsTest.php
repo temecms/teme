@@ -58,6 +58,23 @@ it('reads TRUSTED_PROXIES as null when unset, so production can tell unset from 
     'named' => ['private,cloudflare', 'private,cloudflare'],
 ]);
 
+it('reads off and no as no in every switch, and a word it doesn’t know as the safe answer (issue 1719)', function (string $name, string $file, string $key, bool $unknown): void {
+    $read = fn (?string $value): mixed => data_get(Environment::with([$name => $value], fn (): array => require config_path($file.'.php')), $key);
+
+    expect(array_map($read, ['off', 'no', 'false', '0']))->toBe([false, false, false, false])
+        ->and(array_map($read, ['on', 'yes', 'true', '1']))->toBe([true, true, true, true])
+        ->and($read('perhaps'))->toBe($unknown);
+})->with([
+    ['TEME_ALLOW_DATABASE_WIPE', 'teme', 'allow_database_wipe', false],
+    ['TEME_FEDIVERSE_DELIVER_OUTSIDE_PRODUCTION', 'teme', 'fediverse.deliver_outside_production', false],
+    ['TEME_DISALLOW_SITE_CODE', 'teme', 'disallow_site_code', true],
+    ['TEME_TYPES_LOCKED', 'teme', 'types_locked', true],
+    ['PAGE_CACHE_ENABLED', 'page_cache', 'enabled', false],
+    ['PAGE_CACHE_WARM', 'page_cache', 'warm.enabled', false],
+    ['MEDIA_BUCKET_PATH_STYLE', 'filesystems', 'disks.media-bucket.use_path_style_endpoint', false],
+    ['APP_DEBUG', 'app', 'debug', false],
+]);
+
 it('sends a year of HSTS unless TEME_HSTS says otherwise', function (?string $value, string $read): void {
     $teme = Environment::with(['TEME_HSTS' => $value], fn (): array => require config_path('teme.php'));
 

@@ -30,4 +30,16 @@ final class ApiPaths
 
         return $path === '/api' || str_starts_with($path, '/api/');
     }
+
+    /**
+     * Whether a request is an app's call to the site's MCP server (issue
+     * 1880). A page of the site's own may have the same address, so only
+     * what no reader's browser sends counts.
+     *
+     * @since 5.0.0
+     */
+    public static function isConnection(string $method, string $path): bool
+    {
+        return $path === '/mcp' && in_array($method, ['POST', 'DELETE'], true);
+    }
 }

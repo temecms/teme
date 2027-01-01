@@ -18,6 +18,9 @@ final readonly class ApiItemRequest
     /**
      * @param  array<string, list<string>>  $terms  taxonomy => term IDs
      * @param  array<string, mixed>  $fields  field handle => value
+     * @param  string|null  $language  one of the site's, or null for its default
+     * @param  string|null  $translationOf  the ID of the item it is a version of, in its own language
+     * @param  list<int>|null  $authorIds  everyone it credits, in order; null credits its owner
      */
     public function __construct(
         public string $type,
@@ -29,5 +32,8 @@ final readonly class ApiItemRequest
         public ?int $authorId = null,
         public array $fields = [],
         public ?string $publishAt = null,
+        public ?string $language = null,
+        public ?string $translationOf = null,
+        public ?array $authorIds = null,
     ) {}
 }

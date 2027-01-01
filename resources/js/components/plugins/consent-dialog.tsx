@@ -200,7 +200,7 @@ export function ConsentDialog({
                             >
                                 {plugin.enabled
                                     ? __(
-                                          'You agreed to what version :agreed asks. Version :version adds the items marked New. :name keeps running; agreeing adds the invite and join events and owner names.',
+                                          'You agreed to what version :agreed asks. Version :version adds the items marked New. Until you agree, :name keeps running without them.',
                                           {
                                               agreed:
                                                   plugin.agreedVersion ?? '',

@@ -79,7 +79,8 @@ function mlsLanguages(mixed $test, int $width = 1280): mixed
 {
     $page = cmNavigate(cmSignIn($test->site->admin)->resize($width, 900), '/admin/settings/languages');
 
-    return cmWaitUntil($page, "document.querySelector('[data-test=\"languages-table\"] tr[data-language]') !== null");
+    // Rows, and cards on a phone (issue 2010).
+    return cmWaitUntil($page, "document.querySelector('[data-test=\"languages-table\"] [data-language]') !== null");
 }
 
 /** Opens an item's editor as the editor, and waits for the Translations section. */
@@ -209,6 +210,9 @@ it('keeps ticks not saved yet under Translated content when a language moves, an
 it('removes an empty language after asking, and shows the refusal for one that holds content', function (): void {
     Languages::set(['fr', 'es', 'de'], hidden: ['es']);
     $page = mlsLanguages($this);
+
+    // Only the name written in the language is read out in it (issue 1645).
+    $page->assertScript("[...document.querySelectorAll('tr[data-language=\"fr\"] [lang]')].map((part) => part.textContent.trim().toLowerCase()).join()", 'français');
 
     $page->click('tr[data-language="de"] [data-test="language-remove"]');
     shellSettled($page, '[data-test="language-remove-dialog"]');

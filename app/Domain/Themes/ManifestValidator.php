@@ -110,10 +110,10 @@ final class ManifestValidator
      * @var list<string>
      */
     public const array KEYS = [
-        'manifest', 'code', 'name', 'version', 'description', 'requires', 'author_url', 'homepage', 'templates', 'navigations', 'regions',
+        'manifest', 'code', 'name', 'version', 'description', 'requires', 'author_url', 'homepage', 'templates', 'navigations', 'navigation_icons', 'regions',
         'settings', 'assets', 'title_separator', 'layout', 'images', 'fonts', 'tokens', 'tokens_dark',
         'custom_tokens', 'custom_tokens_dark', 'styles',
-        'speculation', 'breadcrumbs', 'screenshot', 'cards', 'overrides', 'composers', 'per_page', 'csp', 'icon', 'site_icon', 'screenshots',
+        'speculation', 'breadcrumbs', 'screenshot', 'cards', 'overrides', 'composers', 'per_page', 'related', 'csp', 'icon', 'site_icon', 'screenshots',
         'plugin_styles', 'plugin_scripts',
     ];
 
@@ -166,6 +166,7 @@ final class ManifestValidator
 
         array_push($errors, ...$this->templates($manifest, $themePath));
         array_push($errors, ...$this->navigations($manifest));
+        array_push($errors, ...$this->navigationIcons($manifest));
         array_push($errors, ...$this->regions($manifest));
         array_push($errors, ...$this->settings($manifest));
         array_push($errors, ...$this->assets($manifest));
@@ -206,6 +207,12 @@ final class ManifestValidator
 
         if (! is_int($perPage) || $perPage < 1 || $perPage > 100) {
             $errors[] = 'per_page must be a whole number from 1 to 100.';
+        }
+
+        $related = $manifest['related'] ?? Manifest::RELATED;
+
+        if (! is_int($related) || $related < 0 || $related > Manifest::MOST_RELATED) {
+            $errors[] = 'related must be a whole number from 0 to '.Manifest::MOST_RELATED.'.';
         }
 
         if (! is_file($themePath.'/views/templates/index.blade.php')) {
@@ -313,6 +320,33 @@ final class ManifestValidator
         foreach ($navigations as $slug => $label) {
             if (! is_string($slug) || preg_match(self::SLUG, $slug) !== 1 || ! is_string($label) || trim($label) === '') {
                 $errors[] = "The navigation \"{$slug}\" needs a slug of lower-case letters, digits and hyphens, and a label.";
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * The slots the theme draws icons in: a list of slots its navigations declare.
+     *
+     * @param  array<string, mixed>  $manifest
+     *
+     * @return list<string>
+     */
+    private function navigationIcons(array $manifest): array
+    {
+        $slots = $manifest['navigation_icons'] ?? [];
+
+        if (! is_array($slots) || ! array_is_list($slots)) {
+            return ['navigation_icons must be a list of the slots the theme draws icons in.'];
+        }
+
+        $declared = is_array($manifest['navigations'] ?? null) ? $manifest['navigations'] : [];
+        $errors = [];
+
+        foreach ($slots as $slot) {
+            if (! is_string($slot) || ! array_key_exists($slot, $declared)) {
+                $errors[] = 'navigation_icons names "'.(is_scalar($slot) ? $slot : gettype($slot)).'", which navigations doesn\'t declare.';
             }
         }
 
@@ -502,7 +536,7 @@ final class ManifestValidator
             $errors[] = match ($type) {
                 'select' => "The setting \"{$key}\" has a default that isn't one of its options.",
                 'boolean' => "The setting \"{$key}\" needs a default of true or false.",
-                'text', 'textarea' => "The setting \"{$key}\" needs a default that is text.",
+                'text', 'textarea' => "The setting \"{$key}\" needs a default that is text, or a list of words by language, such as {\"en\": \"Subscribe\", \"fr\": \"S’abonner\"}, each language one Teme knows.",
                 'menu' => "The setting \"{$key}\" needs a default that is an empty string.",
                 'number' => "The setting \"{$key}\" needs a default that is a whole number".(isset($setting['min'], $setting['max']) ? ' between its min and max.' : '.'),
                 'image' => "The setting \"{$key}\" needs a default of \"\".",
@@ -593,7 +627,7 @@ final class ManifestValidator
         return match ($type) {
             'select' => is_string($default) && array_key_exists($default, $options),
             'boolean' => is_bool($default),
-            'text', 'textarea' => is_string($default),
+            'text', 'textarea' => is_string($default) || $this->validWords($default),
             'menu' => $default === '',
             'image' => $default === '',
             'url' => $default === '' || (is_string($default) && preg_match('~^https?://[^\s]+$~i', $default) === 1),
@@ -605,6 +639,14 @@ final class ManifestValidator
             'terms' => $default === [],
             default => $default === '' || (is_string($default) && preg_match(self::COLOR, $default) === 1),
         };
+    }
+
+    /** Whether a text's default is words by language, none empty, each language one a site may have (issue 1940). */
+    private function validWords(mixed $default): bool
+    {
+        return is_array($default) && $default !== [] && ! array_is_list($default)
+            && array_diff_key($default, (array) config('languages')) === []
+            && array_filter($default, fn (mixed $words): bool => ! is_string($words) || trim($words) === '') === [];
     }
 
     /** Whether a links setting's default is a short list of labelled addresses. */
@@ -1103,7 +1145,8 @@ final class ManifestValidator
 
         $overrides = $manifest['overrides'];
 
-        if (! is_array($overrides) || array_is_list($overrides)) {
+        // An empty map, {}, reads as an empty list (issue 1633).
+        if (! is_array($overrides) || ($overrides !== [] && array_is_list($overrides))) {
             return ['overrides must map each component the theme overrides to {"contract": N}.'];
         }
 
@@ -1160,7 +1203,8 @@ final class ManifestValidator
             $errors[] = 'overrides.comment-form: the view must include <x-teme::comment-form-fields :form="$form" /> inside its form.';
         }
 
-        if (preg_match('/<form\b[^>]*\baction\s*=\s*["\']\{\{\s*\$form->action\s*\}\}["\']/i', $view) !== 1) {
+        // Whole {{ }} values are stepped over, wherever the action stands among them (issue 1626).
+        if (preg_match('/<form\b(?:(?>\{\{.*?\}\})|[^>{]|\{(?!\{))*?\baction\s*=\s*["\']\{\{\s*\$form->action\s*\}\}["\']/is', $view) !== 1) {
             $errors[] = 'overrides.comment-form: the form must post to {{ $form->action }}.';
         }
 

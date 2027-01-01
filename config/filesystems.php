@@ -100,7 +100,7 @@ return [
             'bucket' => env('MEDIA_BUCKET'),
             'root' => (string) env('MEDIA_BUCKET_ROOT', ''),
             'endpoint' => env('MEDIA_BUCKET_ENDPOINT') ?: null,
-            'use_path_style_endpoint' => (bool) env('MEDIA_BUCKET_PATH_STYLE', false),
+            'use_path_style_endpoint' => filter_var(env('MEDIA_BUCKET_PATH_STYLE', false), FILTER_VALIDATE_BOOLEAN),
             'url' => env('MEDIA_BUCKET_URL') ?: null,
             // Keys carry the file version (StorageKeys), so a key's bytes never change.
             'options' => array_filter([
@@ -121,7 +121,7 @@ return [
             'bucket' => env('MEDIA_ORIGINALS_BUCKET'),
             'root' => (string) env('MEDIA_ORIGINALS_BUCKET_ROOT', ''),
             'endpoint' => env('MEDIA_BUCKET_ENDPOINT') ?: null,
-            'use_path_style_endpoint' => (bool) env('MEDIA_BUCKET_PATH_STYLE', false),
+            'use_path_style_endpoint' => filter_var(env('MEDIA_BUCKET_PATH_STYLE', false), FILTER_VALIDATE_BOOLEAN),
             'options' => ['CacheControl' => 'private, no-store'],
             'throw' => true,
             'report' => false,

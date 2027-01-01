@@ -11,15 +11,18 @@ export function DashboardPanelRows({
     rows,
     seeAll,
     label,
+    whenEmpty,
 }: {
     rows: DashboardRow[];
     seeAll: string | null;
     label: string;
+    /** What it says with nothing in it, in place of the plain line. */
+    whenEmpty?: string;
 }) {
     if (rows.length === 0) {
         return (
             <p className="text-small text-ink-2">
-                {__('Nothing here right now.')}
+                {whenEmpty ?? __('Nothing here right now.')}
             </p>
         );
     }

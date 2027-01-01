@@ -29,6 +29,7 @@ enum SecurityEventType: string
     case UserInvited = 'user.invited';
     case InvitationAccepted = 'user.invitation_accepted';
     case RoleChanged = 'user.role_changed';
+    case ProfileChangedForThem = 'user.profile_changed';
     case UserSuspended = 'user.suspended';
     case UserReactivated = 'user.reactivated';
     case UserDeleted = 'user.deleted';
@@ -80,7 +81,9 @@ enum SecurityEventType: string
     case SiteMadeReal = 'site.made_real';
 
     case ApiKeyCreated = 'api_key.created';
+    case ApiKeyChanged = 'api_key.changed';
     case ApiKeyRevoked = 'api_key.revoked';
+    case AppConnected = 'app.connected';
     case PluginScriptApproved = 'plugin_script.approved';
     case PluginScriptRefused = 'plugin_script.refused';
     case PluginScriptRevoked = 'plugin_script.revoked';

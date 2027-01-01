@@ -45,6 +45,7 @@ Pages, such as About and Contact, are the site's structure, so editors and admin
 
 - [To sign in, set up two-factor sign-in or reset a password](signing-in.md)
 - [To change your name, password or notifications, or read your inbox](your-account.md)
+- [To see what needs you and how your posts do, or arrange your Home](home.md)
 - [To write and format, add images and cards, or check an item](writing.md)
 - [To save, review, schedule and publish an item](publishing.md)
 - [To see an item's history, go back to an older version or show a draft to someone](revisions-and-preview.md)
@@ -53,7 +54,9 @@ Pages, such as About and Contact, are the site's structure, so editors and admin
 - [To organise categories, tags, menus and regions](organising.md)
 - [To read, approve and answer comments](comments.md)
 - [To send an old address to a new one](redirects.md)
+- [To invite people, change a writer's profile, or look after one with no account](people.md)
 - [To change the site's settings](settings.md)
+- [To connect an app or an AI assistant, or undo what one did](apps-and-ai-assistants.md)
 - [To add, switch on or remove a plugin, or change the theme](plugins-and-themes.md)
 - [To clear the page cache](page-cache.md)
 - [To act on a banner at the top of the admin](status-banners.md)

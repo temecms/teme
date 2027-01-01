@@ -201,9 +201,11 @@ It runs before every tag. It is not part of `composer check`.
 
 Before upgrading any `@tiptap/*` package, or adding an extension to `temeExtensions()`, run `EditorSchemaTest`. A new attribute fails it, as the table cell's `align` would have in 1.5c, until the server allows or normalises it and the script lists the values its parse rule can give.
 
-## Not built yet
+## The tree of a type that nests (I-3363, issue 57)
 
-- Scheduling (1.5).
-- The editor, and field editing beyond quick edit (1.5).
-- The public site and category archives (1.6).
-- Page hierarchy, meaning `parent_id` on pages and nested page URLs, which arrive with the public URL work in 1.6.
+`contents.parent_id` and `position` place an item; a type nests when its registry entry is `hierarchical`. Two Operations write them, both under the type's advisory lock (`TreeLock`), taken before any row:
+
+- `UpdateContentDetails` with a `TreePlace` changes the parent, from Quick edit, an import or the management code. The item goes last among its new siblings unless a position is given.
+- `PlaceContent` puts it first, last or right after another item, under any parent: the Pages tree, and Under in the editor. A new parent goes through `UpdateContentDetails`; the siblings are then numbered 0, 1, 2 again in one statement, which touches no `updated_at` and writes no revision. It answers where the item was, so an Undo is the same Operation with that.
+
+`TreeRules` refuses a parent of another type or language, one in the trash, a loop, and a ninth level. `SubtreeAddresses` moves the addresses under a moved item: in the save up to 50, in a tracked job above that. Both Operations need the type's `edit.any`, since a move shows on other people's items.

@@ -115,7 +115,7 @@ it('asks sooner for people, tokens, keys, a copy of the site and an email addres
         ->map(fn (SplFileInfo $file): string => $file->getBasename('.php'))->sort()->values()->all();
 
     expect($few)->toBe([
-        'AddBackupDestination', 'AddRecoveryKey', 'ChangeBackupDestination', 'ChangeUserRole', 'CheckRecoveryKey', 'ConfirmRecoveryKey', 'CreateApiKey', 'DeleteUser',
+        'AddBackupDestination', 'AddRecoveryKey', 'AllowApp', 'ChangeApiKey', 'ChangeBackupDestination', 'ChangeUserRole', 'CheckRecoveryKey', 'ConfirmRecoveryKey', 'CreateApiKey', 'DeleteUser',
         'ExtendRecoveryKey', 'InviteUser', 'RemoveBackupDestination', 'ReplaceRecoveryKey', 'RequestSiteCopy', 'SetUpBackups', 'SuspendUser', 'UpdateProfile',
     ]);
 });

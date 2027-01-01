@@ -225,6 +225,8 @@ it('applies WordPress’s new title, alt text and caption where nobody changed t
 it('replaces the file when WordPress’s changed, keeping the item, with a new version and new sizes (I-338)', function (): void {
     $imported = imoImport($this->photo, $this->importer);
     $edited = mediaJpeg(800, 600);
+    // The old picture's own colour goes with it (issue 1608).
+    DB::table('media')->where('id', $imported['mediaId'])->update(['colour' => '#336699']);
 
     $result = imoUpdate($imported['mediaId'], $imported['written'], $this->importer, [
         'path' => imoCopy($edited),
@@ -236,6 +238,7 @@ it('replaces the file when WordPress’s changed, keeping the item, with a new v
     expect($result['replaced'])->toBeTrue()
         ->and($result['kept'])->toBe([])
         ->and($media->file_version)->toBe(2)
+        ->and($media->colour)->toBeNull()
         ->and([$media->width, $media->height])->toBe([800, 600])
         ->and($media->sha256)->toBe(hash_file('sha256', $edited))
         ->and($media->source_url)->toBe('https://old.example/wp-content/uploads/2024/05/harbour-e1717000000000.jpg')

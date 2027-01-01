@@ -46,6 +46,23 @@ it('answers from the cache without opening a plugin’s code: its class deleted,
         ->and(app(PluginRegistry::class)->find('tests/hello')?->usable())->toBeTrue();
 });
 
+it('keeps answering from the cache when only Git’s own files change in a folder being worked on (issue 1921)', function (): void {
+    $hello = PluginFixtures::copy('hello');
+    config(['teme.plugin_paths' => [$hello], 'teme.plugin_cache' => $this->cache]);
+    mkdir($hello.'/.git');
+    file_put_contents($hello.'/.git/index', 'one');
+    Artisan::call('teme:plugins:cache');
+    $identity = fn (): string => new ReflectionMethod(PluginRegistry::class, 'identity')->invoke(app(PluginRegistry::class), $hello, null);
+    $before = $identity();
+
+    file_put_contents($hello.'/.git/index', 'a longer one');
+    file_put_contents($hello.'/.git/HEAD', 'ref');
+    expect($identity())->toBe($before)->not->toBe('');
+
+    file_put_contents($hello.'/src/Another.php', '<?php');
+    expect($identity())->not->toBe($before);
+});
+
 it('never writes the cache from a request: one with no cache and one with a stale identity both read live', function (): void {
     $hello = PluginFixtures::copy('hello');
     PluginFixtures::installed(['tests/hello' => $hello], references: ['tests/hello' => 'aaa111']);

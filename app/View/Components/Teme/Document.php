@@ -154,7 +154,7 @@ final class Document extends Component
         $this->tokens = $this->styleOf(
             [...($manifest?->tokens() ?? []), ...(is_array($variation) ? ($variation['tokens'] ?? []) : [])],
             [...($manifest?->tokensDark() ?? []), ...(is_array($variation) ? ($variation['tokens_dark'] ?? []) : [])],
-            $useBrand ? Contrast::accentSchemes($brand, $manifest) : null,
+            $useBrand ? Contrast::accentSchemes($brand, $manifest, $chosen) : null,
             [...($manifest?->customTokens() ?? []), ...(is_array($variation) ? ($variation['custom_tokens'] ?? []) : [])],
             $manifest?->customTokensDark() ?? [],
             $code,

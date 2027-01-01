@@ -96,6 +96,31 @@ export type DesignDraft = {
     values: Record<string, Record<string, unknown>>;
 };
 
+/** One of the site's languages, as a theme's words are written in it. */
+export type WordsLanguage = {
+    tag: string;
+    /** Its own name, such as Français. */
+    name: string;
+    direction: 'ltr' | 'rtl';
+    isDefault: boolean;
+    /** The address each of the live preview's pages has in it; none for the default, whose pages have their own. */
+    paths: Record<string, string>;
+};
+
+/** A theme's words per language (ThemeWords). */
+export type ThemeWordsData = {
+    /** The settings that hold words. */
+    keys: string[];
+    /** The default first. */
+    languages: WordsLanguage[];
+    /** The site's own words in each other language, by setting, the draft's over the live. */
+    values: Record<string, Record<string, string>>;
+    /** The words the theme brings, by setting, then language. */
+    brought: Record<string, Record<string, string>>;
+    /** The theme's own default for a setting it brings words for, and the language it is in. */
+    own: Record<string, { words: string; language: string }>;
+};
+
 export type DesignPage = {
     themes: DesignTheme[];
     /** The theme chosen: the draft's, else the live one. */
@@ -113,6 +138,8 @@ export type DesignPage = {
     slots: DesignSlot[];
     menus: { id: string; name: string }[];
     draft: DesignDraft | null;
+    /** The theme's words in each of the site's languages; null for a theme whose settings hold none (issue 1940). */
+    words: ThemeWordsData | null;
     /** Whether the chosen theme draws the site's logo, which it declares with images.logo. */
     themeShowsLogo: boolean;
     /** The active theme's regions and the rows it leaves unplaced, as Structure › Regions reads them. */

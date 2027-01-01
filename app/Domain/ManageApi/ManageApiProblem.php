@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\ManageApi;
 
 use App\Domain\Api\Problems;
+use App\Domain\Contents\Exceptions\StaleRevisionException;
 use App\Domain\Media\Exceptions\DuplicateMediaException;
 use App\Domain\Plugins\Tools\ToolRefusal;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -122,8 +123,22 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
             $refusal instanceof AuthorizationException => self::notPermitted(),
             $refusal instanceof ValidationException => self::fromValidation($refusal),
             $refusal instanceof DuplicateMediaException => self::duplicate($refusal->existingId),
+            $refusal instanceof StaleRevisionException => self::changed(null),
             default => $refusal,
         };
+    }
+
+    /**
+     * The item was saved by someone else after the caller read it (issue
+     * 1878): nothing is written over their work.
+     *
+     * @param  string|null  $now  the item's working revision now, when it is known
+     *
+     * @since 5.0.0
+     */
+    public static function changed(?string $now): self
+    {
+        return new self(409, 'changed', ManageApiWords::changed(), extra: $now === null ? [] : ['revision' => $now]);
     }
 
     /**
@@ -154,6 +169,18 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
             ToolRefusal::REFUSED => new self(422, 'tool_refused', $refusal->getMessage()),
             default => new self(422, 'tool_failed', $refusal->getMessage() !== '' ? $refusal->getMessage() : __('The tool couldn’t do this. Nothing was changed.')),
         };
+    }
+
+    /**
+     * The caller made as many changes as an hour allows (issue 1880).
+     *
+     * @param  int  $wait  the seconds until it may make another
+     *
+     * @since 5.0.0
+     */
+    public static function tooManyChanges(int $limit, int $wait): self
+    {
+        return new self(429, 'too_many_changes', ManageApiWords::tooManyChanges($limit, $wait), extra: ['retry_after' => $wait], headers: ['Retry-After' => (string) $wait]);
     }
 
     /**

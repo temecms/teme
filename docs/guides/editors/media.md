@@ -5,6 +5,7 @@ kind: task
 who: Authors, editors and administrators upload; editors and administrators edit any file
 screens:
   - media.index
+  - media.edit-image
 sources:
   - resources/js/pages/media
   - resources/js/components/media
@@ -25,6 +26,10 @@ sources:
 If a file is already in the library, the upload list says so: "Already in the library as" and the name. Choose **Use the existing one** to keep a single copy, or **Upload anyway** to add it again.
 
 You can also upload from inside the editor, when you add an image to an item. The file lands in the same library.
+
+An SVG, the kind of file a logo is often drawn in, is cleaned as it uploads: scripts, links, animation and anything it would fetch from another site are taken out, and the drawing stays. An SVG can't be cropped or turned here, and social networks don't show one on their cards, so use a photo or a PNG as an item's featured image.
+
+An administrator can have a new picture's title and alt text start from its file name, in *Settings › Media*, under *Uploads*. A picture named `harbour-at-dawn.jpg` then starts as "Harbour at dawn". Check the alt text all the same: a file's name may not say what the picture shows. This is off until someone turns it on.
 
 ## To find a file
 
@@ -57,6 +62,18 @@ You replace the file but not its place in the library. Every item that uses it f
 2. Choose **Replace…** and pick the new file. It must be of the same kind.
 
 The file keeps its title, description and every use. For an image, its sizes are made again in the background.
+
+## To crop, turn or flip a picture
+
+Open the picture and choose **Edit image**.
+
+- **Crop** puts a frame over the picture. Drag the frame, a corner or a side, or press beside the frame and drag to draw a new one. From the keyboard, Tab goes to the frame and to each corner and side, and the arrow keys move it, further with Shift. Choose a shape, such as 16 : 9, to keep the frame to it, or **Any shape**. Then choose **Use this crop**, or **Cancel**.
+- **Rotate** turns it a quarter turn to the right each time.
+- **Flip** swaps its left and right.
+
+Choose **Save**. Every place that shows the picture shows the new one; the page says how many there are. The file you uploaded is kept, so **Back to the original**, then **Save**, undoes it all, whenever you like. To change one place only, upload the picture again and crop that copy.
+
+The **Focal point** is what each shape the site makes keeps in view. Click the picture where the subject is. It stays on the subject when you crop, turn or flip.
 
 ## To see where a file is used
 

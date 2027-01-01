@@ -26,7 +26,7 @@ final readonly class ListingItem
 {
     /**
      * @param  string  $title  the item's published title
-     * @param  string  $url  the item's address
+     * @param  string  $url  the item's address, site-relative
      * @param  string|null  $standfirst  the excerpt someone wrote; null for none, and for a protected item
      * @param  TermLink|null  $kicker  the item's kicker, as its article shows it
      * @param  list<Person>  $authors  The people the item credits, its bylines, in order, the main one first; none when it credits no one. A person need not have an account here.
@@ -38,6 +38,8 @@ final readonly class ListingItem
      * @param  int|null  $readingMinutes  the minutes its body takes to read, the estimate its article gives; null for a protected item
      * @param  Closure(): ?string|null  $opening  reads the item's opening words; null for a protected item
      * @param  list<TermLink>  $tags  the terms in the item's type's flat taxonomies, as its article's `$tags` are, in the item's order; none for none
+     * @param  DateTimeImmutable|null  $updated  when it was last changed, in the site's time zone, only when that is at least a day after it was published, as its article's `$updated` is; null otherwise, and for a protected item
+     * @param  string|null  $updatedText  the updated date as words, in the item's language; null when `$updated` is
      */
     public function __construct(
         public string $title,
@@ -53,6 +55,8 @@ final readonly class ListingItem
         public ?int $readingMinutes = null,
         public array $tags = [],
         private ?Closure $opening = null,
+        public ?DateTimeImmutable $updated = null,
+        public ?string $updatedText = null,
     ) {}
 
     /**

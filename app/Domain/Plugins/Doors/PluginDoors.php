@@ -68,35 +68,42 @@ use App\Domain\Site\Insertions\CoreInsertionsChanged;
 use App\Domain\Site\Insertions\Scripts\PluginInlineScripts;
 use App\Domain\Site\Insertions\Websites\PluginWebsiteSuggestions;
 use App\Domain\Sitemaps\SitemapPartsOnSite;
+use App\Domain\Updates\TemeVersion;
 use App\Domain\Users\Queries\AuthorOptions;
 use Teme\Contracts\Accounts\ConnectedAccounts;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Ai\SiteAiRuns;
 use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
+use Teme\Contracts\Cards\ThemeRegions;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\EditorialStages;
 use Teme\Contracts\Content\HtmlToDocument;
 use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemLinksReader;
 use Teme\Contracts\Content\ItemMediaReader;
+use Teme\Contracts\Content\LinkAddresses;
 use Teme\Contracts\Content\PublishedCounter;
 use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\Submissions;
 use Teme\Contracts\Directory\VerifiedDirectory;
 use Teme\Contracts\Fediverse\FediverseFollowers;
 use Teme\Contracts\Fediverse\FediverseSender;
+use Teme\Contracts\Figures\FiguresCache;
 use Teme\Contracts\Hooks\HookSender;
 use Teme\Contracts\Http\OutboundDelete;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Http\OutboundTogether;
+use Teme\Contracts\Insertions\ApprovalStates;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
 use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Jobs\Jobs;
 use Teme\Contracts\Meaning\SiteMeaning;
+use Teme\Contracts\Media\MediaReader;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\People\PeopleReader;
@@ -111,9 +118,11 @@ use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
 use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
+use Teme\Contracts\Site\AddressAnswers;
 use Teme\Contracts\Site\SiteInfo;
 use Teme\Contracts\Sitemaps\SitemapPartsReader;
 use Teme\Contracts\Support\RequestMemo;
+use Teme\Contracts\Taxonomy\TermReader;
 use Teme\Contracts\Taxonomy\TermWriter;
 
 final readonly class PluginDoors implements PluginServices
@@ -157,7 +166,12 @@ final readonly class PluginDoors implements PluginServices
         ];
 
         if (in_array(Capability::ContentWrite->value, $capabilities, true)) {
-            $offered[ContentWriter::class] = new PluginContentWriter($code);
+            $offered[ContentWriter::class] = new PluginContentWriter($code, in_array(Capability::TermsWrite->value, $capabilities, true) || TemeVersion::namesKitOne($this->registry->find($name)?->manifest?->teme() ?? ''));
+        }
+
+        // Its own stages, and drafts between them (docs/guides/developers/plugins/editorial-stages.md).
+        if (in_array(Capability::ContentStatuses->value, $capabilities, true)) {
+            $offered[EditorialStages::class] = new PluginEditorialStages($code);
         }
 
         if (in_array(Capability::ContentSubmissions->value, $capabilities, true)) {
@@ -190,11 +204,23 @@ final readonly class PluginDoors implements PluginServices
             $offered[InsertionsChanged::class] = new CoreInsertionsChanged($name);
             $offered[InlineScripts::class] = new PluginInlineScripts($code);
             $offered[WebsiteSuggestions::class] = new PluginWebsiteSuggestions($code);
+            $offered[ApprovalStates::class] = new PluginApprovalStates($code);
         }
 
         // What its cards draw changed (docs/guides/developers/plugins/cards.md).
         if (in_array(Capability::PagesInsert->value, $capabilities, true)) {
             $offered[CardsChanged::class] = new CoreCardsChanged($code, $name);
+            $offered[ThemeRegions::class] = app(PluginThemeRegions::class, ['code' => $code]);
+        }
+
+        // What the library holds, for a person who may open it (docs/guides/developers/plugins/media-read.md).
+        if (in_array(Capability::MediaRead->value, $capabilities, true)) {
+            $offered[MediaReader::class] = new PluginMediaReader;
+        }
+
+        // What Teme keeps of its views and visitors (docs/guides/developers/plugins/figures.md).
+        if (in_array(Capability::FiguresProvide->value, $capabilities, true)) {
+            $offered[FiguresCache::class] = new PluginFiguresCache($code);
         }
 
         if (in_array(Capability::FediverseRead->value, $capabilities, true)) {
@@ -234,6 +260,9 @@ final readonly class PluginDoors implements PluginServices
             $offered[ItemBodyReader::class] = $reader;
             $offered[ItemMediaReader::class] = $reader;
             $offered[ItemLinksReader::class] = app(ItemLinks::class);
+            $offered[LinkAddresses::class] = app(PluginLinkAddresses::class);
+            $offered[TermReader::class] = app(PluginTermReader::class);
+            $offered[AddressAnswers::class] = app(PluginAddressAnswers::class);
         }
 
         if (in_array(Capability::DirectoryRead->value, $capabilities, true)) {

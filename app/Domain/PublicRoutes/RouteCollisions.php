@@ -48,6 +48,7 @@ final class RouteCollisions
     {
         $errors = [];
         $seen = [];
+        $ids = [];
 
         foreach ($routes as $route) {
             $id = is_string($route['id'] ?? null) ? $route['id'] : '';
@@ -58,6 +59,13 @@ final class RouteCollisions
             if ($id === '' || preg_match('/^[a-z][a-z0-9_-]*$/', $id) !== 1) {
                 $errors[] = 'Each route needs an id of lower-case letters, digits, hyphens and underscores.';
             }
+
+            // The rate limit and the faults go by it (issue 1724).
+            if ($id !== '' && isset($ids[$id])) {
+                $errors[] = "Two routes have the id {$id}. Give each its own.";
+            }
+
+            $ids[$id] = true;
 
             if (! in_array($method, ['GET', 'POST'], true)) {
                 $errors[] = 'Each route’s method must be GET or POST.';

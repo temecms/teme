@@ -2,7 +2,8 @@
 
 /**
  * teme:jobs:prune — deletes jobs that ended more than 90 days ago, a chunk
- * at a time, through PruneJobs as the operator (I-104). Runs daily.
+ * at a time, and all but the last few of a schedule's runs that went well
+ * (issue 2009), through PruneJobs as the operator (I-104). Runs daily.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -36,11 +37,14 @@ final class PruneEndedJobs extends Command
         $chunk = max(1, min(10_000, (int) $this->option('chunk')));
         $deleted = 0;
 
-        // A chunk that deleted fewer than it could found no more rows to delete.
-        do {
-            $done = $prune->execute(new PruneJobsInput($endedBefore, $chunk));
-            $deleted += $done;
-        } while ($done === $chunk);
+        // The old ones, then a schedule's runs past the last few that went well (issue 2009).
+        foreach ([false, true] as $scheduled) {
+            // A chunk that deleted fewer than it could found no more rows to delete.
+            do {
+                $done = $prune->execute(new PruneJobsInput($endedBefore, $chunk, scheduled: $scheduled));
+                $deleted += $done;
+            } while ($done === $chunk);
+        }
 
         $this->info(trans_choice('Deleted :count ended job.|Deleted :count ended jobs.', $deleted));
 

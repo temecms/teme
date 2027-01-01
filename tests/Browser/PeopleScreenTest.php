@@ -31,9 +31,10 @@ beforeEach(function (): void {
         app('cookie')->flushQueuedCookies();
     });
 
-    $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
-    $this->author = User::factory()->create(['name' => 'Bea Author'])->assignRole('author');
-    $this->editor = User::factory()->create(['name' => 'Eve Editor'])->assignRole('editor');
+    $this->admin = User::factory()->create(['name' => 'Ada Admin', 'email' => 'ada@example.com'])->assignRole('administrator');
+    // Addresses of their own: a made-up one may hold the name another test searches for, such as "ivy".
+    $this->author = User::factory()->create(['name' => 'Bea Author', 'email' => 'bea@example.com'])->assignRole('author');
+    $this->editor = User::factory()->create(['name' => 'Eve Editor', 'email' => 'eve@example.com'])->assignRole('editor');
 
     // Ivy is invited as the screen invites, with her link and Ada's name in the log.
     $this->withElevation();
@@ -58,8 +59,8 @@ beforeEach(function (): void {
 it('shows every view with its count, and the invitations in a table of their own', function (): void {
     $page = cmSignIn($this->admin)
         ->navigate('/admin/users')
-        // All three views show, none under More; the roles are in a list beside the search (issue 1209).
-        ->assertScript("[...document.querySelectorAll('nav[aria-label=\"Views\"] a')].map((tab) => tab.textContent.trim()).join('|')", 'All3|Suspended0|Invited1')
+        // Every view shows, none under More; the roles are in a list beside the search (issue 1209).
+        ->assertScript("[...document.querySelectorAll('nav[aria-label=\"Views\"] a')].map((tab) => tab.textContent.trim()).join('|')", 'All3|Suspended0|Invited1|Writers with no account0')
         ->assertScript("document.querySelector('nav[aria-label=\"Views\"] button') === null", true)
         ->assertScript("document.querySelector('table').innerText.includes('Ivy Invited')", false)
         ->navigate('/admin/users?view=invited')

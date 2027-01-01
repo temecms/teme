@@ -44,6 +44,7 @@ use App\Http\Admin\Contents\CardMediaController;
 use App\Http\Admin\Contents\ContentActionController;
 use App\Http\Admin\Contents\ContentEditorController;
 use App\Http\Admin\Contents\ContentListController;
+use App\Http\Admin\Contents\ContentParentController;
 use App\Http\Admin\Contents\ContentPreviewController;
 use App\Http\Admin\Contents\ContentTreeController;
 use App\Http\Admin\Contents\ConvertImportedBlockController;
@@ -85,6 +86,7 @@ use App\Http\Admin\PluginPageActionController;
 use App\Http\Admin\PluginPageAssetController;
 use App\Http\Admin\PluginPageController;
 use App\Http\Admin\PluginsController;
+use App\Http\Admin\PluginSitePreviewController;
 use App\Http\Admin\PluginSlotsController;
 use App\Http\Admin\RegionsController;
 use App\Http\Admin\SearchController;
@@ -93,6 +95,7 @@ use App\Http\Admin\Settings\AiSettingsController;
 use App\Http\Admin\Settings\BrandColourController;
 use App\Http\Admin\Settings\CheckAiKeyController;
 use App\Http\Admin\Settings\DiscussionSettingsController;
+use App\Http\Admin\Settings\EmailSettingsController;
 use App\Http\Admin\Settings\FediverseSettingsController;
 use App\Http\Admin\Settings\FindSettingsController;
 use App\Http\Admin\Settings\HomePageController;
@@ -132,10 +135,13 @@ use App\Http\Admin\Tools\RedirectController;
 use App\Http\Admin\Tools\RedirectScreenController;
 use App\Http\Admin\Tools\ToolsController;
 use App\Http\Admin\Tools\Updates\CancelUpdateController;
+use App\Http\Admin\Tools\Updates\CheckNowController;
 use App\Http\Admin\Tools\Updates\RequestUpdateController;
+use App\Http\Admin\Tools\Updates\WhatsNewPictureController;
 use App\Http\Admin\Tools\UpdatesController;
 use App\Http\Admin\TypeFieldsController;
 use App\Http\Admin\TypesController;
+use App\Http\Admin\Users\PersonProfileController;
 use App\Http\Admin\Users\UserController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -383,6 +389,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('{page}/press', [PluginAreaController::class, 'press'])->where('page', '[a-z][a-z0-9-]{1,39}')->middleware('throttle:60,1')->name('press');
                 // Before {page?}: the plugin's own icon for the area header.
                 Route::get('_icon', [PluginAreaController::class, 'icon'])->name('icon');
+                // Before {page?}: an empty page in the site's theme, which the kit's SitePreview fills (#1908).
+                Route::get('_site', PluginSitePreviewController::class)->name('site');
                 // Before {page?}: a plugin's shortcuts and settings, tabs of its one page (#707, #1758).
                 Route::get('_shortcuts', [PluginAreaController::class, 'shortcuts'])->name('shortcuts');
                 Route::get('settings', [PluginAreaController::class, 'settings'])->name('settings');
@@ -501,6 +509,14 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 ->name('settings.site-code.websites.remove');
         });
 
+        // Before settings/{group} too: Settings › Email (issue 646), with a
+        // test that signs in to the mail server, so only a few a minute.
+        Route::middleware('can:settings.email.manage')->group(function (): void {
+            Route::get('settings/email', [EmailSettingsController::class, 'show'])->name('settings.email');
+            Route::put('settings/email', [EmailSettingsController::class, 'update'])->name('settings.email.update');
+            Route::post('settings/email/test', [EmailSettingsController::class, 'test'])->middleware('throttle:10,1')->name('settings.email.test');
+        });
+
         // Before settings/{group} too: Settings › Search and social draws its
         // sections on a screen of its own and saves through UpdateSettings (I-874).
         Route::middleware('can:settings.seo.manage')->group(function (): void {
@@ -599,6 +615,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             Route::delete('{user}/invitation', [UserController::class, 'revokeInvitation'])->whereNumber('user')->name('invitation.destroy');
             Route::delete('{user}', [UserController::class, 'destroy'])->whereNumber('user')->name('destroy');
             Route::delete('{user}/picture', [UserController::class, 'removePicture'])->whereNumber('user')->name('picture.destroy');
+            // What readers see of someone else, with an account or none (issue 1903): `user:12` or `person:01k…`.
+            Route::get('profile/{person}', [PersonProfileController::class, 'edit'])->where('person', '(user|person):[0-9a-z]+')->name('profile.edit');
+            Route::put('profile/{person}', [PersonProfileController::class, 'update'])->where('person', '(user|person):[0-9a-z]+')->name('profile.update');
         });
 
         // Whoever looks after any item's comments (1.8c's D18); each comment
@@ -662,6 +681,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::post('content/{content}/visibility', [ContentEditorController::class, 'visibility'])->name('content.visibility');
         Route::post('content/{content}/stage', [ContentEditorController::class, 'stage'])->name('content.stage');
         Route::post('content/{content}/author', [ContentEditorController::class, 'author'])->name('content.author');
+        // Under: the page a page sits beneath, in the editor and Quick edit (issue 57).
+        Route::get('content/{content}/parents', [ContentParentController::class, 'index'])->name('content.parents');
+        Route::post('content/{content}/parent', [ContentParentController::class, 'store'])->name('content.parent');
         Route::get('content/{content}/structured-data', StructuredDataController::class)->name('content.structured-data');
         // The plugins' checks on one revision, beside core's (docs/guides/developers/plugins/seo.md).
         Route::get('content/{content}/plugin-checks', PluginChecksController::class)->middleware('throttle:editor-panels')->name('content.plugin-checks');
@@ -703,6 +725,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::get('{media}/image', MediaImageController::class)->name('edit-image');
                 Route::patch('{media}', [MediaItemController::class, 'update'])->name('update');
                 Route::post('{media}/file', [MediaItemController::class, 'replace'])->name('replace');
+                Route::put('{media}/edits', [MediaItemController::class, 'edit'])->name('edits');
+                Route::get('{media}/whole', [MediaItemController::class, 'whole'])->name('whole');
                 Route::get('{media}/original', [MediaItemController::class, 'original'])->name('original');
                 Route::get('{media}/usages', [MediaItemController::class, 'usages'])->name('usages');
                 Route::post('{media}/{action}', [MediaItemController::class, 'action'])->where('action', 'trash|restore|retry')->name('action');
@@ -793,6 +817,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::middleware('can:page-cache.clear')->prefix('tools/page-cache')->name('tools.page-cache.')->group(function (): void {
             Route::get('/', [PageCacheController::class, 'show'])->name('show');
             Route::post('clear', [PageCacheController::class, 'clear'])->name('clear');
+            Route::post('clear-one', [PageCacheController::class, 'clearOne'])->name('clear-one');
+            Route::post('warm', [PageCacheController::class, 'warm'])->name('warm');
         });
 
         Route::middleware('can:redirects.manage')->prefix('tools/redirects')->name('tools.redirects.')->group(function (): void {
@@ -850,10 +876,15 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::get('tools/ai-activity', AiActivityController::class)
             ->middleware('can:ai-activity.view')
             ->name('tools.ai-activity.index');
+        Route::get('tools/ai-activity/export', [AiActivityController::class, 'export'])
+            ->middleware('can:ai-activity.view')
+            ->name('tools.ai-activity.export');
 
         // Tools › Updates (I-3329): the release running, the ones after it, and the update from the admin (I-3326).
         Route::middleware('can:updates.manage')->prefix('tools/updates')->name('tools.updates.')->group(function (): void {
             Route::get('/', UpdatesController::class)->name('index');
+            Route::post('check', CheckNowController::class)->middleware('throttle:6,1')->name('check');
+            Route::get('whats-new/{version}/{at}', WhatsNewPictureController::class)->where(['version' => '[0-9A-Za-z.-]{1,40}', 'at' => '[0-2]'])->name('picture');
             Route::post('requests', RequestUpdateController::class)->middleware('throttle:6,1')->name('requests.store');
             Route::post('requests/{update}/cancel', CancelUpdateController::class)->where('update', '[0-9a-hjkmnp-tv-z]{26}')->name('requests.cancel');
         });
@@ -938,7 +969,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->where(['type' => ContentTypeRegistry::segmentPattern()])
             ->group(function (): void {
                 Route::get('{type}', [ContentListController::class, 'index'])->name('content.index');
-                Route::get('{type}/tree', ContentTreeController::class)->name('content.tree');
+                Route::get('{type}/tree', [ContentTreeController::class, 'show'])->name('content.tree');
+                Route::post('{type}/{content}/place', [ContentTreeController::class, 'place'])->name('content.place');
                 Route::post('{type}', [ContentListController::class, 'store'])->name('content.store');
                 Route::post('{type}/bulk', BulkContentController::class)->name('content.bulk');
                 Route::post('{type}/bulk/matching', BulkMatchingController::class)->name('content.bulk-matching');

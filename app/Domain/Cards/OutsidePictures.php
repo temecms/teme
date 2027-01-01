@@ -3,8 +3,9 @@
 /**
  * The outside pictures a document holds: Image cards, and pictures in an
  * Imported content card, at the old site's address or another site's, and
- * featured images held the same way, which only an import writes. A person's
- * save may keep one but never add one.
+ * featured images held the same way, which only an import writes, and an
+ * outside tool's article until its pictures are copied (issue 587). A
+ * person's save may keep one but never add one.
  *
  * @package Teme
  * @since   1.5.0
@@ -59,6 +60,37 @@ final class OutsidePictures
         $walk($document);
 
         return array_keys($found);
+    }
+
+    /**
+     * The document with each outside picture whose address is among these
+     * shown from the library instead, at any depth, keeping its words.
+     *
+     * @param  array<mixed>  $node  a document, or a node of one
+     * @param  array<string, string>  $library  media IDs by address
+     *
+     * @return array<mixed>
+     *
+     * @since 5.0.0
+     */
+    public static function swap(array $node, array $library): array
+    {
+        $attrs = is_array($node['attrs'] ?? null) ? $node['attrs'] : [];
+        $found = ($node['type'] ?? null) === 'image' ? ($library[ImageCard::source($attrs) ?? ''] ?? null) : null;
+
+        if ($found !== null) {
+            $node['attrs'] = [...$attrs, 'mediaId' => $found, 'source' => null, 'sourceWidth' => null, 'sourceHeight' => null];
+        }
+
+        if (($node['type'] ?? null) === 'imported' && is_array($attrs['markup'] ?? null)) {
+            $node['attrs'] = [...$attrs, 'markup' => MarkupTree::swap($attrs['markup'], fn (string $source): ?string => $library[$source] ?? null)];
+        }
+
+        if (is_array($node['content'] ?? null)) {
+            $node['content'] = array_map(fn (mixed $child): mixed => is_array($child) ? self::swap($child, $library) : $child, $node['content']);
+        }
+
+        return $node;
     }
 
     /**

@@ -122,8 +122,10 @@ return [
      * The host's switch for Settings › Site code (I-288): true keeps every
      * entry off every page and refuses every change, administrators' too.
      * After changing it, clear the page cache: php artisan teme:cache:clear.
+     * A no (off, false, 0, no) or nothing leaves it off, and any other word
+     * means on, so a mistyped value never lets code through.
      */
-    'disallow_site_code' => (bool) env('TEME_DISALLOW_SITE_CODE', false),
+    'disallow_site_code' => filter_var(env('TEME_DISALLOW_SITE_CODE', false), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true,
 
     /*
      * The public site's content security policy (I-3375): off, report-only
@@ -139,9 +141,10 @@ return [
     /*
      * The host's lock on the site's own content types (I-411): true refuses
      * every person's change to them, so they change where they are made and
-     * arrive with php artisan teme:types:import. Off by default.
+     * arrive with php artisan teme:types:import. Off by default, and read
+     * as TEME_DISALLOW_SITE_CODE is.
      */
-    'types_locked' => (bool) env('TEME_TYPES_LOCKED', false),
+    'types_locked' => filter_var(env('TEME_TYPES_LOCKED', false), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true,
 
     /*
      * The host's switch for AI (I-315): TEME_AI=off switches every AI surface
@@ -168,6 +171,8 @@ return [
         'repository' => 'temecms/teme',
         'token' => env('TEME_GITHUB_TOKEN'),
         'channel' => env('TEME_UPDATES_CHANNEL'),
+        // What each release says of itself (issue 1918), a folder for each version; part of Teme, no setting of a server's.
+        'whats_new' => resource_path('whats-new'),
     ],
 
     /*
@@ -233,10 +238,10 @@ return [
     /*
      * The fediverse (I-058). A site delivers to other servers only when it
      * runs in production, unless this is on: a staging or local copy sends
-     * nothing (docs/plans/fediverse-publishing.md).
+     * nothing (docs/plans/fediverse-publishing.md). Only a yes turns it on.
      */
     'fediverse' => [
-        'deliver_outside_production' => (bool) env('TEME_FEDIVERSE_DELIVER_OUTSIDE_PRODUCTION', false),
+        'deliver_outside_production' => filter_var(env('TEME_FEDIVERSE_DELIVER_OUTSIDE_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
     /*
@@ -265,7 +270,7 @@ return [
     /*
      * The commands that empty a database (migrate:fresh, db:wipe and the
      * like) run only on a test or benchmark database, unless this is set
-     * for one run (issue 792).
+     * for one run (issue 792). Only a yes allows it.
      */
-    'allow_database_wipe' => (bool) env('TEME_ALLOW_DATABASE_WIPE', false),
+    'allow_database_wipe' => filter_var(env('TEME_ALLOW_DATABASE_WIPE', false), FILTER_VALIDATE_BOOLEAN),
 ];

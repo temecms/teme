@@ -168,6 +168,7 @@ export function PublishPanel({
     canSetVisibility,
     onChangeVisibility,
     themeRegion = false,
+    under,
     sticky,
     onChangeSticky,
 }: {
@@ -238,6 +239,8 @@ export function PublishPanel({
     ) => Promise<VisibilityRefusal | null>;
     /** A theme region: no page of its own, so no visibility, address, template or author. */
     themeRegion?: boolean;
+    /** The row for the item it sits under, after its address; undefined for a type that doesn't nest. */
+    under?: ReactNode;
     /** Whether the item sticks to the top of the blog; null for a type that has no pinning. */
     sticky: boolean | null;
     onChangeSticky: (on: boolean) => void;
@@ -479,7 +482,8 @@ export function PublishPanel({
                                             className="text-ink-2 text-caption"
                                         >
                                             {__(
-                                                "The last part of this post's address.",
+                                                'The last part of the :noun’s address.',
+                                                { noun },
                                             )}
                                         </p>
                                         <div className="relative">
@@ -590,6 +594,7 @@ export function PublishPanel({
                                 </PopoverContent>
                             </Popover>
                         </Row>
+                        {under}
                     </>
                 )}
                 {part === 'when' && !themeRegion && (

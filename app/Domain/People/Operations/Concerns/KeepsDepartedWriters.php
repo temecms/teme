@@ -53,16 +53,16 @@ trait KeepsDepartedWriters
     }
 
     /**
-     * Gives the person the account's name, address and biography and takes
-     * it off the account, so the account's delete leaves it; then hands it
+     * Gives the person the account's name, address, biography, picture and
+     * what its page shows of it (issue 1903), and takes it off the account, so the account's delete leaves it; then hands it
      * the account's author page, its current and old rows alike, so the
      * address and every redirect to it stay.
      */
     protected function keepAsPerson(User $user, string $personId): void
     {
         DB::update(
-            'UPDATE people SET name = ?, slug = ?, bio = ?, user_id = NULL, updated_at = now() WHERE id = ?',
-            [(string) $user->name, (string) $user->slug, $user->bio, $personId],
+            'UPDATE people AS p SET name = u.name, slug = u.slug, bio = u.bio, picture_media_id = u.picture_media_id, public_profile = u.public_profile, user_id = NULL, updated_at = now() FROM users AS u WHERE p.id = ? AND u.id = ?',
+            [$personId, $user->id],
         );
 
         DB::update(

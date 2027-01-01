@@ -13,32 +13,52 @@ The API is off until you turn it on, and nothing changes on a site that never tu
 
 ## Turning it on
 
-Open **Settings › API tokens** as an administrator and switch on **Turn on the management API**. With the switch off, every request answers `404` with the problem `api_off`, whatever key it carries.
+Open **Settings › Apps and AI assistants** as an administrator and switch on **Let apps and AI assistants work on this site**. With the switch off, every request answers `404` with the problem `api_off`, whatever key it carries.
 
-The same page sets **Requests a minute per token**, 60 unless you change it, between 1 and 1000. A key that goes over it is answered `429` with the problem `rate_limited` and a `Retry-After` header. An address that fails to sign in 30 times in a minute waits until the minute ends.
+The same page holds two limits:
+
+- **Requests a minute for each**, 60 unless you change it, between 1 and 1000. A key that goes over it is answered `429` with the problem `rate_limited` and a `Retry-After` header.
+- **Changes an hour for each**, 200 unless you change it, between 1 and 5000. A key that goes over it is answered `429` with the problem `too_many_changes`, can still read, and administrators are told. A site that had keys when it was updated to Teme 5.0 starts at 5000.
+
+An address that fails to sign in 30 times in a minute waits until the minute ends.
 
 ## Making a key
 
-Only an administrator can make or revoke a key, and Teme asks for their password first. Under **Keys**, choose **Create a key**, then give:
+Only an administrator can make or revoke a key, and Teme asks for their password first. The page calls a key a token. Under **Connect an app**, choose **Create a token**, then give:
 
 - a name, which every revision the key writes is marked with, so you can tell its work from a person's;
-- the person it acts as: what that person may do still decides what the key may do, and a suspended person's key is refused;
-- its abilities;
-- an expiry, if it should stop working on a date.
+- the person it works as: what that person may do still decides what the key may do, and a suspended person's key is refused;
+- what it may do;
+- a day it ends on, if it should stop by itself.
 
-Teme shows the key once. Copy it then: the site keeps only a fingerprint of it, and nobody can show it again. If a key is lost or leaks, revoke it with **Revoke** and make a new one. Tools using a revoked key are refused from the next request.
+Teme shows the key once. Copy it then: the site keeps only a fingerprint of it, and nobody can show it again. If a key is lost or leaks, open it under **Connected**, choose **Revoke token** and make a new one. Tools using a revoked key are refused from the next request.
 
-Making and revoking a key are written to the security log.
+Making, changing and revoking a key are written to the security log. What a key did is listed when you open it, and most of it can be undone there.
+
+## Connecting an app without a key
+
+The site is also an MCP server, at `/mcp` on its address, behind the same switch. MCP is the open standard for connecting AI apps. An app that supports it needs only that address: it sends an administrator to a page of the site that asks what the app may do, and works as that administrator once they allow it. [Apps and AI assistants](../editors/apps-and-ai-assistants.md) walks through it.
+
+Your proxy must pass `/mcp` and `/.well-known/` on to Teme, with the `Authorization` header as sent. The site must be reachable over HTTPS from where the app runs, which for many AI apps is their maker's servers, not your computer.
 
 ## Abilities
+
+What an administrator ticks stands for one or more of these:
 
 | Ability | What it allows |
 |---|---|
 | `site.read` | Reading the lists a tool needs to fill in a request: the terms of a taxonomy, and the people an item can be credited to. |
+| `content.read` | Finding and reading what its person may read, with drafts and older versions. |
+| `media.read` | Finding what is in the media library. |
 | `media.write` | Uploading media and changing its title, alt text, caption and credit. |
 | `content.write` | Creating items as drafts. |
-| `content.publish` | Publishing or scheduling the items it creates. It needs `content.write` too. |
-| `tools.run` | Running plugins' tools, with a preview first. On the settings page it is **Run plugin tools**. |
+| `content.change` | Changing items that exist. Readers see nothing of a change until it is published. |
+| `content.publish` | Publishing or scheduling. It needs `content.write` for new items, and `content.change` for items that exist. |
+| `content.trash` | Moving items and media to the trash and bringing them back. A live item needs `content.publish` too. |
+| `content.delete` | Deleting for good what is in the trash already. This can't be undone. |
+| `terms.write` | Adding, renaming and removing categories, tags and other terms. |
+| `structure.write` | Changing how the site is built: content types, their fields and taxonomies. Give it only to a tool you trust with that. |
+| `tools.run` | Running plugins' tools, with a preview first. On the settings page it is **Run your plugins' tools**. |
 
 A request that needs an ability the key lacks answers `403` with the problem `forbidden`, before anything is written.
 
@@ -112,7 +132,11 @@ curl -X PATCH -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json
 - `type`, the content type, such as `post` or `page`, and a `title`;
 - the body, as a Tiptap document in `body` or as HTML of up to 2 MB in `html`: HTML is converted to blocks as an import converts it, and the answer lists anything that changed on the way in `notes`;
 - optionally `slug`, `terms` (term IDs by taxonomy), `featured_media` (a media ID), `author` (an ID from `/people`) and `fields` (values by field handle);
+- optionally `authors`, a list of IDs from `/people`, to credit several people in that order; the item then belongs to the key's person. Send `author` or `authors`, not both;
+- optionally `language`, one of the codes from `/languages`, and `translation_of`, the ID of the item this one translates;
 - `status`: `draft`, `published` or `scheduled`, with `publish_at` for a scheduled item, a date and time with its offset such as `2026-11-10T09:30:00Z`. Publishing or scheduling needs `content.publish`.
+
+Pictures in the body at addresses on other sites are copied into the media library once the item is saved, if the key has `media.write` and its person may upload. An item that is live or scheduled stays so. To leave a site's pictures where they are, such as those of a CDN you trust, name it in *Settings › Media*, under *Sites whose pictures stay where they are*.
 
 It needs `content.write`. A request that is refused writes nothing. If the draft is made but publishing it is then refused, the draft stays, and the answer is `202` with the draft and the problem that stopped it.
 
@@ -121,6 +145,16 @@ curl -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
   -d '{"type": "post", "title": "Harbour notes", "html": "<p>The boats came in late.</p>", "status": "draft"}' \
   https://example.com/api/manage/v1/items
 ```
+
+### Items that exist
+
+`GET /items` finds items and `GET /items/{id}` reads one, with its draft where the key's person may edit it. `PATCH /items/{id}` changes only what it names. Each change says which version it was made from, so it is refused, and nothing is saved, when someone has changed the item since. Every change is a revision marked with the key's name, so a person can go back to the one before.
+
+```sh
+curl -H "Authorization: Bearer $KEY" 'https://example.com/api/manage/v1/items?search=harbour&status=draft'
+```
+
+Publishing, unpublishing, the trash and older versions have addresses of their own, listed for developers in [The management API](../developers/outside/management-api.md).
 
 ### Plugin tools
 

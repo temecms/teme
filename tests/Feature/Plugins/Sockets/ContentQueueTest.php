@@ -126,7 +126,8 @@ it('refuses a status, cursor or limit outside the queue’s bounds', function (Q
 
     expect(fn () => ($this->reader)()->queue($query, (string) $editor->id))->toThrow(InvalidArgumentException::class);
 })->with([
-    'a published status' => [new QueueQuery(['published'])],
+    'a status there isn’t' => [new QueueQuery(['trashed'])],
+    'a visibility there isn’t' => [new QueueQuery(visibility: ['secret'])],
     'no status' => [new QueueQuery([])],
     'a cursor it didn’t give' => [new QueueQuery(after: 'bm90LWEtY3Vyc29y')],
     'a limit of 0' => [new QueueQuery(limit: 0)],
@@ -329,6 +330,46 @@ it('lists the furthest scheduled first, page after page, and never reads the oth
         ->and($list($first->next)->items[0]->item->title)->toBe('Later')
         ->and($list(sort: 'id')->items[0]->item->title)->toBe('Last')
         ->and(fn () => $list($first->next, descending: false))->toThrow(InvalidArgumentException::class);
+});
+
+it('lists published items when a query names them, and only for the readers it names (issue 1419)', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $author = User::factory()->create()->assignRole('author');
+    lifecycleDraft($editor, 'A draft');
+    addrPublished($editor, 'For everyone');
+    $private = addrPublished($editor, 'For members');
+    DB::table('contents')->where('id', $private->id)->update(['visibility' => 'private']);
+    $titles = fn (User $person, QueueQuery $query): array => cqAll(($this->reader)(), $query, (string) $person->id)['titles'];
+
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+    $hidden = new QueueQuery(['published'], visibility: ['private', 'protected']);
+
+    expect($titles($editor, new QueueQuery))->toBe(['A draft'])
+        ->and($titles($editor, new QueueQuery(['published'])))->toBe(['For everyone', 'For members'])
+        ->and(array_map(fn (QueuedItem $queued): string => $queued->item->title, ($this->reader)()->queue($hidden, (string) $editor->id)->items))->toBe(['For members'])
+        ->and(($this->counter)()->count($hidden, (string) $editor->id))->toBe(1);
+
+    // An author may not edit the editor's, so they aren't named to them.
+    app(CurrentJobActor::class)->set(JobActor::person($author->id));
+    expect($titles($author, new QueueQuery(['published'])))->toBe([]);
+});
+
+it('tells a draft’s scheduled revision, and that other edits wait beside it (issue 1417)', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $item = lifecycleDraft($editor, 'Harbour');
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+    $read = fn () => ($this->reader)()->draft($item->id, (string) $editor->id);
+
+    expect($read()->scheduledRevisionId)->toBeNull();
+
+    schedFor($item, $editor, CarbonImmutable::now()->addDays(2)->toIso8601String());
+    expect($read()->scheduledRevisionId)->toBe($read()->revisionId);
+
+    $scheduled = $read()->revisionId;
+    docSave($item->refresh(), $editor, docWith(docText('Something later.')));
+
+    expect($read()->revisionId)->not->toBe($scheduled)
+        ->and($read()->scheduledRevisionId)->toBe($scheduled);
 });
 
 it('leaves out what visitors sent, or lists only that, in the list and its count alike (issue 1310)', function (?bool $submissions, array $titles): void {

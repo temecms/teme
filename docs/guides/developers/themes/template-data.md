@@ -2,17 +2,25 @@
 title: Addresses, listings and bodies in a template
 type: how-to
 audience: theme
-summary: The values and tags a template can read for the site's logo and its own addresses, breadcrumbs, a page's siblings, a type's items, a listing's totals, reading time, search sections, heading ids and a contents list, the body's blocks, and for knowing which region a card is drawn in.
+summary: The values and tags a template can read for the site's logo, its publisher and its own addresses, bylines, categories, breadcrumbs, a page's siblings, a type's items, a listing's totals, reading time, search sections, heading ids and a contents list, the body's blocks, and for knowing which region a card is drawn in.
 rests_on: [app/Domain/Site/SiteAddresses.php, app/Domain/Site/SiteLogo.php, app/Domain/Site/ViewModels, app/Domain/Site/Breadcrumbs.php, app/Domain/Site/PageFamily.php, app/View/Components/Teme/Items.php, app/Domain/Regions/RegionDrawing.php, app/Domain/Cards/DocumentRenderer.php, resources/css/cards, docs/reference/theme.md, themes/default]
 ---
 
 # Addresses, listings and bodies in a template
 
-This page covers what a template can read beyond the basics, so it needn't count, parse or hard-code. Every value is worked out for the page's language and for what a reader may see: nothing unpublished, private or in the trash reaches a template, and every address is made from the site's current address when the page is drawn, so none is stored. Each type and field is listed in the [theme reference](../../../reference/theme.md). It describes `main` today.
+This page covers what a template can read beyond the basics, so it needn't count, parse or hard-code. Every value is worked out for the page's language and for what a reader may see: nothing unpublished, private or in the trash reaches a template, and every address is made from the site's current address when the page is drawn, so none is stored. An `url` starts with a slash, without the site's own name, unless its entry in the reference says otherwise. Each type and field is listed in the [theme reference](../../../reference/theme.md). It describes `main` today.
 
 ## Theme settings a template reads
 
 `$themeSettings` is the active theme's own settings, key to value, without its menu places. An `image` setting is `{url, alt}` or `null` when none is chosen; a `menu` setting is the menu's tree (each item with `label`, `url`, `current`, and the rest) or `null`; a `links` setting is a list of `{label, address}`; a `term` setting (which names a `taxonomy`, such as `category`, in its declaration, with a default of `""`) is a term link, with `name`, `url` and `taxonomy`, or `null` when none is chosen or the term is gone; a `terms` setting (default `[]`) is a list of them, in the order chosen; numbers, text, urls and the older types keep the stored value. The list is built once per page.
+
+A `text`, `textarea` or `url` setting can differ in each of the site's languages, and `$themeSettings` gives the page's own. Your theme can bring its words in several: give a `text` or `textarea` setting's `default` as a list by language.
+
+```json
+{ "key": "button_words", "type": "text", "label": "Button words", "fieldset": "site", "default": { "en": "Subscribe", "fr": "S’abonner" } }
+```
+
+A page shows the first of these that isn't empty: what the site wrote in the page's language, your words in that language, what the site wrote in its default language, and your English (or your first). Your template reads one key and needs no fallback of its own. For words the site shouldn't change, use the theme's language files instead.
 
 In `teme-theme.json`, a setting may carry a `group`, a short label. Settings that share one are drawn together as a foldable section inside their fieldset, in manifest order; a setting with no group stays at the top. The group only changes how the screen draws them. It has no effect on `$themeSettings`.
 
@@ -46,12 +54,74 @@ The logo is read from the database only the first time a template reads it.
 - Every listing item has `tags`: a list of term links (`name`, `url`, `taxonomy`) for the terms in its type's flat taxonomies, in the item's order, the same as an article's `$page->tags`. They are read in one query for the whole list.
 - Every navigation item has `network`: `mastodon`, `bluesky`, `x`, `facebook`, `instagram`, `linkedin`, `youtube`, `github`, `threads`, `tiktok`, `whatsapp`, `telegram`, `pinterest` or `rss`, worked out from the link's host (or, for `rss`, from a feed's address), or `null` for any other link, a heading or a language. The menu has no new field: a theme picks an icon from `network` rather than guessing from the address.
 - Every navigation item has `description`: a few words someone wrote for it under **Details** on the menu's screen, up to 200 characters of plain text, or `null`. Draw it under the label where your design has room; core's own menu leaves it out.
+- Every navigation item has `inside`: true when the page being drawn is under it, as an article is under its category, and that category under the one above it. `current` stays for the page itself, so a menu can mark its section with `$item['current'] || $item['inside']`. `<x-teme::navigation>` puts `data-teme-inside` on such an item.
+- A navigation item that leads to a category or a tag has `term`, a term link, or `null` on any other: `$item['term']?->count()` is how many stories it has. All of a menu's are counted at once, the first time you ask for one.
+- Every navigation item has `icon`: the name of the icon someone chose for it, or `null`. `<x-teme::icon :name="$item['icon']" />` draws it, and nothing for `null`.
 - On a not-found page, `$page->latest` lists up to six of the site's newest published items as listing items, for a way on from a dead end.
-- A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › Sign-in chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has none, and the theme draws their initials.
+- A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › Sign-in chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has the picture an administrator chose for them under People. For anyone with none, the theme draws their initials.
 
 ```blade
 @if ($author->picture) <img src="{{ $author->picture['url'] }}" alt="{{ $author->picture['alt'] }}" width="40" height="40"> @endif
 ```
+
+## Who wrote it
+
+`<x-teme::people :people="$page->authors" />` prints a byline's names, each a link to that person's page, joined as the page's language writes a list. A person on a byline also has what they chose to show under their profile: `role`, `coverage` and `links`. They are read together for everyone on the page the first time a template asks, so a list whose bylines show only names pays nothing.
+
+```blade
+{{ __('By') }} <x-teme::people :people="$page->authors" />@if ($page->authors[0]?->role ?? null), {{ $page->authors[0]->role }}@endif
+```
+
+Each of a person's `links` has its `label`, its `url`, its `network` and `icon()`, as the site's social links do. An author's own page has the same on `$page->subject`, with their `picture`.
+
+### The writer's picture beside their name
+
+`<x-teme::faces :people="$page->authors" :size="40" />` draws each person's picture, round, or their initials when they have none; of several, the first three. It says nothing to screen readers, so always draw it beside the names.
+
+Many sites want this and many don't, so let the site choose. Give the setting these names in `teme-theme.json`, as the theme that comes with Teme does, and people meet the same switch in every theme:
+
+```json
+{ "key": "show_writer_picture", "type": "boolean", "label": "Show the writer’s picture beside their name", "fieldset": "content", "default": false },
+{ "key": "show_writer_picture_on_cards", "type": "boolean", "label": "Show it on cards in lists too", "fieldset": "content", "default": false }
+```
+
+Then ask before you draw it:
+
+```blade
+@if ($themeSettings['show_writer_picture'])<x-teme::faces :people="$page->authors" />@endif
+```
+
+## Who publishes the site
+
+`$site->publisher` is who Settings › Search and social says publishes the site: a `name` and a `url`, or `null` when it names nobody. `$site->publisherOwner` is the organization that owns it, the same way. Use them in a footer, so what readers see and what search engines are told is the same:
+
+```blade
+<p>© {{ $site->year }} {{ $site->publisher?->name ?? $site->name }}</p>
+```
+
+## Around a category
+
+- `$page->subject->children` lists the categories under this one, and `$page->subject->siblings` those under the same parent, each with something published. A category at the top has no siblings.
+- `$page->subject->topics` lists up to 12 tags its newest stories use most, the most used first.
+- `$term->ancestors()` on any link to a category lists the ones it is under, the top one first, so a card can take its colour from its section however deep its category is: `$item->kicker?->ancestors()[0] ?? $item->kicker`.
+
+Siblings, topics and ancestors are read only when a template asks, and ancestors once for every category the page links to.
+
+## An article's whole address, its related posts and a card's updated date
+
+- `$page->fullUrl` is the article's address with the site's own in front, for a share link. `<x-teme::network-icon name="facebook" />` draws a network's icon beside it; its names are those of a navigation item's `network`.
+- `$page->related` holds three posts, or the number `related` gives in `teme-theme.json`, from 0 to 12. At 0 none are read.
+- `$item->updated` and `$item->updatedText` on a listing item are `null` until the item was changed a day or more after it was published, exactly as on its article.
+
+## Icons in a menu
+
+People choose an item's icon under **Details** on the menu's screen, but only for a menu shown where your theme draws icons. Say where in `teme-theme.json`:
+
+```json
+"navigation_icons": ["primary"]
+```
+
+Then `<x-teme::navigation slot="primary" />` draws each icon before its item's words, as an inline SVG with the class `teme-icon`, 1em wide and in the text's colour. Size and space it in your own CSS. A theme that draws its own menu uses `<x-teme::icon>`, which draws any of Teme's icons by its Lucide name.
 
 ## Breadcrumbs through a type's archive
 
@@ -80,11 +150,25 @@ Each is an item link with its `title`, `url` and `type`. A type that doesn't nes
 
 ## A type's items, from any template
 
-`<x-teme::items type="docs" :limit="20" />` lists a public type's published items in the page's language without a region. `limit` is 1 to 100 and 10 by default; `order` is `newest` (the default) or `menu`, the order a nesting type is arranged in. With no `partial`, it draws a plain list of links. Name one of your theme's own views, such as `partial="partials.doc-list"`, and it draws that with `$items`, each a listing item with its title, address, excerpt, image, authors and fields. It draws nothing for a type that doesn't exist or isn't public. The page is set aside when an item of that type is added, changed or taken off, as any listing is.
+`<x-teme::items type="docs" :limit="20" />` lists a public type's published items in the page's language without a region. `limit` is 1 to 100 and 10 by default; `order` is `newest` (the default), `oldest`, `a-z` or `z-a` by title, or `menu`, the order a nesting type is arranged in. With no `partial`, it draws a plain list of links. Name one of your theme's own views, such as `partial="partials.doc-list"`, and it draws that with `$items`, each a listing item with its title, address, excerpt, image, authors and fields. It draws nothing for a type that doesn't exist or isn't public. The page is set aside when an item of that type is added, changed or taken off, as any listing is.
 
 ```blade
 <x-teme::items type="docs" :limit="20" partial="partials.doc-list" />
 ```
+
+### The stories of one category
+
+Give it a `:term` and it lists only what is filed under that category or tag, or one under it. It takes a term link, as a `terms` setting of your theme, `$item->kicker` or `$page->subject->children` gives it, or a term's ID. Your view then gets `$term` as well, for a heading that links to it. So a front page can have a row for each section the owner chose:
+
+```blade
+@foreach ($themeSettings['front_sections'] as $section)
+    <x-teme::items type="post" :term="$section" :limit="4" unique partial="partials.front-section" />
+@endforeach
+```
+
+### No story twice
+
+With `unique`, the list leaves out what the page shows already and takes the next ones in its place, so it stays full. It counts the article the reader is on, the lead, the pinned posts and the feed, wherever they stand on the page, and each list and Featured posts card drawn before it. Featured posts cards have the same switch, **Leave out posts already shown on the page**, and know of your lists as your lists know of them. A region that waits for a wide screen is loaded by itself, so its cards don't know what the page shows.
 
 ## The site's writers
 
@@ -159,6 +243,16 @@ Begin every `id` your views write with your theme's code, such as `acme-menu`. C
 
 Block HTML is core's own, safe to print with `{!! !!}`.
 
+### With what plugins add, such as ads
+
+`$page->parts` is the same list with what plugins place in the body among the blocks, where readers see it. Each of those is a part of its own, with `inserted` true and an empty `type`. Every part joined is `$page->bodyHtml` exactly, so you can wrap a run of parts or put something of yours between two of them, and the ads stay where they belong. Leave a plugin's HTML as it is.
+
+```blade
+@foreach ($page->parts as $part)
+    @if ($part->inserted) <aside class="wide">{!! $part->html !!}</aside> @else {!! $part->html !!} @endif
+@endforeach
+```
+
 ## A line under a title when nobody wrote an excerpt
 
 `$item->standfirst` is only ever an excerpt someone wrote. When it is `null`, `$item->opening()` gives the article's own first words, as plain text of about 200 characters that ends at a sentence where it can. It is `null` for a protected item and for one with no text.
@@ -183,7 +277,9 @@ Nobody wrote those words as a summary, so don't label them as one. A list that n
 
 The icon is hidden from screen readers. When you show it without the name, put the name in the link's `aria-label`. The list is empty until someone adds a link.
 
-## A picture's main colour
+## A picture's size and main colour
+
+Every image a template gets has its own `width` and `height` in pixels, so a card can draw a tall picture differently from a wide one. Both are `null` when Teme doesn't know them, as for some pictures still on another site.
 
 Every image a template gets, such as `$page->lead`, `$item->image`, `$site->logo` or a media field's, has `colour`: the picture's main colour as `#rrggbb`, for a card or a header that takes its colour from its photo, or a calm box behind a picture while it loads. A black and white picture gives a grey. It is `null` when Teme doesn't know it: for a picture still on another site, one that is all transparent, and one just added or imported whose copies aren't made yet. The page is drawn again when the colour is known.
 
@@ -199,8 +295,10 @@ It says only what colour the picture is. How light or dark to make it, and which
 - `$site->published` is the number of published items on the site, in the page's language, of every type with an archive page.
 
 ```blade
-<a href="{{ $term->url }}">{{ __('All :count stories', ['count' => number_format($term->count())]) }}</a>
+<a href="{{ $term->url }}">{{ $term->name }} (@number($term->count()))</a>
 ```
+
+`@number` writes a number as the page's language does; see [the theme's words](languages.md#the-themes-words).
 
 Each is read only when you ask, and the page is drawn again when the number changes. A count on a page readers open often makes that page change with every item published, so ask only where you show it.
 
@@ -224,6 +322,19 @@ A view that draws a core card, such as your `views/cards/featured-posts.blade.ph
     <aside class="band"><h2>{{ __('Elsewhere') }}</h2><x-teme::region name="sidebar" /></aside>
 @endregionHasContent
 ```
+
+`$site->regionHasContent('sidebar')` is the same answer as a value, to join with others: a column that is there when any one of its parts has something asks `$site->regionHasContent('sidebar') || $page->related !== []`.
+
+## A region's cards one by one
+
+`$site->regionCards('wall')` gives a region as a list of its cards, for a design that stands them among its own parts, such as one beside the lead story and one lower down. Each has its `type`, `attrs` and `html`, as the body's blocks do, and what plugins place in or around the region is among them, marked `inserted`. The page keeps what its cards need, such as their styles, as it does for the component.
+
+```blade
+@php($wall = $site->regionCards('wall'))
+<div class="tiles">{!! ($wall[0] ?? null)?->html !!} @include('theme::partials.stories')</div>
+```
+
+Use it in place of `<x-teme::region name="wall" />`, never beside it, or the cards show twice. A region with a `minWidth` gives none: it is loaded as one when the screen is wide enough.
 
 ## Styling a card with ordinary CSS
 

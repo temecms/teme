@@ -50,7 +50,7 @@ The call has 250 milliseconds. A result for a check that isn't declared for the 
 
 ## Fields of your own on items
 
-Declare `contributes.searchSection` and core draws the plugin's own fields in the editor, marked as the plugin's: a tab in the Search and social box, or a section in the editor's side panel. No code is needed. A plugin that keeps a focus keyphrase, a target link phrase or a review date on each item uses this; it never needs a table of its own for values that belong to one item.
+Declare `contributes.searchSection` and core draws the plugin's own fields in the editor, marked as the plugin's: a tab in the Search and social box, rows on its Search tab, or a section in the editor's side panel. No code is needed. A plugin that keeps a focus keyphrase, a target link phrase or a review date on each item uses this; it never needs a table of its own for values that belong to one item.
 
 ```json
 "contributes": { "searchSection": { "label": "Keyphrase", "types": ["post"], "position": "after-search",
@@ -59,7 +59,13 @@ Declare `contributes.searchSection` and core draws the plugin's own fields in th
 
 The `label` is at most 24 characters. A `description` of at most 160 characters may follow it. `types` names the content types whose editor shows the fields, any of the site's, the plugin's own among them, or `["*"]` alone for every content type. A theme's regions never show them.
 
-`placement` says where the editor draws them: `tab`, the default, a tab in Search and social, or `side`, a section in the side panel, under the item's taxonomies, which starts closed so it never crowds the panel. A check that names one of its fields opens it. For a tab, the `position` is `after-search`, `after-social` or `last`, the default.
+`placement` says where the editor draws them:
+
+- `tab`, the default, a tab in Search and social. Its `position` is `after-search`, `after-social` or `last`, the default.
+- `side`, a section in the side panel, under the item's taxonomies, which starts closed so it never crowds the panel. A check that names one of its fields opens it.
+- `search`, on the **Search** tab itself, under the result preview and before the SEO title, for something the title and the description are written for, such as a target keyword. At most two fields: with more, use a tab. Each row carries your plugin's name, and under the field stands the message of the first `CheckResult` whose `ownField` is that field, such as "Used in 3 of 5 places." A **See all** beside it opens the checks at your plugin's. What a person has typed since the last save isn't checked yet, and the line says so. Without such a result, nothing stands there. An older Teme refuses this placement, so ask for one that has it in `requires`.
+
+Moving your fields from one placement to another loses nothing: the values stay where they are saved.
 
 Give one to 24 fields. Each has a `key` of lower-case letters, digits and underscores, starting with a letter, a `label` of at most 40 characters, an optional `description` of at most 200, and a type:
 
@@ -77,6 +83,8 @@ Give one to 24 fields. Each has a `key` of lower-case letters, digits and unders
 A `select` with `"choices": "plugin"` is for choices that belong somewhere else, such as the sections of a news service. Your plugin's class implements `Teme\Contracts\Admin\OffersFieldChoices`; enabling refuses the plugin without it. Teme calls `fieldChoices('searchSection', $field)` as the editor opens, and lists at most 50 `FieldChoice` values, each value once. The call has a quarter of a second, so keep the list in your settings or a table and refresh it from a job; never ask the service there. A saved value stays when your plugin no longer lists it, or can't list anything, until someone picks another. A new value your plugin doesn't list refuses the save.
 
 A field marked `summary` is shown in the tab's one-line summary when the box is closed. Without one, the first field is.
+
+Up to three fields marked `quickEdit: true` also show in the content lists' Quick edit: see [Fields in Quick edit](quick-edit.md).
 
 A `text`, `textarea` or `list` field marked `search: true` adds its words to the item's search text, so the site's search finds the item by them. Like the rest of the search text, they count only while the item is published, and only the published version's values do. They are read when the item is saved or published, so turning the plugin off leaves them until the item is next saved, or the search index is rebuilt.
 
@@ -195,4 +203,4 @@ The question is asked once a request, within the sitemap's two seconds. A plugin
 
 ## What the person agrees to
 
-When the plugin is turned on, the Plugins screen and `teme:plugins:enable` say in plain words what each part may do: check the types named and show what it finds, add a tab to Search and social or a section to the editor's side panel whose values are saved with each item, and that the words of fields marked `search: true` are found by the site's public search, add tags and structured data to public pages, and add its sitemaps to the index, naming them.
+When the plugin is turned on, the Plugins screen and `teme:plugins:enable` say in plain words what each part may do: check the types named and show what it finds, add a tab or fields to Search and social, or a section to the editor's side panel, whose values are saved with each item, and that the words of fields marked `search: true` are found by the site's public search, add tags and structured data to public pages, and add its sitemaps to the index, naming them.

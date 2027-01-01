@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Editor;
 
+use App\Domain\Plugins\Contributions\ShownTypes;
 use App\Domain\Plugins\Manifest;
 use App\Domain\Plugins\ManifestText;
 use App\Domain\Plugins\PluginWords;
@@ -23,8 +24,9 @@ use App\Domain\Types\ContentTypeRegistry;
 final readonly class DeclaredPanel
 {
     /**
-     * @param  list<string>  $types
+     * @param  list<string>  $types  as declared, `["*"]` for every type; ShownTypes answers the ones it shows on now
      * @param  list<array{id: string, label: string, job: string, confirm: string|null, fields: list<array<string, mixed>>}>  $actions
+     * @param  string|null  $typesFrom  the plugin's setting that chooses among the types, or null for none
      */
     public function __construct(
         public string $id,
@@ -34,6 +36,7 @@ final readonly class DeclaredPanel
         public array $types,
         public ?string $permission,
         public array $actions,
+        public ?string $typesFrom = null,
     ) {}
 
     /**
@@ -76,6 +79,7 @@ final readonly class DeclaredPanel
                 types: array_values(array_filter(is_array($entry['types'] ?? null) ? $entry['types'] : [], is_string(...))),
                 permission: is_string($entry['permission'] ?? null) ? $entry['permission'] : null,
                 actions: $actions,
+                typesFrom: is_string($entry['typesFrom'] ?? null) ? $entry['typesFrom'] : null,
             );
         }
 
@@ -110,7 +114,11 @@ final readonly class DeclaredPanel
 
         return array_map(fn (self $panel): string => PluginWords::editorPanel(
             $words->text($panel->label, $locale),
-            array_map(fn (string $type): string => $types->has($type) ? __($types->get($type)->plural) : $type, $panel->types),
+            match (true) {
+                $panel->typesFrom !== null => [__('the content types you choose in its settings')],
+                $panel->types === [ShownTypes::EVERY] => [__('every content type')],
+                default => array_map(fn (string $type): string => $types->has($type) ? __($types->get($type)->plural) : $type, $panel->types),
+            },
         ), self::all($manifest));
     }
 

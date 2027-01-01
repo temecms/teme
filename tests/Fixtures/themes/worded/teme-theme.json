@@ -1,0 +1,17 @@
+{
+    "manifest": 1,
+    "code": "worded",
+    "name": "Fixture Worded",
+    "version": "0.1.0",
+    "description": "A theme whose settings hold words, some brought in several languages.",
+    "requires": { "teme": "^0.1" },
+    "templates": {},
+    "settings": [
+        { "key": "header_line", "type": "text", "label": "Line under the title", "fieldset": "site", "default": "" },
+        { "key": "button_words", "type": "text", "label": "Button words", "description": "On the button in the header.", "fieldset": "site", "default": { "en": "Subscribe", "fr": "S’abonner" } },
+        { "key": "button_link", "type": "url", "label": "Button address", "fieldset": "site", "default": "" },
+        { "key": "footer_note", "type": "textarea", "label": "Footer note", "fieldset": "site", "default": "Made with care." },
+        { "key": "wide", "type": "boolean", "label": "Wide pages", "fieldset": "site", "default": false },
+        { "key": "side_menu", "type": "menu", "label": "Side menu", "fieldset": "site", "default": "" }
+    ]
+}

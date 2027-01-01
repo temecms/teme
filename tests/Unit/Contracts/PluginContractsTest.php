@@ -44,19 +44,25 @@ use Teme\Contracts\Ai\AiTurn;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Ai\SiteAiRuns;
 use Teme\Contracts\Ai\SiteEmbeddings;
+use Teme\Contracts\Cards\ThemeRegion;
+use Teme\Contracts\Cards\ThemeRegions;
 use Teme\Contracts\Content\ArticleLinks;
 use Teme\Contracts\Content\BeforeSaveChange;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\EditorialStage;
+use Teme\Contracts\Content\EditorialStages;
 use Teme\Contracts\Content\FeaturedImage;
 use Teme\Contracts\Content\FieldVeto;
 use Teme\Contracts\Content\ImageSize;
+use Teme\Contracts\Content\ItemAddressChanged;
 use Teme\Contracts\Content\ItemBody;
 use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCard;
 use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemChanges;
+use Teme\Contracts\Content\ItemCredit;
 use Teme\Contracts\Content\ItemLinkCounts;
 use Teme\Contracts\Content\ItemLinksReader;
 use Teme\Contracts\Content\ItemMedia;
@@ -65,6 +71,7 @@ use Teme\Contracts\Content\ItemPage;
 use Teme\Contracts\Content\ItemQuery;
 use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Content\ItemSnapshot;
+use Teme\Contracts\Content\LinkAddresses;
 use Teme\Contracts\Content\LinkAttributes;
 use Teme\Contracts\Content\NewItem;
 use Teme\Contracts\Content\OutboundLink;
@@ -90,6 +97,7 @@ use Teme\Contracts\Editor\Suggestion;
 use Teme\Contracts\Editor\SuggestionAnswer;
 use Teme\Contracts\Figures\FigureHit;
 use Teme\Contracts\Figures\FiguresAnswer;
+use Teme\Contracts\Figures\FiguresCache;
 use Teme\Contracts\Figures\FiguresFreshness;
 use Teme\Contracts\Figures\FiguresItem;
 use Teme\Contracts\Figures\FiguresQuery;
@@ -111,6 +119,7 @@ use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Http\OutboundTogether;
 use Teme\Contracts\Http\RequestFailed;
 use Teme\Contracts\Import\ReportsOptions;
+use Teme\Contracts\Insertions\ApprovalStates;
 use Teme\Contracts\Insertions\GroupsInsertions;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\PageFacts;
@@ -140,6 +149,10 @@ use Teme\Contracts\Meaning\NearHits;
 use Teme\Contracts\Meaning\NearRequest;
 use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\FiltersMediaSource;
+use Teme\Contracts\Media\MediaItem;
+use Teme\Contracts\Media\MediaPage;
+use Teme\Contracts\Media\MediaQuery;
+use Teme\Contracts\Media\MediaReader;
 use Teme\Contracts\Media\MediaSourceUnavailable;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\People\PeopleReader;
@@ -164,6 +177,8 @@ use Teme\Contracts\Settings\OffersSettingChoices;
 use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
 use Teme\Contracts\Settings\SettingChoice;
+use Teme\Contracts\Site\AddressAnswer;
+use Teme\Contracts\Site\AddressAnswers;
 use Teme\Contracts\Site\SiteInfo;
 use Teme\Contracts\Site\SiteLanguage;
 use Teme\Contracts\Sitemaps\ChoosesSitemapParts;
@@ -184,6 +199,8 @@ use Teme\Contracts\StructuredData\HasStructuredData;
 use Teme\Contracts\StructuredData\Step;
 use Teme\Contracts\StructuredData\StepsCard;
 use Teme\Contracts\Support\RequestMemo;
+use Teme\Contracts\Taxonomy\TermReader;
+use Teme\Contracts\Taxonomy\TermUpdated;
 use Teme\Contracts\Tools\HasTools;
 use Teme\Contracts\Tools\PreviewsChanges;
 use Teme\Contracts\Tools\ToolCall;
@@ -417,6 +434,22 @@ it('gives every new contract its @since and nothing from a framework', function 
     [AiRun::class, '1.24.0'],
     [AiTurn::class, '1.24.0'],
     [AiRunAnswer::class, '1.24.0'],
+    [MediaReader::class, '1.42.0'],
+    [MediaQuery::class, '1.42.0'],
+    [MediaPage::class, '1.42.0'],
+    [MediaItem::class, '1.42.0'],
+    [TermReader::class, '1.42.0'],
+    [LinkAddresses::class, '1.42.0'],
+    [ItemCredit::class, '1.42.0'],
+    [ItemAddressChanged::class, '1.42.0'],
+    [ThemeRegions::class, '1.42.0'],
+    [ThemeRegion::class, '1.42.0'],
+    [ApprovalStates::class, '1.42.0'],
+    [AddressAnswers::class, '1.42.0'],
+    [AddressAnswer::class, '1.42.0'],
+    [EditorialStage::class, '1.42.0'],
+    [EditorialStages::class, '1.42.0'],
+    [FiguresCache::class, '2.0.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
@@ -542,6 +575,11 @@ it('takes each value added later with a default, so code that builds a snapshot,
 })->with([
     [ItemSnapshot::class, 'own', [], '1.11.0'],
     [ItemSnapshot::class, 'visibility', 'public', '1.30.0'],
+    [ItemSnapshot::class, 'scheduledRevisionId', null, '1.42.0'],
+    [ItemBody::class, 'terms', [], '1.42.0'],
+    [ItemBody::class, 'credits', [], '1.42.0'],
+    [QueueQuery::class, 'visibility', [], '1.42.0'],
+    [TermUpdated::class, 'formerSlug', null, '1.42.0'],
     [ItemChanges::class, 'own', null, '1.11.0'],
     [ItemChanges::class, 'private', null, '1.30.0'],
     [NewItem::class, 'own', [], '1.30.0'],

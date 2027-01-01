@@ -44,6 +44,16 @@ import type {
 /** How long a discard can be taken back before it is sent. */
 const UNDO_MS = 8_000;
 
+/** What is said when the server never answered, so nobody can tell whether it was done. */
+function lostConnection(): void {
+    showToast({
+        type: 'error',
+        message: __(
+            'Teme couldn’t reach the server. Check your connection, then try again.',
+        ),
+    });
+}
+
 /** The icon a step of a run gets, by its tool. */
 function StepIcon({ step }: { step: RunStep }) {
     if (step.outcome === 'refused') {
@@ -149,7 +159,14 @@ export function ProposalsBlock({
     const load = useCallback(async () => {
         const answer = await send(
             proposalsIndex({ query: { plugin: plugin.code } }),
-        );
+        ).catch(() => null);
+
+        // The connection dropped: the same Try again as an answer that failed (issue 1647).
+        if (answer === null) {
+            setFailed(true);
+
+            return;
+        }
 
         if (answer.status === 403) {
             setHidden(true);
@@ -187,7 +204,13 @@ export function ProposalsBlock({
 
     const undoUse = async (proposal: Proposal) => {
         // The server restores only while nothing else was saved since.
-        const restored = await send(undo(proposal.id));
+        const restored = await send(undo(proposal.id)).catch(() => null);
+
+        if (restored === null) {
+            lostConnection();
+
+            return;
+        }
 
         showToast({
             type: restored.status < 400 ? 'success' : 'error',
@@ -203,8 +226,14 @@ export function ProposalsBlock({
 
     const useIt = async (proposal: Proposal) => {
         setBusy(proposal.id);
-        const answer = await send(use(proposal.id));
+        const answer = await send(use(proposal.id)).catch(() => null);
         setBusy(null);
+
+        if (answer === null) {
+            lostConnection();
+
+            return;
+        }
 
         if (answer.status >= 400 && answer.status !== 409) {
             showToast({
@@ -269,13 +298,22 @@ export function ProposalsBlock({
         setPending((now) => [...now, proposal.id]);
         const timer = window.setTimeout(async () => {
             timers.current.delete(proposal.id);
-            await send(destroy(proposal.id));
+            // Undo goes with its message: it can't take back what is sent (issue 1646).
+            takeAway();
+            const sent = await send(destroy(proposal.id)).catch(() => null);
             setPending((now) => now.filter((id) => id !== proposal.id));
+
+            if (sent === null) {
+                lostConnection();
+
+                return;
+            }
+
             await load();
         }, UNDO_MS);
 
         timers.current.set(proposal.id, timer);
-        showToast({
+        const takeAway = showToast({
             type: 'success',
             message: __('Proposal discarded.'),
             action: {

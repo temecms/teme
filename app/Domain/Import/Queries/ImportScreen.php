@@ -96,14 +96,15 @@ final readonly class ImportScreen
     public function sites(): array
     {
         $sites = [];
-        $files = app(ImportFiles::class);
+        $readers = app(SourceReaders::class);
 
         foreach (ImportSource::query()->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get() as $source) {
             $latest = $this->runs->latest((string) $source->id);
             $pass = $latest === null ? null : $this->runs->passOf((string) $latest->id);
             $passActive = $pass !== null && $pass->state !== ImportRunState::Finished;
             $state = $passActive ? $pass->state->value : ($latest === null ? 'none' : $latest->state->value);
-            $export = $files->forSource((string) $source->id);
+            // The file it reads from now: none once it is connected live after the upload (issue 1570).
+            $export = $readers->fileOf($source);
 
             $sites[] = [
                 'id' => (string) $source->id,
@@ -116,7 +117,7 @@ final readonly class ImportScreen
                 'lastImportAt' => $latest?->started_at->utc()->toIso8601String(),
                 'href' => route('tools.importer.show', ['source' => (string) $source->id], false),
                 'kind' => $export === null ? 'companion' : 'file',
-                'uploadedAt' => $export['uploadedAt'] ?? null,
+                'uploadedAt' => $export?->created_at->utc()->toIso8601String(),
             ];
         }
 
@@ -849,7 +850,7 @@ final readonly class ImportScreen
      */
     private function steps(ImportRun $run): array
     {
-        $steps = $this->tracking->steps($run->kind, $run->file_id !== null, LeftBehind::of($run->choices)->phaseKeys());
+        $steps = $this->tracking->stepsFor($run);
         $position = array_search($run->phase, array_map(fn (ImportPhase $phase): string => $phase->key(), $steps), true);
         $rows = [];
 

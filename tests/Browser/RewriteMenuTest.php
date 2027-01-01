@@ -57,8 +57,12 @@ beforeEach(function (): void {
 
     // Focuses the writing surface, selects, and opens the Rewrite menu; click() and hover() wait for the button, then the menu's first line.
     $this->open = function (mixed $page, array $selection): void {
+        // Focus and the selection each reach the editor a moment later, so each is waited for (issue 1817).
         $page->script("document.querySelector('.teme-prose').focus()");
-        $page->script(($this->select)(...$selection));
+        cmWaitUntil($page, "document.activeElement === document.querySelector('.teme-prose')");
+        // The editor puts its own cursor back 20 ms after it has the focus, over a selection made before then: one that is gone is made again.
+        $select = ($this->select)(...$selection);
+        cmWaitUntil($page, "(() => { if (window.getSelection().isCollapsed) { {$select}; } const button = document.querySelector('[data-test=\"rewrite-menu\"]'); return button !== null && ! button.disabled && button.getClientRects().length > 0; })()");
         $page->click('[data-test="rewrite-menu"]')->hover('[data-test="rewrite-scope"]');
 
         // The menu has stopped opening; shellSettled() looks once (issue #83).

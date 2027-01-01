@@ -125,6 +125,7 @@ import { ResponsiveSheetContent } from '@/components/patterns/responsive-sheet';
 import { ListPage } from '@/components/patterns/list-page';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { SettingsPage } from '@/components/patterns/settings-page';
+import { SortableList } from '@/components/patterns/sortable-list';
 import { __ } from '@/lib/i18n';
 import { openMediaPicker } from '@/components/media/media-picker';
 import type { MediaPickerCaller } from '@/components/media/media-picker';
@@ -434,6 +435,60 @@ function FailingAreaPage({ name, fail }: { name: string; fail: boolean }) {
         <p data-test="plugin-area-body" className="text-body text-ink-2">
             {__('This is the :page page.', { page: name })}
         </p>
+    );
+}
+
+/** A list to put in order, as rows with a switch each and as a grid that wraps. */
+function SortableDemo() {
+    const [steps, setSteps] = useState([
+        { id: 'name', label: __('Your name'), on: true },
+        { id: 'email', label: __('Email address'), on: true },
+        { id: 'about', label: __('What it is about'), on: false },
+        { id: 'message', label: __('Message'), on: true },
+    ]);
+    const [links, setLinks] = useState([
+        'Mastodon',
+        'Bluesky',
+        'WhatsApp',
+        'Email',
+        'Copy link',
+    ]);
+
+    return (
+        <div className="grid gap-6">
+            <SortableList
+                label={__('Steps of the form')}
+                items={steps}
+                itemKey={(step) => step.id}
+                itemName={(step) => step.label}
+                onReorder={setSteps}
+                renderItem={(step) => step.label}
+                renderEnd={(step) => (
+                    <Switch
+                        checked={step.on}
+                        aria-label={__('Show :name', { name: step.label })}
+                        onCheckedChange={(on) =>
+                            setSteps((current) =>
+                                current.map((each) =>
+                                    each.id === step.id
+                                        ? { ...each, on }
+                                        : each,
+                                ),
+                            )
+                        }
+                    />
+                )}
+            />
+            <SortableList
+                label={__('Share buttons')}
+                layout="grid"
+                items={links}
+                itemKey={(name) => name}
+                itemName={(name) => name}
+                onReorder={setLinks}
+                renderItem={(name) => name}
+            />
+        </div>
     );
 }
 
@@ -1972,6 +2027,16 @@ export default function Catalogue() {
                     )}
                 >
                     <PluginAreaDemo />
+                </Section>
+
+                <Section
+                    id="sortable-list"
+                    title={__('A list to put in order')}
+                    description={__(
+                        'Dragged by the handle, or moved with the arrow keys and the arrows. As rows, and as a grid that wraps.',
+                    )}
+                >
+                    <SortableDemo />
                 </Section>
 
                 <Section

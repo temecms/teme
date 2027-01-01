@@ -8,7 +8,7 @@ rests_on: [app/Domain/Figures, packages/teme-contracts/src/Figures/HasFigures.ph
 
 # Views and visitors figures
 
-Core shows how often pages are read: a Views column in the content lists, a Views row in the editor, a This week panel on Home, and a Most read sort on the site's lists. It counts nothing itself. A plugin that fills the `figures` slot supplies the numbers, and the administrator chooses it in Plugins › Provider choices as "Figures (views and visitors)". With no plugin chosen the site is not collecting, and those screens say so.
+Core shows how often pages are read: a Views column in the content lists, a Views row in the editor, a Readers panel on Home for 7 or 28 days, the views of the latest posts there, and a Most read sort on the site's lists. It counts nothing itself. A plugin that fills the `figures` slot supplies the numbers, and the administrator chooses it in Plugins › Provider choices as "Figures (views and visitors)". With no plugin chosen the site is not collecting, and those screens say so.
 
 ## Declaring it
 
@@ -39,9 +39,21 @@ A plugin that has no analytics service of its own can count with core's beacon. 
 "contributes": { "provides": ["figures"], "figures": { "beacon": true } }
 ```
 
-The class also implements `HandlesFigureHits`. Core then prints a small script on each public page that sends one request to `/_teme/hit` for each view. The page signs its own path, so a path the site never printed counts nothing. The request carries no cookie. It is not sent for people who are signed in, for browsers that ask not to be tracked (Do Not Track or Global Privacy Control), or for a prefetch. After the response has gone, core hands each view to `hit()` as a `FigureHit`: the path, the item's ID when the page shows one, and the time. The plugin keeps its own counts and answers `figures()` from them.
+The class also implements `HandlesFigureHits`. Core then prints a small script on each public page that sends one request to `/_teme/hit` for each view. The page signs its own path, so a path the site never printed counts nothing. The request carries no cookie. It is not sent for people who are signed in, for browsers that ask not to be tracked (Do Not Track or Global Privacy Control), or for a prefetch. After the response has gone, core hands each view to `hit()` as a `FigureHit`: the path, the item's ID when the page shows one, the time, and a `visitor` code. The plugin keeps its own counts and answers `figures()` from them.
 
 A hit that takes longer than 200 ms or fails is recorded as a fault and costs the reader nothing.
+
+### Counting visitors
+
+From kit 2.0.0, `FigureHit::$visitor` is a code for the reader: 32 letters and digits, the same on every page they open that day on the site's clock, and another one the next day. Count each code once a day for the site, and once a day for each item. It is null when the reader's address isn't known; count the view, and no visitor.
+
+Core makes the code from the reader's address and browser with a random secret of that day, and neither the address nor the browser reaches the plugin. The secret is kept only in the site's cache and is gone after the day, so a code can't be traced to anyone, and two days' codes can't be compared. Delete the codes when the day is over and keep only the counts.
+
+Two things follow. A reader who comes on two days is counted on each, so a week's visitors are the sum of its days. And readers who share an address and the same browser, as in an office, count as one.
+
+## Clearing what core keeps
+
+After the plugin deletes its own counts, core still holds what it answered before. Take `FiguresCache` in the constructor and call `clear()`: the lists, the editor, Home and Most read drop the old numbers at once, and core asks for the last 30 days again on its next run. It answers false, and clears nothing, when the site takes its figures from another plugin.
 
 ## Sorting by Most read
 

@@ -101,6 +101,12 @@
             "propertyNames": { "pattern": "^[a-z0-9-]+$" },
             "additionalProperties": { "type": "string", "minLength": 1 }
         },
+        "navigation_icons": {
+            "type": "array",
+            "description": "The slots, each one navigations declares, where the theme draws the icon someone chose for a menu item. The menu's screen offers an icon only for a menu shown in one of them.",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
         "regions": {
             "type": "object",
             "description": "The places the theme puts the site's own content: slug, then label, group, cards, max, size and minWidth. A region takes every card unless its cards name the ones it takes: Teme's cards by name, a plugin's as code:id. Every core card named must be a registered card: only Teme's registry can say which are.",
@@ -215,7 +221,7 @@
                         "description": "A number setting's unit, shown beside its field."
                     },
                     "default": {
-                        "description": "A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text; a menu's or image's is \"\"; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}; a term's is \"\" and a terms' is []."
+                        "description": "A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text, or the theme's words by language, such as {\"en\": \"Subscribe\", \"fr\": \"S’abonner\"}; a menu's or image's is \"\"; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}; a term's is \"\" and a terms' is []."
                     },
                     "visible_when": {
                         "type": "object",
@@ -645,6 +651,12 @@
             "minimum": 1,
             "maximum": 100,
             "description": "Items per page of a listing; 10 when absent."
+        },
+        "related": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12,
+            "description": "How many related posts an article gets as $page->related; 3 when absent. 0 for a theme that draws none, so none are read."
         },
         "csp": {
             "type": "object",

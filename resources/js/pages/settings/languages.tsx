@@ -422,10 +422,8 @@ export default function LanguagesSettings({
             header: __('Language'),
             minWidth: 200,
             cell: (row) => (
-                <div className="grid gap-1 whitespace-normal">
-                    <span lang={row.tag} className="text-ink font-semibold">
-                        {row.name}
-                    </span>
+                <div className="grid gap-1">
+                    <span className="text-ink font-semibold">{row.name}</span>
                     <span lang={row.tag} className="text-small text-ink-3">
                         {row.native}
                     </span>
@@ -437,6 +435,7 @@ export default function LanguagesSettings({
             owner: 'core',
             header: __('Addresses'),
             width: 104,
+            holds: 'state',
             cell: (row) => (
                 <code className="text-small">{`/${row.prefix}/…`}</code>
             ),
@@ -446,6 +445,7 @@ export default function LanguagesSettings({
             owner: 'core',
             header: __('Readers'),
             width: 112,
+            holds: 'state',
             cell: (row) => (
                 <StatusPill tone={row.shown ? 'ok' : 'neutral'}>
                     {row.shown ? __('Shown') : __('Hidden')}
@@ -465,6 +465,7 @@ export default function LanguagesSettings({
             header: <span className="sr-only">{__('Actions')}</span>,
             label: __('Actions'),
             width: 176,
+            holds: 'actions',
             // The buttons wrap rather than run past the section's edge.
             cell: (row) => (
                 <div className="flex flex-wrap items-center justify-end gap-1">
@@ -557,9 +558,7 @@ export default function LanguagesSettings({
                                     {__('Language')}
                                 </dt>
                                 <dd className="text-ink flex flex-wrap items-center gap-2">
-                                    <span lang={defaultLanguage?.tag}>
-                                        {defaultName}
-                                    </span>
+                                    <span>{defaultName}</span>
                                     <StatusPill
                                         tone="neutral"
                                         flat

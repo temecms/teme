@@ -383,6 +383,18 @@ function mediaJpeg(int $width = 1200, int $height = 800): string
 }
 
 /**
+ * An SVG of 120 × 40 holding this, with $head before it, such as an XML
+ * declaration.
+ */
+function mediaSvg(string $inside, string $head = ''): string
+{
+    $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'teme-'.Str::random(12).'.svg';
+    file_put_contents($path, $head.'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40">'.$inside.'</svg>');
+
+    return $path;
+}
+
+/**
  * A minimal PDF, recognised by its content.
  */
 function mediaPdf(): string
@@ -1101,6 +1113,15 @@ function lscrPrefer(User $person, array $preferences): void
 {
     app(UpdatePreferences::class)->execute(new UpdatePreferencesInput($preferences, (string) $person->id));
     $person->refresh();
+}
+
+/**
+ * Arranges a person's Home as one could before its two columns (issue 1900),
+ * in the order it then had, with more panels after them: it keeps its grid.
+ */
+function homeArranged(User $person, string ...$more): void
+{
+    lscrPrefer($person, ['dashboard.order' => ['this_week', 'site_status', 'waiting_for_my_review', 'returned_to_me', 'my_items_in_review', 'my_drafts', 'scheduled', 'my_recent_edits', 'quick_draft', ...array_values($more)]]);
 }
 
 /**

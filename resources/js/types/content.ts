@@ -1,6 +1,6 @@
 import type { Discussion } from '@/lib/discussion';
 import type { FeaturedImage } from './media';
-import type { StageChoice } from './editor';
+import type { PluginSearchTab, StageChoice } from './editor';
 import type { ListPages } from './list-pages';
 import type { PluginCellValue, PluginColumn } from './plugin-columns';
 
@@ -55,7 +55,15 @@ export type ContentRow = {
     template?: string | null;
     /** Its values for the type's list fields, by field key, as a cell shows them; an empty one is left out. */
     fields?: Record<string, string>;
+    /** Its values for the plugins' fields in Quick edit, by each plugin's key (issue 1841); absent when there are none, or this person may not edit it. */
+    pluginValues?: Record<string, Record<string, unknown>>;
 };
+
+/** One plugin's fields in Quick edit, under its name (issue 1841). */
+export type QuickEditGroup = Pick<
+    PluginSearchTab,
+    'key' | 'code' | 'plugin' | 'fields'
+>;
 
 export type ContentTab = { key: string; label: string; count: number };
 
@@ -122,12 +130,21 @@ export type ContentIndexPage = {
     authors: { value: number; label: string }[];
     can: { changeAuthor: boolean; publish: boolean };
     bulk: BulkReport | null;
-    /** The person's last move of every match to the trash, while it can be undone (issue 1376). */
-    undoable: { id: string; count: number } | null;
+    /** The person's last change to every match, a move to the trash (issue 1376) or an edit (issue 2046), while it can be undone. */
+    undoable: {
+        id: string;
+        action: 'trash' | 'edit';
+        count: number;
+        skipped: number;
+        /** The first refusal's words. */
+        refusal: string | null;
+    } | null;
     /** Whether the list has a Comments column: the type takes comments and they're on. */
     takesComments: boolean;
     /** Whether the type has a featured image, which Quick edit then offers beside the title. */
     takesFeaturedImage: boolean;
+    /** The plugins' own fields Quick edit shows below Teme's. */
+    quickEditFields: QuickEditGroup[];
     typeTaxonomies: TypeTaxonomy[];
     /** The type's own fields a list may show as columns, in the editor's order. */
     listFields: { key: string; label: string; kind: string }[];

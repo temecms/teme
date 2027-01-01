@@ -37,7 +37,7 @@ declare(strict_types=1);
  * place (docs/architecture/page-cache.md, "The static-file driver").
  */
 return [
-    'enabled' => (bool) env('PAGE_CACHE_ENABLED', env('APP_ENV', 'production') !== 'local'),
+    'enabled' => filter_var(env('PAGE_CACHE_ENABLED', env('APP_ENV', 'production') !== 'local'), FILTER_VALIDATE_BOOLEAN),
 
     // Seconds a stored page lives at most (PageCache::lifetime()): a purge
     // removes it sooner when what it shows changes, and a change that comes
@@ -90,7 +90,7 @@ return [
     // or a list's later page, before the CDN is purged. Never on the sync
     // queue, where the request that made the change would draw them.
     'warm' => [
-        'enabled' => (bool) env('PAGE_CACHE_WARM', true),
+        'enabled' => filter_var(env('PAGE_CACHE_WARM', true), FILTER_VALIDATE_BOOLEAN),
         'limit' => (int) env('PAGE_CACHE_WARM_PAGES', 20),
     ],
 ];

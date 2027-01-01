@@ -41,12 +41,17 @@ it('keeps the extensions folder’s composer.json and composer.lock with every b
     $this->backups = RunnableBackups::atFolders(1);
     $this->media->image();
 
-    $result = app(BackupSite::class)->run(BackupTrigger::Command);
+    $steps = [];
+    $result = app(BackupSite::class)->run(BackupTrigger::Command, progress: function (string $step) use (&$steps): void {
+        $steps[] = $step;
+    });
     $run = $this->backups->runsAt(0)[0];
     $held = app(Restic::class)->run($this->backups->repositories[0]->repository, ['dump', $run->parts[BackupSnapshots::EXTENSIONS] ?? 'none', BackupSnapshots::EXTENSIONS_FILE])->json();
 
     expect($result->succeeded)->toBeTrue((string) $result->sentence)
         ->and($run->complete())->toBeTrue()
+        // The step it takes is counted, so its progress isn't full before the end (issue 1569).
+        ->and($steps)->toHaveCount(BackupSite::steps(1, ExtensionsList::current() !== null))
         ->and(array_keys($run->parts))->toContain(BackupSnapshots::EXTENSIONS)
         ->and($held['composer.json'])->toBe(file_get_contents($release.'/composer.json'))
         ->and($held['composer.lock'])->toBe(file_get_contents($release.'/composer.lock'))

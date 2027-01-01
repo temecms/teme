@@ -23,6 +23,7 @@ final readonly class FigureHit
      * @param  string  $path  the page's path, as the page signed it
      * @param  string|null  $itemId  the item the page shows, when it shows one
      * @param  string  $at  when the view arrived, as an ISO 8601 time
+     * @param  string|null  $visitor  since 2.0.0: a code for the reader, the same on every page they open that day on the site's clock and another the next day; it can't be traced to anyone, and is null when the reader's address isn't known
      *
      * @since 1.23.0
      */
@@ -30,5 +31,6 @@ final readonly class FigureHit
         public string $path,
         public ?string $itemId,
         public string $at,
+        public ?string $visitor = null,
     ) {}
 }

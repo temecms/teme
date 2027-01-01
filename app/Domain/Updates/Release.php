@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Updates;
 
+use App\Domain\Updates\WhatsNew\WordsFormat;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 
@@ -30,6 +31,8 @@ final readonly class Release
         public string $notes,
         public ?string $url,
         public CarbonImmutable $publishedAt,
+        /** GitHub's address of what the release says of itself (issue 1918), as the list gave it; null for a release without, or one read back. */
+        public ?string $words = null,
     ) {}
 
     /**
@@ -66,7 +69,25 @@ final readonly class Release
             notes: mb_substr(trim((string) preg_replace(self::MARKS, '', $body)), 0, self::NOTES_LIMIT),
             url: is_string($url) && str_starts_with($url, "https://github.com/{$repository}/releases/") ? $url : null,
             publishedAt: $publishedAt,
+            words: self::wordsAt($item['assets'] ?? null, $repository),
         );
+    }
+
+    /**
+     * The address of the release's own words among its files, or null: only
+     * GitHub's API's, of this repository.
+     */
+    private static function wordsAt(mixed $files, string $repository): ?string
+    {
+        foreach (is_array($files) ? $files : [] as $file) {
+            $address = is_array($file) && ($file['name'] ?? null) === WordsFormat::FILE ? ($file['url'] ?? null) : null;
+
+            if (is_string($address) && preg_match('{^'.preg_quote(GitHubReleases::API."/repos/{$repository}/releases/assets/", '{').'\d+$}D', $address) === 1) {
+                return $address;
+            }
+        }
+
+        return null;
     }
 
     /**

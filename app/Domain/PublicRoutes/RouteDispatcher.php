@@ -78,7 +78,15 @@ final class RouteDispatcher
 
         $public = $this->toPublicRequest($route, $request, $rawBody);
 
-        if ($posted && ! $this->verifiers->passes($route, $public)) {
+        // A check that breaks passes nobody, and is its plugin's fault (issue 1723).
+        try {
+            $passes = ! $posted || $this->verifiers->passes($route, $public);
+        } catch (Throwable $failure) {
+            $this->fault($route, $failure);
+            $passes = false;
+        }
+
+        if (! $passes) {
             return new Response('', 401);
         }
 
@@ -92,20 +100,27 @@ final class RouteDispatcher
             if ($route->isCacheable() && $route->owner !== DeclaredRoute::OWNER_CORE) {
                 app(RenderRecord::class)->tag('plugin:'.$route->owner);
             }
+
+            // Made here, so an answer no server can send, such as status 0, is the handler's fault too.
+            return $this->toSymfony($answer, $route, $request);
         } catch (Throwable $failure) {
-            $this->faults->record(
-                $route->owner === DeclaredRoute::OWNER_CORE ? 'core' : 'plugin:'.$route->owner,
-                $route->entryKey(),
-                '',
-                $failure,
-            );
+            $this->fault($route, $failure);
 
             return $failed();
         } finally {
             set_time_limit((int) $previous);
         }
+    }
 
-        return $this->toSymfony($answer, $route, $request);
+    /** Records what the entry broke with against its owner. */
+    private function fault(DeclaredRoute $route, Throwable $failure): void
+    {
+        $this->faults->record(
+            $route->owner === DeclaredRoute::OWNER_CORE ? 'core' : 'plugin:'.$route->owner,
+            $route->entryKey(),
+            '',
+            $failure,
+        );
     }
 
     private function handler(DeclaredRoute $route): PublicRoute

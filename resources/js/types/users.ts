@@ -23,6 +23,15 @@ export type UserRow = {
 
 export type RoleOption = { value: string; label: string };
 
+/** Someone articles credit who has no account (issue 1903). */
+export type WriterRow = {
+    id: string;
+    name: string;
+    /** How many items credit them, in any state. */
+    articles: number;
+    picture: string | null;
+};
+
 /** One of the People screen's views, with how many it lists. */
 export type PeopleTab = { key: string; label: string; count: number };
 
@@ -39,6 +48,8 @@ export type UsersIndexPage = {
     roleCounts: Record<string, number>;
     tabs: PeopleTab[];
     users: UserRow[];
+    /** The people articles credit who can't sign in, in the writers' view; empty in the others. */
+    writers: WriterRow[];
     paging: ListPages;
     /** Sent once the delete dialog asks for it. */
     reassignOptions?: ReassignOption[];

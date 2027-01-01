@@ -6,7 +6,7 @@
     "description": "The handbook's SEO example: a keyphrase check, a Search and social tab, a robots tag, FAQ markup and a sitemap.",
     "version": "1.0.0",
     "requires": {
-        "teme": "^1.1"
+        "teme": "^2.0"
     },
     "plugin": "TemeExamples\\SeoSockets\\SeoPlugin",
     "capabilities": ["content.read", "pages.head", "sitemaps"],

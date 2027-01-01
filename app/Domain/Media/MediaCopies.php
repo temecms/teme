@@ -132,7 +132,7 @@ final class MediaCopies
         $format = MediaCopyFormat::extensionFor($extension);
         $computed = [];
 
-        foreach (MediaVariants::onDemandKeys($width) as $key) {
+        foreach (MediaVariants::keysOf($extension, $width) as $key) {
             [$copyWidth, $copyHeight] = self::sizeOf($key, $width, $height);
             $computed[$key] = ['path' => StorageKeys::variant($id, $version, $name, $key, $format), 'width' => $copyWidth, 'height' => $copyHeight, 'bytes' => 0];
         }

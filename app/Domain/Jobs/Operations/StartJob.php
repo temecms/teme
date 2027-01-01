@@ -87,6 +87,7 @@ final class StartJob extends BaseOperation
             'done' => 0,
             'payload' => $input->payload,
             'unique_key' => $input->uniqueKey,
+            'cause' => $input->cause,
         ]);
 
         return (string) $job->id;

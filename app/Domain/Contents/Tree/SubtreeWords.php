@@ -14,27 +14,54 @@ declare(strict_types=1);
 
 namespace App\Domain\Contents\Tree;
 
+use App\Domain\Contents\PlacedContent;
+
 final class SubtreeWords
 {
     /** The most kept pages a closing names. */
     public const int NAMED = 5;
 
     /**
-     * Returns the save's answer when the pages under it moved in the save.
+     * Returns the answer to a save, `$saved`, with what it did to the pages
+     * under the one saved after it: how many moved, how many a background job
+     * moves, and each that kept its old address.
+     *
+     * @since 5.0.0
+     *
+     * @param  list<SubtreeOutcome>  $outcomes
      */
-    public function moved(int $count): string
+    public function after(string $saved, array $outcomes): string
     {
-        return $count === 1
-            ? __('Saved. The page under it moved with it; its old address sends readers on.')
-            : __('Saved. The :count pages under it moved with it; their old addresses send readers on.', ['count' => $count]);
+        $moved = array_sum(array_column($outcomes, 'moved'));
+        $queued = array_sum(array_column($outcomes, 'queued'));
+        $kept = array_slice(array_merge([], ...array_column($outcomes, 'kept')), 0, self::NAMED);
+
+        return implode(' ', array_filter([
+            $saved,
+            $moved > 0 ? trans_choice('The page under it moved too.|The :count pages under it moved too.', $moved) : null,
+            $queued > 0 ? trans_choice('The page under it is moving now, and keeps answering at its old address until it has.|The :count pages under it are moving now, and each keeps answering at its old address until it has.', $queued) : null,
+            ...array_map(fn (array $page): string => $this->kept($page['title'], $page['path'], $page['address'], $page['holder']), $kept),
+        ]));
     }
 
     /**
-     * Returns the save's answer when a background job moves them.
+     * Returns the answer to a page moved in the tree (issue 57): where it is
+     * now, and what happened to the pages under it.
+     *
+     * @since 5.0.0
+     *
+     * @param  list<SubtreeOutcome>  $outcomes
      */
-    public function queued(int $count): string
+    public function placed(PlacedContent $placed, array $outcomes): string
     {
-        return __('Saved. The :count pages under it are moving now; each keeps answering at its old address until it moves.', ['count' => $count]);
+        $title = ['title' => '“'.($placed->title === '' ? __('Untitled') : $placed->title).'”'];
+
+        return $this->after(match (true) {
+            $placed->addressAfter !== $placed->addressBefore && $placed->addressAfter !== null => __(':title is now at :address. The old address leads there.', [...$title, 'address' => $placed->addressAfter]),
+            $placed->step < 0 => __(':title moved up.', $title),
+            $placed->step > 0 => __(':title moved down.', $title),
+            default => __(':title moved.', $title),
+        }, $outcomes);
     }
 
     /**

@@ -106,19 +106,6 @@ components/header/jobs-button.tsx	Started
 components/header/jobs-button.tsx	Your jobs
 components/header/jobs-button.tsx	Your jobs
 components/header/jobs-button.tsx	Your jobs couldn’t be loaded. Try again in a moment.
-components/list/bulk-edit-dialog.tsx	Added to every item. The ones they have stay.
-components/list/bulk-edit-dialog.tsx	Author
-components/list/bulk-edit-dialog.tsx	Cancel
-components/list/bulk-edit-dialog.tsx	Discussion
-components/list/bulk-edit-dialog.tsx	Draft
-components/list/bulk-edit-dialog.tsx	Items to edit
-components/list/bulk-edit-dialog.tsx	Leave “{}” out of this edit
-components/list/bulk-edit-dialog.tsx	Published
-components/list/bulk-edit-dialog.tsx	Status
-components/list/bulk-edit-dialog.tsx	Updating {} of {}…
-components/list/bulk-edit-dialog.tsx	— No change —
-components/list/bulk-edit-dialog.tsx	— No change —
-components/list/bulk-edit-dialog.tsx	— No change —
 components/list/confirm-items.tsx	Cancel
 components/list/empty-state.tsx	Clear filters
 components/list/pager.tsx	Pages
@@ -203,9 +190,6 @@ components/types/field-sheet.tsx	What templates use:
 components/types/field-sheet.tsx	field('{}')
 components/types/field-sheet.tsx	holds a value.
 components/types/field-sheet.tsx	{}’ editor shows it in Details as soon as it’s saved.
-components/types/icon-picker.tsx	Choose an icon
-components/types/icon-picker.tsx	Every Lucide icon, by name. It shows beside the type’s name in the menu.
-components/types/icon-picker.tsx	Search icons
 components/ui/sidebar.tsx	Main menu
 components/ui/sidebar.tsx	Main menu
 components/ui/sidebar.tsx	The menu for every admin screen.
@@ -364,7 +348,6 @@ pages/types/show.tsx	No items use it, so it can be deleted.
 pages/types/show.tsx	None
 pages/types/show.tsx	None
 pages/types/show.tsx	None
-pages/types/show.tsx	None: not public
 pages/types/show.tsx	On the site
 pages/types/show.tsx	On the site
 pages/types/show.tsx	One item only

@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Form } from '@/components/form';
-import { KeyRound } from 'lucide-react';
+import { KeyRound, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -8,7 +8,11 @@ import { Button } from '@/components/ui/button';
 import { StatusPill } from '@/components/ui/status-pill';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
 import { __ } from '@/lib/i18n';
-import { disable, edit as editTwoFactor } from '@/routes/two-factor';
+import {
+    disable,
+    edit as editTwoFactor,
+    regenerateRecoveryCodes,
+} from '@/routes/two-factor';
 
 /**
  * The recovery codes as a list, eight to a panel, each signing in once.
@@ -29,7 +33,7 @@ export function RecoveryCodeList({ codes }: { codes: string[] }) {
 
 /**
  * Two-factor sign-in once it is set: a panel saying whether it is on, with
- * "Show recovery codes" and "Turn off…" while it is, or the way to set it
+ * "Show recovery codes", "Make new codes…" and "Turn off…" while it is, or the way to set it
  * up while it isn't. Security shows it under the password, and Two-factor
  * sign-in shows it once the steps are done. Fortify does the work.
  */
@@ -105,6 +109,37 @@ export function TwoFactorStatus({
                         <KeyRound aria-hidden="true" />
                         {__('Show recovery codes')}
                     </Button>
+                    <Form
+                        {...regenerateRecoveryCodes.form()}
+                        options={{ preserveScroll: true }}
+                        onSuccess={() => {
+                            void fetchRecoveryCodes().then(() =>
+                                setShowing(true),
+                            );
+                        }}
+                    >
+                        {({ processing }) => (
+                            <ConfirmAction
+                                title={__('Make new recovery codes?')}
+                                description={__(
+                                    'The codes you have now stop working. Save the new ones somewhere safe.',
+                                )}
+                                confirmLabel={__('Make new codes')}
+                                confirmVariant="default"
+                            >
+                                <Button
+                                    variant="neutral"
+                                    size="sm"
+                                    type="submit"
+                                    disabled={processing}
+                                    data-test="new-recovery-codes"
+                                >
+                                    <RefreshCw aria-hidden="true" />
+                                    {__('Make new codes…')}
+                                </Button>
+                            </ConfirmAction>
+                        )}
+                    </Form>
                     <Form {...disable.form()}>
                         {({ processing }) => (
                             <ConfirmAction

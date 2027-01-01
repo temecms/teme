@@ -15,10 +15,13 @@ import { Row } from './publish-panel';
 export function RegionFactsSection({
     themeName,
     inUse,
+    hidden,
     facts,
 }: {
     themeName: string;
     inUse: boolean;
+    /** How many of its cards are kept and not shown. */
+    hidden: number;
     facts: RegionFacts;
 }) {
     const over = facts.blocks - facts.max;
@@ -76,6 +79,16 @@ export function RegionFactsSection({
                         />
                     </span>
                 </Row>
+                {hidden > 0 && (
+                    <Row label={__('Hidden')}>
+                        <span data-test="region-hidden">
+                            {__n(
+                                ':count card isn’t shown on the site. Structure › Regions shows it again.|:count cards aren’t shown on the site. Structure › Regions shows them again.',
+                                hidden,
+                            )}
+                        </span>
+                    </Row>
+                )}
             </dl>
             <p className="text-caption text-ink-3 px-3 pb-4">
                 {__(

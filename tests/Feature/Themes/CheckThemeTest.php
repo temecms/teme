@@ -8,6 +8,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 uses(RefreshDatabase::class);
 
@@ -130,6 +131,27 @@ it('passes a theme whose JavaScript sits between 5 KB and 20 KB compressed witho
     $this->artisan('teme:theme:check', ['code' => 'js-mid'])
         ->doesntExpectOutputToContain('over the')
         ->assertSuccessful();
+});
+
+it('counts the scripts an entry imports, each once, and their styles (issue 1628)', function (): void {
+    $folder = sys_get_temp_dir().'/teme-theme-'.bin2hex(random_bytes(4)).'/js-heavy';
+    File::copyDirectory(base_path('tests/Fixtures/themes/js-heavy'), $folder);
+    file_put_contents($folder.'/public/build/assets/entry.js', 'import "./theme-heavy.js";');
+    file_put_contents($folder.'/public/build/assets/shared.css', 'p{color:red}');
+    file_put_contents($folder.'/public/build/manifest.json', json_encode([
+        'assets/js/theme.js' => ['file' => 'assets/entry.js', 'isEntry' => true, 'imports' => ['_shared.js', '_again.js']],
+        '_shared.js' => ['file' => 'assets/theme-heavy.js', 'css' => ['assets/shared.css'], 'imports' => ['_again.js']],
+        '_again.js' => ['file' => 'assets/theme-heavy.js', 'imports' => ['_shared.js']],
+    ]));
+    config(['teme.theme_paths' => [$folder]]);
+
+    Artisan::call('teme:theme:check', ['code' => 'js-heavy', '--json' => true]);
+    $report = json_decode(Artisan::output(), true);
+    File::deleteDirectory(dirname($folder));
+
+    expect(array_map(basename(...), array_column($report['files'], 'file')))->toBe(['entry.js', 'theme-heavy.js', 'shared.css'])
+        ->and(implode("\n", $report['warnings']))->toContain('over the 20 KB budget')
+        ->and($report['css'])->toBeGreaterThan(0);
 });
 
 it('warns when JavaScript is over 20 KB compressed and still succeeds', function (): void {

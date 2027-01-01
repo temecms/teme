@@ -27,6 +27,8 @@ type Props = {
     id?: string;
     'aria-label'?: string;
     'aria-describedby'?: string;
+    /** Field sets it when the choice was refused. */
+    'aria-invalid'?: boolean;
     className?: string;
     /** Shown but not changeable; the hidden input, if any, still carries the value. */
     disabled?: boolean;
@@ -69,6 +71,7 @@ export function SelectField({
                     id={id}
                     aria-label={rest['aria-label']}
                     aria-describedby={rest['aria-describedby']}
+                    aria-invalid={rest['aria-invalid']}
                     className={className}
                 >
                     <SelectValue />

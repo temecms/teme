@@ -19,6 +19,8 @@ use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Hooks\AskPlugins;
 use App\Domain\Menus\Operations\SaveNavigationItems;
+use App\Domain\Site\Icons;
+use App\Domain\Site\ViewModels\TermLink;
 use Teme\Contracts\Menus\MenuItem;
 use Teme\Contracts\Menus\MenuItems;
 
@@ -32,10 +34,10 @@ final class PluginMenuItems
     /** How many items of the menu being read are kept so far. */
     private int $kept = 0;
 
-    /** @var array<string, true> the addresses the menu being asked about holds itself */
+    /** @var array<string, array{network: string|null, term: TermLink|null}> the addresses the menu being asked about holds itself, each with what Teme knows of it and a plugin isn't given, kept for the item that comes back (issue 2025) */
     private array $own = [];
 
-    public function __construct(private readonly AskPlugins $plugins) {}
+    public function __construct(private readonly AskPlugins $plugins, private readonly Icons $icons) {}
 
     /**
      * The tree to draw: the one given, when no plugin listens.
@@ -55,47 +57,43 @@ final class PluginMenuItems
         }
 
         $this->own = [];
-        $networks = [];
-        $items = array_map(fn (array $item): MenuItem => $this->handed($item, $networks), $tree);
+        $items = array_map($this->handed(...), $tree);
         $given = $this->plugins->changed(new MenuItems($menu, $items));
         $this->kept = 0;
 
-        return $this->read(is_array($given) ? $given : $items, 1, rawurldecode($path), $networks);
+        return $this->read(is_array($given) ? $given : $items, 1, rawurldecode($path));
     }
 
     /**
      * One drawn item as a plugin is given it.
      *
      * @param  array<string, mixed>  $item
-     * @param  array<string, string>  $networks  the social network each address belongs to, kept for the item that comes back
      */
-    private function handed(array $item, array &$networks): MenuItem
+    private function handed(array $item): MenuItem
     {
         $url = is_string($item['url'] ?? null) ? $item['url'] : null;
 
         if ($url !== null) {
-            $this->own[$url] = true;
-        }
-
-        if ($url !== null && is_string($item['network'] ?? null)) {
-            $networks[$url] = $item['network'];
+            $this->own[$url] = [
+                'network' => is_string($item['network'] ?? null) ? $item['network'] : null,
+                'term' => ($item['term'] ?? null) instanceof TermLink ? $item['term'] : null,
+            ];
         }
 
         /** @var list<array<string, mixed>> $children */
         $children = $item['children'];
 
-        return new MenuItem((string) $item['label'], $url, (bool) $item['opensNewTab'], array_map(fn (array $child): MenuItem => $this->handed($child, $networks), $children), (bool) $item['current'], is_string($item['description'] ?? null) ? $item['description'] : null);
+        return new MenuItem((string) $item['label'], $url, (bool) $item['opensNewTab'], array_map($this->handed(...), $children), (bool) $item['current'], is_string($item['description'] ?? null) ? $item['description'] : null, is_string($item['icon'] ?? null) ? $item['icon'] : null);
     }
 
     /**
      * The items a plugin gave, each by a menu's rules; one outside them is left out.
      *
      * @param  array<mixed>  $items
-     * @param  array<string, string>  $networks
      *
      * @return list<array<string, mixed>>
      */
-    private function read(array $items, int $level, string $path, array $networks): array
+    private function read(array $items, int $level, string $path): array
     {
         $read = [];
 
@@ -110,7 +108,7 @@ final class PluginMenuItems
             }
 
             $this->kept++;
-            $children = $this->read($item->children, $level + 1, $path, $networks);
+            $children = $this->read($item->children, $level + 1, $path);
 
             // A heading only opens the items under it, so one with none is nothing.
             if ($item->url === null && $children === []) {
@@ -123,10 +121,13 @@ final class PluginMenuItems
                 'label' => trim($item->label),
                 'url' => $item->url,
                 'current' => $path !== '' && $item->url !== null && rawurldecode($item->url) === $path,
+                'inside' => false,
                 'opensNewTab' => $item->opensNewTab,
                 'heading' => $item->url === null,
-                'network' => $item->url === null ? null : ($networks[$item->url] ?? null),
+                'network' => $item->url === null ? null : ($this->own[$item->url]['network'] ?? null),
+                'icon' => $item->icon !== null && $this->icons->has($item->icon) ? $item->icon : null,
                 'description' => $item->description === null || trim($item->description) === '' ? null : mb_substr(trim($item->description), 0, self::MOST_LABEL),
+                'term' => $item->url === null ? null : ($this->own[$item->url]['term'] ?? null),
                 'children' => $children,
             ];
         }

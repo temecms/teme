@@ -232,8 +232,9 @@ final class PluginRegistry
      * installed and the manifest's time and size; for a plugin_paths
      * folder, or a package Composer linked from a path repository, the time
      * and size of every file in it but its top-level vendor, tests and
-     * node_modules folders. Empty when it can't be told,
-     * which is never taken as a match.
+     * node_modules folders and those whose names start with a dot, such as
+     * .git, which hold no code of the plugin's and most of its files (issue
+     * 1921). Empty when it can't be told, which is never taken as a match.
      */
     private function identity(string $path, ?string $package): string
     {
@@ -250,7 +251,7 @@ final class PluginRegistry
             $files = [];
             clearstatcache();
 
-            $top = fn (SplFileInfo $file): bool => $file->getPath() !== $path || ! in_array(strtolower($file->getFilename()), ['vendor', 'tests', 'node_modules'], true);
+            $top = fn (SplFileInfo $file): bool => $file->getPath() !== $path || ! (in_array(strtolower($file->getFilename()), ['vendor', 'tests', 'node_modules'], true) || (str_starts_with($file->getFilename(), '.') && $file->isDir()));
 
             foreach (new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS), $top)) as $file) {
                 if ($file instanceof SplFileInfo && ($file->isFile() || $file->isLink())) {

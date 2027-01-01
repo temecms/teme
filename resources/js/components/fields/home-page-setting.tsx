@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
+import { TextButton } from '@/components/ui/text-button';
 import { __ } from '@/lib/i18n';
 import { shownTitle } from '@/lib/titles';
 import type { HomePageSection } from '@/types';
@@ -19,6 +20,7 @@ function PagePicker({
     title,
     pageTypes,
     disabled,
+    removable = false,
     onChange,
 }: {
     id: string;
@@ -28,6 +30,8 @@ function PagePicker({
     title: string;
     pageTypes: string[];
     disabled: boolean;
+    /** Whether the site may have no such page. */
+    removable?: boolean;
     onChange: (id: string, title: string) => void;
 }) {
     const [query, setQuery] = useState('');
@@ -40,8 +44,22 @@ function PagePicker({
             <Label htmlFor={id}>{label}</Label>
             <input type="hidden" name={name} value={value} />
             {value !== '' && (
-                <p className="text-small">
-                    Chosen: <span className="font-medium">{title}</span>
+                <p className="text-small flex flex-wrap items-center gap-2">
+                    <span>
+                        Chosen: <span className="font-medium">{title}</span>
+                    </span>
+                    {removable && !disabled && (
+                        <TextButton
+                            aria-label={__('Remove :name', { name: title })}
+                            data-test={`${id}-remove`}
+                            onClick={() => {
+                                onChange('', '');
+                                document.getElementById(id)?.focus();
+                            }}
+                        >
+                            {__('Remove')}
+                        </TextButton>
+                    )}
                 </p>
             )}
             <Input
@@ -179,6 +197,7 @@ export function HomePageSetting({
                                 title={posts.title}
                                 pageTypes={home.pageTypes}
                                 disabled={locked}
+                                removable
                                 onChange={(id, title) =>
                                     setPosts({ id, title })
                                 }

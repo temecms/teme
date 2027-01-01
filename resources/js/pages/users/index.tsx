@@ -21,6 +21,7 @@ import {
     MoreActions,
 } from '@/components/people/row-actions';
 import type { Managing } from '@/components/people/row-actions';
+import { WritersList } from '@/components/people/writers-list';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { StatusPill } from '@/components/ui/status-pill';
@@ -91,6 +92,7 @@ export default function UsersIndex({
     roleCounts,
     tabs,
     users,
+    writers,
     paging,
     roles,
     reassignOptions,
@@ -248,6 +250,18 @@ export default function UsersIndex({
             );
         }
 
+        if (view === 'writers') {
+            return (
+                <EmptyState
+                    kind="nothing-yet"
+                    title={__('Every writer has an account')}
+                    description={__(
+                        'Someone you delete stays here while articles credit them, and so does a writer who comes with an import.',
+                    )}
+                />
+            );
+        }
+
         if (role !== '' && view !== 'all') {
             return (
                 <EmptyState
@@ -299,6 +313,7 @@ export default function UsersIndex({
         id: 'name',
         owner: 'core',
         header: __('Name'),
+        minWidth: 280,
         cell: (user) => (
             <PersonCell
                 user={user}
@@ -318,6 +333,7 @@ export default function UsersIndex({
         owner: 'core',
         header: <span className="sr-only">{__('More actions')}</span>,
         label: __('More actions'),
+        holds: 'actions',
         cell: (user) => {
             const items = moreActions(user);
 
@@ -344,6 +360,7 @@ export default function UsersIndex({
             id: 'last-sign-in',
             owner: 'core',
             header: __('Last sign-in'),
+            holds: 'date',
             cell: (user) => (
                 <span className="text-ink-2">
                     {user.lastSignInAt
@@ -399,7 +416,9 @@ export default function UsersIndex({
     const caption = invited ? __('Pending invitations') : __('People');
     let list: ReactNode;
 
-    if (small) {
+    if (view === 'writers') {
+        list = <WritersList writers={writers} footer={pager} empty={empty} />;
+    } else if (small) {
         list = (
             <>
                 <PeopleCards
@@ -440,9 +459,15 @@ export default function UsersIndex({
 
             <ListPage
                 title={__('People')}
-                description={__(
-                    'Everyone who can sign in to this site. People you invite choose their own password.',
-                )}
+                description={
+                    view === 'writers'
+                        ? __(
+                              'Everyone who can sign in to this site, and everyone its articles credit.',
+                          )
+                        : __(
+                              'Everyone who can sign in to this site. People you invite choose their own password.',
+                          )
+                }
                 actions={
                     <Button
                         type="button"
@@ -468,27 +493,34 @@ export default function UsersIndex({
                         role="search"
                         className="flex w-full flex-wrap gap-2 sm:w-auto"
                     >
-                        <SelectField
-                            value={role}
-                            onValueChange={(next) =>
-                                show({ role: next, search: words.trim() })
-                            }
-                            aria-label={__('Role')}
-                            emptyLabel={__('All roles')}
-                            options={roles.map((option) => ({
-                                value: option.value,
-                                label: __(':role (:count)', {
-                                    role: option.label,
-                                    count: roleCounts[option.value] ?? 0,
-                                }),
-                            }))}
-                            className="w-full sm:w-48"
-                        />
+                        {/* Someone with no account has no role to be found by, and no email address. */}
+                        {view !== 'writers' && (
+                            <SelectField
+                                value={role}
+                                onValueChange={(next) =>
+                                    show({ role: next, search: words.trim() })
+                                }
+                                aria-label={__('Role')}
+                                emptyLabel={__('All roles')}
+                                options={roles.map((option) => ({
+                                    value: option.value,
+                                    label: __(':role (:count)', {
+                                        role: option.label,
+                                        count: roleCounts[option.value] ?? 0,
+                                    }),
+                                }))}
+                                className="w-full sm:w-48"
+                            />
+                        )}
                         <SearchField
                             data-test="people-search"
                             value={words}
                             onChange={(event) => setWords(event.target.value)}
-                            placeholder={__('Search by name or email')}
+                            placeholder={
+                                view === 'writers'
+                                    ? __('Search by name')
+                                    : __('Search by name or email')
+                            }
                             aria-label={__('Search people')}
                             autoComplete="off"
                             className="w-full sm:w-70"

@@ -126,13 +126,14 @@ final class MediaSources
     /**
      * Brings the file behind one item into the library, as the person: asks
      * the source for it, fetches it from a host the plugin's consent covers
-     * and stores it with its title, alt text, caption, credit and licence.
-     * An item brought in before is not fetched again: the file here is given
-     * (issue 1291).
+     * and stores it with its title, alt text, caption, credit and licence,
+     * the person's own words in place of the source's where they gave any
+     * (issue 1938). An item brought in before is not fetched again: the file
+     * here is given (issue 1291).
      *
      * @throws MediaSourceFailed
      */
-    public function bringIn(MediaSourceOffer $offer, string $itemId, string $personId): MediaRef
+    public function bringIn(MediaSourceOffer $offer, string $itemId, string $personId, MediaSourceWords $words = new MediaSourceWords): MediaRef
     {
         $kept = $this->inLibrary->one($offer, $itemId);
 
@@ -151,14 +152,18 @@ final class MediaSources
         $hosts = $offer->plugin->record === null ? [] : Consent::hosts((array) $offer->plugin->record->consent, $offer->plugin->manifest);
         $writer = new PluginMediaWriter($hosts, $this->resolver, fn (): array => $this->settingHosts->reachable($offer->plugin->name));
 
+        $alt = $words->alt ?? $pick->alt;
+        $title = $words->title ?? $pick->title;
+        $caption = $words->caption ?? $pick->caption;
+
         try {
             $media = $writer->fromAddress(
                 $pick->url,
                 $personId,
-                $pick->alt === '' ? null : $pick->alt,
-                $pick->title === '' ? null : $pick->title,
-                $pick->fileName,
-                $pick->caption === '' ? null : $pick->caption,
+                $alt === '' ? null : $alt,
+                $title === '' ? null : $title,
+                self::named($words->fileName, $pick->fileName),
+                $caption === '' ? null : $caption,
                 $pick->credit === '' ? null : $pick->credit,
                 $pick->licence === '' ? null : $pick->licence,
             );
@@ -216,6 +221,23 @@ final class MediaSources
         }
 
         return ['body' => $answer->body, 'type' => $type];
+    }
+
+    /**
+     * The person's file name with the source's extension, or the source's own
+     * name when they gave none that can be kept.
+     */
+    private static function named(?string $person, ?string $source): ?string
+    {
+        $name = MediaSourceWords::fileName((string) $person);
+
+        if ($name === '') {
+            return $source;
+        }
+
+        $extension = pathinfo((string) $source, PATHINFO_EXTENSION);
+
+        return $extension === '' ? $name : $name.'.'.$extension;
     }
 
     /**

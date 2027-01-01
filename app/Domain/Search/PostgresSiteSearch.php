@@ -117,7 +117,7 @@ final readonly class PostgresSiteSearch implements SiteSearch
         );
 
         return new SearchHits(
-            array_map(fn (object $row): SearchHit => new SearchHit((string) $row->id, Snippet::fromHeadline((string) $row->snippet)), $rows),
+            array_map(fn (object $row): SearchHit => Snippet::fromHeadline((string) $row->id, (string) $row->snippet), $rows),
             $total,
             $counted > $cap,
             $counts,

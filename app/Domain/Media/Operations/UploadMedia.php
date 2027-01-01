@@ -30,6 +30,7 @@ use App\Domain\Media\MediaVariants;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\UploadMediaInput;
 use App\Domain\Media\StorageKeys;
+use App\Domain\Media\WordsFromName;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Support\Security\JobActor;
 use App\Domain\Support\Security\Operator;
@@ -108,7 +109,7 @@ final class UploadMedia extends BaseOperation
         $path = StorageKeys::original($id, 1, $name, $file->extension);
         $disk = MediaDisks::forOriginal($file->kind);
 
-        $stream = fopen($input->path, 'rb');
+        $stream = $file->open($input->path);
         $disk->writeStream($path, $stream);
 
         if (is_resource($stream)) {
@@ -167,26 +168,37 @@ final class UploadMedia extends BaseOperation
     }
 
     /**
-     * The words kept with the new file: a title from its name, as plugins listening for NewMediaDetails leave them.
+     * The words kept with the new file: a title from its name and, where the
+     * site asks for it, a picture's title made readable and its alt text
+     * started with the same words (issue 590), as plugins listening for
+     * NewMediaDetails leave them. An import brings its own.
      *
      * @return array{title: string, alt?: string|null, caption?: string|null, credit?: string|null}
      */
     private function words(UploadMediaInput $input, string $kind, string $title): array
     {
-        $plugins = app(AskPlugins::class);
-
-        if (! $plugins->wants(NewMediaDetails::class) || app(ImportMode::class)->active()) {
+        if (app(ImportMode::class)->active()) {
             return ['title' => $title];
         }
 
+        $said = $kind === 'image' && $this->settings->bool('media', 'words_from_name') ? WordsFromName::of($input->originalFilename) : null;
+        $words = $said === null ? ['title' => $title] : ['title' => mb_substr($said, 0, 255), 'alt' => mb_substr($said, 0, 1000)];
+        $plugins = app(AskPlugins::class);
+
+        if (! $plugins->wants(NewMediaDetails::class)) {
+            return $words;
+        }
+
+        $title = $words['title'];
         /** @var MediaDetails $given */
-        $given = $plugins->changed(new NewMediaDetails($input->originalFilename, $kind, new MediaDetails($title), $input->actorId()));
+        $given = $plugins->changed(new NewMediaDetails($input->originalFilename, $kind, new MediaDetails($title, $words['alt'] ?? ''), $input->actorId()));
         $clean = fn (string $words, int $most): ?string => trim($words) === '' ? null : mb_substr(trim($words), 0, $most);
 
         return [
             'title' => $clean($given->title, 255) ?? $title,
             'alt' => $clean($given->alt, 1000),
-            'caption' => $clean($given->caption, 1000),
+            // As long as a caption may be anywhere else (issue 1609).
+            'caption' => $clean($given->caption, 2000),
             'credit' => $clean($given->credit, 255),
         ];
     }

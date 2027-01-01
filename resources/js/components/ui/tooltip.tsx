@@ -39,8 +39,9 @@ function TooltipContent({
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}
+        collisionPadding={8}
         className={cn(
-          "z-(--z-tooltip) max-w-sm rounded-sm bg-ink px-2 py-1 text-small font-medium text-page shadow-float duration-(--dur-1) ease-(--ease) animate-in fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
+          "z-(--z-tooltip) max-w-(--radix-tooltip-content-available-width) sm:max-w-sm rounded-sm bg-ink px-2 py-1 text-small font-medium text-page shadow-float duration-(--dur-1) ease-(--ease) animate-in fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
           className
         )}
         {...props}

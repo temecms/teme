@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Updates\CheckForUpdates;
+use App\Domain\Updates\Updater\PlatformCheck;
+use App\Domain\Updates\WhatsNew\WhatsNew;
+use App\Domain\Updates\WhatsNew\WordsFormat;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -34,7 +38,7 @@ beforeEach(function (): void {
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
     config([
         'teme.version' => '0.1.0-rc.13', 'teme.tagged' => true, 'teme.revision' => '102fb4f937d05d3bce9744d0f3bb00c590c45a7f',
-        'teme.updates.channel' => null, 'teme.updates.check' => true,
+        'teme.updates.channel' => null, 'teme.updates.check' => true, 'teme.updates.whats_new' => base_path('tests/Fixtures/Updates/whats-new'),
     ]);
     updOperator();
     updFake(Http::response([
@@ -46,32 +50,91 @@ beforeEach(function (): void {
     app()->forgetInstance(Elevation::class);
     Http::allowStrayRequests();
 
+    // What 0.1.0-rc.14 says of itself, as the check keeps it once downloaded.
+    $this->said = function (string $version = '0.1.0-rc.14'): void {
+        $read = WordsFormat::inFolder(WhatsNew::folder('0.1.0-rc.14'));
+        DB::table('teme_release_words')->insert(['version' => $version, 'source' => 'x', 'words' => json_encode($read['words']), 'pictures' => json_encode(array_map(fn (?string $bytes): ?string => $bytes === null ? null : base64_encode($bytes), $read['pictures']))]);
+    };
+    $this->deployed = fn (string $version, int $hoursAgo, array $more = []) => DB::table('deploy_runs')->insert([
+        'id' => strtolower((string) Str::ulid()), 'version' => $version, 'revision' => null, 'tagged' => true,
+        'outcome' => 'deployed', 'exit_code' => 0, 'sentence' => 'Deployed.', 'backup_run_id' => null, 'report' => '{}',
+        'started_at' => now()->subHours($hoursAgo)->subMinutes(4), 'finished_at' => now()->subHours($hoursAgo), ...$more,
+    ]);
+    $this->seen = fn (mixed $page, string $text): mixed => cmWaitUntil($page, 'document.body.innerText.includes('.json_encode($text, JSON_THROW_ON_ERROR).')');
+
     // Warm the screen before the browser's first visit (I-638, B-356).
     $this->actingAs($this->admin)->get(route('tools.updates.index'))->assertOk();
 });
 
-it('passes axe on Tools › Updates, every target 24 pixels or more, in the light and dark schemes', function (string $scheme): void {
+it('passes axe on Tools › Updates with everything it can show, every target 24 pixels or more, wide and on a phone', function (string $scheme, int $width): void {
+    ($this->said)();
+    ($this->deployed)('0.1.0-rc.13', 3, ['backup_run_id' => 'run-1']);
+    ($this->deployed)('0.1.0-rc.12', 30);
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
-    $page = cmSignIn($this->admin)
-        ->navigate('/admin/tools/updates')
-        ->assertSee('A new Teme is ready');
-    $page->assertDontSee('Settings this needs')->click('Technical details');
-    cmWaitUntil($page, 'document.body.innerText.includes("Settings this needs")');
+    $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/tools/updates');
+    ($this->seen)($page, 'Teme 0.1.0-rc.15 is ready');
     cmNoAccessibilityIssues($page, 3);
 
     $screen = cmSmallTargets($page);
 
     expect($screen['small'])->toBe([])
-        ->and($screen['checked'])->toBeGreaterThan(0);
-})->with(['light', 'dark']);
+        ->and($screen['checked'])->toBeGreaterThan(0)
+        ->and($page->script('() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)'))->toBe(0);
+})->with([['light', 1280], ['dark', 375]]);
 
-it('never scrolls sideways at 375 pixels', function (): void {
-    cmSignIn($this->admin)
-        ->resize(375, 812)
-        ->navigate('/admin/tools/updates')
-        ->assertSee('A new Teme is ready')
-        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+it('says what an update means in a few lines, and nothing of settings, commands or another host (issue 1920)', function (): void {
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Teme 0.1.0-rc.15 is ready');
+    $page->assertSee('You have 0.1.0-rc.13.')
+        ->assertSee('It takes several minutes. Readers can’t open the site for part of it.')
+        ->assertSee('Your site is backed up first if the update changes the database.')
+        ->assertSee('You can go back to 0.1.0-rc.13 afterwards.')
+        ->assertSee('It carries security fixes, so update soon.')
+        ->assertScript('document.querySelector(\'[data-test="update-guide"]\').href', 'https://temecms.com/docs/updating-and-rolling-back/')
+        // Nobody is sent to GitHub to read what is new.
+        ->assertScript("[...document.querySelectorAll('main a')].some((link) => link.href.includes('github.com'))", false);
+
+    foreach (['Dokploy', 'TEME_', 'php artisan', 'Technical details', 'migration', '102fb4f'] as $gone) {
+        $page->assertDontSee($gone);
+    }
+});
+
+it('shows what is new in a release’s own words: each picture, where it will be, and the small things (issue 1918)', function (): void {
+    ($this->said)('0.1.0-rc.15');
+    DB::table('teme_releases')->where('version', '0.1.0-rc.14')->delete();
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Give your older posts another day');
+    cmWaitUntil($page, "(() => { const picture = document.querySelector('[data-test=\"updates-highlight\"] img'); picture?.scrollIntoView(); return picture?.complete === true && picture.naturalWidth === 320; })()");
+    $page->assertSee('You’ll find it in Structure › Regions.')
+        ->assertScript("document.querySelector('[data-test=\"updates-highlight\"] img').alt", 'Featured posts, with Latest, Random and Chosen to choose from')
+        ->assertScript("document.querySelectorAll('[data-test=\"updates-small\"] li').length", 3)
+        ->assertDontSee('Show me')
+        ->click('Show 2 more')
+        ->assertScript("document.querySelectorAll('[data-test=\"updates-small\"] li').length", 5);
+});
+
+it('opens a section for each version when the site is behind, the newest first', function (): void {
+    ($this->said)();
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'What’s new in 2 versions');
+    // 0.1.0-rc.15 says nothing of itself: the changelog's words stand there.
+    $page->assertSee('Sign-in says less')->assertDontSee('Give your older posts another day')
+        ->click('[data-test="updates-news-0.1.0-rc.14"] h3 button');
+    ($this->seen)($page, 'Give your older posts another day');
+});
+
+it('keeps the words after the update, and opens the screen of each (issue 1918)', function (): void {
+    DB::table('teme_releases')->where('version', '0.1.0-rc.15')->delete();
+    config(['teme.version' => '0.1.0-rc.14']);
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'You have the newest version');
+    $page->assertSee('What’s new in 0.1.0-rc.14')->assertDontSee('You’ll find it in');
+    cmNoAccessibilityIssues($page, 3);
+    $page->click('[data-test="updates-highlight"]:nth-child(2) a')->assertPathIs('/admin/navigation');
 });
 
 it('says so when an older release carries security fixes and the newest does not', function (): void {
@@ -89,32 +152,53 @@ it('words the screen for a site that has never checked, and for checks that are 
 
     cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
-        ->assertSee('No release has been found yet.')
-        ->click('Technical details')
-        ->assertSee('Not checked yet. It runs within the hour');
+        ->assertSee('Teme hasn’t looked for new versions yet.')
+        ->assertDontSee('You have the newest version')
+        ->assertPresent('[data-test="update-check-now"]');
 
     config(['teme.updates.check' => false]);
 
     cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
-        ->assertSee('Update checks are off, so Teme can’t say whether a newer one is out.')
-        ->click('Technical details')
-        ->assertSee('Update checks are off on this server');
+        ->assertSee('Looking for new versions is switched off on this server, so Teme can’t say whether a newer one is out.')
+        ->assertNotPresent('[data-test="update-check-now"]');
 });
 
-it('names the commands and settings in full inside their sentences', function (): void {
-    DB::table('update_checks')->delete();
+it('looks now when asked, waits for the scheduler, and says what it found (issue 1920)', function (): void {
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Teme last looked for new versions on');
+    $page->click('[data-test="update-check-now"]');
+    ($this->seen)($page, 'Looking…');
 
-    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates')
-        ->click('Technical details')
-        ->click('How to update by hand');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="updates-how"] li\') !== null');
-    $line = fn (string $selector): string => (string) $page->script('() => document.querySelector('.json_encode($selector, JSON_THROW_ON_ERROR).').innerText');
-    $dokploy = $page->script('() => { const item = document.querySelector(\'[data-test="updates-how"] li\').cloneNode(true); item.querySelector("strong").remove(); return item.innerText; }');
+    updOperator();
+    Http::swap(new Factory);
+    updFake(Http::response([updItem('0.1.0-rc.16'), updItem('0.1.0-rc.13')], 200));
+    app(CheckForUpdates::class)->run();
+    app()->forgetInstance(Elevation::class);
+    Http::allowStrayRequests();
 
-    expect($dokploy)->toContain('TEME_UPDATER_IMAGE')->not->toContain(':')
-        ->and($line('[aria-labelledby="updates-check"] [data-slot="panel-body"] p:last-child'))->toContain('php artisan teme:updates:check')
-        ->not->toContain('CHECKNow');
+    ($this->seen)($page, 'Checked just now. Teme 0.1.0-rc.16 is the newest.');
+    $page->assertSee('Teme 0.1.0-rc.16 is ready')->assertDontSee('Looking…');
+});
+
+it('lets a person try when only the host’s last check says no, and says when none can run (issue 1919)', function (): void {
+    $refuses = fn () => cache()->put(PlatformCheck::KEY, ['refusal' => 'Stackstead refused the deploy token.', 'checkedAt' => now()->toIso8601String(), 'since' => now()->subHour()->toIso8601String()], now()->addDay());
+    $refuses();
+    DB::table('teme_updates')->insert(['id' => strtolower((string) Str::ulid()), 'kind' => 'update', 'from_version' => '0.1.0-rc.12', 'to_version' => '0.1.0-rc.13', 'status' => 'done', 'steps' => '[]', 'requested_at' => now()->subHours(3), 'started_at' => now()->subHours(3), 'finished_at' => now()->subHours(3)]);
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Teme’s last check didn’t work');
+    $page->assertSee('Stackstead refused the deploy token.')
+        ->assertSee('But an update went through on')
+        ->assertDontSee('Updates can’t run')
+        ->assertScript('document.querySelector(\'[data-test="update-now"]\').disabled', false);
+    cmNoAccessibilityIssues($page, 3);
+
+    // Another went through while the host still said so: the check is wrong, and the page stops saying it.
+    DB::table('teme_updates')->update(['finished_at' => now()->subMinutes(5)]);
+    $page->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Teme 0.1.0-rc.15 is ready');
+    $page->assertNotPresent('[data-test="updates-cannot-run"]');
 });
 
 it('turns the update button on, and off with the reason when the newest needs maintenance mode', function (): void {
@@ -125,41 +209,30 @@ it('turns the update button on, and off with the reason when the newest needs ma
     DB::table('teme_releases')->where('version', '0.1.0-rc.15')->update(['maintenance' => true]);
 
     cmSignIn($this->admin)->navigate('/admin/tools/updates')
-        ->assertSee('Teme 0.1.0-rc.15 needs maintenance mode while it deploys, so this update is done by hand: see Technical details.')
+        ->assertSee('Teme 0.1.0-rc.15 needs maintenance mode while it deploys, so this update is done by hand: see How updates work.')
+        ->assertDontSee('You can go back to')
         ->assertScript('document.querySelector(\'[data-test="update-now"]\').disabled', true);
 });
 
-it('says when the list is old, and draws the deploys as a list under Technical details', function (): void {
+it('lists the last updates: one line for each move, what runs now, what didn’t work and why, and the rest on asking', function (): void {
     DB::table('update_checks')->where('id', 1)->update(['error' => 'Teme couldn’t reach GitHub. It asks again within the hour.', 'succeeded_at' => now()->subDays(2)]);
-    DB::table('deploy_runs')->insert([
-        'id' => strtolower((string) Str::ulid()), 'version' => '0.1.0-rc.13', 'revision' => null,
-        'outcome' => 'deployed', 'exit_code' => 0, 'sentence' => 'Deployed.', 'backup_run_id' => 'run-1',
-        'report' => json_encode(['migrations' => ['ran' => ['a', 'b', 'c']]]),
-        'started_at' => now()->subMinutes(4), 'finished_at' => now()->subSeconds(20),
-    ]);
-    DB::table('deploy_runs')->insert([
-        'id' => strtolower((string) Str::ulid()), 'version' => '0.1.0-rc.12', 'revision' => null,
-        'outcome' => 'busy', 'exit_code' => 1, 'sentence' => 'Another deploy was running, so this one changed nothing.', 'backup_run_id' => null,
-        'report' => '{}', 'started_at' => now()->subHour(), 'finished_at' => now()->subHour()->addSecond(),
-    ]);
+    // The same version deployed twice, as a restart does, is one update.
+    ($this->deployed)('0.1.0-rc.13', 1);
+    ($this->deployed)('0.1.0-rc.13', 5, ['backup_run_id' => 'run-1']);
+    ($this->deployed)('0.1.0-rc.12', 6, ['outcome' => 'busy', 'exit_code' => 1, 'sentence' => 'Another deploy was running, so this one changed nothing.']);
+    ($this->deployed)('0.1.0-rc.12', 30);
+    ($this->deployed)('0.1.0-rc.11', 60);
+    ($this->deployed)('0.1.0-rc.10', 90);
 
-    cmSignIn($this->admin)
-        ->navigate('/admin/tools/updates')
-        ->assertSee('Teme last read the list of releases on')
-        ->click('Technical details')
-        ->assertSee('Updated to Teme 0.1.0-rc.13. 3 migrations ran, after a backup.')
-        ->assertSee('took 3 min 40 s')
-        ->assertSee('Another deploy was running, so this one changed nothing.')
-        ->assertSee('took 1 s');
-});
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Your last updates');
+    $lines = fn (): array => (array) $page->script("() => [...document.querySelectorAll('[data-test=\"updates-past\"] li')].map((line) => line.querySelector('.font-medium').textContent + (line.textContent.includes('running now') ? ' now' : '') + (line.textContent.includes('didn’t work') ? ' failed' : ''))");
 
-it('names the newest release when the site is up to date', function (): void {
-    config(['teme.version' => '0.1.0-rc.15']);
-
-    cmSignIn($this->admin)->navigate('/admin/tools/updates')
-        ->assertSee('You’re on Teme 0.1.0-rc.15')
-        ->assertSee('This is the newest release.')
-        ->assertScript('document.querySelector(\'[data-test="update-releases"]\').href', 'https://github.com/temecms/teme/releases');
+    expect($lines())->toBe(['Teme 0.1.0-rc.13 now', 'Teme 0.1.0-rc.12 failed', 'Teme 0.1.0-rc.12']);
+    $page->assertSee('Another deploy was running, so this one changed nothing.')
+        ->assertSee('Teme couldn’t reach GitHub. It asks again within the hour.')
+        ->click('Show all 5');
+    expect($lines())->toHaveCount(5);
 });
 
 it('names the newest release when the build is untagged', function (): void {
@@ -168,15 +241,4 @@ it('names the newest release when the build is untagged', function (): void {
 
     cmSignIn($this->admin)->navigate('/admin/tools/updates')
         ->assertSee('The newest release is Teme 0.1.0-rc.15, published');
-});
-
-it('lists what is new in the changelog’s own words, and leaves the notes to GitHub (issue 1338)', function (): void {
-    DB::table('teme_releases')->where('version', '0.1.0-rc.14')->update(['notes' => "### Added\n\n- **Import chosen categories.** Tick them on the plan."]);
-
-    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates')
-        ->assertSeeIn('[data-test="update-headlines"]', 'New since 0.1.0-rc.13')
-        ->assertSeeIn('[data-test="update-headlines"]', 'Import chosen categories')
-        ->assertDontSee('Tick them on the plan')
-        ->assertDontSee('Sign-in says less');
-    $page->assertScript('document.querySelector(\'[data-test="update-releases"]\').target', '_blank');
 });

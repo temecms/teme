@@ -80,6 +80,16 @@ it('switches the fediverse on, making the blog’s and the application’s accou
     Requests::get('/ap/blog')->assertOk()->assertJson(['id' => url('/ap/blog')]);
 });
 
+it('switches on beside an imported blog account named after the site’s host, as WordPress’s plugin names it (issue 1507)', function (): void {
+    $blog = Actors::blog((string) parse_url(url('/'), PHP_URL_HOST), url('/?author=0'));
+
+    ($this->switchTo)($this->admin, 'on')->assertRedirect(route('settings.fediverse'))->assertSessionHasNoErrors();
+
+    expect(FediverseSwitch::on())->toBeTrue()
+        ->and(FediverseActor::query()->where('kind', FediverseActor::BLOG)->sole()->id)->toBe($blog->id)
+        ->and(FediverseActor::query()->where('kind', FediverseActor::APPLICATION)->sole()->username)->toBe('application');
+});
+
 it('purges every stored page once the switch commits', function (): void {
     $folder = cacheOn();
     cachePage('http://localhost/', tags: [PageTags::EVERYTHING]);

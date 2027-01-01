@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Users\Queries;
 
+use App\Domain\People\Queries\WritersWithNoAccount;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Support\Queries\ListPages;
 use App\Domain\Users\Roles;
@@ -28,16 +29,19 @@ use Illuminate\Support\Facades\DB;
  */
 final class UserList
 {
-    public function __construct(private readonly PersonPictures $pictures) {}
+    public function __construct(private readonly PersonPictures $pictures, private readonly WritersWithNoAccount $writers) {}
+
+    /** The view of the people articles credit who can't sign in (issue 1903). */
+    public const string WRITERS = 'writers';
 
     /**
      * Every view, in the order its tab is drawn: everyone with an account,
-     * the suspended, then the invitations waiting. A role is a filter beside
-     * them, so any number of roles fits (issue 1209).
+     * the suspended, the invitations waiting, then the writers with none. A
+     * role is a filter beside them, so any number of roles fits (issue 1209).
      *
      * @var list<string>
      */
-    public const array VIEWS = ['all', 'suspended', 'invited'];
+    public const array VIEWS = ['all', 'suspended', 'invited', self::WRITERS];
 
     /** The longest search read, in characters. */
     private const int SEARCH_MAX = 200;
@@ -72,7 +76,7 @@ final class UserList
      *
      * @param  array<array-key, mixed>  $query  the address's: view, role, search and page
      *
-     * @return array{view: string, role: string, search: string, roleCounts: array<string, int>, tabs: list<array{key: string, label: string, count: int}>, users: list<PersonRow>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
+     * @return array{view: string, role: string, search: string, roleCounts: array<string, int>, tabs: list<array{key: string, label: string, count: int}>, users: list<PersonRow>, writers: list<array{id: string, name: string, articles: int, picture: string|null}>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
      */
     public function screen(array $query, int $perPage = 10): array
     {
@@ -85,11 +89,18 @@ final class UserList
         $roleCounts = [];
 
         foreach (self::VIEWS as $each) {
-            $counts[$each] = $this->in($each, $role, $search)->count();
+            // Someone with no account has no role to be narrowed by.
+            $counts[$each] = $each === self::WRITERS ? $this->writers->count($search) : $this->in($each, $role, $search)->count();
         }
 
         foreach (array_keys(Roles::LABELS) as $each) {
             $roleCounts[$each] = $this->in($view, $each, $search)->count();
+        }
+
+        $tabs = array_map(fn (string $key): array => ['key' => $key, 'label' => $this->label($key), 'count' => $counts[$key]], self::VIEWS);
+
+        if ($view === self::WRITERS) {
+            return ['view' => $view, 'role' => $role, 'search' => $search, 'roleCounts' => $roleCounts, 'tabs' => $tabs, 'users' => [], ...$this->writers->page($search, $page, $perPage)];
         }
 
         // A page past the last, as after its only person was deleted, is the last.
@@ -107,8 +118,9 @@ final class UserList
             'role' => $role,
             'search' => $search,
             'roleCounts' => $roleCounts,
-            'tabs' => array_map(fn (string $key): array => ['key' => $key, 'label' => $this->label($key), 'count' => $counts[$key]], self::VIEWS),
+            'tabs' => $tabs,
             'users' => $users,
+            'writers' => [],
             'paging' => ListPages::describe($number, $perPage, count($users), $counts[$view], 0, null, null),
         ];
     }
@@ -165,6 +177,7 @@ final class UserList
         return __(match ($view) {
             'suspended' => 'Suspended',
             'invited' => 'Invited',
+            self::WRITERS => 'Writers with no account',
             default => 'All',
         });
     }

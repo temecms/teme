@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Jobs\Queries;
 
+use App\Domain\Jobs\JobCause;
 use App\Domain\Jobs\JobKinds;
 use App\Domain\Jobs\JobState;
 use App\Domain\Plugins\Jobs\PluginJobKind;
@@ -48,7 +49,7 @@ final readonly class TrackedJobList
     /** The columns a row is drawn from, with the starter's name now. */
     private const array COLUMNS = [
         'j.id', 'j.kind', 'j.owner', 'j.label', 'j.starter', 'j.state', 'j.total', 'j.done', 'j.message',
-        'j.created_at', 'j.ended_at', 'j.started_by', 'u.name as starter_name',
+        'j.created_at', 'j.ended_at', 'j.started_by', 'j.cause', 'u.name as starter_name',
     ];
 
     public function __construct(
@@ -181,6 +182,43 @@ final readonly class TrackedJobList
     }
 
     /**
+     * Returns the last $most runs of each of these scheduled jobs, newest
+     * first, by "code:job", each as Tools › Jobs draws it.
+     *
+     * @param  list<array{0: string, 1: string}>  $jobs  each a plugin's code and its job's key
+     *
+     * @return array<string, list<JobRow>>
+     */
+    public function ofSchedules(array $jobs, int $most): array
+    {
+        if ($jobs === []) {
+            return [];
+        }
+
+        $asked = implode(', ', array_fill(0, count($jobs), '(?, ?)'));
+        // One walk of tracked_jobs_schedule_index for each job, so a job with thousands of runs costs what one with ten does.
+        $found = collect(DB::select(<<<SQL
+            SELECT j.*, u.name AS starter_name
+            FROM (VALUES {$asked}) AS asked (owner, run_id)
+            CROSS JOIN LATERAL (
+                SELECT * FROM tracked_jobs AS t
+                WHERE t.cause = 'schedule' AND t.owner = asked.owner AND t.run_id = asked.run_id
+                ORDER BY t.created_at DESC, t.id DESC
+                LIMIT ?
+            ) AS j
+            LEFT JOIN users AS u ON u.id = j.started_by
+            ORDER BY j.created_at DESC, j.id DESC
+            SQL, [...array_merge(...$jobs), max(1, $most)]));
+        $runs = [];
+
+        foreach ($this->shown($found) as $place => $row) {
+            $runs[$row['owner'].':'.$found[$place]->run_id][] = $row;
+        }
+
+        return $runs;
+    }
+
+    /**
      * Returns one job as Tools › Jobs draws it, or null when there is none
      * with this ID.
      *
@@ -198,8 +236,9 @@ final readonly class TrackedJobList
     }
 
     /**
-     * Returns this person's own jobs, newest first, at most $most, each as
-     * Tools › Jobs draws it.
+     * Returns the jobs this person asked for, newest first, at most $most,
+     * each as Tools › Jobs draws it: none a plugin began by itself or on a
+     * schedule, whoever it runs as (issue 2009).
      *
      * @return list<JobRow>
      */
@@ -209,6 +248,7 @@ final readonly class TrackedJobList
             ->leftJoin('users as u', 'u.id', '=', 'j.started_by')
             ->select(self::COLUMNS)
             ->where('j.started_by', $userId)
+            ->whereRaw("j.cause = 'asked'")
             ->orderByDesc('j.created_at')
             ->orderByDesc('j.id')
             ->limit(max(1, min(self::MOST, $most)))
@@ -231,14 +271,14 @@ final readonly class TrackedJobList
         $installed = '{'.implode(',', array_keys($this->kinds->all())).'}';
         $cap = self::COUNT_CAP;
 
-        // One statement; each part walks tracked_jobs_started_by_index over
+        // One statement; each part walks tracked_jobs_asked_index over
         // this person's own jobs, so its cost is bounded by the jobs they have
         // kept, never by everyone's (I-104).
         $row = DB::selectOne(<<<SQL
             SELECT
-                (SELECT count(*) FROM (SELECT 1 FROM tracked_jobs WHERE started_by = ? AND state IN ('waiting', 'running') LIMIT {$cap}) AS r) AS running,
-                (SELECT count(*) FROM (SELECT 1 FROM tracked_jobs WHERE started_by = ? AND state = 'failed' AND kind = ANY (?::text[]) LIMIT {$cap}) AS f) AS failed,
-                EXISTS (SELECT 1 FROM tracked_jobs WHERE started_by = ?) AS has_jobs
+                (SELECT count(*) FROM (SELECT 1 FROM tracked_jobs WHERE started_by = ? AND cause = 'asked' AND state IN ('waiting', 'running') LIMIT {$cap}) AS r) AS running,
+                (SELECT count(*) FROM (SELECT 1 FROM tracked_jobs WHERE started_by = ? AND cause = 'asked' AND state = 'failed' AND kind = ANY (?::text[]) LIMIT {$cap}) AS f) AS failed,
+                EXISTS (SELECT 1 FROM tracked_jobs WHERE started_by = ? AND cause = 'asked') AS has_jobs
             SQL, [$userId, $userId, $installed, $userId]);
 
         return [
@@ -266,12 +306,16 @@ final readonly class TrackedJobList
     }
 
     /**
-     * The query narrowed to one person's jobs, one state, or both.
+     * The query narrowed to the jobs one person asked for, or everyone's with
+     * no scheduled one but those that failed, and to one state.
      */
     private static function scoped(Builder $query, ?int $startedBy, ?JobState $state): Builder
     {
         if ($startedBy !== null) {
-            $query->where('j.started_by', $startedBy);
+            $query->where('j.started_by', $startedBy)->whereRaw("j.cause = 'asked'");
+        } else {
+            // As tracked_jobs_shown_index has it: a scheduled job has its own tab, and is here only when it failed (issue 2009).
+            $query->whereRaw("(j.cause <> 'schedule' OR j.state = 'failed')");
         }
 
         if ($state !== null) {
@@ -326,6 +370,9 @@ final readonly class TrackedJobList
                 'endedAt' => $row->ended_at === null ? null : CarbonImmutable::parse((string) $row->ended_at)->utc()->toIso8601String(),
                 'startedById' => $row->started_by === null ? null : (int) $row->started_by,
                 'startedBy' => match (true) {
+                    // Not the person it runs as, who asked for no such thing (issue 2009).
+                    $row->cause === JobCause::Schedule->value => ['kind' => 'schedule', 'name' => null],
+                    $row->cause === JobCause::Plugin->value => ['kind' => 'plugin', 'name' => $labels[$owner] ?? $owner],
                     $row->starter === 'operator' => ['kind' => 'operator', 'name' => null],
                     $row->starter_name === null => ['kind' => 'removed', 'name' => null],
                     default => ['kind' => 'person', 'name' => (string) $row->starter_name],

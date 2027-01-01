@@ -30,9 +30,15 @@ use App\Domain\Menus\Models\Navigation;
 use App\Domain\Site\Alternates;
 use App\Domain\Site\Breadcrumbs;
 use App\Domain\Site\LanguageLinks;
+use App\Domain\Site\PublishedCounts;
 use App\Domain\Site\ViewModels\Alternate;
+use App\Domain\Site\ViewModels\TermLink;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @phpstan-type DrawnItem array{label: string, url: string|null, current: bool, inside: bool, opensNewTab: bool, heading: bool, network: string|null, icon: string|null, description: string|null, term: TermLink|null, children: list<mixed>}
+ * @phpstan-type LooseItem array{label: string, url: string|null, current: bool, inside: bool, opensNewTab: bool, heading: bool, network: string|null, icon: string|null, description: string|null, term: TermLink|null, parent: string|null}
+ */
 final class NavigationTree
 {
     /**
@@ -40,7 +46,7 @@ final class NavigationTree
      * canonical, since PathResolver redirects every other form; '' when the
      * view isn't a page, so nothing is current.
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>
+     * @return list<DrawnItem>
      */
     public static function for(Navigation $navigation, string $currentPath): array
     {
@@ -49,7 +55,7 @@ final class NavigationTree
         $items = DB::table('navigation_items')
             ->where('navigation_id', $navigation->id)
             ->orderBy('position')
-            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'description', 'opens_new_tab', 'options']);
+            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'description', 'icon', 'opens_new_tab', 'options']);
 
         if ($items->isEmpty()) {
             return [];
@@ -65,7 +71,7 @@ final class NavigationTree
         );
 
         $contents = self::liveContent($contentIds);
-        $terms = self::termNames($termIds);
+        $terms = self::terms($termIds);
         $paths = self::paths(array_keys($contents), array_keys($terms));
 
         $addressed = [];
@@ -85,6 +91,30 @@ final class NavigationTree
         }
 
         return self::children($addressed, null);
+    }
+
+    /**
+     * The tree with each item the page being drawn is under marked `inside`
+     * (issue 1945): one that leads to an address the page is under, and one
+     * with a current or an inside item under it. The page's own item is
+     * `current` and nothing more, unless one under it is marked.
+     *
+     * @param  list<array<string, mixed>>  $tree
+     * @param  list<string>  $above  the addresses the page is under (PagePlace::above())
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function inside(array $tree, array $above): array
+    {
+        return array_map(function (array $item) use ($above): array {
+            /** @var list<array<string, mixed>> $under */
+            $under = $item['children'];
+            $item['children'] = self::inside($under, $above);
+            $item['inside'] = ($item['current'] !== true && is_string($item['url']) && in_array(rtrim(rawurldecode($item['url']), '/'), $above, true))
+                || array_filter($item['children'], fn (array $child): bool => $child['current'] === true || $child['inside'] === true) !== [];
+
+            return $item;
+        }, $tree);
     }
 
     /**
@@ -122,11 +152,17 @@ final class NavigationTree
     /**
      * @param  list<string>  $ids
      *
-     * @return array<string, string>
+     * @return array<string, array{name: string, taxonomy: string, top: bool}>
      */
-    private static function termNames(array $ids): array
+    private static function terms(array $ids): array
     {
-        return $ids === [] ? [] : DB::table('terms')->whereIn('id', $ids)->pluck('name', 'id')->map(fn (mixed $name): string => (string) $name)->all();
+        $terms = [];
+
+        foreach ($ids === [] ? [] : DB::table('terms')->whereIn('id', $ids)->get(['id', 'name', 'taxonomy', 'parent_id']) as $row) {
+            $terms[(string) $row->id] = ['name' => (string) $row->name, 'taxonomy' => (string) $row->taxonomy, 'top' => $row->parent_id === null];
+        }
+
+        return $terms;
     }
 
     /**
@@ -166,15 +202,15 @@ final class NavigationTree
      * URL and is never current: it leads nowhere.
      *
      * @param  array<string, array{type: string, title: string}>  $contents
-     * @param  array<string, string>  $terms
+     * @param  array<string, array{name: string, taxonomy: string, top: bool}>  $terms
      * @param  array<string, string>  $paths
      *
-     * @return array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null}|null
+     * @return array{label: string, url: string|null, current: bool, inside: bool, opensNewTab: bool, heading: bool, network: string|null, icon: string|null, description: string|null, term: TermLink|null}|null
      */
     private static function drawn(object $item, array $contents, array $terms, array $paths, string $currentPath): ?array
     {
         if ((string) $item->kind === 'heading') {
-            return ['label' => (string) $item->label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null, 'description' => self::words($item)];
+            return ['label' => (string) $item->label, 'url' => null, 'current' => false, 'inside' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null, 'icon' => self::icon($item), 'description' => self::words($item), 'term' => null];
         }
 
         $target = (string) $item->target_id;
@@ -186,7 +222,7 @@ final class NavigationTree
                 ? [Addresses::toUrl($paths["content:{$target}"], $contents[$target]['type']), $contents[$target]['title']]
                 : [null, ''],
             'term' => isset($terms[$target], $paths["term:{$target}"])
-                ? [Addresses::toUrl($paths["term:{$target}"]), $terms[$target]]
+                ? [Addresses::toUrl($paths["term:{$target}"]), $terms[$target]['name']]
                 : [null, ''],
             default => [(string) $item->url, (string) $item->url],
         };
@@ -197,17 +233,33 @@ final class NavigationTree
 
         // An outside address is never the page being shown.
         $onThisSite = str_starts_with($url, '/') && ! str_starts_with($url, '//');
+        $term = (string) $item->kind === 'term' ? PublishedCounts::link($target, $terms[$target]['name'], $url, $terms[$target]['taxonomy'], $terms[$target]['top']) : null;
+
+        if ($term !== null) {
+            // A theme that shows one section's number shows every section's, so they are counted together (issue 1949).
+            app(PublishedCounts::class)->together($term->taxonomy, $target);
+        }
 
         return [
             'label' => $item->label !== null && $item->label !== '' ? (string) $item->label : $title,
             'url' => $url,
             'current' => $onThisSite && $currentPath !== '' && $url === $currentPath,
+            // Known once the whole tree is, plugins' items among it: inside().
+            'inside' => false,
             'opensNewTab' => (bool) $item->opens_new_tab,
             'heading' => false,
             // From the link's host, so a theme need not guess (nothing for a heading or a language).
             'network' => SocialNetwork::of($url),
+            'icon' => self::icon($item),
             'description' => self::words($item),
+            'term' => $term,
         ];
+    }
+
+    /** The name of the icon someone chose for the item, or null. */
+    private static function icon(object $item): ?string
+    {
+        return $item->icon === null || $item->icon === '' ? null : (string) $item->icon;
     }
 
     /** The few words someone gave the item for a theme to draw under it, or null. */
@@ -222,7 +274,7 @@ final class NavigationTree
      * the item's label, else the page's language, opening them; nothing on a
      * page with no other version. Its options are the item's.
      *
-     * @return array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, parent: string|null}>
+     * @return array<string, LooseItem>
      */
     private static function switcher(object $item): array
     {
@@ -240,12 +292,12 @@ final class NavigationTree
         if (($options['dropdown'] ?? false) === true) {
             $current = array_values(array_filter(app(Alternates::class)->current(), fn (Alternate $alternate): bool => $alternate->current));
             $label = $item->label !== null && $item->label !== '' ? (string) $item->label : ($current[0]->name ?? __('Languages'));
-            $drawn[$id] = ['label' => $label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null, 'description' => self::words($item), 'parent' => $parent];
+            $drawn[$id] = ['label' => $label, 'url' => null, 'current' => false, 'inside' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null, 'icon' => null, 'description' => self::words($item), 'term' => null, 'parent' => $parent];
             $parent = $id;
         }
 
         foreach ($links as $number => $link) {
-            $drawn["{$id}:{$number}"] = ['label' => $link['label'], 'url' => $link['url'], 'current' => $link['current'], 'opensNewTab' => false, 'heading' => false, 'network' => null, 'description' => null, 'parent' => $parent];
+            $drawn["{$id}:{$number}"] = ['label' => $link['label'], 'url' => $link['url'], 'current' => $link['current'], 'inside' => false, 'opensNewTab' => false, 'heading' => false, 'network' => null, 'icon' => null, 'description' => null, 'term' => null, 'parent' => $parent];
         }
 
         return $drawn;
@@ -256,9 +308,9 @@ final class NavigationTree
      * was left out never reaches here, and a heading with nothing drawn
      * under it is left out: it would open nothing.
      *
-     * @param  array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, parent: string|null}>  $addressed
+     * @param  array<string, LooseItem>  $addressed
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>
+     * @return list<DrawnItem>
      */
     private static function children(array $addressed, ?string $parent): array
     {

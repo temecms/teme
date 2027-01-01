@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Domain\Import\File\FileAddresses;
+use App\Domain\Import\File\ItemRows;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Fixtures\Import\ExportFiles;
 use Tests\Fixtures\Import\FileImports;
@@ -71,6 +73,39 @@ it('reads a published post’s address after its language’s prefix, as Polylan
     ], [fagLanguage(901, 'en'), fagLanguage(902, 'hi'), fagLanguage(903, 'fr')]));
 
     expect(FileAddresses::structure($file->id))->toBe('/%postname%/');
+});
+
+it('finds the base of categories in links written without the site address’s www, and the other way round (issue 1558)', function (string $site, string $linked): void {
+    $bytes = str_replace(['https://old.example', '<p>Words.</p>'], [$site, "<p><a href=\"{$linked}/topics/spring/\">Spring</a></p>"], fagFile(
+        [[301, 'spring-tides', 'publish', 'https://old.example/spring-tides/', null]],
+        ['<wp:category><wp:term_id>950</wp:term_id><wp:category_nicename><![CDATA[spring]]></wp:category_nicename><wp:category_parent><![CDATA[]]></wp:category_parent><wp:cat_name><![CDATA[Spring]]></wp:cat_name></wp:category>'],
+    ));
+    $file = FileImports::ready('companion-site.xml', $this->admin, $bytes);
+
+    expect(FileAddresses::bases($file->id)['category_base'])->toBe('topics');
+})->with([
+    'a site with www' => ['https://www.old.example', 'https://old.example'],
+    'a site without' => ['https://old.example', 'https://www.old.example'],
+]);
+
+it('writes every media file’s addresses, more than one page of them (issue 1473)', function (): void {
+    $file = FileImports::ready('companion-site.xml', $this->admin);
+    $before = DB::table('import_file_rows')->where('file_id', $file->id)->where('list', ItemRows::MEDIA)->count();
+    $media = fn (int $id): array => ['file_id' => $file->id, 'list' => ItemRows::MEDIA, 'object_id' => $id, 'payload' => json_encode([
+        'id' => $id, 'url' => "https://old.example/wp-content/uploads/{$id}.jpg", 'attachment_page' => "https://old.example/picture-{$id}/", 'metadata' => ['sizes' => ['medium' => ['file' => "{$id}-300x200.jpg"]]],
+    ], JSON_THROW_ON_ERROR)];
+    DB::table('import_file_rows')->insert(array_map($media, range(50_001, 51_100)));
+
+    foreach (range(1, 2) as $ignored) {
+        FileAddresses::write($file->id, ['category_base' => 'category', 'tag_base' => 'tag']);
+    }
+
+    $rows = fn (string $kind) => DB::table('import_file_rows')->where('file_id', $file->id)->where('list', FileAddresses::listOf($kind));
+
+    expect($rows('attachment_file')->count())->toBe($before + 1_100)
+        ->and($rows('attachment_page')->where('object_id', '>', 50_000)->count())->toBe(1_100)
+        ->and(json_decode((string) $rows('attachment_file')->where('object_id', 51_100)->value('payload'), true)['files'])->toBe(['full' => 'https://old.example/wp-content/uploads/51100.jpg', 'medium' => 'https://old.example/wp-content/uploads/51100-300x200.jpg'])
+        ->and($rows('post')->count())->toBeGreaterThan(0);
 });
 
 it('still finds no structure when published posts follow none of WordPress’s own', function (): void {

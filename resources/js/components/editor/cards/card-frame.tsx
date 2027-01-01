@@ -110,6 +110,12 @@ export function CardFrame({
                 className={cn(
                     // The admin's own type, not the article's (issue 1894).
                     'text-body flex h-10 min-w-0 items-center gap-1 px-2 font-sans leading-normal',
+                    // A phone gives the tools a row of their own under the name (issue 2031).
+                    selected &&
+                        !collapsed &&
+                        'max-sm:h-auto max-sm:min-h-10 max-sm:flex-wrap max-sm:pb-1',
+                    // The drag handle stands over the card's edge there, as the page has no margin for it (issue 2073).
+                    selected && 'max-sm:ps-12',
                     selected || collapsed || open
                         ? 'visible'
                         : 'invisible group-focus-within:visible group-hover:visible',
@@ -124,7 +130,10 @@ export function CardFrame({
                     </span>
                 )}
                 {selected && !collapsed && (
-                    <div className="ml-2 flex min-w-0 items-center gap-1">
+                    <div
+                        data-slot="card-tools"
+                        className="ml-2 flex min-w-0 items-center gap-1 max-sm:order-last max-sm:ml-0 max-sm:w-full max-sm:flex-wrap"
+                    >
                         {onReplace && (
                             <Button
                                 type="button"
@@ -253,6 +262,7 @@ export function TextSetting({
     onChange,
     multiline = false,
     placeholder,
+    disabled = false,
 }: {
     label: string;
     hint?: string;
@@ -260,6 +270,7 @@ export function TextSetting({
     onChange: (value: string) => void;
     multiline?: boolean;
     placeholder?: string;
+    disabled?: boolean;
 }) {
     const text = typeof value === 'string' ? value : '';
 
@@ -271,8 +282,11 @@ export function TextSetting({
                         {...props}
                         rows={3}
                         autoGrow
+                        // A setting looks like the boxes beside it, not like the article (issue 2030).
+                        className="border-edge bg-surface border focus-visible:border-transparent"
                         value={text}
                         placeholder={placeholder}
+                        disabled={disabled}
                         onChange={(event) => onChange(event.target.value)}
                     />
                 ) : (
@@ -280,6 +294,7 @@ export function TextSetting({
                         {...props}
                         value={text}
                         placeholder={placeholder}
+                        disabled={disabled}
                         onChange={(event) => onChange(event.target.value)}
                     />
                 )

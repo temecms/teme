@@ -27,6 +27,7 @@ use App\Providers\ImportServiceProvider;
 use App\Providers\InsertionsServiceProvider;
 use App\Providers\JsonLdServiceProvider;
 use App\Providers\LanguageServiceProvider;
+use App\Providers\MailServiceProvider;
 use App\Providers\ManageApiServiceProvider;
 use App\Providers\MeaningIndexServiceProvider;
 use App\Providers\MeaningServiceProvider;
@@ -56,6 +57,9 @@ return [
     SecurityServiceProvider::class,
 
     DeploymentServiceProvider::class,
+
+    // After DeploymentServiceProvider, which registers the status checks.
+    MailServiceProvider::class,
 
     TypesServiceProvider::class,
     AddressServiceProvider::class,

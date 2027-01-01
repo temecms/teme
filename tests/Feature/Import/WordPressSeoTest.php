@@ -112,6 +112,10 @@ it('keeps the social image by its attachment or its file, says a missing one, an
         ->and($byFile['fields'][BuiltInFields::SOCIAL_IMAGE])->toBe(['id' => '01K5Z0F1ED0000000000HARBOR', 'alt' => null, 'decorative' => false])
         ->and($missing['fields'])->not->toHaveKey(BuiltInFields::SOCIAL_IMAGE)
         ->and($missing['missingImage'])->toBeTrue()
+        // What the picture pass finds it by, once its file is here (issue 1478).
+        ->and($missing['waitingImage'])->toBe(['a:99', 'f:2024/05/gone.jpg'])
+        ->and($byId['waitingImage'])->toBe([])
+        ->and($outside['waitingImage'])->toBe([])
         ->and(wpsCodes($missing))->toBe(['seo.social-image-missing'])
         ->and($outside['fields'])->not->toHaveKey(BuiltInFields::SOCIAL_IMAGE)
         ->and($outside['missingImage'])->toBeFalse()
@@ -140,5 +144,5 @@ it('gives the primary term the plugin chose in the type’s category taxonomy, a
     $none = $this->seo->read(wpsValues(['primary_terms' => ['category' => 7], 'title' => 'Harbour']), 12, null, [], null);
 
     expect($read['primaryTermId'])->toBe(7)
-        ->and($none)->toBe(['fields' => [], 'primaryTermId' => null, 'pendingCanonical' => null, 'missingImage' => false, 'shortened' => [], 'messages' => []]);
+        ->and($none)->toBe(['fields' => [], 'primaryTermId' => null, 'pendingCanonical' => null, 'missingImage' => false, 'waitingImage' => [], 'shortened' => [], 'messages' => []]);
 });

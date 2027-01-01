@@ -330,6 +330,11 @@ export type ContentEditPage = {
     can: EditorSession['can'];
     /** The people an item may be credited to, for someone who may change who wrote it; null for anyone else. */
     authors: EditorAuthorChoice[] | null;
+    /** The item it sits under, and whether this person may change that; null for a type that doesn't nest (issue 57). */
+    place: {
+        parent: { id: string; title: string } | null;
+        canMove: boolean;
+    } | null;
     /** 'region' for a theme's region, which opens in the editor's theme-region mode (1.6e). */
     kind: 'content' | 'region';
     /** A theme region's cards: the only ones its menus offer. Null for any other item. */
@@ -355,6 +360,8 @@ export type ContentEditPage = {
     siteUrl: string;
     /** The site's zone, as an IANA name: every time the editor shows is on its clock. */
     siteTimezone: string;
+    /** The sites whose pictures may stay there, without www (Settings › Media). */
+    pictureHosts: string[];
     /** The Publish panel's Discussion row (I-687): the item's state and the days after publishing that new comments stop (0, never); null while comments are off or for a type that takes none. Whoever may publish sets it (`session.can.publish`). */
     discussion: { value: Discussion; closeAfterDays: number } | null;
     /** The Search and social section's rules beside the fields (EditorSearchAndSocial). */
@@ -530,8 +537,8 @@ export type PluginSearchTab = {
     label: string;
     description: string;
     position: 'after-search' | 'after-social' | 'last';
-    /** Where the editor draws it: a tab in Search and social, or a section in the side panel. */
-    placement: 'tab' | 'side';
+    /** Where the editor draws it: a tab in Search and social, a section in the side panel, or the Search tab itself. */
+    placement: 'tab' | 'side' | 'search';
     fields: PluginSearchField[];
 };
 

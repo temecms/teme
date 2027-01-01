@@ -71,12 +71,12 @@ it('refuses a theme that names a parent, saying Teme has none', function (string
         ->toContain('Teme has no parent or child themes: copy the theme you would build on, and change the copy.');
 })->with(['parent', 'extends']);
 
-it('keeps the default theme on Teme 2.0, whose 1.x plugin kit meets its requires.teme (issue 1183)', function (): void {
+it('keeps the default theme on Teme 5, whose plugin kit meets its requires.teme (issue 1183)', function (): void {
     // No cached verdict, so the manifest is read and checked against this version.
-    config(['teme.theme_paths' => [], 'teme.version' => '2.0.0', 'teme.theme_cache' => sys_get_temp_dir().'/teme-themes-none-'.getmypid().'.php']);
+    config(['teme.theme_paths' => [], 'teme.version' => '5.0.0', 'teme.theme_cache' => sys_get_temp_dir().'/teme-themes-none-'.getmypid().'.php']);
     app()->forgetInstance(ThemeRegistry::class);
 
-    expect(TemeVersion::kit())->toStartWith('1.')
+    expect(TemeVersion::kit())->toStartWith('2.')
         ->and(app(ThemeRegistry::class)->find('default')?->errors)->toBe([]);
 });
 

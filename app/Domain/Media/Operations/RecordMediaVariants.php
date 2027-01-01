@@ -28,6 +28,7 @@ use App\Domain\Media\Operations\Input\RecordMediaVariantsInput;
 use App\Domain\Media\Queries\ShareImageUse;
 use App\Domain\Media\Queries\SiteIconUse;
 use App\Domain\Media\RecordedVariants;
+use App\Domain\Media\SvgCleaner;
 use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Seo\SocialCards;
 use App\Domain\Settings\SettingsRegistry;
@@ -76,14 +77,14 @@ final class RecordMediaVariants extends BaseOperation
     }
 
     /**
-     * Whether the image is the site's default social image or its icon, and
+     * Whether the image is on one of the site's own cards or its icon, and
      * the person may choose which one is: it needs its sizes whoever may
      * edit the image itself (issue 74).
      */
     private static function choseForSite(User $user, string $mediaId): bool
     {
         $groups = array_keys(array_filter([
-            SearchAndSocial::KEY => SocialCards::defaultImage() === $mediaId,
+            SearchAndSocial::KEY => in_array($mediaId, SocialCards::images(), true),
             SiteIconUse::GROUP => SiteIconUse::chosen() === $mediaId,
         ]));
 
@@ -133,9 +134,10 @@ final class RecordMediaVariants extends BaseOperation
 
         // A remake that began before the image was first used so lands
         // without its share images: make them now. Same for the
-        // site icon's favicon sizes (issue 388).
-        $needsShare = ! isset($map['social']) && ShareImageUse::wanted((string) $media->id);
-        $needsIcon = ! isset($map['icon-32']) && SiteIconUse::wanted((string) $media->id);
+        // site icon's favicon sizes (issue 388). An SVG has neither.
+        $pixels = $media->extension !== SvgCleaner::EXTENSION;
+        $needsShare = $pixels && ! isset($map['social']) && ShareImageUse::wanted((string) $media->id);
+        $needsIcon = $pixels && ! isset($map['icon-32']) && SiteIconUse::wanted((string) $media->id);
 
         if ($needsShare || $needsIcon) {
             // On a site that makes copies on request, only the missing extras: the widths are made when asked for.

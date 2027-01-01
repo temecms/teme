@@ -6,6 +6,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import type { CardLayout } from '@/types/list-pages';
 import type { Column, SortDirection } from './data-table';
+import { holdsOf } from './holds';
 import { StackedCard } from './stacked-card';
 
 /** Whether a cell draws anything: an empty one leaves no fact, and no dot. */
@@ -100,13 +101,14 @@ export function ListCards<Row>({
                 aria-label={caption}
                 data-slot="list-cards"
                 data-card-facts={layout.facts.join(' ')}
-                className="grid gap-3"
+                className="grid grid-cols-1 gap-3 wrap-anywhere"
             >
                 {rows.map((row) => {
                     const key = rowKey(row);
                     const shown = facts
                         .map((column) => ({
                             id: column.id,
+                            holds: holdsOf(column),
                             node: column.cell(row),
                         }))
                         .filter((fact) => drawn(fact.node));
@@ -116,7 +118,7 @@ export function ListCards<Row>({
                             key={key}
                             data-slot="list-card"
                             data-selected={selectedKeys?.has(key) || undefined}
-                            className="group/card bg-surface shadow-raised data-[selected]:bg-accent-soft grid gap-2 rounded-lg p-4"
+                            className="group/card bg-surface shadow-raised data-[selected]:bg-accent-soft grid grid-cols-1 gap-2 rounded-lg p-4"
                         >
                             <div className="flex items-start gap-2">
                                 {select !== undefined && (
@@ -130,6 +132,7 @@ export function ListCards<Row>({
                                 )}
                                 <div
                                     data-card="title"
+                                    data-holds="text"
                                     className="min-w-0 flex-1"
                                 >
                                     {title?.cell(row)}
@@ -162,7 +165,10 @@ export function ListCards<Row>({
                                                         ·
                                                     </span>
                                                 )}
-                                                <span data-fact={fact.id}>
+                                                <span
+                                                    data-fact={fact.id}
+                                                    data-holds={fact.holds}
+                                                >
                                                     {fact.node}
                                                 </span>
                                             </Fragment>
@@ -173,6 +179,7 @@ export function ListCards<Row>({
                             {body !== undefined && (
                                 <div
                                     data-card="body"
+                                    data-holds={holdsOf(body)}
                                     className="text-body text-ink-2"
                                 >
                                     {body.cell(row)}

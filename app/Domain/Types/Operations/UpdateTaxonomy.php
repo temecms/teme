@@ -125,6 +125,7 @@ final class UpdateTaxonomy extends BaseOperation
         $this->refuse([
             ...$this->taxonomyTakenProblems($next, new: false, newBase: $becomesPublic),
             ...$this->termProblems($next, $current),
+            ...self::pluginTypeProblems([...array_diff($stored, $storedBefore), ...array_diff($storedBefore, $stored)]),
             ...$this->takenOffProblems($current, $takenOff),
         ]);
 

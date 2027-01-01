@@ -85,37 +85,44 @@ final class ReleaseNotes
     }
 
     /**
-     * What these releases bring, in the changelog's own words: the bold start
-     * of each line under Added, in the order given, or of those under Fixed
-     * when nothing was added.
+     * What one release brings, in the changelog's own words (issue 1918): its
+     * opening words, then each heading's items, an item's first sentence apart
+     * from the rest. The numbers of issues, which say nothing to a reader, go.
      *
-     * @param  list<string>  $notes  each release's notes, newest first
-     *
-     * @return list<string>
+     * @return array{intro: ?string, groups: list<array{heading: string, items: list<array{title: string, words: string}>}>}
      */
-    public static function headlines(array $notes, int $most = 5): array
+    public static function changes(string $markdown): array
     {
-        foreach (['Added', 'Fixed'] as $wanted) {
-            $found = [];
+        $intro = null;
+        $groups = [];
 
-            foreach ($notes as $markdown) {
-                $heading = '';
+        foreach (self::outline($markdown) as $section) {
+            if ($section['items'] === []) {
+                $intro ??= $groups === [] && $section['paragraphs'] !== [] ? self::withoutIssues($section['paragraphs'][0]) : null;
 
-                foreach (preg_split('/\R/', $markdown) ?: [] as $line) {
-                    if (preg_match('/^#{2,3}\s+(.*)$/', trim($line), $title) === 1) {
-                        $heading = $title[1];
-                    } elseif (str_starts_with($heading, $wanted) && preg_match('/^[-*]\s+\*\*(.+?)\*\*/', trim($line), $bold) === 1) {
-                        $found[] = rtrim(self::plain($bold[1]), '.,:;');
-                    }
-                }
+                continue;
             }
 
-            if ($found !== []) {
-                return array_slice(array_values(array_unique($found)), 0, $most);
-            }
+            $groups[] = ['heading' => $section['heading'] ?? '', 'items' => array_map(self::item(...), $section['items'])];
         }
 
-        return [];
+        return ['intro' => $intro, 'groups' => $groups];
+    }
+
+    /**
+     * @return array{title: string, words: string}
+     */
+    private static function item(string $text): array
+    {
+        $parts = preg_split('/(?<=[.!?])\s+(?=[\p{Lu}“"])/u', self::withoutIssues($text), 2) ?: [];
+
+        return ['title' => rtrim($parts[0] ?? '', '.'), 'words' => $parts[1] ?? ''];
+    }
+
+    /** The text without "(#12)" or "(#12, #34)", the space before it included. */
+    private static function withoutIssues(string $text): string
+    {
+        return trim((string) preg_replace('/\s*\(#\d+(?:(?:,| and|, and)\s*#\d+)*\)/', '', $text));
     }
 
     /** The text with bold, italic marks and backticks removed and links reduced to their text. */

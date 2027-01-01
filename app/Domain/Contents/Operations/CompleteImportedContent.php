@@ -121,7 +121,7 @@ final class CompleteImportedContent extends BaseOperation
         MediaProjection::sync($content, $input->actorId());
         LinkProjection::sync($content);
         SearchText::sync($content);
-        app(PathProjection::class)->syncContent($content);
+        app(PathProjection::class)->syncContent($content, announce: false);
 
         $content->refresh();
         $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::CONTENT, (string) $content->id, [...$shown, ...Footprints::content($content)]));

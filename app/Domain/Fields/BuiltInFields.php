@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Fields;
 
+use App\Domain\Fields\Types\BlocksField;
 use App\Domain\Fields\Types\BooleanField;
 use App\Domain\Fields\Types\CanonicalField;
 use App\Domain\Fields\Types\MediaField;
@@ -25,6 +26,7 @@ use App\Domain\Fields\Types\TermField;
 use App\Domain\Fields\Types\TextareaField;
 use App\Domain\Fields\Types\TextField;
 use App\Domain\StructuredData\TypeSchemas;
+use App\Domain\Types\CoreTypes;
 
 final class BuiltInFields
 {
@@ -68,8 +70,14 @@ final class BuiltInFields
     public const string INSERTIONS_OFF = '01K5Z0F1ED00000000000000XF';
 
     /**
-     * No field names a type: each applies to every type that supports its
-     * feature, so a type registered later gets them by declaring it.
+     * @since 5.0.0
+     */
+    public const string HIDDEN_CARDS = '01K5Z0F1ED00000000000000HC';
+
+    /**
+     * No field names a type but a region's own: each applies to every type
+     * that supports its feature, so a type registered later gets them by
+     * declaring it.
      */
     public static function register(FieldRegistry $registry): void
     {
@@ -96,5 +104,7 @@ final class BuiltInFields
         $registry->register(new Field(self::ARTICLE_TYPE, 'article_type', 'Article type', 'What kind of article search engines are told this is, if it is one. Empty uses the default for its type.', new SelectField, [], '0.1.0', options: ['' => 'Default for its type', 'Article' => 'Article', 'NewsArticle' => 'News article', 'BlogPosting' => 'Blog post', TypeSchemas::NONE => 'Not an article'], feature: 'seo', place: FieldPlace::Core));
         // Turns every insertion off on this item (I-064): every type with public pages search engines read has it.
         $registry->register(new Field(self::INSERTIONS_OFF, 'insertions_off', 'No inserted content', 'Turns off ads and other content plugins place inside this item.', new BooleanField, [], '0.8.0', feature: 'seo', place: FieldPlace::Core));
+        // A region's cards that are kept and not drawn (issue 1905): kept beside the document, so no card has to know of it.
+        $registry->register(new Field(self::HIDDEN_CARDS, 'hidden_cards', 'Hidden cards', 'The cards of a region that are kept, with their settings, and not shown on the site.', new BlocksField, [CoreTypes::REGION], '5.0.0', place: FieldPlace::Core));
     }
 }

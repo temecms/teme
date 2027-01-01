@@ -5,7 +5,7 @@
     "label": "Sharely",
     "description": "Adds a pinning switch and a note to the image card for a sharing tool.",
     "version": "1.0.0",
-    "requires": { "teme": "^1.20" },
+    "requires": { "teme": "^2.0" },
     "plugin": "Example\\Sharely\\Sharely",
     "capabilities": ["cards.attributes"],
     "contributes": {

@@ -16,11 +16,17 @@ namespace App\Providers;
 
 use App\Domain\Dashboard\DashboardPanel;
 use App\Domain\Dashboard\DashboardRegistry;
+use App\Domain\Dashboard\Panels\LatestPosts;
 use App\Domain\Dashboard\Panels\MyDrafts;
 use App\Domain\Dashboard\Panels\MyItemsInReview;
 use App\Domain\Dashboard\Panels\MyRecentEdits;
+use App\Domain\Dashboard\Panels\NeedsYou;
+use App\Domain\Dashboard\Panels\NewComments;
+use App\Domain\Dashboard\Panels\Publishing;
+use App\Domain\Dashboard\Panels\RecentWork;
 use App\Domain\Dashboard\Panels\ReturnedToMe;
 use App\Domain\Dashboard\Panels\Scheduled;
+use App\Domain\Dashboard\Panels\SiteHealth;
 use App\Domain\Dashboard\Panels\WaitingForMyReview;
 use App\Domain\Plugins\Area\PluginHomePanels;
 use App\Domain\Plugins\Pages\PluginPageEntries;
@@ -43,14 +49,21 @@ final class DashboardServiceProvider extends ServiceProvider
             $registry->register(new DashboardPanel('returned_to_me', 'Returned to you', 150, ReturnedToMe::class, [], 'mine', size: 'medium'));
             $registry->register(new DashboardPanel('my_items_in_review', 'Your items in review', 200, MyItemsInReview::class, [], 'all', seeAllQuery: ['review' => 'submitted'], size: 'medium'));
             $registry->register(new DashboardPanel('my_drafts', 'Your drafts', 300, MyDrafts::class, ['create'], 'drafts', seeAllMine: true, size: 'medium'));
-            $registry->register(new DashboardPanel('scheduled', 'Scheduled', 400, Scheduled::class, ['create'], 'scheduled', size: 'small'));
+            $registry->register(new DashboardPanel('scheduled', 'Coming up', 400, Scheduled::class, ['create'], 'scheduled', size: 'small'));
             $registry->register(new DashboardPanel('my_recent_edits', 'You edited recently', 500, MyRecentEdits::class, ['create'], size: 'small'));
             $registry->register(new DashboardPanel('quick_draft', 'Quick draft', 600, null, ['create'], size: 'small', kind: 'quick-draft'));
-            // Same checks as the top-bar site status: summary lines on Home (small packs with other smalls).
-            $registry->register(new DashboardPanel('site_status', 'Site status', 50, null, [], size: 'small', kind: 'site-status'));
+            // The same checks as the top bar's site status.
+            $registry->register(new DashboardPanel('site_status', 'Site health', 50, null, [], size: 'small', kind: 'site-status', data: SiteHealth::class));
 
-            // This week's views and visitors from the figures cache (issue 609): first in Your work, drawn large, and it says what it lacks when no source is chosen.
-            $registry->register(new DashboardPanel('this_week', 'This week', 40, null, [], size: 'large', kind: 'figures'));
+            // Views and visitors from the figures cache (issue 609); it says what it lacks when no source is chosen.
+            $registry->register(new DashboardPanel('this_week', 'Readers', 40, null, [], size: 'large', kind: 'figures'));
+
+            // The default Home since issue 1900, which Dashboard::defaults() puts in order for each person.
+            $registry->register(new DashboardPanel('needs_you', 'Needs you', 10, null, [], size: 'large', kind: 'needs', data: NeedsYou::class));
+            $registry->register(new DashboardPanel('latest_posts', 'Latest posts', 60, null, [], size: 'large', kind: 'latest', data: LatestPosts::class));
+            $registry->register(new DashboardPanel('recent_work', 'Recent work', 70, null, [], size: 'large', kind: 'work', data: RecentWork::class));
+            $registry->register(new DashboardPanel('publishing', 'Publishing', 80, null, [], size: 'small', kind: 'publishing', data: Publishing::class));
+            $registry->register(new DashboardPanel('new_comments', 'New comments', 90, null, [], size: 'small', kind: 'comments', data: NewComments::class));
 
             // Plugins' panels come after core's, each owned by its plugin (docs/guides/developers/plugins/home-panels.md).
             foreach (app(PluginHomePanels::class)->declared() as $declared) {

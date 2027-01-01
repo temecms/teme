@@ -209,6 +209,32 @@ it('searches, filters, sorts and pages the table, and acts on rows', function ()
     cmNoJavaScriptErrors($page);
 });
 
+it('names the rows ticked on another page before they are deleted, and shows the page before one left empty (issues 1701 and 1702)', function (): void {
+    DB::table('placard_ads')->whereIn('name', ['Ad 02', 'Ad 03', 'Ad 04', 'Ad 05'])->delete();
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1280, 900), '/admin/plugin/placard/ads');
+    cmWaitUntil($page, "{$this->rows} === 20");
+    $first = trim((string) $page->script('() => document.querySelector(\'[data-test="area-table"] tbody [aria-label^="Select "]\').getAttribute("aria-label").slice(7)'));
+
+    $page->click("[data-test=\"area-table\"] [aria-label=\"Select {$first}\"]")
+        ->click('[data-test="area-table"] [aria-label="Next page"]');
+    cmWaitUntil($page, "{$this->rows} === 1");
+    $page->click('[data-test="area-bulk-delete"]');
+    cmWaitUntil($page, "document.querySelector('[role=\"alertdialog\"], [role=\"dialog\"]')?.textContent.includes('Delete {$first}?')");
+    $page->keys('[role="alertdialog"], [role="dialog"]', 'Escape');
+    cmWaitUntil($page, "document.querySelector('[role=\"alertdialog\"], [role=\"dialog\"]') === null");
+
+    // The last page's only row goes, and the first page is shown.
+    $page->click('[data-test="area-table"] tbody tr [data-test="row-menu"]');
+    shellSettled($page, '[role="menu"]');
+    $page->click('[role="menu"] [role="menuitem"]:has-text("Delete")');
+    cmWaitUntil($page, "document.querySelector('[role=\"alertdialog\"], [role=\"dialog\"]') !== null");
+    shellSettled($page, '[role="alertdialog"], [role="dialog"]');
+    $page->click('[role="alertdialog"] button:text-is("Delete"), [role="dialog"] button:text-is("Delete")');
+    cmWaitUntil($page, "{$this->rows} === 20");
+
+    expect(DB::table('placard_ads')->count())->toBe(20);
+});
+
 it('adds an ad through its form: a condition shows a field, a repeater adds, moves, collapses and removes, and save shows the toast', function (int $width): void {
     $page = cmNavigate(cmSignIn($this->editor)->resize($width, 900), '/admin/plugin/placard/ads');
     cmWaitUntil($page, "{$this->rows} === 20");
@@ -242,7 +268,7 @@ it('adds an ad through its form: a condition shows a field, a repeater adds, mov
     cmWaitUntil($page, 'document.querySelectorAll(\'[data-field="versions"] [data-test="repeater-item"]\').length === 1');
 
     $page->click('[data-test="save-bar-save"]');
-    ($this->seen)($page, 'Saved.');
+    ($this->seen)($page, 'Ad saved.');
 
     $saved = DB::table('placard_ads')->where('name', 'Sponsor banner')->first();
     $data = json_decode((string) $saved?->data, true);

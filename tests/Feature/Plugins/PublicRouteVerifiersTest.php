@@ -13,6 +13,7 @@ use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
@@ -95,6 +96,15 @@ it('calls the plugin’s custom verifier class', function (): void {
 
     $this->post('/inbound/custom', [], ['X-Custom' => 'wrong'])->assertUnauthorized();
     expect(($this->hits)())->toBe(1);
+});
+
+it('refuses a request whose check breaks, and records it against the plugin (issue 1723)', function (): void {
+    Exceptions::fake();
+
+    $this->post('/inbound/custom', [], ['X-Custom' => 'malformed'])->assertUnauthorized();
+
+    expect(($this->hits)())->toBe(0);
+    Exceptions::assertReported(fn (RuntimeException $failure): bool => str_contains($failure->getMessage(), 'read that signature'));
 });
 
 it('answers 413 over maxBody before verification, so the handler never runs', function (): void {

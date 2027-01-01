@@ -121,15 +121,21 @@ final readonly class RoutedSiteSearch implements SiteSearch
 
     /**
      * The engine's hits the visitor may see: published, public, of a searched type and in the language searched.
-     * Each snippet is escaped, and only a mark survives (the snippet is printed raw on the cached page).
+     * Each snippet is text, which Snippet::html() escapes as it writes it on the page.
      */
     private function shown(SearchHits $hits, SearchRequest $request): SearchHits
     {
         $types = $this->core->searchable($request->types);
         $ids = array_map(fn (SearchHit $hit): string => $hit->contentId, $hits->hits);
 
+        // Its counts, of the types a search may find, across them all as the contract says (issue 1729).
+        $counts = array_filter(
+            array_intersect_key($request->counts ? $hits->counts : [], array_flip($this->core->searchable(null))),
+            fn (int $count): bool => $count > 0,
+        );
+
         if ($ids === [] || $types === []) {
-            return new SearchHits([], 0, false);
+            return new SearchHits([], 0, false, $counts);
         }
 
         $language = $request->language ?? app(SiteLanguages::class)->defaultTag();
@@ -152,19 +158,11 @@ final readonly class RoutedSiteSearch implements SiteSearch
 
         foreach ($hits->hits as $hit) {
             if (isset($allowed[$hit->contentId])) {
-                $kept[] = new SearchHit($hit->contentId, self::escaped($hit->snippetHtml));
+                $kept[] = $hit;
             }
         }
 
-        return new SearchHits($kept, max(0, $hits->total - (count($hits->hits) - count($kept))), false);
-    }
-
-    /**
-     * An engine's snippet, escaped, with only the marks that highlight a match left as they are.
-     */
-    private static function escaped(string $snippet): string
-    {
-        return str_replace(['&lt;mark&gt;', '&lt;/mark&gt;'], ['<mark>', '</mark>'], htmlspecialchars($snippet, ENT_QUOTES, 'UTF-8'));
+        return new SearchHits($kept, max(0, $hits->total - (count($hits->hits) - count($kept))), $hits->totalCapped, $counts);
     }
 
     /**

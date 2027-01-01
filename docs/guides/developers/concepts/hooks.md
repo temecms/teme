@@ -22,7 +22,7 @@ Hooks are how Teme tells a plugin what happened, or asks it to take part in a de
 
 A plugin that declares a Transform or a Collect of its own gives the type in a **static** method: `valueType()` for a Transform, `itemType()` for a Collect.
 
-`ContentPublished` is a Notification. It carries the item, the public revision, whether this was the first publish, when it was first published, and who acted.
+`ContentPublished` is a Notification. It carries the item, the public revision, whether this was the first publish, when it was first published, and who acted. Since `teme/contracts` 1.42.0 it is also sent, with `first` false, when Quick edit changes what readers see of a live item, such as its title, slug, author or date.
 
 ## After commit
 
@@ -37,6 +37,7 @@ Each needs `content.read`, except `ArticleLinks`. All but `ArticleLinks` are Not
 | Hook | When it is sent |
 |---|---|
 | `ContentScheduled` | A revision was set to go live later. `ContentPublished` follows when it does |
+| `ItemAddressChanged` | A live item's address changed, whatever changed it: its slug, its parent page, the site's address pattern, or a category in it. It carries the item and `formerUrl`, the address it had. Teme sends readers on from there itself. Since `teme/contracts` 1.42.0 |
 | `ContentUnpublished` | A public item was taken off the site |
 | `ContentReviewChanged` | An item was sent for review, or its review ended |
 | `ContentVisibilityChanged` | An item was made private, protected by a password, or public again. It never carries the password |
@@ -58,7 +59,7 @@ These are all Notifications, sent after commit.
 | `MediaRestored` | A file was taken out of the trash. | `media.read` |
 | `MediaDeleted` | A file in the trash was deleted for good. It carries the file as it was. | `media.read` |
 | `TermCreated` | A category or tag was created. | `content.read` |
-| `TermUpdated` | A category or tag was renamed, or its slug, parent or description changed. | `content.read` |
+| `TermUpdated` | A category or tag was renamed, or its slug, parent or description changed. `formerSlug` is the slug it had, or null when it kept it (since `teme/contracts` 1.42.0). | `content.read` |
 | `TermDeleted` | A category or tag was deleted. It carries the term as it was before its row went. | `content.read` |
 | `TermAssigned` | An item's terms changed. | `content.read` |
 | `PagesPurged` | A change removed public pages from the page cache. | `content.read` |
@@ -114,7 +115,7 @@ A listener that throws, or answers a value of the wrong type, never breaks the p
 
 - for a Notification, the other listeners still hear it;
 - for a Transform or a Collect, your listener is skipped and the others' work stands, unless the hook is marked to fail the change (`Failure` on the hook), when the whole change is refused instead;
-- for a Gate, the action is refused, with the words that your plugin couldn't check it, so it was stopped to be safe;
+- for a Gate, your listener is passed over and the action goes ahead, unless another plugin refuses it. Taking longer than its time counts as a failure too, so never rely on a Gate for what must not happen;
 - for a Resolve, the hook answers nothing, as if no listener had answered.
 
 A plugin whose `register()` throws is not started for that request, and anything it subscribed before throwing is removed. A job's handler that throws is reported and tried again, as [Jobs and schedules](../plugins/jobs.md) describes, and a public route's handler that throws answers the site's error page, as [Public routes](../plugins/public-routes.md) describes.
@@ -125,7 +126,7 @@ Nothing counts a plugin's failures or turns a plugin off for failing yet: a list
 
 Every hook, interface and class in `teme/contracts` that a plugin or theme codes against carries a `@since` tag in its docblock: the Teme version that first offered it. The generated hooks reference shows it as **Since**: `ContentPublished`, for one, has been there since 0.5.0, and `SettingsReader` since 0.1.0. A contract added later carries the later version: the jobs door and the content door, for two, since 1.0.0.
 
-Set `requires.teme` in your manifest to at least the highest **Since** of anything you use. A plugin that listens to `ContentPublished` needs Teme 0.5.0 or later; the handbook's first plugin asks for `"^1.0"`. The [contracts reference](../../../reference/contracts.md) gives the **Since** of every contract, and the newest version a checkout offers in its first lines. Teme refuses a package whose `requires.teme` doesn't accept the running version, so the check happens at enable rather than as an error on a live page.
+Set `requires.teme` in your manifest to at least the highest **Since** of anything you use. `ContentPublished` has been there since 0.5.0; the handbook's first plugin asks for the kit it was written for, `"^2.0"`. The [contracts reference](../../../reference/contracts.md) gives the **Since** of every contract, and the newest version a checkout offers in its first lines. Teme refuses a package whose `requires.teme` doesn't accept the running version, so the check happens at enable rather than as an error on a live page.
 
 In your own plugin's or theme's code, use `@since` however you like, or not at all. Teme neither reads nor checks it there.
 

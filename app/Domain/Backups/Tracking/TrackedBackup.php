@@ -22,6 +22,7 @@ use App\Domain\Backups\BackupResult;
 use App\Domain\Backups\BackupSite;
 use App\Domain\Backups\BackupTrigger;
 use App\Domain\Backups\BackupWords;
+use App\Domain\Backups\ExtensionsList;
 use App\Domain\Backups\Models\BackupDestination;
 use App\Domain\Backups\Operations\StartBackupRun;
 use App\Domain\Backups\Queries\BackupJobs;
@@ -114,7 +115,7 @@ final readonly class TrackedBackup
         }
 
         // A retried job carries its count on (I-104).
-        $total = $job->done + BackupSite::steps($this->places->inUse()->count());
+        $total = $job->done + BackupSite::steps($this->places->inUse()->count(), ExtensionsList::current() !== null);
         $reported = false;
 
         $progress = function (string $step) use ($jobId, $total, $say, &$reported): void {

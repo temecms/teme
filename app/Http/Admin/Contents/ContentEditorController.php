@@ -36,11 +36,13 @@ use App\Domain\Contents\Operations\UpdateContentDetails;
 use App\Domain\Contents\Queries\EditorPresence;
 use App\Domain\Contents\Queries\EditorSession;
 use App\Domain\Contents\Queries\EditorStages;
+use App\Domain\Contents\Queries\ParentChoices;
 use App\Domain\Contents\Queries\RevisionAuthor;
 use App\Domain\Contents\SaveWarnings;
 use App\Domain\Contents\Slugs;
 use App\Domain\Fields\FieldManifest;
 use App\Domain\Figures\Queries\FiguresReport;
+use App\Domain\Media\PictureHosts;
 use App\Domain\Media\Queries\MissingAltText;
 use App\Domain\Plugins\Editor\EditorPanels;
 use App\Domain\Plugins\Pages\PluginPageEntries;
@@ -79,6 +81,11 @@ final class ContentEditorController extends Controller
             'can' => $session->can,
             // The people an item may be credited to, for those who may change who wrote it (UpdateContentDetails); null for anyone else.
             'authors' => $request->user()?->can($types->ability($session->type, 'edit.any')) === true ? $authorOptions->all() : null,
+            // The item it sits under, and whether this person may change that; null for a type that doesn't nest (issue 57).
+            'place' => $region === null && $types->get($session->type)->hierarchical ? [
+                'parent' => app(ParentChoices::class)->chosen($content),
+                'canMove' => $request->user()?->can($types->ability($session->type, 'edit.any')) === true,
+            ] : null,
             'kind' => $region === null ? 'content' : 'region',
             'allowedCards' => $region['cards'] ?? null,
             'themeRegion' => $region === null ? null : ['label' => $region['label'], 'themeName' => $region['themeName'], 'inUse' => $region['inUse'], 'cardLabels' => $region['cardLabels'], 'max' => $region['max'], 'size' => $region['size'], 'takes' => $region['takes']],
@@ -90,6 +97,8 @@ final class ContentEditorController extends Controller
             'siteUrl' => url('/'),
             // Every time the editor shows or asks for is on this clock, named.
             'siteTimezone' => $settings->string('general', 'timezone'),
+            // The sites whose pictures may stay there, which Checks doesn't name (issue 587).
+            'pictureHosts' => app(PictureHosts::class)->all(),
             // The Discussion row: null while comments are off or for a type that takes none.
             'discussion' => $discussion->of($content),
             // The Search and social section's rules beside the fields (I-290).

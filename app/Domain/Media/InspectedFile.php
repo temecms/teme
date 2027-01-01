@@ -24,5 +24,28 @@ final readonly class InspectedFile
         public ?int $width,
         public ?int $height,
         public bool $animated,
+        /** What is stored in the file's place, such as an SVG once cleaned; null for the file as it is. */
+        public ?string $contents = null,
     ) {}
+
+    /**
+     * What is stored, opened to be read: the file at $path, or what takes its place.
+     *
+     * @return resource|false
+     */
+    public function open(string $path): mixed
+    {
+        if ($this->contents === null) {
+            return fopen($path, 'rb');
+        }
+
+        $stream = fopen('php://temp', 'r+b');
+
+        if ($stream !== false) {
+            fwrite($stream, $this->contents);
+            rewind($stream);
+        }
+
+        return $stream;
+    }
 }

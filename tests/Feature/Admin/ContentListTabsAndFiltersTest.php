@@ -88,7 +88,8 @@ it('draws a filter for each nesting taxonomy, its terms in tree order, and shows
         ->toContain('<TermSearchFilter')
         ->and(uiComponent('components/ui/select-field.tsx'))->toContain('option.depth')
         ->and(uiComponent('lib/term-tree.ts'))->toContain('export function inTreeOrder(')
-        ->and(uiComponent('components/list/bulk-edit-dialog.tsx'))->toContain('inTreeOrder(')
+        ->and(uiComponent('components/list/bulk-edit-fields.tsx'))->toContain('inTreeOrder(')
         ->not->toContain('function ordered(')
+        ->and(uiComponent('components/list/bulk-edit-dialog.tsx'))->not->toContain('function ordered(')
         ->not->toContain("only: ['termTrees']");
 });

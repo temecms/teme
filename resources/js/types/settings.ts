@@ -141,6 +141,63 @@ export type SecretStatus = {
     source: 'database' | 'environment' | null;
 };
 
+/** An email service Settings › Email offers, with its own words for what it asks. */
+export type EmailService = {
+    key: string;
+    name: string;
+    /** Made for sending from a site, a person's mailbox, or any other. */
+    kind: 'sending' | 'mailbox' | 'other';
+    host: string;
+    port: number;
+    /** The username, where it is the same for everyone. */
+    username: string | null;
+    usernameLabel: string;
+    passwordLabel: string;
+};
+
+/** Settings › Email (issue 646). */
+export type EmailSettingsPage = {
+    description: string;
+    values: {
+        service: string;
+        host: string;
+        port: number;
+        username: string;
+        from_name: string;
+        from_address: string;
+    };
+    /** Whether a password is kept. */
+    held: boolean;
+    version: number;
+    services: EmailService[];
+    /** What the server's own settings say, when they come first. */
+    server: {
+        mailer: string;
+        host: string;
+        port: string;
+        username: string;
+        name: string;
+        address: string;
+    } | null;
+    /** Whether an email leaves the site at all. */
+    sends: boolean;
+    through: string;
+    lastTest: { worked: boolean; to: string; at: string } | null;
+    /** The person's own address, where a test goes. */
+    me: string;
+    siteName: string;
+    domain: string;
+};
+
+/** How a test email went. */
+export type EmailTestResult = {
+    ok: boolean;
+    title: string;
+    words: string;
+    /** What the mail server said, when it refused. */
+    answer: string | null;
+};
+
 /** One Settings page in the Settings menu, as `settingsNav` shares it. */
 export type SettingsNavItem = {
     key: string;
@@ -400,5 +457,26 @@ export type SearchAndSocialPage = {
     values: Record<string, unknown>;
     media: Record<string, CardMedia | null>;
     publisher: PublisherScreen;
+    home: HomePageScreen;
     version: number;
+};
+
+/** The home page's part of Search and social (issue 2014): the page it is, or each language's words while it shows the latest posts. */
+export type HomePageScreen = {
+    front: { title: string; edit: string | null } | null;
+    languages: HomePageLanguage[];
+};
+
+export type HomePageLanguage = {
+    tag: string;
+    name: string;
+    isDefault: boolean;
+    /** The home page's address in this language. */
+    address: string;
+    site: string;
+    tagline: string;
+    /** Its own value of each setting, '' where it has none. */
+    words: Record<string, string>;
+    /** Its own picture. */
+    media: CardMedia | null;
 };

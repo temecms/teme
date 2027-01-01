@@ -3,11 +3,13 @@ import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 import ConnectedAccountsController from '@/actions/App/Http/Admin/Settings/ConnectedAccountsController';
 import { ConfirmAction } from '@/components/confirm-action';
-import { send } from '@/components/editor/editor-http';
+import { refusalLine, send } from '@/components/editor/editor-http';
 import { SettingsPanel } from '@/components/fields/settings-panel';
+import { showToast } from '@/components/flash-toast';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
+import { LongText } from '@/components/list/long-text';
 import { FreshPasswordInline } from '@/components/patterns/fresh-password';
 import { ResponsiveSheetContent } from '@/components/patterns/responsive-sheet';
 import { SettingsPage } from '@/components/patterns/settings-page';
@@ -475,7 +477,25 @@ function AppKeys({
                 setClientId('');
                 setSecret('');
                 router.reload({ only: ['providers'] });
+
+                return;
             }
+
+            // A server that failed says nothing by itself (issue 1642).
+            showToast({
+                type: 'error',
+                message: refusalLine(
+                    reply,
+                    __('The keys could not be saved. Try again.'),
+                ),
+            });
+        } catch {
+            showToast({
+                type: 'error',
+                message: __(
+                    'Teme couldn’t reach the server. Check your connection, then try again.',
+                ),
+            });
         } finally {
             setBusy(false);
         }
@@ -638,13 +658,13 @@ export default function ConnectedAccounts(props: Props) {
                     <Avatar>
                         <AvatarFallback>{row.initial}</AvatarFallback>
                     </Avatar>
-                    <span className="grid">
-                        <span className="text-ink font-medium">
+                    <span className="grid min-w-0 grid-cols-1">
+                        <LongText className="text-ink font-medium">
                             {row.label}
-                        </span>
-                        <span className="text-small text-ink-3">
+                        </LongText>
+                        <LongText className="text-small text-ink-3">
                             {row.handle}
-                        </span>
+                        </LongText>
                     </span>
                 </span>
             ),
@@ -680,13 +700,14 @@ export default function ConnectedAccounts(props: Props) {
             id: 'status',
             owner: 'core',
             header: __('Status'),
+            holds: 'state',
             cell: (row) => <State account={row} />,
         },
         {
             id: 'more',
             owner: 'core',
             header: <span className="sr-only">{__('Actions')}</span>,
-            className: 'w-px text-right',
+            holds: 'actions',
             cell: (row) => (
                 <span className="flex items-center justify-end gap-1">
                     <Button

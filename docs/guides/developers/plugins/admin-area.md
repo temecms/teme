@@ -29,7 +29,7 @@ Put the area under `contributes.area`:
 - `label` and `description`; the description stands under your plugin's name on its page;
 - `permission`, the id of one of your permissions;
 - `menu`, optional: the part of the menu your plugin fits, `content` for Content, `site` for Structure or `tools` for Manage. Manage when you leave it out. See [Where people find it](#where-people-find-it);
-- `icon`, optional: the Lucide name beside your plugin's name in the menu; the same set editor panels may use;
+- `icon`, optional: a Lucide name, the same set editor panels may use. It stands for your plugin only when it ships no picture. With one (the manifest's top-level `icon`), the menu, your page's heading and Go to all show the picture; with neither, a puzzle piece;
 - `purges`, the page-cache tags a write clears after it commits: `insertions`, `page-insertions`, or neither;
 - `pages`, one to eight, each with an `id`, a `label` and up to eight `blocks` (the ids `records` and `settings` are reserved);
 - `navigation` (optional, since `teme/contracts` 1.28.0): `tabs`, the default, or `sidebar`, which lists the pages at the side of the area from 1024 px wide and allows sixteen of them. There a page may have a `group`, the heading it is listed under; pages without one come first. On a narrower screen the pages are tabs. It may also be `menu`, eight pages at most, which Teme 4.0.0 and later draws as `sidebar`;
@@ -39,7 +39,7 @@ Every plugin has one page, at `/admin/plugin/{code}`, which people open from **P
 
 ### Where people find it
 
-A person can put your plugin in one place of their own menu: at the top, in the part it fits, or under Plugins. **Add to menu** on its page puts it in the part it fits, which is what `menu` names.
+A person can put your plugin in one place of their own menu: at the top, in the part it fits, or under Plugins. **Add to menu** on its page puts it in the part it fits, which is what `menu` names; the button is then **In your menu**, which moves it or takes it out.
 
 With a line of its own, at the top or in its part, your pages are listed under that line and your page has no tabs. Under Plugins, or outside the menu, your pages are tabs. They are never both, and it is the same on a phone.
 
@@ -143,8 +143,8 @@ The same goes for a code setting declared `"scripts": true` on your settings pag
 A `url` field may hold an address on a host your manifest can't know, such as each webhook's own endpoint. Name it under `hostsFrom` as `record.field`, for example `"hostsFrom": ["webhook.endpoint"]`. It counts toward the same three as [hosts from your settings](settings.md#hosts-from-your-settings), and the plugin needs the `http` capability.
 
 - **The save always goes ahead.** When the address is on a host nobody agreed to, the form says so under the field, and people who manage plugins get one notice. Your plugin can't reach the host yet: a call throws `HostRefused`, so catch it and say the host waits.
-- **Someone who manages plugins agrees** under the field or in the plugin's Details and access, with their password. The permission of your area alone is not enough, and the plugin can never agree for itself.
-- **An agreed host stays agreed** until someone removes it in Details and access, even after the last record that named it is deleted.
+- **Someone who manages plugins agrees** under the field or in the plugin's **What it may do**, with their password. The permission of your area alone is not enough, and the plugin can never agree for itself.
+- **An agreed host stays agreed** until someone removes it in **What it may do**, even after the last record that named it is deleted.
 - A field hidden by `visibleWhen` names no host. A field inside a repeater can't be named.
 
 ## Hand core the data

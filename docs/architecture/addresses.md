@@ -92,7 +92,7 @@ A public type with an archive, other than the first, has a listing page at its o
 - **Checks.** `AddressConflicts::check()` is given the pages a change moves and checks only those: another archive page at the word, a live address already there, an item whose `{slug}` pattern would put it there, a top-level term whose base is empty. A save that doesn't move a page never fails over one. A page whose word a live address holds stays hidden, and the screen names the holder (`TypeArchives::holder()`). `Paths::conflict()` refuses an item or term an address an archive page uses.
 - **Its feed and sitemap.** The page's feed is its address followed by `feed/` (`FeedResolver`, subject kind `type`), and its old address's feed leads to the current one. `ArchivesSitemap` lists the pages that are shown, not hidden by their row in Search and social and holding a live item, dated by the type's newest item.
 
-Not built: deleting a type does not yet forget its archive page's old addresses or its `archive_{key}` value, so a type made later with the same key inherits them; a menu item or an editor link to an archive page (links store an address, not the type); the redirect list reports an address under an archive page as redirecting although the page answers first; the page-cache warmer does not warm archive pages.
+Not built: deleting a type does not yet forget its archive page's old addresses or its `archive_{key}` value, so a type made later with the same key inherits them; a menu item or an editor link to an archive page (links store an address, not the type); the page-cache warmer does not warm archive pages.
 
 ## Answering a request
 

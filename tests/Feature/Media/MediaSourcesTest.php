@@ -246,6 +246,63 @@ it('brings the chosen item into the library with its credit, licence and caption
         ->and(Stockroom::$asked)->toBe(['pick:a1']);
 });
 
+it('offers the source’s words to change before a picture is used, and says what the source leaves to later (issue 1938)', function (): void {
+    stockroomEnabled();
+    Stockroom::$search = fn (): MediaSourcePage => new MediaSourcePage([
+        new MediaSourceItem('a1', 'https://stock.example.com/t/a1.jpg', 'Café by the harbour, 2024', 800, 600),
+        new MediaSourceItem('a2', 'https://stock.example.com/t/a2.jpg', str_repeat('pothos, ', 60), 800, 600, alt: 'A plant', caption: '', fileName: 'Green Plant_01.JPG'),
+    ], false);
+
+    $items = $this->actingAs($this->editor)
+        ->getJson(route('media.sources.search', ['plugin' => 'stockroom', 'source' => 'openstock']))
+        ->assertOk()->json('items');
+
+    expect($items[0])->toMatchArray(['alt' => null, 'caption' => null, 'fileName' => 'cafe-by-the-harbour-2024', 'extension' => ''])
+        ->and($items[1])->toMatchArray(['alt' => 'A plant', 'caption' => '', 'fileName' => 'green-plant-01', 'extension' => 'jpg'])
+        // A service that gives a list of tags as a title: within what the library takes.
+        ->and(mb_strlen($items[1]['title']))->toBe(255);
+});
+
+it('stores what the person called a picture in place of the source’s words, never its credit or licence (issue 1938)', function (array $given, array $stored): void {
+    stockroomEnabled();
+    Http::fake(['https://stock.example.com/f/a1.jpg' => Http::response(dlJpeg(), 200, ['Content-Type' => 'image/jpeg'])]);
+
+    $answer = $this->actingAs($this->editor)
+        ->postJson(route('media.sources.pick', ['plugin' => 'stockroom', 'source' => 'openstock']), ['id' => 'a1', 'credit' => 'Me', 'licence' => 'None', ...$given])
+        ->assertOk();
+
+    expect(Media::query()->findOrFail($answer->json('id')))
+        ->title->toBe($stored['title'])
+        ->alt->toBe($stored['alt'])
+        ->caption->toBe($stored['caption'])
+        ->original_filename->toBe($stored['file'])
+        ->credit->toBe('Ana Silva')
+        ->licence->toBe('CC BY 4.0');
+})->with([
+    'every one changed' => [
+        ['title' => 'Boats at dawn', 'alt' => 'Boats in still water', 'caption' => 'Taken in May', 'fileName' => 'Boats, at DAWN'],
+        ['title' => 'Boats at dawn', 'alt' => 'Boats in still water', 'caption' => 'Taken in May', 'file' => 'boats-at-dawn.jpg'],
+    ],
+    'the alt text and caption taken out' => [
+        ['title' => 'Harbour', 'alt' => '', 'caption' => '', 'fileName' => 'harbour'],
+        ['title' => 'Harbour', 'alt' => null, 'caption' => null, 'file' => 'harbour.jpg'],
+    ],
+    'a title and a file name with nothing in them' => [
+        ['title' => '', 'fileName' => '../..'],
+        ['title' => 'Harbour', 'alt' => 'A harbour at dawn', 'caption' => 'Dawn over the harbour', 'file' => 'a1.jpg'],
+    ],
+]);
+
+it('refuses words longer than the library takes, under their own field, and asks the source for nothing', function (): void {
+    stockroomEnabled();
+
+    $this->actingAs($this->editor)
+        ->postJson(route('media.sources.pick', ['plugin' => 'stockroom', 'source' => 'openstock']), ['id' => 'a1', 'title' => str_repeat('a', 256), 'alt' => str_repeat('a', 1001), 'caption' => str_repeat('a', 2001)])
+        ->assertStatus(422)->assertJsonValidationErrors(['title', 'alt', 'caption']);
+
+    expect(Stockroom::$asked)->toBe([]);
+});
+
 it('brings in a file from a photo server entered and agreed in the plugin’s settings, as it shows its pictures (issue 1505)', function (): void {
     stockroomEnabled();
     $manifest = PluginFixtures::manifest('stockroom');

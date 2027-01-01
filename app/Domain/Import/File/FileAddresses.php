@@ -16,6 +16,7 @@ namespace App\Domain\Import\File;
 
 use App\Domain\Import\Phases\Addresses\WordPressAddresses;
 use App\Domain\Import\WordPressRecords;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +31,9 @@ final class FileAddresses
 
     /** The base WordPress gives tags when the site names none. */
     public const string TAG_BASE = 'tag';
+
+    /** How many rows are read, or written, at a time. */
+    private const int PAGE = 500;
 
     /** The kinds of address a file lists; the home page is answered whole. */
     public const array KINDS = ['post', 'term', 'author', 'attachment_page', 'attachment_file'];
@@ -72,18 +76,33 @@ final class FileAddresses
     public static function write(string $fileId, array $bases, array $aliases = []): void
     {
         $home = rtrim((string) DB::table('import_files')->where('id', $fileId)->value('site_address'), '/');
-        $rows = fn (string $list) => DB::table('import_file_rows')->where('file_id', $fileId)->where('list', $list)->orderBy('object_id');
-        $written = [];
+        // A page of rows at a time, written as they are made: a file can hold a hundred thousand pictures (issue 1473).
+        $rows = fn (string $list) => DB::table('import_file_rows')->where('file_id', $fileId)->where('list', $list);
+        $add = fn (array $written): mixed => array_map(
+            fn (array $chunk): bool => DB::table('import_file_rows')->insert(array_map(fn (array $row): array => [...$row, 'file_id' => $fileId], $chunk)),
+            array_chunk($written, self::PAGE),
+        );
 
-        foreach ($rows(ItemRows::CONTENT)->whereRaw("payload->>'status' = 'publish'")->whereNotIn(DB::raw("payload->>'type'"), self::UNADDRESSED)
-            ->get(['object_id', DB::raw("payload->>'type' as type"), DB::raw("payload->>'permalink' as permalink")]) as $row) {
-            if ((string) $row->permalink !== '') {
-                $written[] = self::row('post', (int) $row->object_id, ['type' => (string) $row->type, 'url' => (string) $row->permalink]);
-            }
-        }
+        DB::table('import_file_rows')->where('file_id', $fileId)->where('list', 'like', 'urls-%')->delete();
 
-        $terms = $rows(ItemRows::TERMS)->pluck('payload')->map(fn (mixed $payload): array => self::decoded($payload))->all();
+        $rows(ItemRows::CONTENT)->whereRaw("payload->>'status' = 'publish'")->whereNotIn(DB::raw("payload->>'type'"), self::UNADDRESSED)
+            ->select(['object_id', DB::raw("payload->>'type' as type"), DB::raw("payload->>'permalink' as permalink")])
+            ->chunkById(self::PAGE, function (Collection $page) use ($add): void {
+                $written = [];
+
+                foreach ($page as $row) {
+                    if ((string) $row->permalink !== '') {
+                        $written[] = self::row('post', (int) $row->object_id, ['type' => (string) $row->type, 'url' => (string) $row->permalink]);
+                    }
+                }
+
+                $add($written);
+            }, 'object_id');
+
+        // Terms and people whole: a category's address holds its parents'.
+        $terms = $rows(ItemRows::TERMS)->orderBy('object_id')->pluck('payload')->map(fn (mixed $payload): array => self::decoded($payload))->all();
         $byId = array_column($terms, null, 'id');
+        $written = [];
 
         foreach (self::termLinks($terms, $home, $bases) as $id => $link) {
             $taxonomy = (string) ($byId[$id]['taxonomy'] ?? '');
@@ -94,7 +113,7 @@ final class FileAddresses
             }
         }
 
-        foreach ($rows(ItemRows::USERS)->where('object_id', '>', 0)->get(['object_id', 'payload']) as $row) {
+        foreach ($rows(ItemRows::USERS)->where('object_id', '>', 0)->orderBy('object_id')->get(['object_id', 'payload']) as $row) {
             $person = self::decoded($row->payload);
             $nicename = (string) ($person['nicename'] ?? '');
 
@@ -103,26 +122,28 @@ final class FileAddresses
             }
         }
 
-        foreach ($rows(ItemRows::MEDIA)->get(['object_id', 'payload']) as $row) {
-            $media = self::decoded($row->payload);
-            $id = (int) $row->object_id;
+        $add($written);
 
-            if (is_string($media['attachment_page'] ?? null) && $media['attachment_page'] !== '') {
-                $written[] = self::row('attachment_page', $id, ['url' => $media['attachment_page']]);
+        $rows(ItemRows::MEDIA)->select(['object_id', 'payload'])->chunkById(self::PAGE, function (Collection $page) use ($add): void {
+            $written = [];
+
+            foreach ($page as $row) {
+                $media = self::decoded($row->payload);
+                $id = (int) $row->object_id;
+
+                if (is_string($media['attachment_page'] ?? null) && $media['attachment_page'] !== '') {
+                    $written[] = self::row('attachment_page', $id, ['url' => $media['attachment_page']]);
+                }
+
+                $files = self::files($media);
+
+                if ($files !== []) {
+                    $written[] = self::row('attachment_file', $id, ['files' => $files]);
+                }
             }
 
-            $files = self::files($media);
-
-            if ($files !== []) {
-                $written[] = self::row('attachment_file', $id, ['files' => $files]);
-            }
-        }
-
-        DB::table('import_file_rows')->where('file_id', $fileId)->where('list', 'like', 'urls-%')->delete();
-
-        foreach (array_chunk($written, 500) as $chunk) {
-            DB::table('import_file_rows')->insert(array_map(fn (array $row): array => [...$row, 'file_id' => $fileId], $chunk));
-        }
+            $add($written);
+        }, 'object_id');
     }
 
     /**
@@ -199,7 +220,8 @@ final class FileAddresses
 
         if ($host !== '') {
             $contents = DB::table('import_file_rows')->where('file_id', $fileId)->where('list', ItemRows::CONTENT)
-                ->whereRaw("payload->>'content' LIKE ?", ['%'.$host.'%'])->orderBy('object_id')->limit(2000)
+                // The host without www, which is in both ways of writing it (issue 1558).
+                ->whereRaw("payload->>'content' LIKE ?", ['%'.addcslashes(preg_replace('/^www\./', '', $host) ?? $host, '%_\\').'%'])->orderBy('object_id')->limit(2000)
                 ->selectRaw("payload->>'content' as content")->pluck('content');
 
             foreach ($contents as $content) {

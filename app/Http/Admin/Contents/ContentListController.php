@@ -31,6 +31,7 @@ use App\Domain\Plugins\Columns\PluginColumns;
 use App\Domain\Plugins\ListFilters\DeclaredListFilter;
 use App\Domain\Plugins\ListFilters\PluginListFilters;
 use App\Domain\Plugins\Lists\ListActions;
+use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\Preferences\Operations\Input\UpdatePreferencesInput;
 use App\Domain\Preferences\Operations\UpdatePreferences;
 use App\Domain\Preferences\Queries\PreferencesFor;
@@ -144,6 +145,8 @@ final class ContentListController extends Controller
             'takesComments' => $takesComments,
             // Whether Quick edit offers a featured image: a type may have none.
             'takesFeaturedImage' => $contentType->supports('featured_image'),
+            // The plugins' own fields it shows below Teme's (issue 1841).
+            'quickEditFields' => app(PluginSearchFields::class)->quickEditFor($contentType->key),
             // Not 'taxonomies': that is the shared prop the sidebar draws, and
             // a page prop of the same name would replace it.
             'typeTaxonomies' => array_map(fn (Taxonomy $taxonomy): array => [

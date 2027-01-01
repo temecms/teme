@@ -21,6 +21,23 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final class SiteDates
 {
+    /** A revision this much newer than the first publication shows as updated. */
+    private const int UPDATED_AFTER_HOURS = 24;
+
+    /**
+     * When an item was updated, for its article and its cards alike: when the
+     * revision shown was saved, in the site's time zone, or null while that
+     * is less than a day after it was published.
+     *
+     * @since 5.0.0
+     */
+    public static function updated(DateTimeInterface|string $published, DateTimeInterface|string $saved): ?CarbonImmutable
+    {
+        $saved = self::inSite($saved);
+
+        return $saved->greaterThanOrEqualTo(self::inSite($published)->addHours(self::UPDATED_AFTER_HOURS)) ? $saved : null;
+    }
+
     /**
      * The moment in the site's time zone.
      */

@@ -50,7 +50,7 @@ final readonly class AdminNavigation
      * Hidden entries are still returned: the sidebar leaves them out, and
      * the palette does not.
      *
-     * @return list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true, section: string, hidden: bool, children: list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true}>, screens: list<array{key: string, label: string, icon: string, href: string, tabs?: list<array{key: string, label: string, href: string, external: bool}>, fits?: string, everyone?: bool, pages?: list<array{key: string, label: string, href: string}>}>}>
+     * @return list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true, section: string, hidden: bool, children: list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true}>, screens: list<array{key: string, label: string, icon: string, picture?: string, href: string, tabs?: list<array{key: string, label: string, href: string, external: bool}>, fits?: string, everyone?: bool, pages?: list<array{key: string, label: string, href: string}>}>}>
      */
     public function forUser(int|string|null $userId): array
     {
@@ -151,6 +151,8 @@ final readonly class AdminNavigation
                     'label' => $screen['label'],
                     'icon' => $screen['icon'],
                     'href' => $screen['href'],
+                    // A plugin's own picture, before its icon (issue 1193).
+                    ...(isset($screen['picture']) ? ['picture' => $screen['picture']] : []),
                     // A plugin's own tabs and shortcuts, for the palette alone (issue 1758).
                     ...(isset($screen['tabs']) ? ['tabs' => $screen['tabs']] : []),
                     // A plugin's place in the menu and its pages there (issue 1794).

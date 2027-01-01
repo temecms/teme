@@ -31,12 +31,15 @@ export function HeaderPanel({
     const { url } = usePage();
     // The address the panel was opened on; a visit elsewhere leaves it behind.
     const openedOn = useRef(url);
+    const here = useRef(url);
+    here.current = url;
 
+    // As it opens and never after, since the new address can be drawn before the visit is told.
     useEffect(() => {
         if (open) {
-            openedOn.current = url;
+            openedOn.current = here.current;
         }
-    }, [open, url]);
+    }, [open]);
 
     useEffect(
         () =>

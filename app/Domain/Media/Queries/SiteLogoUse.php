@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Media\Queries;
 
+use App\Domain\Media\SvgCleaner;
 use Teme\Contracts\Settings\SettingsReader;
 
 final class SiteLogoUse
@@ -24,8 +25,8 @@ final class SiteLogoUse
     /** The design settings group. */
     public const string GROUP = 'design';
 
-    /** The picture types a logo may be: an SVG waits for its own cleaning step (issue 926). */
-    public const array TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+    /** The picture types a logo may be; an SVG was cleaned when it was stored (issue 926). */
+    public const array TYPES = ['image/png', 'image/jpeg', 'image/webp', SvgCleaner::TYPE];
 
     /**
      * Whether this image is the live site logo.

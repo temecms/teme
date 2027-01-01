@@ -6,7 +6,7 @@
     "description": "Writes articles for the site from a brief, in the admin's own screens.",
     "version": "0.1.0",
     "requires": {
-        "teme": "^1.21"
+        "teme": "^2.0"
     },
     "plugin": "KraftySprouts\\Writura\\Writura",
     "adminApi": 1,

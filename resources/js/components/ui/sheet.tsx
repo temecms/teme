@@ -3,6 +3,7 @@ import { XIcon } from "lucide-react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
+import { fromAnExtension } from "@/lib/from-an-extension"
 import { __ } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -115,6 +116,7 @@ function SheetContent({
   className,
   children,
   side = "right",
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
@@ -136,6 +138,13 @@ function SheetContent({
             "inset-x-0 bottom-0 h-auto rounded-t-xl data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
           className
         )}
+        onInteractOutside={(event) => {
+          if (fromAnExtension(event.target)) {
+            event.preventDefault()
+          }
+
+          onInteractOutside?.(event)
+        }}
         {...props}
       >
         {children}

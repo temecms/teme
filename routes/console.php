@@ -13,6 +13,8 @@ declare(strict_types=1);
 use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Meaning\Jobs\DropRetiredSpaces;
 use App\Domain\Meaning\Jobs\EmbedDueContent;
+use App\Domain\Meaning\Jobs\EmbedMissingContent;
+use App\Domain\Updates\Operations\AskForReleaseCheck;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -56,15 +58,22 @@ Schedule::command('teme:inbox:prune')->daily();
 Schedule::command('teme:privacy:prune')->daily();
 Schedule::command('teme:jobs:prune')->daily();
 Schedule::command('teme:site-copies:prune')->daily();
+Schedule::command('teme:apps:prune')->daily();
 Schedule::command('teme:plugin-downloads:prune')->daily();
+// An archive chosen on Add plugin and never installed (issue 1581).
+Schedule::command('teme:extensions:prune-uploads')->daily()->onOneServer();
 // Spaces a model change retired a week ago go (issue 948).
 Schedule::job(new DropRetiredSpaces)->daily()->onOneServer();
 // A published item whose date arrives is learned then, never before (issue 948).
 Schedule::job(new EmbedDueContent)->everyFiveMinutes()->onOneServer();
+// An item whose learning failed for good is found and queued again (issue 1711).
+Schedule::job(new EmbedMissingContent)->hourly()->onOneServer();
 Schedule::command('teme:plugins:run-due-schedules')->everyMinute()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:fediverse:prune')->daily();
 
 Schedule::command('teme:updates:check')->hourly()->withoutOverlapping(10)->onOneServer();
+// Check now on Tools › Updates: one cache read a minute, and a look only when someone asked (issue 1920).
+Schedule::command('teme:updates:check')->everyMinute()->when(fn (): bool => AskForReleaseCheck::waiting())->name('teme:updates:check-now')->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:directory:refresh')->hourly()->withoutOverlapping(10)->onOneServer();
 
 // Connected accounts' keys, renewed before they expire.

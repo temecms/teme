@@ -233,8 +233,9 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
         $this->refuseSecondProvider($manifest, $input->name, $input->capabilities, $enabledRecords);
 
         $consentedBy = $input->actorId() ?? $input->schedulesAs;
-        // The permission lines agreed before, so an update gives only a role newly agreed to.
-        $agreedBefore = array_values(array_filter((array) ($record->consent['permissions'] ?? []), is_string(...)));
+        // The permission lines agreed before, so an update gives only a role newly agreed to; under `before` once the installer has kept the yes (issue 2040).
+        $before = is_array($record->consent['before'] ?? null) ? $record->consent['before'] : $record->consent;
+        $agreedBefore = array_values(array_filter((array) ($before['permissions'] ?? []), is_string(...)));
 
         $record->fill([
             'code' => $code,

@@ -50,6 +50,7 @@ final class RoleSeeder extends Seeder
         'settings.ai.manage',
         'settings.accounts.manage',
         'settings.fediverse.manage',
+        'settings.email.manage',
         'terms.manage',
         'users.manage',
         'navigation.manage',

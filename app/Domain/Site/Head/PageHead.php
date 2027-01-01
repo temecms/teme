@@ -22,8 +22,10 @@ use App\Domain\Cards\LinkResolver;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\Rules\CanonicalChoice;
 use App\Domain\Media\MediaCopies;
+use App\Domain\Media\SvgCleaner;
 use App\Domain\Plugins\Images\ImageServices;
 use App\Domain\Plugins\Seo\PluginPageTitle;
+use App\Domain\Seo\HomePageWords;
 use App\Domain\Seo\SocialCards;
 use App\Domain\Seo\TitlesAndListing;
 use App\Domain\Site\Document\DocumentPage;
@@ -76,7 +78,7 @@ final class PageHead
         return match (true) {
             $model instanceof ArticleView => $this->article($model, $kind, $isFront, $tokens),
             $model instanceof LatestView => $isFront
-                ? $this->listing($model->feed, 'home', $kind, false, $tokens, $tagline === '' ? null : $tagline)
+                ? $this->latestAtHome($model->feed, $kind, $tokens, $tagline)
                 : $this->postsPage($model, $page->intent?->item, $kind, $tokens),
             $model instanceof ListingView && $kind === 'search' => $this->search($model, $tokens),
             $model instanceof ListingView => $this->archive($model, $page, $kind, $tokens),
@@ -201,27 +203,54 @@ final class PageHead
     }
 
     /**
-     * A listing drawn from a row: an archive, or the latest posts at the site's address.
+     * The latest posts at the site's address, with what Search and social's
+     * "Home page" says of them (issue 2014). They share under the title their
+     * tab shows, as a page shown as the home page does.
      *
      * @param  array<string, string|Closure(): string>  $tokens
      */
-    private function listing(ListingView $listing, string $row, ?string $kind, bool $hidden, array $tokens, ?string $description): HeadValues
+    private function latestAtHome(ListingView $listing, ?string $kind, array $tokens, string $tagline): HeadValues
+    {
+        $description = HomePageWords::words(HomePageWords::DESCRIPTION) ?? self::text($tagline);
+        $picture = HomePageWords::image();
+
+        return $this->listing(
+            $listing,
+            'home',
+            $kind,
+            false,
+            $tokens,
+            $description,
+            HomePageWords::words(HomePageWords::SOCIAL_TITLE),
+            HomePageWords::words(HomePageWords::SOCIAL_TEXT),
+            $picture === null ? [] : [BuiltInFields::SOCIAL_IMAGE => ['id' => $picture]],
+        );
+    }
+
+    /**
+     * A listing drawn from a row: an archive, or the latest posts at the site's address.
+     *
+     * @param  array<string, string|Closure(): string>  $tokens
+     * @param  array<string, mixed>  $fields  the social image chosen for it, as an item's fields hold one
+     */
+    private function listing(ListingView $listing, string $row, ?string $kind, bool $hidden, array $tokens, ?string $description, ?string $socialTitle = null, ?string $socialText = null, array $fields = []): HeadValues
     {
         $tokens['page'] = $this->pageText($listing->pagination);
         $robots = RobotsMeta::directives($kind, $hidden);
         $url = $this->here();
-        $heading = $tokens['title'];
+        $heading = $row === 'home' ? null : $tokens['title'];
+        $title = $this->fill($row, $tokens);
 
         return new HeadValues(
-            $this->fill($row, $tokens),
+            $title,
             $description,
             $url,
             in_array('noindex', $robots, true) ? null : $url,
             $robots,
-            is_string($heading) ? $heading : '',
-            $description,
+            $socialTitle ?? (is_string($heading) ? $heading : $title),
+            $socialText ?? $description,
             'website',
-            $this->image([], null),
+            $this->image($fields, null),
             $this->absolute($listing->pagination->previous),
             $this->absolute($listing->pagination->next),
         );
@@ -358,6 +387,11 @@ final class PageHead
 
         if ($media === null) {
             return null;
+        }
+
+        // No network draws an SVG on its card, so the site's own picture stands in (issue 926).
+        if ($media->extension === SvgCleaner::EXTENSION) {
+            return $id === SocialCards::defaultImage() ? null : $this->image([], null);
         }
 
         $variants = MediaCopies::forRow($media);

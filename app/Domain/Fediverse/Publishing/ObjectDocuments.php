@@ -20,6 +20,7 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Visibility;
 use App\Domain\Fediverse\ActivityPub;
+use App\Domain\Fediverse\Models\Activity;
 use App\Domain\Fediverse\Models\FediverseActor;
 use App\Domain\Fediverse\Models\FediverseObject;
 use App\Domain\Fediverse\Sockets\ObjectTransforms;
@@ -52,7 +53,7 @@ final readonly class ObjectDocuments
             return null;
         }
 
-        $actor = $this->attributedTo($item);
+        $actor = $this->senderOf($object->uri) ?? $this->attributedTo($item);
 
         return $actor === null ? null : ['@context' => ActivityPub::CONTEXT, ...$this->build($item, $object->uri, $actor)];
     }
@@ -113,6 +114,19 @@ final readonly class ObjectDocuments
         }
 
         return $blog;
+    }
+
+    /**
+     * The actor that sent the object, while it can still be followed: another
+     * server takes a later edit or its removal only from that one, so a new
+     * author changes nothing of it (issue 1509). Null for one never sent from
+     * here, such as an import's.
+     */
+    public function senderOf(string $objectUri): ?FediverseActor
+    {
+        $id = Activity::query()->where('object_uri', $objectUri)->where('type', 'Create')->latest('created_at')->latest('id')->value('local_actor_id');
+
+        return is_string($id) ? FediverseActor::query()->whereKey($id)->where('enabled', true)->first() : null;
     }
 
     /**

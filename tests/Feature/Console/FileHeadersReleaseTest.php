@@ -69,7 +69,7 @@ PHP);
 it('stamps core and plugin kit files with their own versions', function (): void {
     $folder = storage_path('framework/testing/file-headers-kit-'.bin2hex(random_bytes(4)));
 
-    foreach (['app', 'packages/teme-contracts/src', 'packages/teme-contracts/schema'] as $path) {
+    foreach (['app', 'packages/teme-contracts/src', 'packages/teme-contracts/schema', 'packages/teme-updater-stackstead/config', 'resources/js/kit'] as $path) {
         File::ensureDirectoryExists($folder.'/'.$path);
     }
 
@@ -86,10 +86,21 @@ it('stamps core and plugin kit files with their own versions', function (): void
         file_put_contents($app, '<?php /** @since next */');
         file_put_contents($contract, '<?php /** @since next */');
         file_put_contents($schema, '{"$comment":"@since next"}');
+        // The updaters and the admin's kit are Teme's too (issue 1745).
+        $updater = $folder.'/packages/teme-updater-stackstead/config/one.php';
+        $kit = $folder.'/resources/js/kit/one.ts';
+        file_put_contents($updater, '<?php /** @since next */');
+        file_put_contents($kit, '/** @since next */');
+
+        $check = fn () => Process::path($folder)->run([PHP_BINARY, base_path('scripts/file-headers.php'), 'check-release']);
+        expect($check()->errorOutput())->toContain('stackstead/config/one.php')->toContain('kit/one.ts');
 
         $result = Process::path($folder)->run([PHP_BINARY, base_path('scripts/file-headers.php'), 'release', '2.0.0']);
 
         expect($result->successful())->toBeTrue()
+            ->and($check()->successful())->toBeTrue()
+            ->and((string) file_get_contents($updater))->toContain('@since 2.0.0')
+            ->and((string) file_get_contents($kit))->toContain('@since 2.0.0')
             ->and((string) file_get_contents($app))->toContain('@since 2.0.0')
             ->and((string) file_get_contents($contract))->toContain('@since 1.24.0')
             ->and((string) file_get_contents($schema))->toContain('@since 1.24.0');

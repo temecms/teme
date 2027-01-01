@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Domain\Media\Queries;
 
 use App\Domain\Contents\Queries\PrivateTitles;
+use App\Domain\Media\Images\ImageEdits;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
@@ -65,6 +66,8 @@ final class MediaDetails
             'focalY' => $media->focal_y,
             'thumbUrl' => $media->processing === 'failed' ? null : MediaUrls::variant(MediaCopies::forModel($media), mediaId: (string) $media->id),
             'previewUrl' => $media->processing === 'failed' ? null : MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id),
+            // How it is turned, flipped and cropped from its original, which Edit image then draws from; null for not at all (issue 79).
+            'edits' => $media->edits === null ? null : [...(array) ImageEdits::stored($media->edits)?->toArray(), 'wholeUrl' => route('media.whole', ['media' => $media->id, 'v' => $media->file_version], false)],
             'fileUrl' => $media->isImage() ? null : MediaDisks::public()->url($media->original_path),
             // For Copy: made at request time (rule 9). An image's original is private, so its widest copy's address.
             'fileAddress' => self::absolute($media->isImage() ? ($media->processing === 'failed' ? null : MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id)) : MediaDisks::public()->url($media->original_path)),
@@ -79,7 +82,7 @@ final class MediaDetails
             'createdAt' => $media->created_at?->toIso8601String(),
             'updatedAt' => $media->updated_at?->toIso8601String(),
             // Whose picture it is, counted only: names are People's to show (I-3410).
-            'pictureOf' => DB::table('users')->where('picture_media_id', $media->id)->count(),
+            'pictureOf' => DB::table('users')->where('picture_media_id', $media->id)->count() + DB::table('people')->where('picture_media_id', $media->id)->count(),
             // Whether it is the site's logo, which the trash would take from the header (issue 22).
             'siteLogo' => SiteLogoUse::wanted((string) $media->id),
             'uploaderName' => $media->uploaded_by === null ? null : User::query()->whereKey($media->uploaded_by)->value('name'),

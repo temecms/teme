@@ -30,7 +30,7 @@ final readonly class HookContract
     /**
      * @param  string|null  $capability  what a plugin must have been granted to listen; null for none
      * @param  Failure  $failure  what a listener's failure does: honoured by Transform and Collect only;
-     *                            a Notification goes on, a Gate denies and a Resolve answers nothing, always
+     *                            a Notification and a Gate go on and a Resolve answers nothing, always
      * @param  string|null  $deprecated  the version that deprecated it
      * @param  string|null  $removedIn  the version that stops sending it: at least one minor after $deprecated
      * @param  class-string<Hook>|null  $use  its replacement

@@ -148,7 +148,10 @@ final class CreateDraft extends BaseOperation
         TemplateChoice::check($input->type, $input->fields, []);
         app(DocumentValidator::class)->validate(DocumentNormaliser::normalise($input->document));
         // An outside picture is the import's to write, never a new item's (#716).
-        OutsidePictures::refuseAdded($input->document, []);
+        if (! $input->addsOutsidePictures) {
+            OutsidePictures::refuseAdded($input->document, []);
+        }
+
         OutsidePictures::refuseAddedFields($input->fields, []);
 
         // Asked before the transaction opens, so a refusal writes nothing (BeforeSaveCheck).

@@ -1,0 +1,1 @@
+{{-- People's names, joined as the page's language writes a list, from <x-teme::people>. All on one line, with none after it, so a theme can put a comma or a full stop right after the names. --}}{!! $names !!}

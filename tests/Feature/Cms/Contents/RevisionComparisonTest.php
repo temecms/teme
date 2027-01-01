@@ -160,6 +160,8 @@ it('describes each card\'s change in its own words', function (string $type, arr
     expect($blocks[0]->after)->toBe(e($line));
 })->with([
     'an image made decorative and wider' => ['image', ['mediaId' => 'A', 'decorative' => false, 'width' => 'column'], ['mediaId' => 'A', 'decorative' => true, 'width' => 'wide'], 'Image — marked decorative and width changed'],
+    'an image whose credit is hidden' => ['image', ['mediaId' => 'A'], ['mediaId' => 'A', 'hideCredit' => true], 'Image — credit hidden'],
+    'an image whose credit is shown again' => ['image', ['mediaId' => 'A', 'hideCredit' => true], ['mediaId' => 'A', 'hideCredit' => false], 'Image — credit shown again'],
     'a gallery with two more images' => ['gallery', ['mediaIds' => ['A', 'B']], ['mediaIds' => ['A', 'B', 'C', 'D']], 'Gallery — 2 images added'],
     'a gallery reordered' => ['gallery', ['mediaIds' => ['A', 'B']], ['mediaIds' => ['B', 'A']], 'Gallery — images reordered'],
     'a callout reworded and retoned' => ['callout', ['tone' => 'note', 'text' => 'One'], ['tone' => 'tip', 'text' => 'Two'], 'Callout — tone changed and text changed'],
@@ -197,6 +199,22 @@ it('lists nothing for fields and terms when two revisions hold the same ones', f
 
     expect($comparison['fields'])->toBe([])
         ->and($comparison['terms'])->toBe([]);
+});
+
+it('names the primary category before and after, and one deleted since, never by an ID (issue 1550)', function (): void {
+    $news = taxonomyTerm('category', 'News');
+    $sport = taxonomyTerm('category', 'Sport');
+    $content = lifecycleDraft($this->author, 'Harbour festival');
+    docSave($content, $this->author, docWith(docText('Music.')), [BuiltInFields::PRIMARY_CATEGORY => $news->id], [$news->id, $sport->id]);
+    $before = $content->refresh()->working_revision_id;
+    docSave($content->refresh(), $this->author, docWith(docText('Music.')), [BuiltInFields::PRIMARY_CATEGORY => $sport->id], [$news->id, $sport->id]);
+
+    $change = fn (): array => array_intersect_key(RevisionComparison::between($content->id, $this->author, $before, null)['fields'][0], ['before' => 1, 'after' => 1]);
+
+    expect($change())->toBe(['before' => 'News', 'after' => 'Sport']);
+
+    DB::table('terms')->where('id', $news->id)->delete();
+    expect($change())->toBe(['before' => 'A term deleted since', 'after' => 'Sport']);
 });
 
 it('shows a field that is no longer registered by its key, rather than failing', function (): void {

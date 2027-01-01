@@ -126,6 +126,27 @@ it('deletes an uploaded file 30 days after the last import from it ended, and ke
         ->and(app(ImportFiles::class)->deletesOn($recent->id))->toStartWith(now()->addDays(30)->utc()->toDateString());
 });
 
+it('deletes a file no import used: an unfinished upload or a refused file after a day, any other after 30 (issue 1476)', function (): void {
+    $made = function (string $state): string {
+        $file = FileImports::uploaded('companion-site.xml', $this->admin);
+        $file->forceFill(['state' => $state, 'refused' => $state === 'refused' ? 'It isn’t an export.' : null])->save();
+
+        return (string) $file->id;
+    };
+    [$left, $refused, $ready] = [$made('uploading'), $made('refused'), $made('ready')];
+
+    expect(app(ImportFiles::class)->due())->toBe([]);
+
+    $this->travel(25)->hours();
+    $fresh = $made('uploading');
+    expect(app(ImportFiles::class)->due())->toEqualCanonicalizing([$left, $refused]);
+
+    $this->artisan('teme:import:prune-files')->expectsOutput('Deleted 2 export files.')->assertExitCode(0);
+    $this->travel(30)->days();
+
+    expect(app(ImportFiles::class)->due())->toEqualCanonicalizing([$fresh, $ready]);
+});
+
 it('asks a file’s choices on its plan, refuses ones that don’t fit, and starts the file’s import with the rest', function (): void {
     config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good')]]);
     themeActivate('good');

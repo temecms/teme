@@ -291,6 +291,20 @@ it('lists files in the list view, and Used in opens the details', function (): v
     cmWaitUntil($page, mlPanelHolds('harbour.jpg')." && document.querySelectorAll('[data-test=\"media-used-in\"] li').length === 2");
 });
 
+it('shows the rest of where a file is used a page at a time (issue 1649)', function (): void {
+    foreach (range(1, 23) as $ignored) {
+        refsDraft($this->editor, refsFeatured($this->harbour));
+    }
+
+    $page = cmSignIn($this->editor)->resize(1280, 900);
+    cmNavigate($page, '/admin/media?view=list');
+    cmWaitUntil($page, "document.querySelector('table') !== null")
+        ->click('[aria-label="Used in 23 places: show them"]');
+    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"media-used-in\"] li').length === 20");
+    $page->click('[data-test="media-used-in-more"]');
+    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"media-used-in\"] li').length === 23 && document.querySelector('[data-test=\"media-used-in-more\"]') === null");
+});
+
 it('passes axe with no file chosen, a file open, the list, and a file open on a phone, every target 24 pixels or more, at 1280 and 375 pixels in both schemes', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
     $small = [];
