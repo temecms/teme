@@ -95,13 +95,13 @@ Posts and Pages are separate screens over one table.
 - **Paging is keyset:** *Newer* and *Older*, never page numbers (I-140). A cursor is the sort value plus `id`, encoded opaquely. Fifty rows per page, and 51 are fetched to learn whether an *Older* page exists.
 - **Tabs:** All · Mine · Published · Private · Drafts · In review · Scheduled · Trash. Each shows its exact count from `content_counts`, and every tab is shown, zero included (I-440). **The Private tab** (1.11r, I-2780) lists published private items; the Published tab leaves them out, so its rows match its count. A published row's suffix after its title says Private or Password protected.
 - **Sorts:**
-  - updated, by default, on every tab;
+  - the date the tab shows, by default: on All and Mine the date of `ContentDate::SHOWN`, which is when a published item was published, when a scheduled one goes live, and the last change of anything else; on Published and Private when it was published; on Scheduled when it goes live, soonest first; on Drafts and In review its last change. Editing a published item leaves it in its place (#2119);
+  - updated, when asked for;
   - title;
-  - published date, on the Published tab only, where it is never null;
   - on the Trash tab, trashed date only.
 
   Every sort ends with `id`.
-- **Filters:** author, category (with its children), tag, and a date range. **No totals are shown under a filter or a search.**
+- **Filters:** author, category (with its children), tag, and a date range, which reads the same date the tab shows. **No totals are shown under a filter or a search.**
 - **Collation:** titles and term names sort with the ICU collation `und-x-icu`, set on the column (I-150). The order is part of the schema, the same on every image and host: `apple, Banana, Cherry, éclair`. Slugs keep the `C` collation, which the slug prefix search relies on.
 - **Category and tag filters choose their plan by density** (I-152). `terms.working_count`, maintained like `published_count`, says how many live items carry each term. At or above 0.5% of the type's live items, the list query runs with sorting and sequential scans turned off for that one query, so it walks the list's own index: PostgreSQL cannot estimate how many items a *set* of terms matches, and at a million rows a wrong guess meant scanning and sorting the whole table. Below 0.5%, PostgreSQL's own plan, starting from the term's index, is already right. Both plans return the same rows. Trashed items have no projection rows, so a term filter on the Trash tab finds nothing.
 - **Search:** by title, using a trigram index (`pg_trgm`) on `contents.title`. The title is projected from the working revision by `CreateDraft`, `SaveDraft` and `UpdateContentDetails`.
@@ -113,12 +113,14 @@ All partial on `deleted_at IS NULL` unless noted:
 
 | Index | Serves |
 |---|---|
+| `(type, ContentDate::SHOWN, id)` | All, by the date shown. The index holds the expression itself, so changing it needs a new index |
+| `(type, author_id, ContentDate::SHOWN, id)` | Mine and the author filter, by the date shown |
 | `(type, updated_at, id)` | All, by updated |
 | `(type, status, updated_at, id)` | Status tabs, by updated |
 | `(type, title, id)` | All, by title |
 | `(type, status, title, id)` | Status tabs, by title |
 | `(type, published_at, id) WHERE status = 'published'` | Published, by date |
-| `(type, author_id, updated_at, id)` | Mine, and the author filter |
+| `(type, author_id, updated_at, id)` | Mine, and the author filter, by updated |
 | `(type, deleted_at, id) WHERE deleted_at IS NOT NULL` | Trash |
 | `GIN (title gin_trgm_ops)` | Title search |
 | unique `(type, slug)` | Live slugs only, so trash frees a slug (I-142) |

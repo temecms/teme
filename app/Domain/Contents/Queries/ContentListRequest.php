@@ -21,7 +21,8 @@ final readonly class ContentListRequest
     public function __construct(
         public string $type,
         public string $tab = 'all',
-        public string $sort = 'updated',
+        /** `date`, what the rows show, unless it names another the tab offers (ContentList::sortFor). */
+        public string $sort = 'date',
         public string $direction = 'desc',
         public ?string $after = null,
         public ?string $before = null,

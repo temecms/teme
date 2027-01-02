@@ -99,6 +99,8 @@ export type JobsPage = {
     counts: { mine: number; everyone: number; schedule: number };
     /** Failed jobs whose kind is installed, so Retry all failed can retry them. */
     failed: number;
+    /** What waits on the queue with no row of its own, such as picture sizes (issue 2117). */
+    background: { key: string; label: string; count: number }[];
     siteTimezone: string;
     inboxHref: string;
 };

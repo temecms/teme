@@ -13,9 +13,10 @@ import { __ } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 const TONES: Record<
-  "info" | "ok" | "warn" | "danger",
+  "neutral" | "info" | "ok" | "warn" | "danger",
   { ground: string; ink: string; Icon: LucideIcon }
 > = {
+  neutral: { ground: "bg-surface-3", ink: "text-ink-2", Icon: InfoIcon },
   info: { ground: "bg-info-soft", ink: "text-info-ink", Icon: InfoIcon },
   ok: { ground: "bg-ok-soft", ink: "text-ok-ink", Icon: CircleCheckIcon },
   warn: { ground: "bg-warn-soft", ink: "text-warn-ink", Icon: TriangleAlertIcon },

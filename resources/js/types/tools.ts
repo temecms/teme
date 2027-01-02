@@ -397,8 +397,8 @@ export type UpdatesPage = {
     runningWork: { kind: string; count: number }[];
     /** How many minutes the last update took on this site; null before the first (issue 2006). */
     lastTookMinutes: number | null;
-    /** How many minutes an update waits for the jobs a worker has in hand. */
-    updateWaitMinutes: number;
+    /** What an update would wait for from beginning to end, running now (issue 2118). */
+    waitsFor: 'backup' | 'export' | null;
 };
 
 /** One step of an update, with the five keys the updater's record shares with the page. */
@@ -426,6 +426,8 @@ export type TemeUpdate = {
     step: string | null;
     steps: TemeUpdateStep[];
     error: string | null;
+    /** Whether a person stopped it at the host before anything moved. */
+    stopped: boolean;
     backupRun: string | null;
     requestedBy: string | null;
     requestedAt: string;

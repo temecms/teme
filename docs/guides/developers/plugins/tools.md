@@ -8,9 +8,21 @@ rests_on: [packages/teme-contracts/src/Tools, app/Domain/Plugins/Tools, app/Doma
 
 # Tools on the management API
 
-A tool is a piece of a plugin's work that something outside the site can ask for by name: an assistant that counts the redirects that point nowhere, or a script that adds a redirect. The caller uses the [management API](../outside/management-api.md) with a key. Teme checks who may call, checks the input against the tool's schema, and checks the output before it answers. A tool that changes things always shows what it would change first, and runs only with the token that preview gave.
+A tool is a piece of a plugin's work that something outside the site can ask for by name: an assistant that counts the redirects that point nowhere, or a script that adds a redirect. The caller uses the [management API](../outside/management-api.md) with a token, or is an AI app connected with MCP, which works through the same API. You declare a tool once and both can run it. Teme checks who may call, checks the input against the tool's schema, and checks the output before it answers. A tool that changes things always shows what it would change first, and runs only with the token that preview gave.
 
 The contracts are in `teme/contracts` from the release that adds them; their `@since` says which.
+
+"The key" on this page is the caller's token, pasted or given when an app signed in by itself.
+
+## How a connected AI app uses them
+
+An AI app connected at `/mcp` sees three of Teme's own tools, and reaches every plugin's through them. Your plugin adds no server and no sign-in of its own:
+
+- **`list_plugin_tools`** answers the tools its person may run, each with your label, your description and its input.
+- **`preview_plugin_tool`** says what a run would change, and gives the token the run needs.
+- **`run_plugin_tool`** runs it.
+
+It is offered them only when its person allowed it to run plugins' tools. Your descriptions are all the app has to choose by, so say in them what the tool does and when to use it. A theme can't offer tools.
 
 ## Ask for the capability
 

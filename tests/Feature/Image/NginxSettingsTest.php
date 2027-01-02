@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Console\Commands\CheckStaticPages;
 use App\Domain\Media\StorageKeys;
+use App\Domain\Site\Policy\PolicyReports;
 use Illuminate\Support\Str;
 use Tests\Fixtures\Deployment\ImageFiles;
 
@@ -117,6 +118,17 @@ it('gives Tools > Backups\' slow requests and setting up from a backup 15 minute
 
         expect(array_diff($found[1], ['900s', '$PHP_MAX_EXECUTION_TIME', '5s']))->toBe([]);
     }
+});
+
+it('lets a few policy reports a minute reach PHP and answers the rest itself, as PHP would (issue 2127)', function (): void {
+    [$reports, $dropped] = ImageFiles::locations('docker/nginx/server-opts.d/teme-reports.conf');
+
+    expect($reports['match'])->toBe('= '.PolicyReports::PATH)
+        ->and(ImageFiles::text('docker/nginx/conf.d/teme-edge.conf'))->toContain('limit_req_zone teme_csp zone=teme_csp:32k rate=30r/m;')
+        ->and($reports['body'])->toContain('limit_req           zone=teme_csp burst=5 nodelay;', 'error_page          413 429 = @teme_report_dropped;', 'SCRIPT_NAME     /index.php;')
+        ->and($dropped['match'])->toBe('@teme_report_dropped')
+        ->and($dropped['body'])->toContain('return 204;', 'add_header Cache-Control "no-store, private" always;')
+        ->and(ImageFiles::text('Dockerfile'))->toContain('docker/nginx/server-opts.d/teme-reports.conf /etc/nginx/server-opts.d/teme-reports.conf');
 });
 
 it('keeps the server\'s headers in every location that adds one of its own', function (string $path): void {

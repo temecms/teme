@@ -108,7 +108,7 @@ it('lists the months that hold posts, newest first with their counts, and filter
     $page = cmSignIn($this->editor)->navigate('/admin/posts')->click('[data-test="filter-date"]');
 
     cmWaitUntil($page, "document.querySelector('[data-test=\"filter-date-panel\"] [data-test=\"date-month\"]') !== null && document.activeElement?.dataset.test === 'date-all'")
-        ->assertScript("document.querySelector('[data-test=\"date-hint\"]').textContent.trim()", 'By last update. On the Published tab, by date published.')
+        ->assertScript("document.querySelector('[data-test=\"date-hint\"]').textContent.trim()", 'By the date in the list.')
         ->assertScript("[...document.querySelectorAll('[data-test=\"filter-date-panel\"] [data-test=\"date-name\"]')].map((name) => name.textContent.trim()).join('|')", 'All dates|October 2026|September 2026')
         ->assertAttribute('[data-test="filter-date"]', 'aria-expanded', 'true');
 

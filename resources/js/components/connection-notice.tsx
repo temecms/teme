@@ -59,6 +59,8 @@ function wordsFor(state: Exclude<ConnectionState, 'updating' | null>): string {
             return __(
                 'Your session has expired, so nothing was saved. Sign in again.',
             );
+        case 'wait':
+            return __('Too many tries. Wait a minute, then try again.');
         case 'nothing':
             return __('Something went wrong, so nothing was saved. Try again.');
     }

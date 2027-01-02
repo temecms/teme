@@ -24,7 +24,8 @@ Posts, pages and every other kind of item has a list: **Posts**, **Pages** and s
 - The tabs across the top group the items by status, each with a count.
 - **Search titles** looks in titles. Use **Search in** to choose **In titles** or **In text**.
 - The filters sit on one line. Choosing one applies it at once; there is no Apply button. **Clear filters** appears once a filter narrows the list.
-- The **Date** control lists the months that hold the tab's items, with counts. Choose **Choose dates…** for an exact range: set **From** and **To**, then **Apply dates**. Leave **To** empty for "since".
+- A list starts with the newest date it shows: when a published item was published, when a scheduled one goes live, and when a draft was last changed. Editing a published item doesn't move it.
+- The **Date** control goes by the same date. It lists the months that hold the tab's items, with counts. Choose **Choose dates…** for an exact range: set **From** and **To**, then **Apply dates**. Leave **To** empty for "since".
 - The pager at the foot of the list moves between pages.
 
 The list opens the way you left it, with the same filters and order, until you choose **Clear filters**. The trash is not remembered, and neither is a list you opened from a link on another screen.

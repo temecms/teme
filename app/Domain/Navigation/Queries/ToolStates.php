@@ -24,6 +24,7 @@ use App\Domain\Export\SiteCopies\SiteCopyJobKind;
 use App\Domain\Jobs\Queries\TrackedJobList;
 use App\Domain\Status\StatusBanner;
 use App\Domain\Status\StatusChecks;
+use App\Domain\Updates\Queries\RunningWork;
 use App\Domain\Updates\TemeVersion;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -44,6 +45,7 @@ final readonly class ToolStates
         private TrackedJobList $jobs,
         private AiSpend $spend,
         private SettingsReader $settings,
+        private RunningWork $work,
     ) {}
 
     /**
@@ -152,8 +154,13 @@ final readonly class ToolStates
         // A schedule's run is over in a moment, and has a tab of its own (issue 2009).
         $running = DB::table('tracked_jobs')->where('state', 'running')->whereRaw("cause <> 'schedule'")->orderByDesc('created_at')->first(['label', 'done', 'total']);
 
+        // What only the queue knows of, as Tools › Updates counts it too (issue 2117).
+        $background = implode(' ', array_map(fn (array $line): string => __(':work: :count left.', ['work' => $line['label'], 'count' => number_format($line['count'])]), $this->work->background()));
+
         if ($running === null) {
-            return self::state(__('Nothing is running.'), null);
+            return $background === ''
+                ? self::state(__('Nothing is running.'), null)
+                : self::state($background, __('Running'), 'info', action: self::go(__('Follow it'), $open));
         }
 
         $total = (int) $running->total;
@@ -161,7 +168,7 @@ final readonly class ToolStates
             ? __(':job: :percent% done', ['job' => (string) $running->label, 'percent' => min(100, intdiv(100 * (int) $running->done, $total))])
             : (string) $running->label;
 
-        return self::state($words, __('Running'), 'info', action: self::go(__('Follow it'), $open.'?whose=everyone'));
+        return self::state($background === '' ? $words : rtrim($words, '.').'. '.$background, __('Running'), 'info', action: self::go(__('Follow it'), $open.'?whose=everyone'));
     }
 
     /**

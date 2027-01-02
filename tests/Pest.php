@@ -1093,7 +1093,7 @@ function lscrPlan(array $arguments): string
     $log = DB::getQueryLog();
     DB::disableQueryLog();
 
-    $rows = collect($log)->first(fn (array $entry): bool => str_contains($entry['query'], 'order by "contents"'));
+    $rows = collect($log)->first(fn (array $entry): bool => preg_match('/order by (contents\.|\(CASE contents\.)/', $entry['query']) === 1);
 
     return DB::transaction(function () use ($rows): string {
         DB::statement('SET LOCAL enable_seqscan = off');

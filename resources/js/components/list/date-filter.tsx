@@ -15,7 +15,8 @@ import { ListPanel } from './filter-button';
 
 /** The Date control's months, as the list page gives them (I-3131). */
 export type DateMonths = {
-    by: 'updated' | 'published';
+    /** `shown` where the tab's rows show more than one kind of date. */
+    by: 'updated' | 'published' | 'shown';
     months: { month: string; count: number | null }[];
 };
 
@@ -150,9 +151,9 @@ export function DateFilter({
                     >
                         {dates.by === 'published'
                             ? __('By date published.')
-                            : __(
-                                  'By last update. On the Published tab, by date published.',
-                              )}
+                            : dates.by === 'shown'
+                              ? __('By the date in the list.')
+                              : __('By last update.')}
                     </p>
                     <ScrollArea className="max-h-72">
                         <Link
@@ -254,7 +255,13 @@ export function DateFilter({
                             ? __(
                                   'By date published. Leave To empty for “since”.',
                               )
-                            : __('By last update. Leave To empty for “since”.')}
+                            : dates.by === 'shown'
+                              ? __(
+                                    'By the date in the list. Leave To empty for “since”.',
+                                )
+                              : __(
+                                    'By last update. Leave To empty for “since”.',
+                                )}
                     </p>
                     <div className="flex justify-end gap-2">
                         <Button

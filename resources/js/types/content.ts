@@ -124,7 +124,7 @@ export type ContentIndexPage = {
     filters: Record<string, string | undefined>;
     /** The Date control's months (I-3131): what they are counted by, newest first, each count null while another filter narrows the list. */
     dates: {
-        by: 'updated' | 'published';
+        by: 'updated' | 'published' | 'shown';
         months: { month: string; count: number | null }[];
     };
     authors: { value: number; label: string }[];

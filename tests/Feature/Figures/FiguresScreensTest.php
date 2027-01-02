@@ -99,7 +99,7 @@ it('refuses the views sort while no source is chosen', function (): void {
     cmItem($this->admin);
 
     $this->actingAs($this->admin)->get('/admin/posts?sort=views')
-        ->assertInertia(fn (Assert $page) => $page->where('sort', 'updated'));
+        ->assertInertia(fn (Assert $page) => $page->where('sort', 'date'));
 });
 
 it('shows the Views line in the editor for a published item and nothing for a draft', function (): void {

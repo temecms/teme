@@ -147,6 +147,17 @@ Noise:
 foreach ($revisions as $revision) {
 ```
 
+## Laravel's way first
+
+**Look for Laravel's own option before writing or replacing anything it does.** An argument, a setting or an event it offers for the purpose is nearly always smaller than ours, and keeps working when Laravel changes.
+
+**Changing a part of Laravel is fine when there is a real need.** Established Laravel projects do it too. Then:
+
+- keep the change as small as it can be, on the one place that needs it, not for the whole application;
+- write the reason beside it: what Laravel's own way couldn't do here.
+
+A rule of our own, such as the Operation rule, is never that reason by itself. When a rule and Laravel's way disagree, the rule gets an exception.
+
 ## Conventions tools do not check
 
 - `final` by default on classes. Open one for extension only when something actually extends it.

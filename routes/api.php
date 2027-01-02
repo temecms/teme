@@ -57,8 +57,8 @@ Route::middleware([AnswerManageApi::class, ThrottleManageAddress::class, EnsureM
         // How an app without a token connects: it learns where to sign in, registers itself, sends its
         // person to routes/admin/apps.php and trades the code it gets for a token.
         Mcp::oauthRoutes('mcp/oauth', registration: false);
-        Route::post('mcp/oauth/register', RegisterAppController::class)->middleware('throttle:30,1')->name('mcp.oauth.register');
-        Route::post('mcp/oauth/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:60,1')->name('passport.token');
+        Route::post('mcp/oauth/register', RegisterAppController::class)->middleware('throttle:30,1,app-register:')->name('mcp.oauth.register');
+        Route::post('mcp/oauth/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:60,1,app-token:')->name('passport.token');
     });
 
 // Anything else under /api, in any case: a problem, never the public site,

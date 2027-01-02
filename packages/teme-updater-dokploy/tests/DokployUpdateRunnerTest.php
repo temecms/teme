@@ -516,7 +516,7 @@ it('waits for a backup or a job to finish before asking for the deploy', functio
 
     expect($this->platform->calls)->toBe([])
         ->and(($this->states)()['deploy'])->toBe('pending')
-        ->and(($this->entry)('deploy')['detail'])->toBe('Waiting for a backup or a job to finish first.');
+        ->and(($this->entry)('deploy')['detail'])->toBe($case === 'a backup' ? 'Waiting for the backup to finish. An hour at most.' : 'Finishing 1 job first.');
 
     if ($case === 'a reserved job') {
         DB::table('jobs')->delete();
@@ -558,12 +558,12 @@ it('never waits for quiet to switch back', function (): void {
     expect($this->platform->calls)->toBe(["setImage TEME_IMAGE {$this->old}", 'deploy Teme 0.1.0-rc.14, switched back']);
 });
 
-it('reports quiet only when no backup runs and no job is reserved', function (): void {
-    expect(app(SiteQuiet::class)->isQuiet())->toBeTrue();
+it('finds nothing in flight only when no backup runs and no job is reserved', function (): void {
+    expect(app(SiteQuiet::class)->inFlight())->toBeNull();
 
     ($this->reserveJob)();
 
-    expect(app(SiteQuiet::class)->isQuiet())->toBeFalse();
+    expect(app(SiteQuiet::class)->inFlight())->toBe(['what' => SiteQuiet::JOBS, 'count' => 1]);
 });
 
 it('waits, asking nothing, while another deployment of the service is running', function (): void {

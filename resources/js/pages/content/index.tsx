@@ -1134,11 +1134,13 @@ export default function ContentIndex(page: ContentIndexPage) {
     // use (ContentList::sortFor). Date sorts by what the column shows.
     const sortable = activeTab !== 'trash';
     const dateSort =
-        activeTab === 'published'
-            ? 'published'
-            : activeTab === 'scheduled'
-              ? 'scheduled'
-              : 'updated';
+        {
+            published: 'published',
+            private: 'published',
+            drafts: 'updated',
+            review: 'updated',
+            scheduled: 'scheduled',
+        }[activeTab] ?? 'date';
     const sortBy = (key: string) =>
         sortable
             ? { key, direction: page.sort === key ? page.direction : null }

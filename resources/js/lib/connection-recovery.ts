@@ -20,6 +20,7 @@ import { useSyncExternalStore } from 'react';
  * will be carried on. `resave`: Teme answers and the save did not go through,
  * so save again. `nothing`: the reply says nothing was saved. `unknown`: the
  * save may or may not have gone through. `session`: the session has expired.
+ * `wait`: too many requests in a minute, so nothing was done (issue 2121).
  */
 export type ConnectionState =
     | 'updating'
@@ -27,6 +28,7 @@ export type ConnectionState =
     | 'nothing'
     | 'unknown'
     | 'session'
+    | 'wait'
     | null;
 
 /** The request that will be sent again, and what to say if it is given up on. */
@@ -296,6 +298,10 @@ function schedule(plan: Plan): void {
 function statusState(method: Method, status: number): ConnectionState {
     if (status === 419) {
         return 'session';
+    }
+
+    if (status === 429) {
+        return 'wait';
     }
 
     // A server error on a save leaves it unknown whether it was saved.
