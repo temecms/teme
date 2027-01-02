@@ -17,6 +17,7 @@ namespace App\Domain\Contents\Queries;
 use App\Domain\Addresses\Addresses;
 use App\Domain\Comments\Queries\CommentScope;
 use App\Domain\Contents\ContentCounts;
+use App\Domain\Contents\ContentDate;
 use App\Domain\Contents\Visibility;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Figures\FiguresSource;
@@ -46,6 +47,8 @@ final class ContentList
 
     /** @var array<string, array{0: string, 1: string}> sort => [column, default direction] */
     private const array SORTS = [
+        // What the Date column shows (ContentDate), selected as shown_at: where published, scheduled and unpublished items mix.
+        'date' => ['shown_at', 'desc'],
         'updated' => ['updated_at', 'desc'],
         'title' => ['title', 'asc'],
         'published' => ['published_at', 'desc'],
@@ -108,6 +111,8 @@ final class ContentList
         $perPage = max(1, min(self::MOST, $request->perPage));
         $sort = $this->sortFor($tab, $request->sort, $request->authorId);
         [$column, $defaultDirection] = self::SORTS[$sort];
+        // The column as the order and the cursor read it: the date shown is worked out from three, as its index holds it.
+        $ordered = $sort === 'date' ? ContentDate::SHOWN : "contents.{$column}";
         $byViews = str_starts_with($sort, 'views');
         $direction = in_array($request->direction, ['asc', 'desc'], true) ? $request->direction : $defaultDirection;
 
@@ -144,6 +149,10 @@ final class ContentList
             // rule as SQL (ContentAbilities), so fifty rows ask no policy.
             ->selectRaw("({$canEdit}) AS can_edit", $canEditBindings);
 
+        if ($sort === 'date') {
+            $query->selectRaw(ContentDate::SHOWN.' AS shown_at');
+        }
+
         if ($byViews) {
             // The sum of the cached days, the same expression for the sort and for the column.
             $query->selectRaw('(SELECT COALESCE(SUM(item_figures.views), 0) FROM item_figures WHERE item_figures.item_id = contents.id AND item_figures.day >= ?::date) AS views', [$this->viewsFrom($sort)]);
@@ -161,14 +170,14 @@ final class ContentList
 
         if ($cursor !== null) {
             $operator = $scanDirection === 'asc' ? '>' : '<';
-            $query->whereRaw("(contents.{$column}, contents.id) {$operator} (?, ?)", $cursor);
+            $query->whereRaw("({$ordered}, contents.id) {$operator} (?, ?)", $cursor);
         } elseif ($pageNumber > 1) {
             $query->offset(($pageNumber - 1) * $perPage);
         }
 
         $rows = $this->fetch(
             $query
-                ->when($byViews, fn (Builder $query): Builder => $query->orderBy('views', $scanDirection), fn (Builder $query): Builder => $query->orderBy("contents.{$column}", $scanDirection))
+                ->when($byViews, fn (Builder $query): Builder => $query->orderBy('views', $scanDirection), fn (Builder $query): Builder => $query->orderByRaw("{$ordered} {$scanDirection}"))
                 ->orderBy('contents.id', $scanDirection)
                 ->limit($perPage + 1),
             $request->type,
@@ -409,8 +418,9 @@ final class ContentList
     }
 
     /**
-     * The sort the tab admits for what was asked, or the tab's own default.
-     * No index covers author_id and author_sort together, and every row
+     * The sort the tab admits for what was asked, or the tab's own default:
+     * the date its rows show (issue 2119), read from one column where the
+     * tab's rows all show the same one. No index covers author_id and author_sort together, and every row
      * has one author anyway, so the author sort is not offered on Mine or
      * while the Author filter is set: it falls back as an unknown sort does.
      */
@@ -420,25 +430,41 @@ final class ContentList
             return 'trashed';
         }
 
+        $byDate = match ($tab) {
+            'published', 'private' => 'published',
+            'drafts', 'review' => 'updated',
+            // Soonest first by default on the Scheduled tab, and nowhere else.
+            'scheduled' => 'scheduled',
+            default => 'date',
+        };
+
         if ($requested === 'author' && ($tab === 'mine' || $authorId !== null)) {
-            $requested = 'updated';
+            return $byDate;
         }
 
-        // Soonest first by default on the Scheduled tab, and nowhere else.
         if ($tab === 'scheduled') {
-            return in_array($requested, ['title', 'author'], true) ? $requested : 'scheduled';
-        }
-
-        if ($requested === 'published') {
-            return $tab === 'published' ? 'published' : 'updated';
+            return in_array($requested, ['title', 'author'], true) ? $requested : $byDate;
         }
 
         // Most viewed first, offered only while a figures source is chosen (issue 609).
         if (in_array($requested, ['views', 'views-30'], true)) {
-            return app(FiguresSource::class)->collecting() ? $requested : 'updated';
+            return app(FiguresSource::class)->collecting() ? $requested : $byDate;
         }
 
-        return in_array($requested, ['updated', 'title', 'author'], true) ? $requested : 'updated';
+        return in_array($requested, ['updated', 'title', 'author'], true) ? $requested : $byDate;
+    }
+
+    /**
+     * The date a tab's rows show, as SQL, for its Date filter.
+     */
+    private static function dateOf(string $tab): string
+    {
+        return match ($tab) {
+            'published', 'private' => 'contents.published_at',
+            'drafts', 'review', 'trash' => 'contents.updated_at',
+            'scheduled' => 'contents.scheduled_for',
+            default => ContentDate::SHOWN,
+        };
     }
 
     /**
@@ -553,8 +579,6 @@ final class ContentList
             $filtered = true;
         }
 
-        $dateColumn = $tab === 'published' ? 'contents.published_at' : 'contents.updated_at';
-
         // A plugin's filter: one indexed lookup in its own table, by content id (issue 802).
         foreach ($request->pluginFilters as $filter) {
             $query->whereIn('contents.id', DB::table($filter['table'])->select($filter['item'])->where($filter['column'], $filter['value']));
@@ -563,12 +587,12 @@ final class ContentList
 
         // The Date filter's bounds, in the site's zone, worked out by ContentListFilters (I-3129).
         if ($request->startsAt !== null) {
-            $query->where($dateColumn, '>=', $request->startsAt);
+            $query->whereRaw(self::dateOf($tab).' >= ?', [$request->startsAt]);
             $filtered = true;
         }
 
         if ($request->endsBefore !== null) {
-            $query->where($dateColumn, '<', $request->endsBefore);
+            $query->whereRaw(self::dateOf($tab).' < ?', [$request->endsBefore]);
             $filtered = true;
         }
 
@@ -577,16 +601,20 @@ final class ContentList
 
     /**
      * The months that hold the tab's items, newest first, with their counts,
-     * and the date they are counted by: published on Published, the last
-     * change elsewhere, as the tab's Date filter reads (I-3131). Mine reads
-     * the viewer's own rows.
+     * and the date they are counted by, as the tab's Date filter reads it
+     * (I-3131): published, updated, or shown, where a tab's rows show more
+     * than one kind of date. Mine reads the viewer's own rows.
      *
-     * @return array{by: 'updated'|'published', months: list<array{month: string, count: int}>}
+     * @return array{by: 'updated'|'published'|'shown', months: list<array{month: string, count: int}>}
      */
     public function months(string $type, string $tab, int $viewerId): array
     {
         return [
-            'by' => $tab === 'published' ? 'published' : 'updated',
+            'by' => match ($tab) {
+                'published', 'private' => 'published',
+                'drafts', 'review', 'trash' => 'updated',
+                default => 'shown',
+            },
             'months' => ContentCounts::months($type, $tab, $tab === 'mine' ? $viewerId : 0),
         ];
     }

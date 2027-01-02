@@ -256,9 +256,9 @@ final class ContentListController extends Controller
      * The Date control's months, each count kept only while the list is
      * narrowed by nothing but the Date (I-140).
      *
-     * @param  array{by: 'updated'|'published', months: list<array{month: string, count: int}>}  $months
+     * @param  array{by: 'updated'|'published'|'shown', months: list<array{month: string, count: int}>}  $months
      *
-     * @return array{by: 'updated'|'published', months: list<array{month: string, count: int|null}>}
+     * @return array{by: 'updated'|'published'|'shown', months: list<array{month: string, count: int|null}>}
      */
     private function dates(array $months, bool $counted): array
     {

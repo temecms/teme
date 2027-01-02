@@ -60,11 +60,16 @@ beforeEach(function (): void {
                 $item->status === 'published' && $item->visibility === 'private' => 'private',
                 default => (string) $item->status,
             };
-            $updated = $month((string) $item->updated_at);
-            $keys = ["u:{$state}:{$updated}|0"];
+            // The date the list shows (issue 2119).
+            $shown = $month((string) (match ($state) {
+                'published', 'private' => $item->published_at,
+                'scheduled' => $item->scheduled_for,
+                default => null,
+            } ?? $item->updated_at));
+            $keys = ["u:{$state}:{$shown}|0"];
 
             if ($item->author_id !== null) {
-                $keys[] = "u:{$state}:{$updated}|{$item->author_id}";
+                $keys[] = "u:{$state}:{$shown}|{$item->author_id}";
             }
 
             if ($state === 'published' && $item->published_at !== null) {

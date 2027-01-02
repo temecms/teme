@@ -136,8 +136,8 @@ final class ContentCounts
 
     /**
      * The months that hold a list tab's items, newest first, each with how
-     * many it holds, for everyone or for one author: the month of each item's
-     * last change, or on Published the month it was published (I-3131). An
+     * many it holds, for everyone or for one author: the month of the date
+     * the list shows for each item (ContentDate; I-3131, issue 2119). An
      * unknown tab reads as All.
      *
      * @return list<array{month: string, count: int}>
@@ -172,18 +172,19 @@ final class ContentCounts
     public static function monthTruth(string $zone): string
     {
         $at = DB::escape($zone);
+        $shown = ContentDate::SHOWN;
 
         return <<<SQL
             WITH items AS (
                 SELECT type, author_id,
                     CASE WHEN deleted_at IS NOT NULL THEN 'trash' WHEN status = 'published' AND visibility = 'private' THEN 'private' ELSE status END AS state,
-                    to_char(updated_at AT TIME ZONE {$at}, 'YYYY-MM') AS updated_month,
+                    to_char((CASE WHEN deleted_at IS NOT NULL THEN updated_at ELSE {$shown} END) AT TIME ZONE {$at}, 'YYYY-MM') AS shown_month,
                     to_char(published_at AT TIME ZONE {$at}, 'YYYY-MM') AS published_month
                 FROM contents
             )
-            SELECT type, 'u:' || state || ':' || updated_month AS bucket, 0 AS author_id, count(*) AS count FROM items WHERE updated_month IS NOT NULL GROUP BY 1, 2
+            SELECT type, 'u:' || state || ':' || shown_month AS bucket, 0 AS author_id, count(*) AS count FROM items WHERE shown_month IS NOT NULL GROUP BY 1, 2
             UNION ALL
-            SELECT type, 'u:' || state || ':' || updated_month, author_id, count(*) FROM items WHERE updated_month IS NOT NULL AND author_id IS NOT NULL GROUP BY 1, 2, 3
+            SELECT type, 'u:' || state || ':' || shown_month, author_id, count(*) FROM items WHERE shown_month IS NOT NULL AND author_id IS NOT NULL GROUP BY 1, 2, 3
             UNION ALL
             SELECT type, 'p:' || published_month, 0, count(*) FROM items WHERE state = 'published' AND published_month IS NOT NULL GROUP BY 1, 2
             SQL;

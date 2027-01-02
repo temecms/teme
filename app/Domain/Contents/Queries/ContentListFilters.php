@@ -121,7 +121,7 @@ final readonly class ContentListFilters
             pluginFilters: $this->pluginFilters,
             type: $type->key,
             tab: $this->tab(),
-            sort: $this->values['sort'] ?? 'updated',
+            sort: $this->values['sort'] ?? 'date',
             direction: $this->values['direction'] ?? '',
             after: $after,
             before: $before,

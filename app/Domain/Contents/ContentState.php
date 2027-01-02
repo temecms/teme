@@ -25,8 +25,8 @@ final readonly class ContentState
         public string $type,
         public string $bucket,
         public int $authorId,
-        /** The site month of its last change, as YYYY-MM, or null when it has none. */
-        public ?string $updatedMonth = null,
+        /** The site month of the date its list shows (ContentDate), as YYYY-MM, or null when it has none. */
+        public ?string $shownMonth = null,
         /** For a live public item, the site month it was published, as YYYY-MM; else null. */
         public ?string $publishedMonth = null,
     ) {}
@@ -43,14 +43,14 @@ final readonly class ContentState
             $content->type,
             $bucket,
             (int) ($content->author_id ?? 0),
-            self::monthOf($content->updated_at, $zone),
+            self::monthOf(ContentDate::of($content), $zone),
             $bucket === 'published' ? self::monthOf($content->published_at, $zone) : null,
         );
     }
 
     /**
      * The content_counts rows this state counts in, as [bucket, author]: its
-     * bucket and the month of its last change, for everyone (0) and for its
+     * bucket and the month its list shows, for everyone (0) and for its
      * author, then, for a live public item, the month it was published, for
      * everyone only (I-3131).
      *
@@ -63,8 +63,8 @@ final readonly class ContentState
         foreach (array_unique([0, $this->authorId]) as $authorId) {
             $rows[] = [$this->bucket, $authorId];
 
-            if ($this->updatedMonth !== null) {
-                $rows[] = ["u:{$this->bucket}:{$this->updatedMonth}", $authorId];
+            if ($this->shownMonth !== null) {
+                $rows[] = ["u:{$this->bucket}:{$this->shownMonth}", $authorId];
             }
         }
 
