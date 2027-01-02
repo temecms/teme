@@ -14,6 +14,7 @@ import { NumberedPager } from '@/components/list/numbered-pager';
 import { InPageNav } from '@/components/patterns/in-page-nav';
 import { ListPage } from '@/components/patterns/list-page';
 import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/ui/panel';
 import { SelectField } from '@/components/ui/select-field';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __, __n } from '@/lib/i18n';
@@ -65,6 +66,7 @@ export default function Jobs({
     state,
     counts,
     failed,
+    background,
     siteTimezone,
     inboxHref,
 }: JobsPage) {
@@ -77,13 +79,23 @@ export default function Jobs({
 
     const { start, stop } = usePoll(
         3000,
-        { only: ['rows', 'scheduled', 'failed', 'paging', 'counts'] },
+        {
+            only: [
+                'rows',
+                'scheduled',
+                'failed',
+                'paging',
+                'counts',
+                'background',
+            ],
+        },
         { autoStart: false },
     );
-    const underWay = [
-        ...rows,
-        ...scheduled.flatMap((job) => job.runs.slice(0, 1)),
-    ].some((row) => row.state === 'waiting' || row.state === 'running');
+    const underWay =
+        background.length > 0 ||
+        [...rows, ...scheduled.flatMap((job) => job.runs.slice(0, 1))].some(
+            (row) => row.state === 'waiting' || row.state === 'running',
+        );
 
     useEffect(() => {
         if (underWay) {
@@ -254,6 +266,40 @@ export default function Jobs({
                     </>
                 }
             >
+                {background.length > 0 && (
+                    <section
+                        aria-labelledby="jobs-background"
+                        className="grid grid-cols-1 gap-3"
+                        data-test="jobs-background"
+                    >
+                        <h2
+                            id="jobs-background"
+                            className="text-lead font-semibold"
+                        >
+                            {__('Running in the background')}
+                        </h2>
+                        <Panel className="overflow-hidden">
+                            <ul className="divide-line divide-y">
+                                {background.map((work) => (
+                                    <li
+                                        key={work.key}
+                                        className="text-body flex min-h-13 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2"
+                                    >
+                                        <span className="font-medium">
+                                            {work.label}
+                                        </span>
+                                        <span className="text-ink-2 tabular-nums">
+                                            {__(':count left', {
+                                                count: work.count.toLocaleString(),
+                                            })}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Panel>
+                    </section>
+                )}
+
                 <div className="min-w-0">
                     <InPageNav
                         label={__('Whose jobs')}

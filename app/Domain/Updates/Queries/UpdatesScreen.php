@@ -28,6 +28,7 @@ use App\Domain\Updates\TemeVersion;
 use App\Domain\Updates\UpdateChannel;
 use App\Domain\Updates\UpdatePlan;
 use App\Domain\Updates\Updater\UpdaterPlatforms;
+use App\Domain\Updates\Updater\UpdateRunner;
 use App\Domain\Updates\WhatsNew\WhatsNew;
 use Illuminate\Support\Facades\DB;
 
@@ -44,6 +45,7 @@ final readonly class UpdatesScreen
         private BackupsSetUp $backups,
         private UpdaterPlatforms $platforms,
         private WhatsNew $news,
+        private SiteQuiet $quiet,
     ) {}
 
     /**
@@ -106,10 +108,10 @@ final readonly class UpdatesScreen
             'hostKeepsRestorePoint' => BackupMode::isHost(),
             // The same question a deploy asks before it migrates: without backups it takes none (issue 1917).
             'backsUpFirst' => ! BackupMode::isHost() && $this->backups->now(),
-            // What an update would meet now, named before the person asks for one (issue 796).
+            // What an update would meet now, counted before the person asks for one (issue 796).
             'runningWork' => $this->work->kinds(),
-            // How long the updater waits for a job a worker has in hand before it asks for the deploy anyway.
-            'updateWaitMinutes' => max(1, intdiv((int) config('teme.updater.part_timeout') + 59, 60)),
+            // The one thing an update waits for from beginning to end: a backup or an export (issue 2118).
+            'waitsFor' => in_array($busy = $this->quiet->inFlight()['what'] ?? null, [SiteQuiet::BACKUP, SiteQuiet::EXPORT], true) ? $busy : null,
             // How long the last one took here, the only honest guess at the next (issue 2006).
             'lastTookMinutes' => $this->updates->lastTook(),
         ];
@@ -118,7 +120,7 @@ final readonly class UpdatesScreen
     /**
      * The request the screen shows. Each step keeps the five keys the page draws; the platform's deployment IDs and the other bookkeeping stay with the updater.
      *
-     * @return array{id: string, kind: string, from: string, to: string, status: string, step: ?string, steps: list<array{step: string, state: string, startedAt: ?string, finishedAt: ?string, detail: ?string}>, error: ?string, backupRun: ?string, requestedBy: ?string, requestedAt: string, startedAt: ?string, finishedAt: ?string, canCancel: bool}
+     * @return array{id: string, kind: string, from: string, to: string, status: string, step: ?string, steps: list<array{step: string, state: string, startedAt: ?string, finishedAt: ?string, detail: ?string}>, error: ?string, stopped: bool, backupRun: ?string, requestedBy: ?string, requestedAt: string, startedAt: ?string, finishedAt: ?string, canCancel: bool}
      */
     private function update(TemeUpdate $update): array
     {
@@ -137,6 +139,8 @@ final readonly class UpdatesScreen
                 'detail' => $entry['detail'],
             ], $update->steps),
             'error' => $update->error,
+            // A person stopped it at the host before anything moved: said as that, not as an update that failed.
+            'stopped' => $update->error === UpdateRunner::STOPPED,
             'backupRun' => $update->backupRunId,
             'requestedBy' => $this->requester($update->requestedBy),
             'requestedAt' => $update->requestedAt->toIso8601String(),

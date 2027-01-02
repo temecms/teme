@@ -32,6 +32,7 @@ use App\Domain\Plugins\ImportedBlocks\ImportedBlockConversionJobKind;
 use App\Domain\Plugins\Queries\ScheduledJobs;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Domain\Support\Queries\ListPages;
+use App\Domain\Updates\Queries\RunningWork;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final class JobsController extends Controller
 {
-    public function index(Request $request, TrackedJobList $list, ScheduledJobs $scheduled, SettingsReader $settings): Response
+    public function index(Request $request, TrackedJobList $list, ScheduledJobs $scheduled, SettingsReader $settings, RunningWork $work): Response
     {
         $found = null;
         $whose = in_array($request->query('whose'), ['everyone', 'schedule'], true) ? (string) $request->query('whose') : 'mine';
@@ -65,6 +66,8 @@ final class JobsController extends Controller
             'scheduled' => fn (): array => $whose === 'schedule' ? $scheduled->all() : [],
             'counts' => fn (): array => ['mine' => $list->count($me), 'everyone' => $list->count(), 'schedule' => $scheduled->count()],
             'failed' => fn (): int => $list->failedCount(),
+            // What waits on the queue with no line of its own below, such as picture sizes (issue 2117).
+            'background' => fn (): array => $work->background(),
             'siteTimezone' => $settings->string('general', 'timezone'),
             'inboxHref' => route('inbox.index', [], false),
         ]);

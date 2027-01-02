@@ -1,9 +1,9 @@
 <?php
 
 /**
- * The long-running work an update would meet (issue 796), by kind and how many, for the Update screen's warning: the
- * tracked jobs not yet ended, the jobs waiting or taken on the database queue, and the exports holding their lock.
- * It reads only; nothing is paused.
+ * The long-running work an update would meet (issue 796), by kind and how many, as Tools › Updates, the Tools page and
+ * Tools › Jobs all count it (issue 2117): the tracked jobs not yet ended, the jobs waiting or taken on the database
+ * queue, and the exports holding their lock. It reads only.
  *
  * @package Teme
  * @since   1.14.0
@@ -128,6 +128,46 @@ final readonly class RunningWork
         }
 
         return $kinds;
+    }
+
+    /**
+     * The work on the queue that has no line of its own in Tools › Jobs, in words, with how many jobs are left of each.
+     *
+     * @return list<array{key: string, label: string, count: int}>
+     */
+    public function background(): array
+    {
+        $queued = $this->queued();
+        $files = $queued[DeleteMediaFiles::class] ?? 0;
+        // A batch of a regeneration belongs to its tracked job, which Tools › Jobs lists.
+        unset($queued[DeleteMediaFiles::class], $queued[RegenerateMediaCopiesBatch::class]);
+        $counts = ['files' => $files];
+
+        foreach ($queued as $class => $count) {
+            $kind = self::QUEUED[$class];
+            $counts[$kind] = ($counts[$kind] ?? 0) + $count;
+        }
+
+        $labels = [
+            'media' => __('Making picture sizes'),
+            'files' => __('Deleting files'),
+            'imports' => __('Reading an import file'),
+            'addresses' => __('Updating addresses and search'),
+            'cache' => __('Preparing pages'),
+            'fediverse' => __('Fediverse deliveries'),
+            'ai' => __('AI requests'),
+            'emails' => __('Sending emails'),
+        ];
+
+        $lines = [];
+
+        foreach ($labels as $key => $label) {
+            if (($counts[$key] ?? 0) > 0) {
+                $lines[] = ['key' => $key, 'label' => $label, 'count' => $counts[$key]];
+            }
+        }
+
+        return $lines;
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Updates\CheckForUpdates;
+use App\Domain\Updates\Updater\UpdateRunner;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -99,13 +100,24 @@ it('says what the update waits for before it starts', function (): void {
     ($this->row)('running', ['pending', 'pending', 'pending', 'pending', 'pending', 'pending', 'pending']);
     DB::table('teme_updates')->update(['steps' => json_encode(array_map(fn (string $step): array => [
         'step' => $step, 'state' => 'pending', 'startedAt' => null, 'finishedAt' => null,
-        'detail' => $step === 'deploy' ? 'Waiting for a backup or a job to finish first.' : null,
+        'detail' => $step === 'deploy' ? 'Finishing 1 job first. The rest carry on after the update.' : null,
         'asks' => 0, 'runsAfter' => null, 'mark' => null,
     ], ['deploy', 'web', 'worker', 'worker-long', 'scheduler', 'check', 'updater']), JSON_THROW_ON_ERROR)]);
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'Waiting for a backup or a job to finish first.');
+    ($this->seen)($page, 'Finishing 1 job first. The rest carry on after the update.');
     $page->assertDontSee('steps');
+});
+
+it('says an update stopped at the host as that, not as one that failed (issue 2118)', function (): void {
+    ($this->row)('failed', ['started', 'pending', 'pending', 'pending', 'pending', 'pending', 'pending']);
+    DB::table('teme_updates')->update(['error' => UpdateRunner::STOPPED]);
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Stopped at the host');
+    $page->assertSee('Nothing was changed.')->assertSee('Try again')->assertDontSee('didn’t work')
+        ->assertScript("document.querySelector('[data-test=\"update-why\"]').dataset.tone", 'neutral');
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('never scrolls sideways at 375 pixels in the running state', function (): void {

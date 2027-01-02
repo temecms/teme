@@ -14,6 +14,7 @@ namespace Teme\UpdaterStackstead;
 
 use Illuminate\Http\Client\Response;
 use Teme\Contracts\Settings\Setting;
+use Teme\Contracts\Updates\CancelledByAPerson;
 use Teme\Contracts\Updates\Deployment;
 use Teme\Contracts\Updates\PlatformRefused;
 use Teme\Contracts\Updates\PlatformUnreadable;
@@ -24,11 +25,12 @@ use Teme\Contracts\Updates\UpdaterPlatform;
  * A simple first driver for Stackstead's deploy API. A release, or a switch back, is one deploy of its tag; the
  * deployment Stackstead returns is remembered, and that one is read, since a deploy token can't list a group's
  * deployments. It reads no part's health. Every sentence is built from the status and Stackstead's code, never from
- * Stackstead's own text.
+ * Stackstead's own text. Stackstead cancels a deployment only when a person does, and one cancelled before its
+ * release step changed no part.
  *
  * @since 1.0.0
  */
-final class StacksteadDriver implements UpdaterPlatform
+final class StacksteadDriver implements CancelledByAPerson, UpdaterPlatform
 {
     public function __construct(
         private readonly StacksteadApi $api,

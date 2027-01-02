@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [5.0.1] — Unreleased
+
+### Fixed
+
+- **Installing a plugin** is no longer refused after you looked through the directory. Each button has a limit of its own (#2120), and a button that does reach its limit says to wait a minute (#2121).
+- **A list of choices** opens where its box starts, and no longer sticks out to the left of it (#2111).
+
+### Security
+
+- **A package behind passkeys**, which Teme doesn't offer yet, has the security fix published for it (#1057).
+
 ## [5.0.0] — 2027-01-01
 
 AI assistants and other apps can work on your site, as far as you let them. Home starts with what needs you. Pictures can be cropped, turned and flipped. The site's email is set up in Settings, pages are put in order in their tree, and more than 120 faults are fixed. Plugin kit 2.0.0; plugins and themes made for kit 1 keep working.
@@ -78,7 +89,6 @@ A plugin or theme that names kit 1 in `requires` keeps running on Teme 5, as kit
 - **Tools › Jobs** lists each schedule once, and Mine holds only what you started (#2009).
 - **A plugin update that asks for more access** needs one yes, not two (#2040).
 - **A plugin's page** has **In your menu**, which moves it or takes it out (#1934).
-- **A list of choices** opens where its box starts, and no longer sticks out to the left of it (#2111).
 - **Long text in lists** wraps, and the buttons stay in view (#2008, #2010). On a phone every list is cards.
 - **Messages after a save** name what was saved, such as "Ad saved.", and nothing more, unless there is something left for you to do (#2107).
 - **The packages Teme is built on** are up to date, with the security fixes published for them (#2032).

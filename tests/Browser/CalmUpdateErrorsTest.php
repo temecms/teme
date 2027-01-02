@@ -62,6 +62,8 @@ beforeEach(function (): void {
     });
     // The session has expired.
     Route::any('/_session-expired', fn () => abort(419));
+    // More requests in a minute than the button allows.
+    Route::any('/_too-many', fn () => abort(429));
 
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
 });
@@ -262,7 +264,19 @@ it('shows the notice when Teme\'s own HTML 404 answers a save, not the overlay',
     expect(calmSiteTitle())->toBeNull();
 });
 
-it('keeps a page visit waiting while the connection drops, then opens the page once Teme answers', function (): void {
+it('says to wait a minute when there were too many requests, and keeps what was typed (issue 2121)', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_too-many');
+    calmSave($page, 'The Garden City Ledger');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="warn"]\') !== null');
+    $page->assertScript('document.querySelector(\'[data-test="connection-notice"]\').innerText.trim() === "Too many tries. Wait a minute, then try again."')
+        ->assertScript('document.querySelector("#field-site_title").value === "The Garden City Ledger"');
+    expect(calmSiteTitle())->toBeNull();
+});
+
+it('keeps a page visit waiting while the connection drops,then opens the page once Teme answers', function (): void {
     $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
 
     // A port nothing listens on: the visit's request is a dropped connection.

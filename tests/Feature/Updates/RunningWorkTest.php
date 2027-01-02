@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Addresses\Jobs\RecomputeAddresses;
 use App\Domain\Ai\Asking\Jobs\AnswerAiRequest;
+use App\Domain\Backups\BackupLock;
 use App\Domain\Cache\Jobs\PurgeCdn;
 use App\Domain\Cache\Jobs\WarmPages;
 use App\Domain\Cache\PurgeDeferredPages;
@@ -125,7 +126,7 @@ it('names the kinds in the screen’s order, each once, however their rows come'
     expect(app(RunningWork::class)->kinds())->toBe([['kind' => 'imports', 'count' => 2], ['kind' => 'bulk', 'count' => 1]]);
 });
 
-it('gives the Update screen the work running, for its warning', function (): void {
+it('gives the Update screen the work running, for its line of it', function (): void {
     $this->seed(RoleSeeder::class);
     $admin = User::factory()->create()->assignRole('administrator');
     config(['teme.updates.check' => false]);
@@ -179,15 +180,44 @@ it('finds a real queued job by the start of its payload, however large the paylo
     expect(app(RunningWork::class)->kinds())->toBe([['kind' => 'addresses', 'count' => 1]]);
 });
 
-it('gives the screen the updater’s wait in whole minutes', function (int $seconds, int $minutes): void {
+it('names a backup or an export as what an update would wait for, and nothing else', function (): void {
     $this->seed(RoleSeeder::class);
     $admin = User::factory()->create()->assignRole('administrator');
-    config(['teme.updates.check' => false, 'teme.updater.part_timeout' => $seconds]);
+    config(['teme.updates.check' => false]);
     Http::preventStrayRequests();
+    rwQueued(GenerateMediaVariants::class, taken: true);
+    $waitsFor = fn () => $this->actingAs($admin)->get('/admin/tools/updates')->assertOk()->inertiaProps('waitsFor');
 
-    $this->actingAs($admin)->get('/admin/tools/updates')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('updateWaitMinutes', $minutes));
-})->with([
-    'the default' => [900, 15],
-    'part of a minute' => [610, 11],
-]);
+    expect($waitsFor())->toBeNull();
+
+    DB::connectUsing('other_session', config('database.connections.'.config('database.default')), true);
+    DB::connection('other_session')->select('SELECT pg_advisory_lock_shared(hashtext(?))', [ExportsRunning::KEY]);
+    expect($waitsFor())->toBe('export');
+
+    DB::connection('other_session')->select('SELECT pg_advisory_lock(hashtext(?))', [BackupLock::KEY]);
+    expect($waitsFor())->toBe('backup');
+    DB::purge('other_session');
+});
+
+it('says the same work on Tools and in Tools › Jobs, in words with how many are left (issue 2117)', function (): void {
+    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->create()->assignRole('administrator');
+    $jobs = fn () => $this->actingAs($admin)->get('/admin/tools')->assertOk()->inertiaProps('states.jobs');
+
+    expect($jobs()['words'])->toBe('Nothing is running.');
+
+    rwQueued(GenerateMediaVariants::class, 'long', taken: true);
+    DB::table('jobs')->insert(array_fill(0, 1_204, (array) DB::table('jobs')->first(['queue', 'payload', 'attempts', 'reserved_at', 'available_at', 'created_at'])));
+    rwQueued(DeleteMediaFiles::class);
+
+    expect($jobs())->toMatchArray(['words' => 'Making picture sizes: 1,205 left. Deleting files: 1 left.', 'pill' => 'Running', 'needs' => false])
+        ->and($this->actingAs($admin)->get('/admin/tools/jobs')->inertiaProps('background'))->toBe([
+            ['key' => 'media', 'label' => 'Making picture sizes', 'count' => 1205],
+            ['key' => 'files', 'label' => 'Deleting files', 'count' => 1],
+        ])
+        ->and(app(RunningWork::class)->kinds())->toBe([['kind' => 'media', 'count' => 1206]]);
+
+    JobsFixtures::job(['label' => 'Import from WordPress', 'state' => 'running', 'total' => 100, 'done' => 40]);
+
+    expect($jobs()['words'])->toBe('Import from WordPress: 40% done. Making picture sizes: 1,205 left. Deleting files: 1 left.');
+});

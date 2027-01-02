@@ -34,6 +34,7 @@ use App\Domain\Updates\TemeVersion;
 use App\Domain\Updates\UpdatePlan;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Updates\CancelledByAPerson;
 use Teme\Contracts\Updates\Deployment;
 use Teme\Contracts\Updates\DeploymentState;
 use Teme\Contracts\Updates\GuardsUpdate;
@@ -55,8 +56,11 @@ final readonly class UpdateRunner
     /** Seconds the deploy step must be old before the new release answering stands in for its missing record. */
     public const int DEPLOY_PROOF_AFTER = 300;
 
-    /** What the deploy step says while it waits for a backup or a job to finish. */
-    private const string WAITING = 'Waiting for a backup or a job to finish first.';
+    /** Seconds it waits for a backup or an export, which can't be taken up again from where a deploy cuts it off. */
+    public const int LONG_WAIT_SECONDS = 3600;
+
+    /** Why an update ended when a person stopped its deployment at the host before anything moved (issue 2118). */
+    public const string STOPPED = 'Stopped at the host. Nothing was changed.';
 
     /** What the deploy step says when it asked without waiting any longer. */
     private const string ASKED_ANYWAY = 'Asked while a backup or a job was still running; the site may be down longer.';
@@ -72,6 +76,7 @@ final readonly class UpdateRunner
         private EndTemeUpdate $end,
         private SiteQuiet $quiet,
         private DeployLock $lock,
+        private QueueHold $queues,
     ) {}
 
     /**
@@ -180,6 +185,14 @@ final readonly class UpdateRunner
     {
         $step = $update->currentStep();
 
+        // Held until the workers run on the new release: until then a job they took could only be cut off. Before the
+        // deploy is asked for, what it waits for decides (askForDeploy).
+        match (true) {
+            ! in_array($step, [UpdateStep::Deploy, UpdateStep::Web, UpdateStep::Worker, UpdateStep::WorkerLong], true) => $this->queues->release(),
+            $step !== UpdateStep::Deploy || $update->state($step) !== UpdateStep::PENDING => $this->queues->hold(),
+            default => null,
+        };
+
         match ($step) {
             null => $this->end($update, UpdateStatus::Done, null),
             UpdateStep::Deploy => $this->advanceDeploy($update),
@@ -242,6 +255,13 @@ final readonly class UpdateRunner
             return;
         }
 
+        // Only before the deploy ran: one that holds the lock may be changing the database, and is waited for.
+        if ($this->stoppedByAPerson($entry) && ! $this->lock->heldByAnyone()) {
+            $this->end($update, UpdateStatus::Failed, self::STOPPED);
+
+            return;
+        }
+
         $deployment = $this->counted($entry);
 
         if ($deployment?->state === DeploymentState::Failed && $this->age($entry) >= self::LIST_GRACE_SECONDS) {
@@ -301,10 +321,24 @@ final readonly class UpdateRunner
 
         $detail = null;
 
-        if (! $this->quiet->isQuiet()) {
-            if (! $waited) {
-                if (($entry['detail'] ?? null) !== self::WAITING) {
-                    $this->record($update, UpdateStep::Deploy, UpdateStep::PENDING, self::WAITING);
+        $busy = $this->quiet->inFlight();
+
+        if (in_array($busy['what'] ?? null, [SiteQuiet::BACKUP, SiteQuiet::EXPORT], true)) {
+            $this->queues->holdLong();
+        } else {
+            $this->queues->hold();
+            // Asked again now that no worker takes another job.
+            $busy = $this->quiet->inFlight();
+        }
+
+        if ($busy !== null) {
+            $limit = $busy['what'] === SiteQuiet::JOBS ? (int) config('teme.updater.part_timeout') : self::LONG_WAIT_SECONDS;
+
+            if ($this->since($update->startedAt) <= $limit) {
+                $words = $this->waitsFor($busy['what'], $busy['count']);
+
+                if (($entry['detail'] ?? null) !== $words) {
+                    $this->record($update, UpdateStep::Deploy, UpdateStep::PENDING, $words);
                 }
 
                 return;
@@ -351,6 +385,37 @@ final readonly class UpdateRunner
     }
 
     /**
+     * What the deploy step says it waits for, which the waiting screen shows.
+     *
+     * @param  SiteQuiet::BACKUP|SiteQuiet::EXPORT|SiteQuiet::JOBS  $what
+     */
+    private function waitsFor(string $what, int $count): string
+    {
+        return match ($what) {
+            SiteQuiet::BACKUP => 'Waiting for the backup to finish. An hour at most.',
+            SiteQuiet::EXPORT => 'Waiting for the export to finish. An hour at most.',
+            SiteQuiet::JOBS => 'Finishing '.($count === 1 ? '1 job' : "{$count} jobs").' first.'.($this->quiet->waiting() > 0 ? ' The rest carry on after the update.' : ''),
+        };
+    }
+
+    /**
+     * Whether a person stopped, at the host, the deployment this step asked for. Only a driver that says its host
+     * cancels for no other reason is believed; elsewhere a cancelled deployment is a job the host lost.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    private function stoppedByAPerson(array $entry): bool
+    {
+        if (! $this->platform instanceof CancelledByAPerson) {
+            return false;
+        }
+
+        $deployment = $this->latest();
+
+        return $deployment !== null && $deployment->id !== ($entry['mark'] ?? null) && $deployment->state === DeploymentState::Cancelled;
+    }
+
+    /**
      * Records the deploy step failed, and the switch back as under way.
      */
     private function failDeploy(TemeUpdate $update, string $sentence, ?string $backupRunId = null, ?string $deployRunId = null): void
@@ -376,6 +441,13 @@ final readonly class UpdateRunner
 
         if ($state === UpdateStep::FAILED) {
             $this->record($update, UpdateStep::Check, UpdateStep::FAILED, (string) ($entry['detail'] ?? ''));
+
+            return;
+        }
+
+        if ($this->stoppedByAPerson($entry)) {
+            // The deploy's own step ran, so parts of the site may have moved: the old release is put back.
+            $this->startSwitchBack($update, UpdateStep::Web, 'Someone stopped the deployment at the host after the update had begun.');
 
             return;
         }
@@ -616,6 +688,7 @@ final readonly class UpdateRunner
      */
     private function switchBack(TemeUpdate $update): void
     {
+        $this->queues->hold();
         $state = $update->state(UpdateStep::Deploy);
         $entry = (array) $update->entry(UpdateStep::Deploy);
 
@@ -842,6 +915,7 @@ final readonly class UpdateRunner
     private function end(TemeUpdate $update, UpdateStatus $status, ?string $error): void
     {
         $this->end->execute(new EndTemeUpdateInput($update->id, $status, $error));
+        $this->queues->release();
     }
 
     private function record(TemeUpdate $update, UpdateStep $step, string $state, ?string $detail = null, ?string $backupRunId = null, ?string $deployRunId = null, ?int $asks = null, ?string $runsAfter = null, ?string $mark = null, ?string $compose = null): void

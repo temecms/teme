@@ -201,8 +201,8 @@ it('never sends a step’s mark or asks to the page', function (): void {
 });
 
 it('gives the page the updater’s wait for a quiet moment, under the deploy step', function (): void {
-    // UpdateRunner::WAITING is private; the sentence is the runner's, written here as the page must show it.
-    $waiting = 'Waiting for a backup or a job to finish first.';
+    // The sentence is the runner's, written here as the page must show it.
+    $waiting = 'Waiting for the backup to finish. An hour at most.';
     ($this->open)('running', ['started_at' => now(), 'step' => 'deploy', 'steps' => ($this->steps)(['pending', 'pending', 'pending', 'pending', 'pending', 'pending', 'pending'], ['deploy' => ['detail' => $waiting]])]);
 
     $this->actingAs($this->admin)->get('/admin/tools/updates')
