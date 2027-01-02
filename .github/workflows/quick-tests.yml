@@ -1,0 +1,113 @@
+name: quick tests
+
+# Runs only the test files named, on a branch chosen by hand, for a quick check
+# that would be slow on a developer's machine. Started from the Actions tab:
+# "quick tests" › Run workflow, then pick the branch and name the files. It
+# isn't a required check and never runs on its own; the tests workflow stays
+# the gate.
+on:
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'Test files or folders, separated by spaces (for example tests/Feature/Media/MediaFiltersTest.php)'
+        required: true
+        type: string
+      filter:
+        description: 'Only tests whose name matches this (optional)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    name: quick tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: teme_test
+          POSTGRES_USER: teme
+          POSTGRES_PASSWORD: teme
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U teme -d teme_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      valkey:
+        image: valkey/valkey:9.1-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare
+        with:
+          tools: 'true'
+
+      # The inputs reach the shell only as environment values, never pasted
+      # into the script, and every path must be an existing file or folder
+      # under tests/ or packages/.
+      - name: Check the named files
+        id: named
+        env:
+          FILES: ${{ inputs.files }}
+        run: |
+          read -ra paths <<< "$FILES"
+          browser=false
+          for path in "${paths[@]}"; do
+            case "$path" in
+              tests/*|packages/*) ;;
+              *) echo "::error::$path is not under tests/ or packages/"; exit 1 ;;
+            esac
+            if [ ! -e "$path" ]; then
+              echo "::error::$path doesn't exist on this branch"
+              exit 1
+            fi
+            case "$path" in
+              tests/Browser*) browser=true ;;
+            esac
+          done
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+
+      - name: Install Chromium
+        if: steps.named.outputs.browser == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the named tests
+        env:
+          FILES: ${{ inputs.files }}
+          FILTER: ${{ inputs.filter }}
+          TEME_REQUIRE_VALKEY: '1'
+          TEME_POSTGRES_BINDIR: /usr/lib/postgresql/18/bin
+          BROWSER: ${{ steps.named.outputs.browser }}
+        run: |
+          read -ra paths <<< "$FILES"
+          if [ "$BROWSER" = true ]; then
+            npm run build
+          fi
+          npm run build:themes
+          if [ "$BROWSER" = true ]; then
+            php artisan teme:themes:link
+          fi
+          if [ -n "$FILTER" ]; then
+            vendor/bin/pest "${paths[@]}" --filter="$FILTER"
+          else
+            vendor/bin/pest "${paths[@]}"
+          fi
