@@ -4,7 +4,7 @@
  * A driver whose host cancels a deployment only when a person stops it.
  *
  * @package Teme
- * @since   next
+ * @since   2.1.0
  * @license MIT
  */
 
@@ -18,6 +18,6 @@ namespace Teme\Contracts\Updates;
  * the site, and the host's settings for it, as they were. Core then ends the update and never asks again. Without
  * it a cancelled deployment counts as a job the host lost, and core asks once more.
  *
- * @since next
+ * @since 2.1.0
  */
 interface CancelledByAPerson {}

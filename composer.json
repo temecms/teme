@@ -33,7 +33,7 @@
         {
             "type": "path",
             "url": "packages/teme-contracts",
-            "options": { "symlink": true, "versions": { "teme/contracts": "2.0.0" } }
+            "options": { "symlink": true, "versions": { "teme/contracts": "2.1.0" } }
         },
         {
             "type": "path",

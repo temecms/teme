@@ -7,7 +7,7 @@
  * leaves a live item in its place.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.1
  * @license MIT
  */
 

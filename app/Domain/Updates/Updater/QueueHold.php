@@ -7,7 +7,7 @@
  * that dies never leaves the queues stopped.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.1
  * @license MIT
  */
 

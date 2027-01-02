@@ -2,20 +2,23 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
-## [5.0.1] — Unreleased
+## [5.0.1] — 2027-01-02
+
+Eight fixes, for the post list, updates and installing plugins. Plugin kit 2.1.0, which adds one interface for updater drivers; nothing changes for plugins and themes.
 
 ### Fixed
 
 - **Installing a plugin** is no longer refused after you looked through the directory. Each button has a limit of its own (#2120), and a button that does reach its limit says to wait a minute (#2121).
-- **The list of posts** goes by the date it shows, so editing a published post no longer moves it to the top (#2119). The update builds two database indexes and counts the months of the Date filter again, which takes a moment on a large site.
+- **The list of posts** goes by the date it shows, so editing a published post no longer moves it to the top (#2119).
 - **An update no longer waits for a long queue.** The jobs in hand finish, and the rest carry on after it. A backup or an export under way is waited for, and the page says which (#2118).
 - **Stopping an update in Stackstead** ends it. It used to start again by itself (#2117).
 - **Pages with many ads** no longer keep the site busy with their browsers' security reports (#2127).
 - **A list of choices** opens where its box starts, and no longer sticks out to the left of it (#2111).
+- **A package behind passkeys**, which Teme doesn't offer yet, is on its newest version, with the fix published for it (#1057).
 
-### Security
+### Database
 
-- **A package behind passkeys**, which Teme doesn't offer yet, has the security fix published for it (#1057).
+- `contents` gains two indexes, `contents_list_shown` and `contents_list_author_shown`, and the months of the Date filter are counted again. This takes a moment on a large site. No content changes.
 
 ## [5.0.0] — 2027-01-01
 

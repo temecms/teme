@@ -6,7 +6,7 @@
  * before writes meanwhile, teme:counts:rebuild puts right each week.
  *
  * @package Teme
- * @since   next
+ * @since   5.0.1
  * @license MIT
  */
 

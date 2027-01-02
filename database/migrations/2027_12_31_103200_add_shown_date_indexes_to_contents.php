@@ -4,7 +4,7 @@
  * Migration: the content lists' order by the date they show (issue 2119).
  *
  * @package Teme
- * @since   next
+ * @since   5.0.1
  * @license MIT
  */
 
