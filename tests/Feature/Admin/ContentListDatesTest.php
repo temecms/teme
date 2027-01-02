@@ -103,16 +103,18 @@ it('pages by the date shown without missing or repeating one, also where many sh
     expect($seen)->toHaveCount(15)->and(array_unique($seen))->toHaveCount(15);
 });
 
-it('reads All and Mine in order from an index, never sorting the whole table', function (array $where, string $index): void {
+it('reads All and Mine in order from an index, never sorting the whole table', function (array $where, string $index, string $other): void {
     $order = ContentDate::SHOWN;
+    // On a few rows both indexes cost the same and the planner picks either, so each is asked about alone.
+    DB::statement("DROP INDEX {$other}");
     DB::statement('SET LOCAL enable_seqscan = off');
     DB::statement('SET LOCAL enable_sort = off');
     $plan = implode("\n", array_column(DB::select("EXPLAIN SELECT contents.id FROM contents WHERE contents.type = 'post' AND contents.deleted_at IS NULL {$where[0]} AND ({$order}, contents.id) < (now(), 'z') ORDER BY {$order} DESC, contents.id DESC LIMIT 51", $where[1]), 'QUERY PLAN'));
 
     expect($plan)->toContain($index)->not->toContain('Sort');
 })->with([
-    'All' => [['', []], 'contents_list_shown'],
-    'Mine' => [['AND contents.author_id = ?', [1]], 'contents_list_author_shown'],
+    'All' => [['', []], 'contents_list_shown', 'contents_list_author_shown'],
+    'Mine' => [['AND contents.author_id = ?', [1]], 'contents_list_author_shown', 'contents_list_shown'],
 ]);
 
 it('filters by a range of the site\'s days, To included, and from a day on', function (): void {
