@@ -33,7 +33,6 @@ use App\Http\Middleware\NoindexOutsideProduction;
 use App\Http\Middleware\NoteHiddenVisitors;
 use App\Http\Middleware\StartSession;
 use App\Http\Middleware\StrictTransportSecurity;
-use App\Http\Middleware\ThrottleEachRoute;
 use App\Http\Middleware\TrustSiteHost;
 use App\Http\Site\Middleware\AnswerAnonymousReaders;
 use App\Http\Site\Middleware\CachePublicPages;
@@ -78,9 +77,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         // A background lookup leaves the session as it is, or it could undo what a save beside it wrote (issue 1923).
         $middleware->web(replace: [LaravelStartSession::class => StartSession::class]);
-
-        // `throttle:6,1` and the like count each route by itself, not all of a person's requests together (issue 2120).
-        $middleware->alias(['throttle' => ThrottleEachRoute::class]);
 
         // A document's text keeps its own spaces: the space before a bold or
         // linked word lives at the edge of the text node beside it (I-452).

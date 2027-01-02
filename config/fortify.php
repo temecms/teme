@@ -127,6 +127,9 @@ return [
     'limiters' => [
         'login' => null,
         'two-factor' => 'two-factor',
+        // Each with a name of its own, so nothing else a person does counts against it (issue 2120).
+        'verification' => '6,1,verify-email:',
+        'confirm-password' => '6,1,confirm-password:',
     ],
 
     /*

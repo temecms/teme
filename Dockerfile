@@ -99,6 +99,7 @@ COPY --chmod=644 docker/nginx/server-opts.d/remoteip.conf /etc/nginx/server-opts
 COPY --chmod=644 docker/nginx/server-opts.d/security.conf /etc/nginx/server-opts.d/security.conf
 COPY --chmod=644 docker/nginx/server-opts.d/performance.conf /etc/nginx/server-opts.d/performance.conf
 COPY --chmod=644 docker/nginx/server-opts.d/teme-backups.conf /etc/nginx/server-opts.d/teme-backups.conf
+COPY --chmod=644 docker/nginx/server-opts.d/teme-reports.conf /etc/nginx/server-opts.d/teme-reports.conf
 COPY --chmod=755 docker/teme/bin/teme-entrypoint /usr/local/bin/teme-entrypoint
 COPY --chmod=755 docker/teme/bin/teme-healthcheck /usr/local/bin/teme-healthcheck
 COPY --chmod=755 docker/teme/bin/teme-installer /usr/local/bin/teme-installer

@@ -27,6 +27,7 @@ final class ImageFiles
         'docker/nginx/server-opts.d/security.conf',
         'docker/nginx/server-opts.d/performance.conf',
         'docker/nginx/server-opts.d/teme-backups.conf',
+        'docker/nginx/server-opts.d/teme-reports.conf',
     ];
 
     /** Variables Laravel itself reads, outside config/. */

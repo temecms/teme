@@ -264,6 +264,13 @@ jobs:
           # The page cache's files, served by nginx as Teme intends.
           web php artisan teme:cache:check-static --url=http://127.0.0.1:8080
 
+          # A page full of ads sends over a hundred policy reports (issue
+          # 2127): every one is answered 204, whoever answers it, and a page
+          # still comes while they arrive.
+          test "$(web sh -c 'for i in $(seq 1 130); do curl -s -o /dev/null -w "%{http_code}\n" -H "Host: teme.test" -H "Content-Type: application/csp-report" -d "{}" http://127.0.0.1:8080/_teme/csp; done | sort -u')" = 204
+          test "$(headers -X POST -d '{}' http://127.0.0.1:8080/_teme/csp | count '^cache-control: no-store, private')" = 1
+          test "$(status http://127.0.0.1:8080/)" = 200
+
           # gzip once; the admin's own X-Frame-Options, undoubled.
           test "$(headers -H 'Accept-Encoding: gzip' http://127.0.0.1:8080/admin/login | count '^content-encoding: gzip$')" = 1
           test "$(headers http://127.0.0.1:8080/admin/login | count '^x-frame-options:')" = 1

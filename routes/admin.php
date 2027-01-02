@@ -150,10 +150,13 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
+// A limit with numbers ends in a name of its own, as in throttle:6,1,invitation: — without one, Laravel counts all
+// that a person does against every such limit together (issue 2120; tests/Feature/Http/RouteLimitsTest.php).
+
 Route::prefix('admin')->middleware(['admin', 'guest'])->group(function (): void {
     Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
     Route::post('invitation', [InvitationController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,invitation:')
         ->name('invitation.accept');
 
     // The first-run page (issue 246): open only while no account exists.
@@ -180,9 +183,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
     Route::get('tools/backups/make-this-the-real-site', [PromoteSiteController::class, 'show'])
         ->middleware('can:backups.manage')->name('site-promotion.show');
     Route::post('tools/backups/make-this-the-real-site', [PromoteSiteController::class, 'start'])
-        ->middleware(['can:backups.manage', 'throttle:5,1'])->name('site-promotion.start');
+        ->middleware(['can:backups.manage', 'throttle:5,1,promote-site:'])->name('site-promotion.start');
     Route::post('tools/backups/use-this-copy', [PromoteSiteController::class, 'useCopy'])
-        ->middleware(['can:backups.manage', 'throttle:5,1'])->name('site-promotion.use-copy');
+        ->middleware(['can:backups.manage', 'throttle:5,1,use-copy:'])->name('site-promotion.use-copy');
 
     // Reachable while unverified, so someone who changed their address can
     // re-send the verification link.
@@ -217,7 +220,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->name('two-factor.edit');
 
         Route::put('account/password', [SecurityController::class, 'update'])
-            ->middleware('throttle:6,1')
+            ->middleware('throttle:6,1,change-password:')
             ->name('user-password.update');
 
         Route::get('account/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');
@@ -281,7 +284,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->name('plugins.page.act');
         // The button beside a field of a plugin's settings or record form: the operation asks who may change that form.
         Route::post('plugin/{code}/field-button', PluginFieldButtonController::class)
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,plugin-field-button:')
             ->where('code', ManifestValidator::CODE_PATTERN)
             ->name('plugins.field-button');
         Route::get('_plugins/{code}/{file}', PluginPageAssetController::class)
@@ -309,8 +312,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('slots/{slot}', [PluginSlotsController::class, 'choose'])
                     ->where('slot', '[a-z][a-z0-9._-]{1,39}')
                     ->name('slots.choose');
-                Route::post('updates', [PluginsController::class, 'update'])->middleware(['can:'.ExtensionsAccess::INSTALL, 'throttle:20,1'])->name('update');
-                Route::post('updates/check', [PluginsController::class, 'check'])->middleware(['can:'.ExtensionsAccess::INSTALL, 'throttle:6,1'])->name('check');
+                Route::post('updates', [PluginsController::class, 'update'])->middleware(['can:'.ExtensionsAccess::INSTALL, 'throttle:20,1,plugin-update:'])->name('update');
+                Route::post('updates/check', [PluginsController::class, 'check'])->middleware(['can:'.ExtensionsAccess::INSTALL, 'throttle:6,1,plugin-update-check:'])->name('check');
                 Route::post('switch', [PluginsController::class, 'switch'])->name('switch');
                 Route::post('switch-all', [PluginsController::class, 'switchAll'])->name('switch-all');
                 Route::post('{code}/take-out', [PluginsController::class, 'takeOut'])
@@ -386,7 +389,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::get('records/{record}/{id}', [PluginAreaController::class, 'edit'])->name('edit');
                 Route::post('records/{record}/{id?}', [PluginAreaController::class, 'save'])->name('save');
                 // A button on a page the plugin draws from parts (issue 1787).
-                Route::post('{page}/press', [PluginAreaController::class, 'press'])->where('page', '[a-z][a-z0-9-]{1,39}')->middleware('throttle:60,1')->name('press');
+                Route::post('{page}/press', [PluginAreaController::class, 'press'])->where('page', '[a-z][a-z0-9-]{1,39}')->middleware('throttle:60,1,plugin-press:')->name('press');
                 // Before {page?}: the plugin's own icon for the area header.
                 Route::get('_icon', [PluginAreaController::class, 'icon'])->name('icon');
                 // Before {page?}: an empty page in the site's theme, which the kit's SitePreview fills (#1908).
@@ -404,20 +407,20 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->name('extensions.')
             ->where(['id' => '[0-9a-hjkmnp-tv-z]{26}'])
             ->group(function (): void {
-                Route::post('requests', [ExtensionsController::class, 'store'])->middleware('throttle:6,1')->name('requests.store');
+                Route::post('requests', [ExtensionsController::class, 'store'])->middleware('throttle:6,1,install:')->name('requests.store');
                 Route::post('requests/{id}/cancel', [ExtensionsController::class, 'cancel'])->name('requests.cancel');
-                Route::post('requests/{id}/again', [ExtensionsController::class, 'again'])->middleware('throttle:6,1')->name('requests.again');
+                Route::post('requests/{id}/again', [ExtensionsController::class, 'again'])->middleware('throttle:6,1,install-again:')->name('requests.again');
                 Route::post('requests/{id}/dismiss', [ExtensionsController::class, 'dismiss'])->name('requests.dismiss');
                 Route::post('requests/{id}/agree', [ExtensionsController::class, 'agree'])->name('requests.agree');
                 Route::get('requests/{id}', [ExtensionsController::class, 'show'])->name('requests.show');
-                Route::get('search', [ExtensionsController::class, 'search'])->middleware('throttle:60,1')->name('search');
-                Route::get('directory', [ExtensionsController::class, 'directory'])->middleware('throttle:60,1')->name('directory');
-                Route::get('directory/package', [ExtensionsController::class, 'directoryPackage'])->middleware('throttle:60,1')->name('directory.package');
-                Route::get('look-up', [ExtensionsController::class, 'lookUp'])->middleware('throttle:20,1')->name('look-up');
-                Route::post('github', [ExtensionsController::class, 'installFromGitHub'])->middleware('throttle:6,1')->name('github');
+                Route::get('search', [ExtensionsController::class, 'search'])->middleware('throttle:60,1,package-search:')->name('search');
+                Route::get('directory', [ExtensionsController::class, 'directory'])->middleware('throttle:60,1,directory:')->name('directory');
+                Route::get('directory/package', [ExtensionsController::class, 'directoryPackage'])->middleware('throttle:60,1,directory-package:')->name('directory.package');
+                Route::get('look-up', [ExtensionsController::class, 'lookUp'])->middleware('throttle:20,1,package-look-up:')->name('look-up');
+                Route::post('github', [ExtensionsController::class, 'installFromGitHub'])->middleware('throttle:6,1,install-github:')->name('github');
                 Route::post('sources', [ExtensionsController::class, 'storeSource'])->name('sources.store');
                 Route::delete('sources/{id}', [ExtensionsController::class, 'destroySource'])->name('sources.destroy');
-                Route::post('uploads', [ExtensionsController::class, 'upload'])->middleware('throttle:6,1')->name('uploads.store');
+                Route::post('uploads', [ExtensionsController::class, 'upload'])->middleware('throttle:6,1,install-upload:')->name('uploads.store');
             });
 
         // Structure › Types (I-3302): the site's own content types, changed through
@@ -514,7 +517,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::middleware('can:settings.email.manage')->group(function (): void {
             Route::get('settings/email', [EmailSettingsController::class, 'show'])->name('settings.email');
             Route::put('settings/email', [EmailSettingsController::class, 'update'])->name('settings.email.update');
-            Route::post('settings/email/test', [EmailSettingsController::class, 'test'])->middleware('throttle:10,1')->name('settings.email.test');
+            Route::post('settings/email/test', [EmailSettingsController::class, 'test'])->middleware('throttle:10,1,email-test:')->name('settings.email.test');
         });
 
         // Before settings/{group} too: Settings › Search and social draws its
@@ -526,7 +529,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
 
         // Check key (I-315): one provider's key, asked of the provider; JSON for Settings › AI.
         Route::post('settings/ai/{provider}/check-key', CheckAiKeyController::class)
-            ->middleware(['can:settings.ai.manage', 'throttle:6,1'])
+            ->middleware(['can:settings.ai.manage', 'throttle:6,1,ai-check-key:'])
             ->where('provider', '[a-z][a-z0-9]*(?:-[a-z0-9]+)*')
             ->name('settings.ai.check-key');
 
@@ -708,9 +711,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->where(['plugin' => '[a-z0-9-]+', 'source' => '[a-z][a-z0-9-]*'])
             ->name('media.sources.')
             ->group(function (): void {
-                Route::get('search', [MediaSourcesController::class, 'search'])->middleware('throttle:60,1')->name('search');
-                Route::get('thumb', [MediaSourcesController::class, 'thumb'])->middleware(['signed', 'throttle:600,1'])->name('thumb');
-                Route::post('pick', [MediaSourcesController::class, 'pick'])->middleware('throttle:30,1')->name('pick');
+                Route::get('search', [MediaSourcesController::class, 'search'])->middleware('throttle:60,1,media-source-search:')->name('search');
+                Route::get('thumb', [MediaSourcesController::class, 'thumb'])->middleware(['signed', 'throttle:600,1,media-source-thumb:'])->name('thumb');
+                Route::post('pick', [MediaSourcesController::class, 'pick'])->middleware('throttle:30,1,media-source-pick:')->name('pick');
             });
 
         Route::middleware('can:media.upload')
@@ -720,7 +723,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->group(function (): void {
                 Route::get('/', [MediaLibraryController::class, 'index'])->name('index');
                 Route::get('more', [MediaLibraryController::class, 'more'])->name('more');
-                Route::post('/', [MediaLibraryController::class, 'store'])->middleware('throttle:120,1')->name('store');
+                Route::post('/', [MediaLibraryController::class, 'store'])->middleware('throttle:120,1,media-upload:')->name('store');
                 Route::get('{media}', [MediaItemController::class, 'show'])->name('show');
                 Route::get('{media}/image', MediaImageController::class)->name('edit-image');
                 Route::patch('{media}', [MediaItemController::class, 'update'])->name('update');
@@ -811,7 +814,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
 
         // The editor's Import images, one image per request (I-453).
         Route::post('media/from-address', ImportImageController::class)
-            ->middleware(['can:media.upload', 'throttle:60,1'])
+            ->middleware(['can:media.upload', 'throttle:60,1,media-from-address:'])
             ->name('media.from-address');
 
         Route::middleware('can:page-cache.clear')->prefix('tools/page-cache')->name('tools.page-cache.')->group(function (): void {
@@ -883,9 +886,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         // Tools › Updates (I-3329): the release running, the ones after it, and the update from the admin (I-3326).
         Route::middleware('can:updates.manage')->prefix('tools/updates')->name('tools.updates.')->group(function (): void {
             Route::get('/', UpdatesController::class)->name('index');
-            Route::post('check', CheckNowController::class)->middleware('throttle:6,1')->name('check');
+            Route::post('check', CheckNowController::class)->middleware('throttle:6,1,teme-update-check:')->name('check');
             Route::get('whats-new/{version}/{at}', WhatsNewPictureController::class)->where(['version' => '[0-9A-Za-z.-]{1,40}', 'at' => '[0-2]'])->name('picture');
-            Route::post('requests', RequestUpdateController::class)->middleware('throttle:6,1')->name('requests.store');
+            Route::post('requests', RequestUpdateController::class)->middleware('throttle:6,1,teme-update:')->name('requests.store');
             Route::post('requests/{update}/cancel', CancelUpdateController::class)->where('update', '[0-9a-hjkmnp-tv-z]{26}')->name('requests.cancel');
         });
 
@@ -893,8 +896,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::middleware('can:'.SiteCopies::ABILITY)->prefix('tools/export')->name('tools.export.')->group(function (): void {
             Route::get('/', [ExportController::class, 'index'])->name('index');
             Route::get('sizes', [ExportController::class, 'sizes'])->name('sizes');
-            Route::post('/', [ExportController::class, 'store'])->middleware('throttle:6,1')->name('store');
-            Route::get('{copy}/download', [ExportController::class, 'download'])->where('copy', '[0-9a-hjkmnp-tv-z]{26}')->middleware('throttle:20,1')->name('download');
+            Route::post('/', [ExportController::class, 'store'])->middleware('throttle:6,1,export:')->name('store');
+            Route::get('{copy}/download', [ExportController::class, 'download'])->where('copy', '[0-9a-hjkmnp-tv-z]{26}')->middleware('throttle:20,1,export-download:')->name('download');
         });
 
         // Tools › Backups (I-364): administrators only; every change asks for the password again.
@@ -910,7 +913,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::delete('places/{place}', [BackupPlacesController::class, 'destroy'])->name('places.destroy');
                 Route::get('set-up', [BackupSetupController::class, 'create'])->middleware(RequireFreshPassword::class)->name('setup');
                 Route::post('set-up', [BackupSetupController::class, 'store'])->name('setup.store');
-                Route::post('key/confirm', [RecoveryKeyController::class, 'confirm'])->middleware('throttle:10,1')->name('key.confirm');
+                Route::post('key/confirm', [RecoveryKeyController::class, 'confirm'])->middleware('throttle:10,1,recovery-key-confirm:')->name('key.confirm');
                 Route::get('sftp', [SftpStepController::class, 'show'])->middleware(RequireFreshPassword::class)->name('sftp');
                 Route::post('sftp', [SftpStepController::class, 'store'])->name('sftp.store');
                 Route::delete('sftp', [SftpStepController::class, 'destroy'])->name('sftp.destroy');
@@ -919,14 +922,14 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('places', [BackupPlacesController::class, 'store'])->name('places.store');
                 Route::get('places/{place}/edit', [BackupPlacesController::class, 'edit'])->middleware(RequireFreshPassword::class)->name('places.edit');
                 Route::put('places/{place}', [BackupPlacesController::class, 'update'])->name('places.update');
-                Route::post('places/{place}/storage', [BackupPlacesController::class, 'storage'])->middleware('throttle:6,1')->name('places.storage');
+                Route::post('places/{place}/storage', [BackupPlacesController::class, 'storage'])->middleware('throttle:6,1,backup-storage:')->name('places.storage');
 
                 Route::get('keys', [RecoveryKeyController::class, 'index'])->name('keys.index');
                 Route::get('keys/new', [RecoveryKeyController::class, 'create'])->middleware(RequireFreshPassword::class)->name('keys.create');
                 Route::post('keys', [RecoveryKeyController::class, 'store'])->name('keys.store');
                 Route::post('keys/extend', [RecoveryKeyController::class, 'extend'])->name('keys.extend');
                 Route::post('restored', RestoredSiteController::class)->name('restored');
-                Route::post('keys/check', [RecoveryKeyController::class, 'check'])->middleware('throttle:10,1')->name('keys.check');
+                Route::post('keys/check', [RecoveryKeyController::class, 'check'])->middleware('throttle:10,1,recovery-key-check:')->name('keys.check');
             });
 
         // Last but two: the screens at /admin/{segment}, a taxonomy's terms
