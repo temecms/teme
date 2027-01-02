@@ -121,7 +121,13 @@
                 "permission": "content.create",
                 "input": {
                     "type": "object",
-                    "properties": { "item": { "type": "string", "minLength": 26, "maxLength": 26 } },
+                    "properties": {
+                        "item": {
+                            "type": "string",
+                            "minLength": 26,
+                            "maxLength": 26
+                        }
+                    },
                     "required": ["item"]
                 },
                 "output": {
@@ -129,8 +135,14 @@
                     "properties": {
                         "title": { "type": "string" },
                         "keyword": { "type": "string" },
-                        "good": { "type": "array", "items": { "type": "string" } },
-                        "improve": { "type": "array", "items": { "type": "string" } }
+                        "good": {
+                            "type": "array",
+                            "items": { "type": "string" }
+                        },
+                        "improve": {
+                            "type": "array",
+                            "items": { "type": "string" }
+                        }
                     },
                     "required": ["title", "keyword", "good", "improve"]
                 }
@@ -144,12 +156,24 @@
                 "input": {
                     "type": "object",
                     "properties": {
-                        "item": { "type": "string", "minLength": 26, "maxLength": 26 },
-                        "keyword": { "type": "string", "minLength": 1, "maxLength": 100 }
+                        "item": {
+                            "type": "string",
+                            "minLength": 26,
+                            "maxLength": 26
+                        },
+                        "keyword": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                        }
                     },
                     "required": ["item", "keyword"]
                 },
-                "output": { "type": "object", "properties": { "keyword": { "type": "string" } }, "required": ["keyword"] }
+                "output": {
+                    "type": "object",
+                    "properties": { "keyword": { "type": "string" } },
+                    "required": ["keyword"]
+                }
             }
         ],
         "permissions": [
