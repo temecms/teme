@@ -188,5 +188,13 @@
     "Give a keyword.": "キーワードを指定してください。",
     "Set an item's target keyword": "項目の対象キーワードを設定する",
     "Teme SEO doesn’t offer that.": "Teme SEO はその機能を提供していません。",
-    "This item already has a target keyword.": "この項目にはすでに対象キーワードがあります。"
+    "This item already has a target keyword.": "この項目にはすでに対象キーワードがあります。",
+    "Read an item's SEO checks": "項目の SEO チェックを読む",
+    "Says where a post or page uses its target keyword, and what to improve. Reads its latest draft, as the editor does.": "投稿や固定ページのどこで対象キーワードが使われているか、何を改善すべきかを示します。エディターと同じく最新の下書きを読みます。",
+    "Gives a post or page the words it should be found for, in place of any it has. On a published item, the change waits until it is published again.": "投稿や固定ページに、検索で見つけてほしい語句を設定します。すでにある場合は置き換えます。公開済みの項目では、次に公開するまで変更は反映されません。",
+    "“:title” has that target keyword already.": "「:title」にはすでにその対象キーワードがあります。",
+    "Sets the target keyword of “:title” to “:keyword”.": "「:title」の対象キーワードを「:keyword」に設定します。",
+    "Changes the target keyword of “:title” from “:old” to “:keyword”.": "「:title」の対象キーワードを「:old」から「:keyword」に変更します。",
+    "Saved as a draft. Publish the item to use it.": "下書きとして保存しました。反映するには項目を公開してください。",
+    "Saved.": "保存しました。"
 }

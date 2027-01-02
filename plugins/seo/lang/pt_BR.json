@@ -188,5 +188,13 @@
     "Give a keyword.": "Informe uma palavra-chave.",
     "Set an item's target keyword": "Definir a palavra-chave alvo de um item",
     "Teme SEO doesn’t offer that.": "O Teme SEO não oferece isso.",
-    "This item already has a target keyword.": "Este item já tem uma palavra-chave alvo."
+    "This item already has a target keyword.": "Este item já tem uma palavra-chave alvo.",
+    "Read an item's SEO checks": "Ler as verificações de SEO de um item",
+    "Says where a post or page uses its target keyword, and what to improve. Reads its latest draft, as the editor does.": "Diz onde um post ou uma página usa a palavra-chave alvo e o que melhorar. Lê o rascunho mais recente, como o editor.",
+    "Gives a post or page the words it should be found for, in place of any it has. On a published item, the change waits until it is published again.": "Dá a um post ou a uma página as palavras pelas quais deve ser encontrado, no lugar das que tiver. Em um item publicado, a mudança espera até ele ser publicado de novo.",
+    "“:title” has that target keyword already.": "“:title” já tem essa palavra-chave alvo.",
+    "Sets the target keyword of “:title” to “:keyword”.": "Define “:keyword” como palavra-chave alvo de “:title”.",
+    "Changes the target keyword of “:title” from “:old” to “:keyword”.": "Muda a palavra-chave alvo de “:title” de “:old” para “:keyword”.",
+    "Saved as a draft. Publish the item to use it.": "Salvo como rascunho. Publique o item para usá-la.",
+    "Saved.": "Salvo."
 }

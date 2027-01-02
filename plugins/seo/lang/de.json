@@ -188,5 +188,13 @@
     "Give a keyword.": "Geben Sie ein Keyword an.",
     "Set an item's target keyword": "Das Ziel-Keyword eines Inhalts festlegen",
     "Teme SEO doesn’t offer that.": "Teme SEO bietet das nicht an.",
-    "This item already has a target keyword.": "Dieser Inhalt hat bereits ein Ziel-Keyword."
+    "This item already has a target keyword.": "Dieser Inhalt hat bereits ein Ziel-Keyword.",
+    "Read an item's SEO checks": "Die SEO-Prüfungen eines Inhalts lesen",
+    "Says where a post or page uses its target keyword, and what to improve. Reads its latest draft, as the editor does.": "Sagt, wo ein Beitrag oder eine Seite das Ziel-Keyword verwendet und was sich verbessern lässt. Liest den neuesten Entwurf, wie der Editor.",
+    "Gives a post or page the words it should be found for, in place of any it has. On a published item, the change waits until it is published again.": "Gibt einem Beitrag oder einer Seite die Wörter, für die der Inhalt gefunden werden soll, anstelle der bisherigen. Bei einem veröffentlichten Inhalt wartet die Änderung, bis er erneut veröffentlicht wird.",
+    "“:title” has that target keyword already.": "„:title“ hat dieses Ziel-Keyword bereits.",
+    "Sets the target keyword of “:title” to “:keyword”.": "Legt „:keyword“ als Ziel-Keyword von „:title“ fest.",
+    "Changes the target keyword of “:title” from “:old” to “:keyword”.": "Ändert das Ziel-Keyword von „:title“ von „:old“ in „:keyword“.",
+    "Saved as a draft. Publish the item to use it.": "Als Entwurf gespeichert. Veröffentlichen Sie den Inhalt, damit es gilt.",
+    "Saved.": "Gespeichert."
 }

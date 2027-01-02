@@ -48,6 +48,8 @@ use Teme\Contracts\Sitemaps\SitemapChoice;
 use Teme\Contracts\Sitemaps\SitemapPart;
 use Teme\Contracts\Sitemaps\SitemapParts;
 use Teme\Contracts\Sitemaps\SitemapPartsReader;
+use Teme\Contracts\Tools\HasTools;
+use Teme\Contracts\Tools\ToolHandler;
 use Teme\Seo\Actions\SetKeyword;
 use Teme\Seo\Ai\AskAiForLinks;
 use Teme\Seo\Ai\RewriteForKeyphrase;
@@ -67,8 +69,10 @@ use Teme\Seo\Storage\Indexer;
 use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Storage\SearchFigures;
 use Teme\Seo\Storage\SuggestionStore;
+use Teme\Seo\Tools\ReadChecks;
+use Teme\Seo\Tools\SetTargetKeyword;
 
-final class TemeSeo implements ChoosesSitemapParts, HandlesActions, HasEditorChecks, HasEditorPanels, HasListColumns, HasPluginArea, OffersSettingChoices, Plugin, PluginHasJobs
+final class TemeSeo implements ChoosesSitemapParts, HandlesActions, HasEditorChecks, HasEditorPanels, HasListColumns, HasPluginArea, HasTools, OffersSettingChoices, Plugin, PluginHasJobs
 {
     /** The plugin's settings group. */
     public const string SETTINGS = 'plugin.seo';
@@ -153,6 +157,19 @@ final class TemeSeo implements ChoosesSitemapParts, HandlesActions, HasEditorChe
         return $request->action === SetKeyword::NAME
             ? (new SetKeyword($this->reader, $this->writer))->handle($request)
             : ActionAnswer::refused(__('Teme SEO doesn’t offer that.'));
+    }
+
+    /**
+     * Returns what a connected app may ask for: an item's checks, and its target keyword set.
+     *
+     * @return array<string, ToolHandler>
+     */
+    public function tools(): array
+    {
+        return [
+            ReadChecks::NAME => new ReadChecks($this->reader, new KeywordChecks($this->index)),
+            SetTargetKeyword::NAME => new SetTargetKeyword($this->reader, $this->writer),
+        ];
     }
 
     /**

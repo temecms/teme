@@ -188,5 +188,13 @@
     "Give a keyword.": "Indica una parola chiave.",
     "Set an item's target keyword": "Imposta la parola chiave obiettivo di un elemento",
     "Teme SEO doesn’t offer that.": "Teme SEO non offre questa funzione.",
-    "This item already has a target keyword.": "Questo elemento ha già una parola chiave obiettivo."
+    "This item already has a target keyword.": "Questo elemento ha già una parola chiave obiettivo.",
+    "Read an item's SEO checks": "Leggi i controlli SEO di un elemento",
+    "Says where a post or page uses its target keyword, and what to improve. Reads its latest draft, as the editor does.": "Dice dove un articolo o una pagina usa la parola chiave obiettivo e cosa migliorare. Legge l’ultima bozza, come l’editor.",
+    "Gives a post or page the words it should be found for, in place of any it has. On a published item, the change waits until it is published again.": "Dà a un articolo o a una pagina le parole per cui deve essere trovato, al posto di quelle che ha. Su un elemento pubblicato, la modifica attende la prossima pubblicazione.",
+    "“:title” has that target keyword already.": "“:title” ha già quella parola chiave obiettivo.",
+    "Sets the target keyword of “:title” to “:keyword”.": "Imposta “:keyword” come parola chiave obiettivo di “:title”.",
+    "Changes the target keyword of “:title” from “:old” to “:keyword”.": "Cambia la parola chiave obiettivo di “:title” da “:old” a “:keyword”.",
+    "Saved as a draft. Publish the item to use it.": "Salvato come bozza. Pubblica l’elemento per usarla.",
+    "Saved.": "Salvato."
 }

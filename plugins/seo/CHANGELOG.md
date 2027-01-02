@@ -2,6 +2,12 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
+## 1.5.0
+
+### Added
+
+- **A connected app or AI assistant can use Teme SEO:** it can read what the checks say of a post or page, and set its target keyword after showing what would change. It works as the person who connected it. Updating asks you to allow this (#2163).
+
 ## 1.4.0
 
 It needs Teme 5.0.
