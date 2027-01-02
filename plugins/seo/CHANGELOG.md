@@ -2,6 +2,12 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
+## 1.5.1
+
+### Added
+
+- **An icon,** shown on Plugins, in the menu and in the directory (#2172).
+
 ## 1.5.0
 
 ### Added
