@@ -267,7 +267,7 @@ jobs:
           # A page full of ads sends over a hundred policy reports (issue
           # 2127): every one is answered 204, whoever answers it, and a page
           # still comes while they arrive.
-          test "$(web sh -c 'for i in $(seq 1 130); do curl -s -o /dev/null -w "%{http_code}\n" -H "Host: teme.test" -H "Content-Type: application/csp-report" -d "{}" http://127.0.0.1:8080/_teme/csp; done | sort -u')" = 204
+          test "$(web curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: teme.test' -H 'Content-Type: application/csp-report' -d '{}' 'http://127.0.0.1:8080/_teme/csp?[1-130]' | sort -u)" = 204
           test "$(headers -X POST -d '{}' http://127.0.0.1:8080/_teme/csp | count '^cache-control: no-store, private')" = 1
           test "$(status http://127.0.0.1:8080/)" = 200
 

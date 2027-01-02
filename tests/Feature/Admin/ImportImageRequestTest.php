@@ -60,5 +60,5 @@ it('sits behind media.upload, sixty a minute', function (): void {
         ->and($route->uri())->toBe('admin/media/from-address')
         ->and($route->methods())->toContain('POST')
         ->and($route->gatherMiddleware())->toContain('can:media.upload')
-        ->and($route->gatherMiddleware())->toContain('throttle:60,1');
+        ->and($route->gatherMiddleware())->toContain('throttle:60,1,media-from-address:');
 });

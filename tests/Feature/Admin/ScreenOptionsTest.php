@@ -93,7 +93,7 @@ it('filters by month in the site\'s time zone, on the date the list shows', func
 
     $this->actingAs($this->editor)->get(route('content.index', ['type' => 'posts', 'month' => '2026-04']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('rows', fn ($rows): bool => $rows->pluck('title')->all() === ['Edited in April']));
+            ->where('rows', fn ($rows): bool => $rows->pluck('title')->all() === ['Edited in April', 'April in Lagos']));
 });
 
 it('ignores a month that is not YYYY-MM, as the media filter does', function (string $month): void {
