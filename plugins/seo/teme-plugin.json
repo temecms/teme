@@ -4,7 +4,7 @@
     "code": "seo",
     "label": "Teme SEO",
     "description": "Suggests internal links as you write, counts the links in and out of each item, marks cornerstone items, audits the whole site, edits titles and descriptions in bulk, and shows your Search Console figures.",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "requires": {
         "teme": "^2.0"
     },
@@ -20,7 +20,8 @@
         "http",
         "ai",
         "sitemaps",
-        "import.wordpress"
+        "import.wordpress",
+        "tools"
     ],
     "hosts": ["oauth2.googleapis.com", "searchconsole.googleapis.com"],
     "imports": {
@@ -109,6 +110,70 @@
                 "label": "Set an item's target keyword",
                 "payload": { "itemId": "string", "keyword": "string" },
                 "permission": "content.create"
+            }
+        ],
+        "tools": [
+            {
+                "id": "read-checks",
+                "label": "Read an item's SEO checks",
+                "description": "Says where a post or page uses its target keyword, and what to improve. Reads its latest draft, as the editor does.",
+                "effect": "read",
+                "permission": "content.create",
+                "input": {
+                    "type": "object",
+                    "properties": {
+                        "item": {
+                            "type": "string",
+                            "minLength": 26,
+                            "maxLength": 26
+                        }
+                    },
+                    "required": ["item"]
+                },
+                "output": {
+                    "type": "object",
+                    "properties": {
+                        "title": { "type": "string" },
+                        "keyword": { "type": "string" },
+                        "good": {
+                            "type": "array",
+                            "items": { "type": "string" }
+                        },
+                        "improve": {
+                            "type": "array",
+                            "items": { "type": "string" }
+                        }
+                    },
+                    "required": ["title", "keyword", "good", "improve"]
+                }
+            },
+            {
+                "id": "set-keyword",
+                "label": "Set an item's target keyword",
+                "description": "Gives a post or page the words it should be found for, in place of any it has. On a published item, the change waits until it is published again.",
+                "effect": "write",
+                "permission": "content.create",
+                "input": {
+                    "type": "object",
+                    "properties": {
+                        "item": {
+                            "type": "string",
+                            "minLength": 26,
+                            "maxLength": 26
+                        },
+                        "keyword": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                        }
+                    },
+                    "required": ["item", "keyword"]
+                },
+                "output": {
+                    "type": "object",
+                    "properties": { "keyword": { "type": "string" } },
+                    "required": ["keyword"]
+                }
             }
         ],
         "permissions": [

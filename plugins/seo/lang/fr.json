@@ -188,5 +188,13 @@
     "Give a keyword.": "Indiquez un mot-clé.",
     "Set an item's target keyword": "Définir le mot-clé cible d’un élément",
     "Teme SEO doesn’t offer that.": "Teme SEO ne propose pas cela.",
-    "This item already has a target keyword.": "Cet élément a déjà un mot-clé cible."
+    "This item already has a target keyword.": "Cet élément a déjà un mot-clé cible.",
+    "Read an item's SEO checks": "Lire les vérifications SEO d’un élément",
+    "Says where a post or page uses its target keyword, and what to improve. Reads its latest draft, as the editor does.": "Indique où un article ou une page utilise son mot-clé cible, et ce qu’il faut améliorer. Lit le dernier brouillon, comme l’éditeur.",
+    "Gives a post or page the words it should be found for, in place of any it has. On a published item, the change waits until it is published again.": "Donne à un article ou une page les mots pour lesquels on doit le trouver, à la place de ceux qu’il a. Sur un élément publié, la modification attend la prochaine publication.",
+    "“:title” has that target keyword already.": "« :title » a déjà ce mot-clé cible.",
+    "Sets the target keyword of “:title” to “:keyword”.": "Définit « :keyword » comme mot-clé cible de « :title ».",
+    "Changes the target keyword of “:title” from “:old” to “:keyword”.": "Remplace le mot-clé cible de « :title », « :old », par « :keyword ».",
+    "Saved as a draft. Publish the item to use it.": "Enregistré comme brouillon. Publiez l’élément pour l’utiliser.",
+    "Saved.": "Enregistré."
 }

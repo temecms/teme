@@ -22,6 +22,8 @@ It needs Teme 5.0 or later. It is MIT licensed, like Teme.
 
 **Search Console.** Once connected, the **Search Console** page shows your clicks, impressions, click rate and average position over the period you choose, up to the 16 months Google keeps, each with its change from the period before, charts, and your top searches and top pages of the last 28 days.
 
+**For connected apps and AI assistants.** An app you connected under **Settings › Apps and AI assistants**, and allowed to run plugins' tools, can read what the checks say of a post or page, and set its target keyword. Setting one shows what would change first. The app works as the person who connected it, so it reaches only what that person may edit, and a change to a published item waits until the item is published again.
+
 Teme SEO's pages are under **Teme SEO** in the admin menu, for administrators and editors. Administrators can give the **Use Teme SEO's pages** permission to other roles.
 
 ## Settings
