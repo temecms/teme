@@ -123,11 +123,11 @@ it('counts queries and writes, starts each public request afresh, and fails a sc
 
     $results = collect(app(BenchmarkRunner::class)->run(1))->keyBy('name');
 
-    expect($results['all tab, by updated, page one']->queries)->toBeGreaterThan(0)
-        ->and($results['all tab, by updated, page one']->writes)->toBe(0)
+    expect($results['all tab, by date, page one']->queries)->toBeGreaterThan(0)
+        ->and($results['all tab, by date, page one']->writes)->toBe(0)
         ->and($results['quick edit, nothing waiting']->writes)->toBeGreaterThan(0)
-        ->and($results['all tab, by updated, deep page']->queries)->toBe($results['all tab, by updated, page one']->queries)
-        ->and(collect($results['all tab, by updated, deep page']->problems)->filter(fn (string $p): bool => str_contains($p, 'queries, but')))->toBeEmpty();
+        ->and($results['all tab, by date, deep page']->queries)->toBe($results['all tab, by date, page one']->queries)
+        ->and(collect($results['all tab, by date, deep page']->problems)->filter(fn (string $p): bool => str_contains($p, 'queries, but')))->toBeEmpty();
 
     // Each public request starts in a fresh scope (D5), so the front page's
     // SELECTs are what a request of its own runs: nothing is remembered from

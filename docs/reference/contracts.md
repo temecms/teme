@@ -3591,6 +3591,12 @@ What a tool's run did, in one sentence, and its output, which Teme checks agains
 
 ## Teme\Contracts\Updates
 
+### CancelledByAPerson
+
+`Teme\Contracts\Updates\CancelledByAPerson`, interface. Since next.
+
+Implemented on the same class as UpdaterPlatform by a driver for which both are true: a deployment the host gives as `DeploymentState::Cancelled` was stopped by a person, and one stopped before the release's own step ran left the site, and the host's settings for it, as they were. Core then ends the update and never asks again. Without it a cancelled deployment counts as a job the host lost, and core asks once more.
+
 ### Deployment
 
 `Teme\Contracts\Updates\Deployment`, class. Since 1.10.0.

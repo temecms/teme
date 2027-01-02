@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Teme\Contracts\Updates\CancelledByAPerson;
 use Teme\Contracts\Updates\Deployment;
 use Teme\Contracts\Updates\DeploymentState;
 use Teme\Contracts\Updates\GuardsUpdate;
@@ -65,6 +66,14 @@ it('gives every updater contract its @since and nothing from a framework', funct
     [Start::class],
     [PlatformUnreadable::class],
 ]);
+
+it('marks a driver whose host cancels only at a person\'s word, with nothing to implement', function (): void {
+    $reflection = new ReflectionClass(CancelledByAPerson::class);
+
+    expect($reflection->isInterface())->toBeTrue()
+        ->and($reflection->getMethods())->toBe([])
+        ->and($reflection->getDocComment())->toContain('@since');
+});
 
 it('names the states a host deployment is in', function (): void {
     expect(array_column(DeploymentState::cases(), 'name'))->toBe(['Queued', 'Running', 'Waiting', 'Succeeded', 'Failed', 'Cancelled']);

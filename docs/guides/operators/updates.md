@@ -66,17 +66,19 @@ From the shell, in any Teme container, `php artisan teme:updates:request <versio
 
 ## Work that is running when you update
 
-Before you press **Update now**, **Tools › Updates** lists the long-running work still under way, each kind with how many: imports, exports of the site, bulk changes, address and search rebuilds, media jobs, page cache jobs, fediverse deliveries, plugin jobs, AI requests and emails. Teme pauses none of it. If you can, update once the list is gone.
+Before you press **Update now**, **Tools › Updates** lists the long-running work still under way, each kind with how many: imports, exports of the site, bulk changes, address and search rebuilds, media jobs, page cache jobs, fediverse deliveries, plugin jobs, AI requests and emails. You don't have to wait for it: the jobs a worker has in hand finish first, and the rest wait their turn until the update is over.
 
 What an update does to that work:
 
-- The updater waits up to 15 minutes (`TEME_UPDATER_PART_TIMEOUT`) for the jobs a worker has in hand, then asks for the deploy anyway. A deploy by hand, `teme:deploy`, doesn't wait for jobs.
+- The updater holds both queues, so a worker finishes the job it has and takes no other. It waits up to 15 minutes (`TEME_UPDATER_PART_TIMEOUT`) for those, then asks for the deploy anyway. The queues go on once the update ends, however it ends. If the updater itself stops, they go on by themselves within five minutes.
+- A backup or an export that is under way is waited for, for up to an hour. Emails still go out meanwhile, and no other backup, export or import starts.
+- A deploy by hand, `teme:deploy`, holds nothing and doesn't wait for jobs.
 - `teme:deploy` tells the workers to restart. Each finishes the job it has, then starts again on the new release, which takes up the jobs still queued.
 - A job cut off when its container stops keeps what it saved and is taken up again once the queue's retry window passes: 90 seconds on the default queue, 31 minutes on the long queue. Imports, bulk changes, address moves, image sizes and fediverse deliveries carry on to the end this way.
 - Email jobs, AI requests, page warmings, emptying comments, plugins' fediverse handlers and plugin jobs that declare one try get one try, and a cut-off doesn't use it up: the new release takes the job up again, once. Nothing is sent twice: whoever was already emailed isn't emailed again, and an AI answer that came back before the cut is kept, so the editor shows it and the model isn't asked or paid twice. If the answer couldn't be kept, the model is asked once more, and the AI budget counts both answers. A plugin's own job may do its work again when it is taken up, so plugins are asked to make that safe. A job that really fails, or is cut off a second time, still shows as failed in `php artisan queue:failed`.
 - Jobs queued by a release before 1.15.1 keep the single try they were queued with. The update that installs 1.15.1 may still show such an email, AI request, page warming, emptying of comments or plugin job as failed if it cuts one off: `php artisan queue:retry <id>` runs it again, and an email job retried this way may email someone twice.
 - An address rebuild carries on from the part the update met. A part the queue hands out again doesn't run the rest of the rebuild a second time, two rebuilds that overlap both run to the end, and **Settings › Addresses** never counts past its total.
-- An export, `teme:export`, isn't waited for. If the update stops the container it runs in, it leaves nothing behind: run it again.
+- An export that is cut off all the same leaves nothing behind: run it again.
 
 ## Hosts with a driver
 

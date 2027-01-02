@@ -586,7 +586,7 @@ Focus: on open, the first field, or in a confirmation the safe button ("Keep it"
 
 ### 4.22 Notice (banner and notice, one way)
 
-**New** `ui/notice.tsx`, replacing the 17 hand-made `role="note"` boxes, the three tinted strips and the `Alert` component. Tones `info`, `ok`, `warn`, `danger`. Anatomy: the tone's soft ground, radius `md`, padding 16 20, gap 12; the tone's icon (20px, in its ink); optional title in `text-body` 600; text in `text-body` `--ink`; at most one action (neutral sm button or a link) after the text; optional dismiss icon button at the end.
+**New** `ui/notice.tsx`, replacing the 17 hand-made `role="note"` boxes, the three tinted strips and the `Alert` component. Tones `info`, `ok`, `warn`, `danger`, and `neutral` for something that ended as a person asked, such as an update they stopped. Anatomy: the tone's soft ground, radius `md`, padding 16 20, gap 12; the tone's icon (20px, in its ink); optional title in `text-body` 600; text in `text-body` `--ink`; at most one action (neutral sm button or a link) after the text; optional dismiss icon button at the end.
 
 | Where | What it is for |
 |---|---|

@@ -97,7 +97,7 @@ When you throw `PlatformRefused`:
 | Waiting | A person must choose something in the host's own dashboard before it goes on. |
 | Succeeded | The host finished it. |
 | Failed | The host gave up. |
-| Cancelled | The host dropped it. Core treats this as a job the host lost, never as a failure, and asks once more. |
+| Cancelled | The host dropped it. Core treats this as a job the host lost, never as a failure, and asks once more, unless the driver says a person stopped it: see `CancelledByAPerson` below. |
 
 The reason is Teme's own words, never the host's raw text, which may echo what Teme sent, a token included. The second excerpt above shows the mapping from a host's statuses.
 
@@ -124,6 +124,7 @@ Each is implemented on the same class as `UpdaterPlatform`, and only when your h
 - **`HasPartHealth`**, above, is for a host that can say how each part's container stands. Without it the host's word that the deployment succeeded is all core has.
 - **`GuardsUpdate`** lets a driver refuse before anything changes. Its `refusal()` answers with your own sentence when the host shouldn't be asked to move from this release to that one, or null. Implement it when the host keeps something that can be out of step with the release the site runs: a pinned image, a version setting, a configuration someone edited by hand. Its `staleUpdater()` gives the sentence to say when the updater itself runs a different release from the one the request started from and the host can explain why; return null when you have nothing to add.
 - **`HasUpdaterOfItsOwn`** is for a host that runs the updater as a service of its own, on an image of its own. Its `hasUpdaterOfItsOwn()` says whether it does, and `startUpdater()` restarts it on the new release. Core asks once the site is proven and ends the update without waiting on the updater replacing itself. A host that runs the updater inside the site's own container needs none of this: that container is replaced whole.
+- **`CancelledByAPerson`** has no methods. Implement it when your host cancels a deployment only because a person stopped it, and one stopped before the release's own step ran leaves the site and its settings on the host as they were. Core then ends the update as stopped and doesn't ask again. Leave it out when your host also cancels jobs by itself, such as when it restarts.
 
 ## Settings and secrets
 

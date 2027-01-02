@@ -26,6 +26,7 @@ use App\Domain\Addresses\Operations\RebuildPaths;
 use App\Domain\Addresses\Paths;
 use App\Domain\Cards\DocumentDiff;
 use App\Domain\Contents\BulkEditItem;
+use App\Domain\Contents\ContentDate;
 use App\Domain\Contents\Operations\CheckpointDraft;
 use App\Domain\Contents\Operations\Input\CheckpointDraftInput;
 use App\Domain\Contents\Operations\Input\SaveAutosaveInput;
@@ -313,11 +314,11 @@ final class BenchmarkRunner
         $page = fn (array $arguments): Closure => fn (int $i): array => $this->list->page(new ContentListRequest(...array_merge(['type' => 'post'], $arguments)));
         $scenarios = [];
 
-        // Each tab, sorted by updated: page one, and a page halfway down.
-        foreach (['all', 'published', 'drafts', 'mine'] as $tab) {
+        // Each tab, sorted by the date it shows: page one, and a page halfway down.
+        foreach (['all' => ContentDate::SHOWN, 'published' => 'published_at', 'drafts' => 'updated_at', 'mine' => ContentDate::SHOWN] as $tab => $date) {
             $base = ['tab' => $tab, 'viewerId' => $author];
-            $scenarios[] = ['name' => "{$tab} tab, by updated, page one", 'group' => 'list', 'indexOrder' => true, 'run' => $page($base)];
-            $scenarios[] = ['name' => "{$tab} tab, by updated, deep page", 'group' => 'list', 'indexOrder' => true, 'queriesLike' => "{$tab} tab, by updated, page one", 'run' => $page([...$base, 'after' => $this->deepCursor($tab, $author, 'updated_at', 'desc')])];
+            $scenarios[] = ['name' => "{$tab} tab, by date, page one", 'group' => 'list', 'indexOrder' => true, 'run' => $page($base)];
+            $scenarios[] = ['name' => "{$tab} tab, by date, deep page", 'group' => 'list', 'indexOrder' => true, 'queriesLike' => "{$tab} tab, by date, page one", 'run' => $page([...$base, 'after' => $this->deepCursor($tab, $author, $date, 'desc')])];
         }
 
         $scenarios[] = ['name' => 'all tab, by title, page one', 'group' => 'filtered', 'indexOrder' => true, 'run' => $page(['sort' => 'title', 'direction' => 'asc'])];
@@ -699,7 +700,7 @@ final class BenchmarkRunner
         $scenarios[] = ['name' => 'dashboard.open', 'group' => 'list', 'indexOrder' => false, 'run' => fn (int $i): array => app(Dashboard::class)->forUser($editor)];
 
         $contributor = (int) DB::table('users')->where('email', 'author3@bench.test')->value('id');
-        $scenarios[] = ['name' => 'list.contributor_all', 'group' => 'list', 'indexOrder' => true, 'queriesLike' => 'all tab, by updated, page one', 'run' => $page(['tab' => 'all', 'viewerId' => $contributor])];
+        $scenarios[] = ['name' => 'list.contributor_all', 'group' => 'list', 'indexOrder' => true, 'queriesLike' => 'all tab, by date, page one', 'run' => $page(['tab' => 'all', 'viewerId' => $contributor])];
 
         $scenarios[] = ['name' => 'list.sort_author', 'group' => 'filtered', 'indexOrder' => true, 'run' => $page(['sort' => 'author', 'direction' => 'asc'])];
         $scenarios[] = ['name' => 'list.sort_author_deep', 'group' => 'filtered', 'indexOrder' => true, 'queriesLike' => 'list.sort_author', 'run' => $page(['sort' => 'author', 'direction' => 'asc', 'after' => $this->deepCursor('all', $author, 'author_sort', 'asc')])];
@@ -835,6 +836,7 @@ final class BenchmarkRunner
     /**
      * The cursor for a page about halfway down a tab's list. The one place
      * OFFSET appears: it only locates a starting row, and is never timed.
+     * $column is a column or the SQL of a date the list works out.
      */
     private function deepCursor(string $tab, int $authorId, string $column, string $direction): string
     {
@@ -846,9 +848,9 @@ final class BenchmarkRunner
             ->when($tab === 'mine', fn (Builder $q) => $q->where('author_id', $authorId));
 
         $offset = max(0, min(500_000, intdiv($query()->count(), 2)));
-        $row = $query()->orderBy($column, $direction)->orderBy('id', $direction)->offset($offset)->limit(1)->first([$column, 'id']);
+        $row = $query()->selectRaw("{$column} AS sort_value, id")->orderByRaw("{$column} {$direction}")->orderBy('id', $direction)->offset($offset)->limit(1)->first();
 
-        return Cursor::encode([$row->{$column}, $row->id]);
+        return Cursor::encode([$row->sort_value, $row->id]);
     }
 
     private function tagCursor(int $offset): string
